@@ -132,7 +132,7 @@ export default async function Admin() {
         <p className={v.summary}>{summary}</p>
       </div>
       <div className={v.actions}>
-        <Link className={ui.btn} href="/" target="_blank"><Eye size={16} /> View store</Link>
+        <Link className={ui.btn} href="/?view=store" target="_blank"><Eye size={16} /> View store</Link>
         <Link className={ui.btn} href="/admin/orders/new"><Plus size={16} /> Create order</Link>
       </div>
     </header>

@@ -1,4 +1,5 @@
 import webpush from 'web-push'
+import { adminLink } from '@/lib/admin-host'
 import { db } from '@/lib/prisma'
 import { parsePushSubscription } from '@/lib/push-opt-in'
 import { userError } from '@/lib/user-error'
@@ -70,10 +71,13 @@ async function sendToSubscriptions(payload: Record<string, unknown>, onlyUserId?
   const subscriptions = source === 'customer' ? await getCustomerSubscriptions() : await getStaffSubscriptions()
   const allowed = allowedUserIds?.length ? new Set(allowedUserIds) : null
   const targets = subscriptions.filter(s => (!onlyUserId || s.userId === onlyUserId) && (!onlyEndpoint || s.endpoint === onlyEndpoint) && (!allowed || (!!s.userId && allowed.has(s.userId))))
+  // Browser alerts open the admin on its own address once ADMIN_HOST is set (lib/admin-host.ts): the store's address
+  // then has no admin. The Android app keeps the plain path.
+  const webPayload = typeof payload.url === 'string' && payload.url.startsWith('/admin') ? { ...payload, url: adminLink(payload.url) } : payload
   let sent = 0; let failed = 0
   await Promise.all(targets.map(async saved => {
     try {
-      await webpush.sendNotification({ endpoint: saved.endpoint, keys: saved.keys }, JSON.stringify(payload), { TTL: source === 'customer' ? 86400 : 300, urgency: source === 'customer' ? 'normal' : 'high' })
+      await webpush.sendNotification({ endpoint: saved.endpoint, keys: saved.keys }, JSON.stringify(webPayload), { TTL: source === 'customer' ? 86400 : 300, urgency: source === 'customer' ? 'normal' : 'high' })
       sent += 1
     } catch (error: any) {
       failed += 1

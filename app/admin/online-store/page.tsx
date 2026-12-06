@@ -82,7 +82,7 @@ export default async function OnlineStore() {
           <p className={ui.muted}>How your store looks, what is left to set up, and where to change it.</p>
         </div>
         <div className={s.headActions}>
-          <a className={`${ui.btn} ${ui.btnSecondary}`} href="/" target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" /> View store<span className={s.srOnly}> ({host}, opens in a new tab)</span></a>
+          <a className={`${ui.btn} ${ui.btnSecondary}`} href="/?view=store" target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" /> View store<span className={s.srOnly}> ({host}, opens in a new tab)</span></a>
           <Link className={ui.btn} href={EDITOR}><Palette size={16} aria-hidden="true" /> Open theme editor</Link>
         </div>
       </div>

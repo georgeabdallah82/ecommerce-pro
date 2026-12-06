@@ -8,6 +8,7 @@ import { getStaffRoles, resolvePermissions } from '@/lib/staff-roles'
 import { Role } from '@prisma/client'
 import { isSessionRevoked } from '@/lib/session-revocation'
 import { staffSessionEnded } from '@/lib/session-limits'
+import { STAFF_VIEW_COOKIE, isAdminHost, storeHostOf } from '@/lib/admin-host'
 import { hasRecentReauth } from '@/lib/reauth'
 import { userError } from '@/lib/user-error'
 import { bearerToken, readMobileSession } from '@/lib/mobile-auth'
@@ -77,15 +78,31 @@ export async function sessionToken(userId: string) {
 }
 export const SESSION_COOKIE_OPTIONS = { httpOnly: true, sameSite: 'lax' as const, secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 60 * 60 * 24 * 30 }
 
+// On the admin's own address (lib/admin-host.ts) the session cookie belongs to that address only. A copy goes to the
+// store's domain as staff_view, so proxy.ts still lets staff see the store while it is in maintenance mode; it is only
+// read there, as a staff session (revoked, ended or non-staff sessions don't count).
+async function staffViewDomain(): Promise<string | null> {
+  try {
+    const host = (await headers()).get('host')
+    return isAdminHost(host) ? storeHostOf(String(host)) : null
+  } catch {
+    return null
+  }
+}
+
 export async function setSession(userId: string) {
   const token = await sessionToken(userId)
   const store = await cookies()
   store.set('session', token, SESSION_COOKIE_OPTIONS)
+  const domain = await staffViewDomain()
+  if (domain) store.set(STAFF_VIEW_COOKIE, token, { ...SESSION_COOKIE_OPTIONS, domain })
 }
 
 export async function clearSession() {
   const store = await cookies()
   store.set('session', '', { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 0 })
+  const domain = await staffViewDomain()
+  if (domain) store.set(STAFF_VIEW_COOKIE, '', { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 0, domain })
 }
 
 export async function getCurrentUser() {
