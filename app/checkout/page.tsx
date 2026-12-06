@@ -536,7 +536,9 @@ export default function Checkout() {
                   const on = selectedRateId === (rate.id || '')
                   // The selected method shows the server's price for this order; the others are estimates.
                   const cost = on && quote ? quote.shipping : rateCost(rate)
-                  const when = areaEta || (rate.estimatedDays ? plural(rate.estimatedDays, 'day') : '')
+                  // The delivery times in Theme settings › Delivery bar are the store's one promise (the product page shows the same
+                  // ones); a rate's own day count is used only by a store that has none, so the two can never disagree.
+                  const when = areaEta || (areas.some(a => a.eta) ? '' : rate.estimatedDays ? plural(rate.estimatedDays, 'day') : '')
                   return <label key={rate.id || 'standard'} className={`${s.choice} ${on ? s.choiceOn : ''}`}>
                     <input type="radio" name="shippingRateOption" checked={on} onChange={() => setSelectedRateId(rate.id || '')} />
                     <span className={s.choiceDot} aria-hidden="true" />

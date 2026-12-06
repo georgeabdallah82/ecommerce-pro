@@ -1,4 +1,4 @@
-import { Inter, Space_Grotesk, Archivo, Manrope, Sora, DM_Sans, Poppins, Bricolage_Grotesque, Libre_Caslon_Text, Work_Sans } from 'next/font/google'
+import { Inter, Space_Grotesk, Archivo, Manrope, Sora, DM_Sans, Poppins, Bricolage_Grotesque, Libre_Caslon_Text, Work_Sans, IBM_Plex_Sans_Arabic } from 'next/font/google'
 
 export { FONT_OPTIONS, fontCssStack } from '@/lib/font-options'
 
@@ -24,7 +24,10 @@ const poppins = Poppins({ subsets: ['latin'], weight: ['400', '500', '600', '700
 const bricolage = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-bricolage', display: 'swap', preload: false })
 const libreCaslonText = Libre_Caslon_Text({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-libre-caslon-text', display: 'swap', preload: false })
 const workSans = Work_Sans({ subsets: ['latin'], variable: '--font-work-sans', display: 'swap', preload: false })
+// The brand's Arabic face, behind every font stack (lib/font-options.ts). Its files cover Arabic letters only, so a page
+// downloads them only when it shows Arabic text.
+const plexArabic = IBM_Plex_Sans_Arabic({ subsets: ['arabic'], weight: ['400', '700'], variable: '--font-plex-arabic', display: 'swap', preload: false })
 
-export const FONT_VARIABLE_CLASSES = [inter, spaceGrotesk, archivo, manrope, sora, dmSans, poppins, bricolage, libreCaslonText, workSans]
+export const FONT_VARIABLE_CLASSES = [inter, spaceGrotesk, archivo, manrope, sora, dmSans, poppins, bricolage, libreCaslonText, workSans, plexArabic]
   .map(f => f.variable)
   .join(' ')

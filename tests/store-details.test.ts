@@ -27,7 +27,7 @@ test('the reviews open with the average, the count and how many gave each star',
   assert.match(pdp, /const reviewTotal = Number\(product\.reviewCount\) \|\| reviews\.length/)
   assert.match(pdp, /plural\(reviewTotal, 'review'\)/)
   assert.doesNotMatch(pdp, /plural\(reviews\.length, 'review'\)/)
-  assert.match(pdp, /<h2>\{t\('Customer Reviews'\)\}<\/h2>\n\s+\{\/\* The rating at a glance/)
+  assert.match(pdp, /<h2>\{t\('Customer reviews'\)\}<\/h2>\n\s+\{\/\* The rating at a glance/)
   assert.match(pdp, /<span className="srOnly">\{t\('Rated \{rating\} out of 5', \{ rating: avgRating\.toFixed\(1\) \}\)\}<\/span>/)
   assert.match(pdp, /\{\[5, 4, 3, 2, 1\]\.map\(star => \{/)
   assert.match(pdp, /<span className="aliReviewBar" aria-hidden="true"><span style=\{\{ width: `\$\{reviewTotal \? Math\.round\(count \/ reviewTotal \* 100\) : 0\}%` \}\} \/><\/span>/)

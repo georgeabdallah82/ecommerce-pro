@@ -1,7 +1,8 @@
 'use client'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Banknote, RotateCcw, Truck } from 'lucide-react'
+import { Banknote, MessageCircle, RotateCcw, Truck } from 'lucide-react'
+import { whatsappUrl } from '@/lib/links'
 import { useI18n } from '@/components/lang-provider'
 import { loadStoreSettings } from '@/lib/store-settings-client'
 import { money } from '@/components/storefront-sections'
@@ -54,6 +55,7 @@ export default function DeliveryPromise({ area, eta, orderValue, currency, retur
   } else if (freeAbove > 0) fee = t('Free delivery over {amount}', { amount: money(freeAbove, currency) })
   const deliveryDetail = [fee, eta].filter(Boolean).join(' · ')
 
+  const whatsapp = whatsappUrl(settings?.contact?.phone, country)
   if (!settings && !eta) return null
   return (
     <ul className="pdpPromise" aria-label={t('Delivery and payment')}>
@@ -73,6 +75,13 @@ export default function DeliveryPromise({ area, eta, orderValue, currency, retur
         <li>
           <RotateCcw size={18} aria-hidden="true" />
           <span><b>{t('Easy returns')}</b><small><Link href="/refund-policy">{t('Read the returns policy')}</Link></small></span>
+        </li>
+      )}
+      {/* The brand's fourth promise, beside Add to cart (Settings › Phone / WhatsApp). */}
+      {whatsapp && (
+        <li>
+          <MessageCircle size={18} aria-hidden="true" />
+          <span><b>{t('WhatsApp support')}</b><small><a href={whatsapp} target="_blank" rel="noopener noreferrer">{t('Questions? Message us')}</a></small></span>
         </li>
       )}
     </ul>

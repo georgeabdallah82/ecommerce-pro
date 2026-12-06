@@ -1396,14 +1396,14 @@ body:not(:has(.adminShell)) .focalType-hero .focalHero{overflow:hidden!important
   background: var(--ux-primary);
   border-color: var(--ux-primary);
   color: #fff;
-  box-shadow: 0 8px 18px rgba(15, 139, 114, .16);
+  box-shadow: none;
 }
 .focalStorefront .focalButton.primary:hover,
 .focalStorefront .btn:not(.secondary):not(.ghost):hover {
   transform: translateY(-1px);
   background: var(--ux-primary-dark);
   border-color: var(--ux-primary-dark);
-  box-shadow: 0 12px 26px rgba(15, 139, 114, .2);
+  box-shadow: none;
 }
 .focalStorefront .focalButton.secondary,
 .focalStorefront .btn.secondary,
@@ -1920,7 +1920,7 @@ body:has(.checkoutForm) select.input {
   color:var(--ux-ink);
   background:#fff;
 }
-body:has(.checkoutForm) .input:focus { border-color:var(--ux-primary); box-shadow:0 0 0 3px rgba(15,139,114,.10); }
+body:has(.checkoutForm) .input:focus { border-color:var(--store-text,#121212); box-shadow:0 0 0 1px var(--store-text,#121212); }
 body:has(.checkoutForm) .summaryCard {
   padding:24px;
   top:92px;

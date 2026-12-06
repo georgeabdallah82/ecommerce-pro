@@ -127,7 +127,7 @@ const css = `
 .focalShippingText{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:750;color:var(--focal-ink);margin-bottom:9px}
 .focalShippingText.isUnlocked{color:#15803d}
 .focalShippingTrack{width:100%;height:7px;background:#e5e5df;border-radius:999px;overflow:hidden;position:relative}
-.focalShippingBar{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--focal-primary),#10b981);transition:width .45s cubic-bezier(.16,1,.3,1)}
+.focalShippingBar{height:100%;border-radius:999px;background:var(--focal-primary);transition:width .45s cubic-bezier(.16,1,.3,1)}
 .focalShippingBar.isUnlocked{background:#16a34a}
 
 .focalCartItems{flex:1;overflow-y:auto;padding:16px 22px}
@@ -348,6 +348,7 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
   // (seeded default is $100), so it could tell a customer they'd unlocked free shipping only
   // for checkout to still charge them, or vice versa.
   const [freeShippingThreshold, setFreeShippingThreshold] = useState<number | null>(null)
+  const [cashOnDelivery, setCashOnDelivery] = useState(false)
   useEffect(() => {
     let active = true
     loadStoreSettings()
@@ -355,6 +356,7 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
         if (!active) return
         const threshold = Number(data?.settings?.checkout?.freeShippingThreshold)
         if (Number.isFinite(threshold) && threshold > 0) setFreeShippingThreshold(Math.round(threshold * 100))
+        setCashOnDelivery(!!data?.settings?.payment?.cod)
       })
       .catch(() => {})
     return () => { active = false }
@@ -547,10 +549,10 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
 
     {/* ANIMATED SLIDE-OUT CART DRAWER */}
     {isCartOpen && <div className="focalCartOverlay" onClick={closeCart}>
-      <aside className="focalCartDrawer" onClick={e => e.stopPropagation()} role="dialog" aria-label={t('Shopping Cart')}>
+      <aside className="focalCartDrawer" onClick={e => e.stopPropagation()} role="dialog" aria-label={t('Your cart')}>
         <div className="focalCartHead">
           <div className="focalCartHeadTitle">
-            <strong>{t('Shopping Cart')}</strong>
+            <strong>{t('Your cart')}</strong>
             <span className="focalCartHeadBadge">{plural(count, 'item')}</span>
           </div>
           <button className="focalNavIcon" onClick={closeCart} aria-label={t('Close cart')}><X size={17}/></button>
@@ -562,9 +564,9 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
           <div className={`focalShippingMeter ${freeShippingUnlocked ? 'isUnlocked' : ''}`}>
             <div className={`focalShippingText ${freeShippingUnlocked ? 'isUnlocked' : ''}`}>
               {freeShippingUnlocked ? (
-                <><Sparkles size={15} color="#16a34a"/> <span>{t("You've unlocked")} <strong>{t('FREE standard shipping!')}</strong></span></>
+                <><Sparkles size={15} color="#16a34a"/> <span>{t('You have')} <strong>{t('free delivery')}</strong></span></>
               ) : (
-                <><Truck size={15} color="var(--focal-primary)"/> <span>{t('Add {amount} more to unlock free shipping', { amount: money(remainingForFreeShipping) })}</span></>
+                <><Truck size={15} color="var(--focal-primary)"/> <span>{t('Add {amount} more for free delivery', { amount: money(remainingForFreeShipping) })}</span></>
               )}
             </div>
             <div className="focalShippingTrack" role="progressbar" aria-valuenow={shippingProgress} aria-valuemin={0} aria-valuemax={100}>
@@ -599,13 +601,14 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
               <span>{t('Subtotal')}</span>
               <strong>{money(subtotal)}</strong>
             </div>
-            <div className="focalCartTaxNote">{t('Taxes and shipping calculated at checkout')}</div>
+            {/* Brand wording: we deliver, we don't ship; cash on delivery is a promise worth repeating here. */}
+            <div className="focalCartTaxNote">{cashOnDelivery ? t('Delivery calculated at checkout · Pay when your order arrives') : t('Delivery calculated at checkout')}</div>
             <div className="focalCartActions">
               <Link className="focalButton primary wide" href="/checkout" onClick={closeCart} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                {t('Proceed to Checkout')} <ArrowRight size={16} className="flipRtl"/>
+                {t('Proceed to checkout')} <ArrowRight size={16} className="flipRtl"/>
               </Link>
               <Link className="focalButton secondary wide" href="/cart" onClick={closeCart}>
-                {t('View Full Cart')}
+                {t('View full cart')}
               </Link>
             </div>
           </div>
