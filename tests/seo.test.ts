@@ -87,7 +87,7 @@ describe('lib/seo: shared product links', () => {
     assert.match(page, /<ProductShareTags cents=\{fromPrice\(product\.basePrice, product\.variants\)\}/)
     assert.match(page, /availability=\{SHARE_AVAILABILITY\[productState\]\}/)
     // Search results keep the plain title and description.
-    assert.match(page, /\n    title,\n    description,\n    alternates: \{ canonical: url \},/)
+    assert.match(page, /\n    title,\n    description,\n    alternates: await storeAlternates\(`\/product\/\$\{slug\}`\),/)
   })
 })
 

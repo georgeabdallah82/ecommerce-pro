@@ -66,11 +66,13 @@ export function countOf(lang: Lang, n: number, noun: Noun) {
 // Which language this request is shown in. Admin pages are always English. Customers get the
 // Arabic version only once the owner has switched it on; before that, only with the preview
 // cookie the theme editor sets.
-export function resolveLang(input: { path?: string | null; cookie?: string | null; preview?: boolean; settings?: LanguageSettings | null }): Lang {
+// An Arabic address (/ar/..., lib/lang-path.ts) is always Arabic, whatever the cookie says.
+export function resolveLang(input: { path?: string | null; cookie?: string | null; preview?: boolean; settings?: LanguageSettings | null; urlLang?: string | null }): Lang {
   const path = input.path || '/'
   if (path.startsWith('/admin') || path.startsWith('/api/admin')) return 'en'
   const enabled = input.settings?.arabic === true || input.preview === true
   if (!enabled) return 'en'
+  if (input.urlLang === 'ar') return 'ar'
   if (input.cookie === 'ar' || input.cookie === 'en') return input.cookie
   return input.settings?.arabic === true && input.settings?.defaultLang === 'ar' ? 'ar' : 'en'
 }

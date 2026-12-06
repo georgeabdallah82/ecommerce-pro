@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { usePathname } from 'next/navigation'
+import { useStorePathname } from '@/components/use-store-pathname'
 import { HEARTBEAT_MS, IDLE_STOP_MS, STAFF_PAUSE_KEY, STAFF_PAUSE_MS, isTrackedPath } from '@/lib/visitor-tracking'
 
 // Reports a shopper's page views and a heartbeat for Admin > Live visitors (rules and privacy notes in
@@ -45,7 +45,7 @@ function sourceTags() {
 }
 
 export default function VisitorTracker() {
-  const pathname = usePathname()
+  const pathname = useStorePathname()
   const send = useRef<((kind: 'view' | 'ping') => void) | null>(null)
   const first = useRef(true)
 

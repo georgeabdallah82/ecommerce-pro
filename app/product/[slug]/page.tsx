@@ -1,4 +1,5 @@
 import { cleanVideoUrl } from '@/lib/product-video'
+import { storeAlternates } from '@/lib/lang-alternates'
 import { db } from '@/lib/prisma'
 import { getThemeState } from '@/lib/theme'
 import { getCurrentUser } from '@/lib/auth'
@@ -71,7 +72,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title,
     description,
-    alternates: { canonical: url },
+    alternates: await storeAlternates(`/product/${slug}`),
     // og:type is written by the page itself as "product" (see ProductShareTags below).
     ...shareMeta({ title: share.title, description: share.description, url, type: null, image: image || (await getSiteSeo().catch(() => null))?.image }),
   }

@@ -1,4 +1,5 @@
 import {db} from '@/lib/prisma'
+import { storeAlternates } from '@/lib/lang-alternates'
 import { searchProductIds, spellingSuggestionFor } from '@/lib/search-index'
 import { getSellingConfig } from '@/lib/selling-config'
 import {getThemeState} from '@/lib/theme'
@@ -24,7 +25,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const seo = await getSiteSeo().catch(() => null)
   const title = params.q ? `Search: ${params.q}` : 'Shop all products'
   const description = `Browse every product at ${seo?.brand || 'our store'}. ${seo?.description || ''}`.trim()
-  return { title, description: metaText(description), alternates: { canonical: '/shop' }, robots: filtered ? { index: false, follow: true } : undefined, ...shareMeta({ title, description: metaText(description), url: '/shop', image: seo?.image }) }
+  return { title, description: metaText(description), alternates: await storeAlternates('/shop'), robots: filtered ? { index: false, follow: true } : undefined, ...shareMeta({ title, description: metaText(description), url: '/shop', image: seo?.image }) }
 }
 
 // A product's real "starting price" is the cheapest of its variants' own price

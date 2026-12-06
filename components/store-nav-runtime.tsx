@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { useStorePathname } from '@/components/use-store-pathname'
 import StoreNavFixed from './store-nav-fixed'
 
 export default function StoreNavRuntime({ theme, navigation }: { theme: any; navigation: any[] }) {
-  const pathname = usePathname() || '/'
+  const pathname = useStorePathname() || '/'
   const [currentTheme, setCurrentTheme] = useState(theme)
   const [currentNavigation, setCurrentNavigation] = useState(navigation || [])
 

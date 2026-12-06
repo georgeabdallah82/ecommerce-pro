@@ -1,4 +1,5 @@
 import { db } from '@/lib/prisma'
+import { storeAlternates } from '@/lib/lang-alternates'
 import { getThemeState } from '@/lib/theme'
 import { getUnpublishedProductIds } from '@/lib/sales-channels'
 import { Footer } from '@/components/footer'
@@ -13,7 +14,7 @@ export const revalidate = 0
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await getSiteSeo().catch(() => null)
   const description = metaText(`Shop by collection at ${seo?.brand || 'our store'}.`)
-  return { title: 'Collections', description, alternates: { canonical: '/collections' }, ...shareMeta({ title: 'Collections', description, url: '/collections', image: seo?.image }) }
+  return { title: 'Collections', description, alternates: await storeAlternates('/collections'), ...shareMeta({ title: 'Collections', description, url: '/collections', image: seo?.image }) }
 }
 
 export default async function Collections() {
