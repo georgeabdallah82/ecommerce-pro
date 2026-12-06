@@ -21,7 +21,8 @@ test('the collection page: a named sort menu, the count once, and a heading leve
   assert.match(page, /<select value=\{sort\} onChange=\{e => setSort\(e\.target\.value\)\} aria-label=\{t\('Sort products'\)\}>/)
   // "5 products" was under the title and again above the grid; the toolbar keeps it.
   assert.doesNotMatch(page, /aliCollectionCount/)
-  assert.match(page, /<span className="focalResultCount">\{plural\(products\.length, 'product'\)\}<\/span>/)
+  // It counts what the filter chips leave (docs/brand-round2-2026-12.md), and says so as it changes.
+  assert.match(page, /<span className="focalResultCount" aria-live="polite">\{plural\(filtered\.length, 'product'\)\}<\/span>/)
   assert.match(page, /<h2 className="srOnly">\{t\('Products'\)\}<\/h2>/)
   for (const text of ['Sort products', 'Products']) assert.ok(AR[text], text)
   // The small label above the title: 13 px in the darker grey (it was 11 px at 4.0:1), light over a photo.

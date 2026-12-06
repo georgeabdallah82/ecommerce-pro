@@ -426,7 +426,7 @@ function MainProductSection({section,theme,product,preview,selected,onSelect,wis
           </div>
           <div className="focalAccordions">
             <details open><summary>{t('Description')}<ChevronDown size={16}/></summary><p>{plainText(product.description||product.shortDescription)}</p></details>
-            <details><summary>{t('Shipping & returns')}<ChevronDown size={16}/></summary><p>{merchantShippingText(s.shippingText) || <ShippingNote />}</p></details>
+            <details><summary>{t('Delivery and returns')}<ChevronDown size={16}/></summary><p>{merchantShippingText(s.shippingText) || <ShippingNote />}</p></details>
             <details><summary>{t('Product information')}<ChevronDown size={16}/></summary><p>{t('SKU {sku}',{sku:selectedVariant?.sku||product.sku||'—'})}</p></details>
           </div>
         </div>

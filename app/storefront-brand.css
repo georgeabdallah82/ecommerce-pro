@@ -25,3 +25,28 @@ html body .focalStorefront .focalBadge {
 /* Reviews with none yet: one quiet line (components/aliexpress-product.tsx). */
 .aliReviewNone { margin: 4px 0 0; color: var(--store-muted, #5b616b); font-size: 15px; }
 .aliReviewNone a { color: var(--store-primary, #d7261e); font-weight: 700; text-underline-offset: 3px; }
+
+/* Product descriptions (lib/sanitize-html.ts): specs tables and bullet lists from plain text, and the Product
+   information table. Label column in slate, value in ink, hairline rows. */
+.pdpRichText ul { margin: 8px 0 12px; padding-inline-start: 20px; }
+.pdpRichText li { margin: 4px 0; }
+.pdpSpecs { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 15px; }
+.pdpSpecs th, .pdpSpecs td { text-align: start; vertical-align: top; padding: 9px 8px 9px 0; border-bottom: 1px solid var(--store-border, #ececec); }
+.pdpSpecs th { width: 40%; font-weight: 500; color: var(--store-muted, #6b7280); }
+.pdpSpecs td { color: var(--store-text, #121212); overflow-wrap: anywhere; }
+
+/* Listing filter chips (components/listing-filters.tsx): white with a hairline, red when pressed. One row that
+   scrolls sideways on phones rather than wrapping into a wall of chips. */
+.listingFilters { display: flex; gap: 8px; align-items: center; margin: 4px 0 14px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.listingFilters::-webkit-scrollbar { display: none; }
+.listingChip, .listingBrand select { flex: 0 0 auto; min-height: 40px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; border: 1px solid var(--store-border, #ececec); background: #fff; color: var(--store-text, #121212); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; text-decoration: none; touch-action: manipulation; }
+.listingChip:hover, .listingBrand select:hover { border-color: var(--store-text, #121212); }
+.listingChip.isOn, .listingBrand.isOn select { background: var(--store-primary, #d7261e); border-color: var(--store-primary, #d7261e); color: #fff; }
+.listingChip:focus-visible, .listingBrand select:focus-visible { outline: 2px solid var(--store-text, #121212); outline-offset: 2px; }
+.listingBrand { flex: 0 0 auto; }
+.listingBrand select { appearance: none; padding-inline-end: 14px; }
+
+/* Category bar items with sub-items are buttons that open the menu panel (components/market-chrome.tsx):
+   same look as the links beside them. */
+button.mkCatsLink { background: none; border: 0; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+button.mkCatsLink:focus-visible, .mkCatsAll:focus-visible { outline: 2px solid var(--mk-ink, #121212); outline-offset: -2px; }

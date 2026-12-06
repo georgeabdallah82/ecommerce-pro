@@ -95,7 +95,7 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
       <div className="focalContainer">
         <header className="cartHeader">
           <div>
-            <span className="focalEyebrow">{t('Your bag')}</span>
+            <span className="focalEyebrow">{t('Your cart')}</span>
             <h1>{t('Ready to checkout?')}</h1>
             <p>{t('{count} saved for checkout.', { count: plural(itemCount, 'item') })}</p>
           </div>
@@ -111,8 +111,8 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
           <div className="aliShippingBanner">
             <Truck size={16} />
             {remainingForFreeShipping > 0
-              ? <span>{t('Add {amount} more to your selected items for free shipping', { amount: money(remainingForFreeShipping) })}</span>
-              : <span>{t('Your selected items qualify for free shipping')}</span>}
+              ? <span>{t('Add {amount} more to your selected items for free delivery', { amount: money(remainingForFreeShipping) })}</span>
+              : <span>{t('Your selected items get free delivery')}</span>}
           </div>
         )}
 
@@ -165,9 +165,9 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
           <aside className="summaryUX" aria-label={t('Order summary')}>
             <h2>{t('Order summary')}</h2>
             <div className="summaryLineUX"><span>{t('Selected items ({count})', { count: selectedCount })}</span><strong>{money(selectedSubtotal)}</strong></div>
-            <div className="summaryLineUX"><span>{t('Shipping')}</span><span>{t('Calculated at checkout')}</span></div>
+            <div className="summaryLineUX"><span>{t('Delivery')}</span><span>{t('Calculated at checkout')}</span></div>
             <div className="summaryTotalUX"><span>{t('Estimated total')}</span><strong>{money(selectedSubtotal)}<LbpNote cents={selectedSubtotal} /></strong></div>
-            <p className="summaryNoteUX">{t('Taxes, shipping, discounts and final total are calculated securely at checkout.')}</p>
+            <p className="summaryNoteUX">{t('Delivery, discounts and the final total are worked out at checkout.')}</p>
             <div className="cartActionUX">
               <Link className={`focalButton primary wide aliCartCheckoutLink ${selectedItems.length ? '' : 'disabled'}`} href="/checkout" aria-disabled={!selectedItems.length} onClick={e => { if (!selectedItems.length) e.preventDefault() }}>
                 {t('Checkout ({count})', { count: selectedCount })}
@@ -176,7 +176,7 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
             </div>
             <div className="cartTrustUX">
               <div><ShieldCheck size={16} /><span><strong>{t('Secure checkout')}</strong><small>{t('Your order is protected.')}</small></span></div>
-              <div><Truck size={16} /><span><strong>{t('Fast delivery')}</strong><small>{t('Shipping shown at checkout.')}</small></span></div>
+              <div><Truck size={16} /><span><strong>{t('Fast delivery')}</strong><small>{t('Delivery shown at checkout.')}</small></span></div>
             </div>
           </aside>
         </div>

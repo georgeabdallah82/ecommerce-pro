@@ -174,3 +174,11 @@
 .pinOk svg { flex: none; margin-top: 2px; color: var(--co-primary); }
 .pinWarn { margin: 0; font-size: 13px; color: var(--co-muted); }
 .pinProblem { margin: 0; font-size: 13.5px; font-weight: 650; color: var(--co-bad); }
+
+/* Phones: the folded order summary (its toggle shows the total) sits right under the heading, so the
+   shopper sees what they are buying, and can open it, before the form; it replaces the plain total bar. */
+@media (max-width: 959px) {
+  .head { order: -2; }
+  .summary { order: -1; }
+  .totalBar { display: none; }
+}

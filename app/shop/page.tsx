@@ -5,6 +5,7 @@ import { getSellingConfig } from '@/lib/selling-config'
 import {getThemeState} from '@/lib/theme'
 import {getProductStats,withProductStats} from '@/lib/product-stats'
 import { CARD_STOCK_INCLUDE, withCardStock } from '@/lib/card-stock'
+import { brandFacets, matchesListingFilters } from '@/lib/listing-filters'
 import {getUnpublishedProductIds} from '@/lib/sales-channels'
 import {ProductStatus} from '@prisma/client'
 import {Footer} from '@/components/footer'
@@ -49,7 +50,11 @@ const COLLECTION_ZONE_EXCLUDE=new Set(['header','announcement','footer','main_co
 // then only the visible page is loaded with images and collections.
 const PAGE_SIZE=48
 
-export default async function Shop({searchParams}:{searchParams:Promise<{q?:string;collection?:string;min?:string;max?:string;sort?:string;page?:string;sale?:string}>}){
+// What every candidate needs for sorting and the filters (lib/listing-filters.ts): prices, "was" prices,
+// brand and stock rows (sold out is worked out by the same rule as the cards, lib/card-stock.ts).
+const CANDIDATE_SELECT={id:true,basePrice:true,compareAtPrice:true,brand:true,createdAt:true,trackInventory:true,continueSellingWhenOutOfStock:true,variants:{select:{id:true,price:true,compareAtPrice:true}},inventory:{select:{variantId:true,quantity:true,reserved:true}}} as const
+
+export default async function Shop({searchParams}:{searchParams:Promise<{q?:string;collection?:string;min?:string;max?:string;sort?:string;page?:string;sale?:string;brand?:string;stock?:string;deal?:string}>}){
   const sp=await searchParams
   const q=sp.q?.trim();const min=Number(sp.min);const max=Number(sp.max);const sort=sp.sort||'newest'
   // Search forgives typos, Arabic spellings and the store's word list (lib/smart-search.ts); the
@@ -68,14 +73,19 @@ export default async function Shop({searchParams}:{searchParams:Promise<{q?:stri
   const [unpublishedIds,{theme},candidates,collections]=await Promise.all([
     getUnpublishedProductIds(),
     getThemeState(),
-    q||sp.sale==='flash'?db.product.findMany({where,select:{id:true,basePrice:true,createdAt:true,variants:{select:{price:true}}}})
-      :storefrontCached(`shop-candidates:${sp.collection||''}`,()=>db.product.findMany({where,select:{id:true,basePrice:true,createdAt:true,variants:{select:{price:true}}}})),
+    q||sp.sale==='flash'?db.product.findMany({where,select:CANDIDATE_SELECT})
+      :storefrontCached(`shop-candidates:${sp.collection||''}`,()=>db.product.findMany({where,select:CANDIDATE_SELECT})),
     storefrontCached('shop-collections',()=>db.collection.findMany({where:{isActive:true},orderBy:{sortOrder:'asc'}}))
   ])
   const hasMin=Number.isFinite(min)&&min>0;const hasMax=Number.isFinite(max)&&max>0
   const minCents=hasMin?Math.trunc(min*100):null;const maxCents=hasMax?Math.trunc(max*100):null
   const hidden=new Set(unpublishedIds)
-  let scoped=candidates.filter(p=>!hidden.has(p.id)).map(p=>({id:p.id,createdAt:p.createdAt,effectivePrice:effectivePriceCents(p)}))
+  const shown=candidates.filter(p=>!hidden.has(p.id))
+  const soldOut=withCardStock(shown).map(p=>p.soldOut)
+  const visible=shown.map((p,i)=>({...p,soldOut:soldOut[i]}))
+  // Brands offered in the filter: those of everything this listing could show, before any filter narrows it.
+  const brands=brandFacets(visible)
+  let scoped=visible.filter(p=>matchesListingFilters(p,sp)).map(p=>({id:p.id,createdAt:p.createdAt,effectivePrice:effectivePriceCents(p)}))
   if(hasMin)scoped=scoped.filter(p=>p.effectivePrice>=minCents!)
   if(hasMax)scoped=scoped.filter(p=>p.effectivePrice<=maxCents!)
   // Best selling / top rated used to be sorted in the browser over everything loaded; with
@@ -96,5 +106,5 @@ export default async function Shop({searchParams}:{searchParams:Promise<{q?:stri
   const ordered=pageIds.map(id=>rowById.get(id)).filter((p):p is NonNullable<typeof p>=>Boolean(p)).map(p=>({...p,effectivePrice:effectivePriceCents(p)}))
   const products=await withProductStats(withCardStock(ordered))
   const sections=(themeTemplates(theme).Collection||[]).filter((s:any)=>s&&!COLLECTION_ZONE_EXCLUDE.has(s.type))
-  return <><AliExpressShop theme={theme} products={products} collections={collections} query={sp} sections={sections} pagination={{page,pages,total}} suggestion={suggestion}/><Footer theme={theme}/></>
+  return <><AliExpressShop theme={theme} products={products} collections={collections} query={sp} sections={sections} pagination={{page,pages,total}} suggestion={suggestion} brands={brands}/><Footer theme={theme}/></>
 }

@@ -51,7 +51,7 @@ const CARD_SELECT = {
   images: { select: { url: true, alt: true }, orderBy: { sortOrder: 'asc' as const }, take: 1 },
 }
 
-async function suggestionIds(productIds: string[], hidden: string[]): Promise<string[]> {
+async function suggestionIds(productIds: string[], hidden: string[], related = false): Promise<string[]> {
   const exclude = new Set([...productIds, ...hidden])
   const ordered = await db.orderItem.findMany({
     where: { productId: { in: productIds }, order: { status: { notIn: [...UNCOUNTED_STATUSES] } } },
@@ -65,14 +65,16 @@ async function suggestionIds(productIds: string[], hidden: string[]): Promise<st
     : []
   const ranked = rankBoughtTogether(together, exclude)
 
-  // Fallbacks: the same collections first, then featured and newest.
+  // Fallbacks: the same collections first, then featured and newest. `related` (the product page's "Frequently bought
+  // together") stops after the same collections: padding it with any popular product paired a food thermometer with
+  // tissues under a heading that claims customers bought them together.
   const collections = await db.collectionProduct.findMany({ where: { productId: { in: productIds } }, select: { collectionId: true } })
   const collectionIds = [...new Set(collections.map(c => c.collectionId))]
   const [sameCollection, popular] = await Promise.all([
     collectionIds.length
       ? db.product.findMany({ where: { status: 'ACTIVE', giftCard: false, id: { notIn: [...exclude] }, collections: { some: { collectionId: { in: collectionIds } } } }, select: { id: true }, orderBy: [{ featured: 'desc' }, { createdAt: 'desc' }], take: 24 })
       : Promise.resolve([]),
-    db.product.findMany({ where: { status: 'ACTIVE', giftCard: false, id: { notIn: [...exclude] } }, select: { id: true }, orderBy: [{ featured: 'desc' }, { createdAt: 'desc' }], take: 24 }),
+    related ? Promise.resolve([]) : db.product.findMany({ where: { status: 'ACTIVE', giftCard: false, id: { notIn: [...exclude] } }, select: { id: true }, orderBy: [{ featured: 'desc' }, { createdAt: 'desc' }], take: 24 }),
   ])
   return fillSuggestions(ranked, [...sameCollection, ...popular].map(p => p.id), 24)
 }
@@ -90,12 +92,13 @@ export type Suggestion = {
 }
 
 // Up to `limit` products to suggest with these, in order, each one in stock.
-export async function getBoughtTogether(productIds: string[], limit = 4): Promise<Suggestion[]> {
+export async function getBoughtTogether(productIds: string[], limit = 4, options: { related?: boolean } = {}): Promise<Suggestion[]> {
   const ids = [...new Set(productIds)].filter(Boolean).sort()
   if (!ids.length) return []
   const hidden = await getUnpublishedProductIds()
-  return storefrontCached(`bought-together:${ids.join(',')}:${limit}:${hidden.join(',')}`, async () => {
-    const candidates = await suggestionIds(ids, hidden)
+  const related = options.related === true
+  return storefrontCached(`bought-together:${ids.join(',')}:${limit}:${related ? 'related' : 'any'}:${hidden.join(',')}`, async () => {
+    const candidates = await suggestionIds(ids, hidden, related)
     if (!candidates.length) return []
     const products = await db.product.findMany({ where: { id: { in: candidates }, status: 'ACTIVE', giftCard: false }, select: CARD_SELECT })
     const cards = new Map(withCardStock(products).map(p => [p.id, p]))
