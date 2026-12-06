@@ -118,6 +118,8 @@ export function Footer({ theme }: { theme?: any }) {
           <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="focalFooterWhatsapp">
             <MessageCircle size={15} /> {t('WhatsApp us')}
           </a>
+          {/* The number as text too: many customers save it rather than tap. */}
+          <span className="focalFooterWhatsappNumber" dir="ltr">{whatsapp}</span>
         </div>
       </div>
     )}

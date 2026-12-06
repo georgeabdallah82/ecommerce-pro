@@ -838,7 +838,7 @@ html body.mk .cartTrustUX small { font-size: 12px !important; }
    display face has no Arabic letters. Nothing here changes data, prices or behaviour. */
 body.mk {
   /* Bricolage, or the heading font chosen in Theme settings (--store-display-face: lib/font-options.ts). */
-  --mk-display: var(--store-display-face, var(--font-bricolage)), var(--store-font-heading), system-ui, sans-serif;
+  --mk-display: var(--store-display-face, var(--font-dm-sans)), var(--store-font-heading), system-ui, sans-serif;
   /* Theme settings › Layout › Section spacing (76 by default) scales the gaps: 40px on phones, 64px on computers at 76. */
   --mk-section-gap: calc(var(--store-section-space, 76px) * 40 / 76);
 }

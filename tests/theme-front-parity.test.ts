@@ -7,13 +7,14 @@ import { marketDisplayFace, fontCssStack } from '@/lib/font-options'
 const read = (path: string) => readFileSync(path, 'utf8')
 
 test('headlines use Bricolage until the owner picks another heading font', () => {
-  assert.equal(marketDisplayFace(undefined), 'var(--font-bricolage)')
-  assert.equal(marketDisplayFace('dmSans'), 'var(--font-bricolage)')
+  assert.equal(marketDisplayFace(undefined), fontCssStack('dmSans'))
+  assert.equal(marketDisplayFace('dmSans'), fontCssStack('dmSans'))
+  assert.equal(marketDisplayFace('bricolage'), 'var(--font-bricolage)')
   assert.equal(marketDisplayFace('libreCaslonText'), fontCssStack('libreCaslonText'))
   for (const file of ['app/layout.tsx', 'components/theme-preview-frame.tsx']) {
     assert.match(read(file), /'--store-display-face': marketDisplayFace\(theme\.typography\?\.heading\)/, file)
   }
-  assert.match(read('app/storefront-market.css'), /--mk-display: var\(--store-display-face, var\(--font-bricolage\)\), var\(--store-font-heading\)/)
+  assert.match(read('app/storefront-market.css'), /--mk-display: var\(--store-display-face, var\(--font-dm-sans\)\), var\(--store-font-heading\)/)
 })
 
 test('market buttons, page width and section gaps follow Theme settings, with the old values as the defaults', () => {

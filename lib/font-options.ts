@@ -18,9 +18,11 @@ export const FONT_OPTIONS: Array<{ key: string; label: string; cssVar: string; c
   { key: 'workSans', label: 'Work Sans', cssVar: 'var(--font-work-sans)', category: 'sans' },
 ]
 
+// IBM Plex Sans Arabic follows every chosen font: none of them has Arabic letters, so Arabic text (the Arabic store,
+// an Arabic product name) is set in the brand's Arabic face instead of whatever the phone has (lib/fonts.ts).
 const FALLBACK_STACK: Record<'sans' | 'serif', string> = {
-  sans: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-  serif: 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif',
+  sans: 'var(--font-plex-arabic), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  serif: 'var(--font-plex-arabic), ui-serif, Georgia, Cambria, "Times New Roman", Times, serif',
 }
 
 export function fontCssStack(key: string | undefined): string {
@@ -28,10 +30,10 @@ export function fontCssStack(key: string | undefined): string {
   return `${match.cssVar}, ${FALLBACK_STACK[match.category]}`
 }
 
-// The market storefront's headline face (app/storefront-market.css, --mk-display): Bricolage Grotesque while the
-// heading font is the market default (DM Sans), otherwise the heading font the owner chose in Theme settings ›
-// Typography. It used to be Bricolage whatever was chosen, so that setting changed no headline.
+// The market storefront's headline face (app/storefront-market.css, --mk-display): the heading font chosen in Theme
+// settings › Typography, DM Sans by default. The Yalla Haul brand sets headlines in DM Sans ExtraBold; they used to be
+// Bricolage Grotesque whenever the heading font was left at DM Sans. Bricolage is still there when picked on purpose.
 export const MARKET_DEFAULT_HEADING = 'dmSans'
 export function marketDisplayFace(key: string | undefined): string {
-  return !key || key === MARKET_DEFAULT_HEADING || key === 'bricolage' ? 'var(--font-bricolage)' : fontCssStack(key)
+  return key === 'bricolage' ? 'var(--font-bricolage)' : fontCssStack(key || MARKET_DEFAULT_HEADING)
 }

@@ -1,0 +1,27 @@
+/* Yalla Haul brand rules, loaded after every other storefront stylesheet (app/layout.tsx), so they win over the
+   older theme layers without editing each of them (docs/brand-phase1-2026-12.md):
+   - discount badges are haul-orange with ink text, never red (the brand keeps red for things you tap or buy);
+   - one main action per screen: product cards use the outlined button on phones too (desktop already does). */
+
+html body .mkCardBadge,
+html body .focalBadge,
+html body .aliProductDiscountBadge,
+html body .aliProductDiscountPill,
+html body .focalStorefront .focalBadge {
+  background: var(--store-accent, #ff7a1a) !important;
+  color: #121212 !important;
+  box-shadow: none !important;
+  text-transform: none !important;
+}
+
+@media (max-width: 760px) {
+  html body.mk .mkCardAdd:not(.done):not(.soldOut):not(:disabled) {
+    background: var(--store-surface, #fff);
+    color: var(--store-primary, #d7261e);
+    box-shadow: inset 0 0 0 1.5px var(--store-primary, #d7261e);
+  }
+}
+
+/* Reviews with none yet: one quiet line (components/aliexpress-product.tsx). */
+.aliReviewNone { margin: 4px 0 0; color: var(--store-muted, #5b616b); font-size: 15px; }
+.aliReviewNone a { color: var(--store-primary, #d7261e); font-weight: 700; text-underline-offset: 3px; }

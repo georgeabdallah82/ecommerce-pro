@@ -21,7 +21,7 @@ export const defaultTheme={
   accessibility:{focusRing:true,highContrast:false},
   // Bar under the header: where the customer is having their order delivered and when.
   // areas is one "Area | delivery time" per line; the chosen area is pre-filled at checkout.
-  delivery:{enabled:true,areas:'Beirut | Tomorrow\nMetn | Tomorrow\nKeserwan | Within 24–48 hours\nJbeil | Within 48 hours\nNorth | Within 48 hours\nSouth | Within 48 hours\nBekaa | Within 48 hours',note:'Cash on delivery'},
+  delivery:{enabled:true,areas:'Beirut | 2–3 days\nMetn | 3–5 days\nKeserwan | 3–5 days\nJbeil | 3–5 days\nNorth | 3–5 days\nSouth | 3–5 days\nBekaa | 3–5 days',note:'Cash on delivery'},
   // Floating WhatsApp button. Empty number uses the store's contact phone (Settings).
   whatsapp:{enabled:false,number:'',message:'Hi! I would like to order.',position:'right',label:'',showOnMobile:true},
   // Product cards: the small line under the price.

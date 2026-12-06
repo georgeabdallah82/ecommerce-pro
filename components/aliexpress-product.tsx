@@ -338,9 +338,9 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
 
           <div className="aliBuyRow">
             {canSell ? <>
-              <button className="focalButton aliBuyNow" onClick={buyNow} disabled={!purchaseAllowed} title={purchaseAllowed ? undefined : t('This quantity is not available')}>{isPreorder ? t('Pre-order now') : t('Buy Now')}</button>
+              <button className="focalButton aliBuyNow" onClick={buyNow} disabled={!purchaseAllowed} title={purchaseAllowed ? undefined : t('This quantity is not available')}>{isPreorder ? t('Pre-order now') : t('Buy now')}</button>
               <button className={`focalButton primary aliAddToCart ${added ? 'addedSuccess' : ''}`} onClick={addToCart} disabled={!purchaseAllowed} title={purchaseAllowed ? undefined : t('This quantity is not available')}>
-                {added ? <>{t('Added')} <Check size={16} /></> : <>{t('Add to Cart')} <ShoppingBag size={16} /></>}
+                {added ? <>{t('Added')} <Check size={16} /></> : <>{t('Add to cart')} <ShoppingBag size={16} /></>}
               </button>
             </> : (
               // Sold out (this option or the whole product): offer to tell the customer when it's back.
@@ -413,7 +413,7 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
 
       {showReviews && (
         <div className="aliContainer aliReviewsSection" id="reviews">
-          <h2>{t('Customer Reviews')}</h2>
+          <h2>{t('Customer reviews')}</h2>
           {/* The rating at a glance: the average, how many reviews, and how many gave each star. */}
           {reviews.length > 0 && <div className="aliReviewSummary">
             <div className="aliReviewScore">
@@ -438,7 +438,9 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
           </div>}
           {reviewEligibility === 'can_review' && <ReviewForm productId={product.id} />}
           {reviewEligibility === 'already_reviewed' && <p className="aliReviewFormNote">{t("You've already reviewed this product. Thanks for the feedback.")}</p>}
-          {reviewEligibility === 'guest' && (() => {
+          {/* No reviews yet: one line instead of a large sign-in box, so a new store doesn't advertise an empty section. */}
+          {reviewEligibility === 'guest' && reviews.length === 0 && <p className="aliReviewNone">{t('No reviews yet.')} <Link href={`/account/login?next=${encodeURIComponent(`/product/${product.slug}#reviews`)}`}>{t('Bought it? Sign in to review')}</Link></p>}
+          {reviewEligibility === 'guest' && reviews.length > 0 && (() => {
             // Bring the customer straight back to this product's reviews after signing in.
             const back = encodeURIComponent(`/product/${product.slug}#reviews`)
             return <div className="aliReviewSignIn" role="note">
@@ -484,7 +486,7 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
       )}
 
       {questionsEnabled && <ProductQuestions productId={product.id} questions={Array.isArray(product.questions) ? product.questions : []} />}
-      {canSell && <StickyBuyBar watch=".aliBuyRow" price={money(shownPrice, theme.currency || 'USD')} compareAt={compareAt > shownPrice ? money(compareAt, theme.currency || 'USD') : undefined} addLabel={t('Add to Cart')} addedLabel={t('Added')} added={added} disabled={!purchaseAllowed} onAdd={addToCart} />}
+      {canSell && <StickyBuyBar watch=".aliBuyRow" price={money(shownPrice, theme.currency || 'USD')} compareAt={compareAt > shownPrice ? money(compareAt, theme.currency || 'USD') : undefined} addLabel={t('Add to cart')} addedLabel={t('Added')} added={added} disabled={!purchaseAllowed} onAdd={addToCart} />}
       {zoomOpen && gallery.length > 0 && <PhotoZoom photos={gallery.map((im: AnyMap) => ({ url: img(im.url), alt: im.alt || product.name }))} index={activeImgIndex} onIndex={setActiveImgIndex} onClose={() => setZoomOpen(false)} />}
       {viewPhoto && <div className="photoViewer" role="dialog" aria-modal="true" aria-label={t('Customer photo')} onClick={() => setViewPhoto('')}>
         <img src={viewPhoto} alt="" />
