@@ -40,6 +40,9 @@
     "crons": ["37 5 * * *", "*/15 * * * *"]
   },
   "vars": {
-    "EMAIL_FROM": "Yalla Haul <orders@yallahaul.com>"
+    "EMAIL_FROM": "Yalla Haul <orders@yallahaul.com>",
+    // The admin's own address (lib/admin-host.ts, docs/admin-subdomain-2026-12.md): yallahaul.com/admin is then
+    // "page not found", and alerts and owner emails link here. Remove this line to bring yallahaul.com/admin back.
+    "ADMIN_HOST": "admin.yallahaul.com"
   }
 }

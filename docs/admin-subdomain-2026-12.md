@@ -31,7 +31,10 @@ Nothing changes on `yallahaul.com` yet. Once `admin.yallahaul.com` is connected 
    chat. Turn on phone alerts again from this address (Settings › Notifications): browser alerts belong to an address.
 4. Tell the developer it works: stage 2 follows.
 
-## Stage 2: hide the admin on the store's address
+## Stage 2: hide the admin on the store's address (done, without Zero Trust)
+
+The owner chose not to use Cloudflare Zero Trust: `admin.yallahaul.com` shows the admin sign-in (password and 2-step code,
+with lockouts), and the store's address no longer shows the admin at all.
 
 `"ADMIN_HOST": "admin.yallahaul.com"` is added to `vars` in wrangler.jsonc. From then on:
 
