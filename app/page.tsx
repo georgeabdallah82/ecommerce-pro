@@ -1,4 +1,5 @@
 import {db} from '@/lib/prisma'
+import { storeAlternates } from '@/lib/lang-alternates'
 import { FlashSaleBanner, OccasionBanner } from '@/components/selling-client'
 import {getThemeState} from '@/lib/theme'
 import {translator} from '@/lib/i18n'
@@ -16,7 +17,7 @@ import { absoluteUrl, siteUrl } from '@/lib/seo'
 export const dynamic='force-dynamic'
 export const revalidate=0
 
-export const metadata: Metadata = { alternates: { canonical: '/' } }
+export async function generateMetadata(): Promise<Metadata> { return { alternates: await storeAlternates('/') } }
 
 export default async function Home(){
   const [{theme,sections,lang},unpublishedIds]=await Promise.all([getThemeState(),getUnpublishedProductIds()])

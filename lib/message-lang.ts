@@ -15,7 +15,7 @@ import { getStorefrontSettings } from '@/lib/storefront-settings'
 
 export const messageLang = (value: unknown): Lang | null => (value === 'ar' || value === 'en' ? value : null)
 
-async function languageSettings(): Promise<LanguageSettings | null> {
+export async function languageSettings(): Promise<LanguageSettings | null> {
   try {
     const theme = JSON.parse((await getStorefrontSettings()).get('theme.config') || '{}')
     return theme && typeof theme.languages === 'object' ? theme.languages : null

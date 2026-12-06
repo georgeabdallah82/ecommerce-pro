@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useMemo } from 'react'
+import { localePath, storePath } from '@/lib/lang-path'
 import { LANG_COOKIE, countOf, translator, type Lang, type Noun, type T } from '@/lib/i18n'
 
 type I18n = { lang: Lang; t: T; count: (n: number, noun: Noun) => string; dir: 'rtl' | 'ltr'; switchable: boolean; preview: boolean }
@@ -16,10 +17,15 @@ export function LangProvider({ lang, switchable = false, preview = false, childr
 
 export function useI18n() { return useContext(I18nContext) }
 
-// Remembered for a year; the page reloads so everything (server parts included) is redrawn.
-export function setLanguage(lang: Lang) {
+// Remembered for a year; the page reloads so everything (server parts included) is redrawn. Arabic opens the page's
+// Arabic address (/ar/..., lib/lang-path.ts) and English its plain one, so the address matches the language. In the
+// owner's preview (Arabic not switched on yet) there is no Arabic address, so the page just reloads.
+export function setLanguage(lang: Lang, preview = false) {
   try { document.cookie = `${LANG_COOKIE}=${lang}; path=/; max-age=31536000; samesite=lax` } catch {}
-  window.location.reload()
+  const { pathname, search, hash } = window.location
+  const target = preview ? storePath(pathname) : localePath(pathname, lang)
+  if (target === pathname) window.location.reload()
+  else window.location.assign(target + search + hash)
 }
 
 // "English" / "العربية" in the header and the phone menu, only when Arabic can be shown.
@@ -27,7 +33,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
   const { lang, switchable, preview } = useI18n()
   if (!switchable) return null
   const next: Lang = lang === 'ar' ? 'en' : 'ar'
-  return <button type="button" className={className || 'langSwitch'} lang={next} onClick={() => setLanguage(next)} title={preview ? 'Preview: customers do not see the Arabic version yet' : undefined}>
+  return <button type="button" className={className || 'langSwitch'} lang={next} onClick={() => setLanguage(next, preview)} title={preview ? 'Preview: customers do not see the Arabic version yet' : undefined}>
     {next === 'ar' ? 'العربية' : 'English'}{preview ? ' (preview)' : ''}
   </button>
 }

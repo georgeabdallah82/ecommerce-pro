@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { usePathname } from 'next/navigation'
+import { useStorePathname } from '@/components/use-store-pathname'
 import { Check, Copy, Gift, X } from 'lucide-react'
 import { useI18n } from '@/components/lang-provider'
 import { useSelling } from '@/components/selling-client'
@@ -16,7 +16,7 @@ const SKIP = ['/checkout', '/cart', '/admin', '/account', '/order', '/review', '
 // While it is due, the notification popup (components/push-opt-in.tsx) waits its turn.
 export default function WelcomePopup() {
   const { t } = useI18n()
-  const pathname = usePathname() || '/'
+  const pathname = useStorePathname() || '/'
   const selling = useSelling()
   const welcome = selling?.welcome
   const [open, setOpen] = useState(false)

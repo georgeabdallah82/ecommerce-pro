@@ -10,6 +10,8 @@ import { contentSecurityPolicy } from '@/lib/csp'
 import { httpsRedirectTarget, wwwRedirectTarget } from '@/lib/www-redirect'
 import { CAMERA_PATHS, applySecurityHeaders } from '@/lib/security-headers'
 import { isBlockedDuringMaintenance, skipsMaintenanceCheck } from '@/lib/maintenance-paths'
+import { LANG_PATH_HEADER, arabicInnerPath } from '@/lib/lang-path'
+import { LANG_COOKIE } from '@/lib/i18n'
 
 // /theme-editor-preview is a staff-only technical surface (the theme editor's iframe target,
 // see app/theme-editor-preview/page.tsx), reloaded on every draft edit -- exempting it here
@@ -72,7 +74,12 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const wwwTarget = wwwRedirectTarget(request.url, request.headers.get('host'))
   if (wwwTarget) return NextResponse.redirect(wwwTarget, 308)
 
-  const pathname = request.nextUrl.pathname
+  const requestPath = request.nextUrl.pathname
+  // An Arabic address (/ar/shop) is the same page as /shop, shown in Arabic (lib/lang-path.ts). Everything below works
+  // on the page's own path; the request is passed on to that page with x-lang-path, and the Arabic choice is remembered
+  // in the language cookie so links from there (which point to /shop, /product/...) stay in Arabic.
+  const arabicPath = arabicInnerPath(requestPath)
+  const pathname = arabicPath ?? requestPath
   // A path with broken percent-encoding (for example /product/%E0%A4%A) matches no page, and Next answers it with a
   // bare 500 while it matches the route. Show the normal not-found page instead, before any route is matched.
   try { decodeURIComponent(pathname) } catch { return NextResponse.rewrite(new URL('/not-found-page', request.url)) }
@@ -85,7 +92,19 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // in a same-origin <iframe>; every other route refuses to be framed.
   const csp = contentSecurityPolicy(nonce, isThemePreview ? "'self'" : "'none'")
   // x-pathname: the storefront's language is decided per page (admin pages stay English, lib/i18n-server.ts).
-  const withNonce = (headers: Headers) => { headers.set('x-nonce', nonce); headers.set('Content-Security-Policy', csp); headers.set('x-pathname', pathname); return headers }
+  const withNonce = (headers: Headers) => {
+    headers.set('x-nonce', nonce); headers.set('Content-Security-Policy', csp); headers.set('x-pathname', pathname)
+    // Next runs this proxy again on the rewritten request (/shop), which then already carries the header: keep it.
+    // Anything but "ar" is dropped; a visitor who sends "ar" themselves only gets the Arabic page, as with the cookie.
+    if (arabicPath || headers.get(LANG_PATH_HEADER) === 'ar') headers.set(LANG_PATH_HEADER, 'ar')
+    else headers.delete(LANG_PATH_HEADER)
+    return headers
+  }
+  const pageUrl = () => { const url = request.nextUrl.clone(); url.pathname = pathname; return url }
+  const rememberArabic = <R extends NextResponse>(response: R) => {
+    if (arabicPath && request.cookies.get(LANG_COOKIE)?.value !== 'ar') response.cookies.set(LANG_COOKIE, 'ar', { path: '/', maxAge: 31536000, sameSite: 'lax' })
+    return response
+  }
   if (pathname === '/admin/login') {
     const rewriteUrl = request.nextUrl.clone()
     rewriteUrl.pathname = '/admin-login'
@@ -114,7 +133,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     if (redirect) {
       // waitUntil keeps the Worker alive for the counter write after the redirect is sent.
       event.waitUntil(countRedirectHit(redirect.id).then(() => undefined, () => undefined))
-      const destination = /^https?:\/\//i.test(redirect.toPath) ? redirect.toPath : new URL(redirect.toPath, request.url)
+      const destination = /^https?:\/\//i.test(redirect.toPath) ? redirect.toPath : new URL(arabicPath && redirect.toPath.startsWith('/') ? `/ar${redirect.toPath === '/' ? '' : redirect.toPath}` : redirect.toPath, request.url)
       return NextResponse.redirect(destination, 308)
     }
   }
@@ -152,7 +171,8 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     return applySecurityHeaders(NextResponse.json({ error: 'Cross-site request blocked' }, { status: 403, headers: { 'Cache-Control': 'no-store' } }))
   }
 
-  const response = applySecurityHeaders(NextResponse.next({ request: { headers: withNonce(new Headers(request.headers)) } }), { framedBySameSite: isThemePreview, camera: CAMERA_PATHS.has(pathname) })
+  const forward = { request: { headers: withNonce(new Headers(request.headers)) } }
+  const response = applySecurityHeaders(rememberArabic(arabicPath ? NextResponse.rewrite(pageUrl(), forward) : NextResponse.next(forward)), { framedBySameSite: isThemePreview, camera: CAMERA_PATHS.has(pathname) })
   response.headers.set('Content-Security-Policy', csp)
 
   // The Android admin app signs its requests with a bearer token instead of the cookie (lib/mobile-auth.ts):

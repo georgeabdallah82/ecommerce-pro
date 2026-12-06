@@ -17,6 +17,8 @@ import './storefront-interactive.css'
 import './storefront-cards.css'
 import './storefront-whatsapp.css'
 import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { LANG_PATH_HEADER, hasLangAlternates, langAlternates } from '@/lib/lang-path'
 import { db } from '@/lib/prisma'
 import { getSiteSeo } from '@/lib/seo'
 import { getThemeState, defaultTheme, defaultNavigation } from '@/lib/theme'
@@ -54,11 +56,15 @@ const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').re
 
 export async function generateMetadata(): Promise<Metadata> {
   // Store-wide title, description and share image (lib/seo.ts); pages override what they know better.
-  const [seo, settings, themeState] = await Promise.all([
+  const [seo, settings, themeState, requestHeaders] = await Promise.all([
     getSiteSeo().catch(() => ({ brand, title: brand, description: `Shop ${brand} online.`, image: undefined })),
     getStorefrontSettings().catch(() => new Map<string, string>()),
-    getThemeState().catch(() => ({ theme: defaultTheme })),
+    getThemeState().catch(() => ({ theme: defaultTheme, lang: 'en' as const })),
+    headers(),
   ])
+  // Canonical and hreflang links (lib/lang-path.ts); a page that knows its own address better sets its own.
+  const path = requestHeaders.get('x-pathname') || '/'
+  const alternates = (themeState.theme as any)?.languages?.arabic === true && hasLangAlternates(path) ? langAlternates(path, themeState.lang, true) : undefined
   const images = seo.image ? [{ url: seo.image, alt: seo.title }] : undefined
   // Home-screen app (app/manifest.ts): iPhones read these instead of the manifest's icons.
   const appleIcon = appleTouchIcon({ large: settings.get(APP_ICON_LARGE), small: settings.get(APP_ICON_SMALL) }, appIconSource(themeState.theme))
@@ -66,6 +72,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: seo.title, template: `%s | ${seo.title}` },
     description: seo.description,
     metadataBase: new URL(siteUrl),
+    alternates,
     robots: { index: true, follow: true },
     openGraph: { type: 'website', siteName: seo.brand, title: seo.title, description: seo.description, url: siteUrl, images },
     twitter: { card: seo.image ? 'summary_large_image' : 'summary', title: seo.title, description: seo.description, images: seo.image ? [seo.image] : undefined },
@@ -103,6 +110,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // Same cached read the theme already made: the notification popup's switch and the AI assistant's chat button.
     getStorefrontSettings().catch(() => new Map<string, string>()),
   ])
+  // An Arabic address (/ar/...) while the Arabic store is off (and this is not the owner's preview): the English page.
+  if (requestHeaders.get(LANG_PATH_HEADER) === 'ar' && lang !== 'ar') redirect(requestHeaders.get('x-pathname') || '/')
   const vars = {
     '--store-bg': theme.colors.background, '--store-surface': theme.colors.surface, '--store-text': theme.colors.text, '--store-muted': theme.colors.muted,
     '--store-primary': theme.colors.primary, '--store-secondary': theme.colors.secondary, '--store-accent': theme.colors.accent, '--store-sale': theme.colors.sale,

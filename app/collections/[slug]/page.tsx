@@ -1,4 +1,5 @@
 import { db } from '@/lib/prisma'
+import { storeAlternates } from '@/lib/lang-alternates'
 import { getThemeState } from '@/lib/theme'
 import { withProductStats } from '@/lib/product-stats'
 import { CARD_STOCK_INCLUDE, withCardStock } from '@/lib/card-stock'
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { title, description } = collectionSeo(collection, seo?.brand)
   const image = isShareableImage(collection.imageUrl) ? absoluteUrl(collection.imageUrl) : seo?.image
   const url = `/collections/${slug}`
-  return { title, description, alternates: { canonical: url }, ...shareMeta({ title, description, url, image }) }
+  return { title, description, alternates: await storeAlternates(url), ...shareMeta({ title, description, url, image }) }
 }
 
 // Shared with /shop (app/shop/page.tsx) -- see that file's own comment on

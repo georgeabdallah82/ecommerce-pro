@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { useStorePathname } from '@/components/use-store-pathname'
 import { useI18n } from '@/components/lang-provider'
 import { GoogleTag, TrackingScripts } from '@/components/tracking-scripts'
 import type { TrackingConfig } from '@/lib/tracking'
@@ -56,7 +56,7 @@ export function ConsentTracking({ config, nonce }: { config: TrackingConfig; non
 
 // The banner: shown until the shopper chooses, and again from "Cookie settings". Not in the admin or the theme editor.
 export function CookieBanner({ googleBeforeChoice = false }: { googleBeforeChoice?: boolean }) {
-  const pathname = usePathname() || ''
+  const pathname = useStorePathname() || ''
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   useEffect(() => {

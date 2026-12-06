@@ -5,7 +5,7 @@
 // theme studio (Theme settings › Delivery bar / WhatsApp button; the tabs follow Navigation).
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { useStorePathname } from '@/components/use-store-pathname'
 import { ChevronDown, ChevronLeft, ChevronRight, FileText, Heart, LayoutGrid, MapPin, MessageCircle, Package, Search, UserRound, X } from 'lucide-react'
 import { whatsappUrl } from '@/lib/links'
 import { parseDeliveryAreas } from '@/lib/storefront-market'
@@ -29,7 +29,7 @@ export function DeliveryBar({ theme, variant = 'header' }: { theme: any; variant
   const areas = parseDeliveryAreas(d.areas)
   const [area, setArea] = useState('')
   const { t } = useI18n()
-  const pathname = usePathname()
+  const pathname = useStorePathname()
   // The header has one chip and the logo has another (only one shows at a time); both follow the same choice.
   useEffect(() => { const sync = () => setArea(readDeliveryArea()); sync(); window.addEventListener(DELIVERY_AREA_EVENT, sync); return () => window.removeEventListener(DELIVERY_AREA_EVENT, sync) }, [])
   // The cart and checkout have their own delivery details, so the strip would only push them down.
@@ -98,7 +98,7 @@ function isActiveUrl(url: string, pathname: string, here: string) {
 // scrolls with arrow buttons when it doesn't fit. Phones: hidden, since the menu button lists
 // the same links, unless the theme turns on `phone` (a row of scrollable pills).
 export function CategoryTabs({ navigation, phone = false }: { navigation: NavItem[]; phone?: boolean }) {
-  const pathname = usePathname() || '/'
+  const pathname = useStorePathname() || '/'
   const [search, setSearch] = useState('')
   const { t, count, dir } = useI18n()
   const [panel, setPanel] = useState<string | null>(null) // 'all' | root item id
@@ -197,7 +197,7 @@ export function CategoryTabs({ navigation, phone = false }: { navigation: NavIte
 // Phone menu: slides in from the left with the brand bar, account, search, every menu item
 // (sub-items fold open), the store's collections with pictures, and help links.
 export function MarketMenu({ open, onClose, navigation, brand, logo, logoWhite, light, shopper, delivery }: { open: boolean; onClose: () => void; navigation: NavItem[]; brand: string; logo?: string; logoWhite?: boolean; light?: boolean; shopper?: Shopper; delivery?: any }) {
-  const pathname = usePathname() || '/'
+  const pathname = useStorePathname() || '/'
   const roots = navTree(navigation)
   const [expanded, setExpanded] = useState<string | null>(null)
   const [area, setArea] = useState<{ name: string; eta: string } | null>(null)
@@ -351,7 +351,7 @@ function placeButton(el: HTMLElement): ButtonPlace {
 // root layout's copy (published settings) stays out of it.
 export function WhatsAppFloat({ theme }: { theme: any }) {
   const w = theme.whatsapp || {}
-  const pathname = usePathname() || '/'
+  const pathname = useStorePathname() || '/'
   const [store, setStore] = useState<{ phone: string; country: string } | null>(null)
   const { t } = useI18n()
   const enabled = w.enabled === true

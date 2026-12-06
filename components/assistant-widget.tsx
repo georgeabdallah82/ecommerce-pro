@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { useStorePathname } from '@/components/use-store-pathname'
 import { MessageCircle, RotateCcw, Send, Sparkles, X } from 'lucide-react'
 import { useI18n } from '@/components/lang-provider'
 import { money } from '@/lib/config'
@@ -53,7 +53,7 @@ function load(): Saved {
 
 export function AssistantWidget({ welcome, welcomeAr, suggestions, side, storeName }: { welcome: string; welcomeAr: string; suggestions: AssistantSuggestion[]; side: 'left' | 'right'; storeName: string }) {
   const { t, lang, dir } = useI18n()
-  const pathname = usePathname() || '/'
+  const pathname = useStorePathname() || '/'
   const [open, setOpen] = useState(false)
   const [state, setState] = useState<Saved>({ conversationId: null, messages: [] })
   const [ready, setReady] = useState(false)

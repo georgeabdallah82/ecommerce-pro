@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { useStorePathname } from '@/components/use-store-pathname'
 
 // Who is signed in, for the storefront header and menu. Store pages are cached and shared by
 // every visitor, so the name can't be part of the page: it's asked for from the browser. Asked
@@ -29,7 +29,7 @@ function fetchShopper(force = false): Promise<Shopper> {
 const accountArea = (path: string) => path.startsWith('/account') || path.startsWith('/checkout')
 
 export function useShopper(): Shopper {
-  const pathname = usePathname() || '/'
+  const pathname = useStorePathname() || '/'
   const [shopper, setShopper] = useState<Shopper>(null)
   const last = useRef<string | null>(null)
 

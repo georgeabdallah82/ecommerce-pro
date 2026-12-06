@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { useStorePathname } from '@/components/use-store-pathname'
 import { Bell, X } from 'lucide-react'
 import { PUSH_PROMPT_DELAY_MS, PUSH_PROMPT_DISMISSED_KEY, PUSH_PROMPT_SUBSCRIBED_KEY, shouldOfferPush } from '@/lib/push-opt-in'
 import { pushSupported, subscribeThisBrowser } from '@/lib/push-client'
@@ -21,7 +21,7 @@ function store(key: string, value: string | null) {
 // Browsers without web push (iPhone Safari outside a home-screen app) never see it.
 export default function PushOptIn({ vapidPublicKey, enabled, storeName }: { vapidPublicKey?: string; enabled: boolean; storeName: string }) {
   const { t } = useI18n()
-  const pathname = usePathname() || '/'
+  const pathname = useStorePathname() || '/'
   const [open, setOpen] = useState(false)
   const [state, setState] = useState<'ask' | 'busy' | 'done' | 'blocked'>('ask')
 

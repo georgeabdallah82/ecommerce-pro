@@ -3,7 +3,7 @@
 import { ArrowRight, Check, ChevronDown, Clock, Gift, Heart, Megaphone, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, Tag, Trash2, Truck, UserRound, X } from 'lucide-react'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { useStorePathname } from '@/components/use-store-pathname'
 import { keyOf, useCart } from './cart-provider'
 import { CategoryTabs, DeliveryBar, MarketMenu } from './market-chrome'
 import { LanguageSwitch, useI18n } from './lang-provider'
@@ -300,7 +300,7 @@ function DesktopNode({ item, openId, setOpenId }: { item: TreeItem; openId: stri
 }
 
 export default function StoreNavFixed({ theme, navigation }: { theme: any; navigation: NavItem[] }) {
-  const pathname = usePathname() || '/'
+  const pathname = useStorePathname() || '/'
   const { t, count: plural } = useI18n()
   // One header and announcement bar for the whole site (lib/site-header.ts): storefront pages
   // send theme.siteHeader; the theme editor preview sends the Home list it is editing.

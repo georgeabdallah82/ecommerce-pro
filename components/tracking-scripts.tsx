@@ -1,12 +1,13 @@
 'use client'
 
 import Script from 'next/script'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
+import { useStorePathname } from '@/components/use-store-pathname'
 import { Suspense, useEffect, useRef } from 'react'
 import type { TrackingConfig } from '@/lib/tracking'
 
 function RouteChangePageViews({ config }: { config: TrackingConfig }) {
-  const pathname = usePathname()
+  const pathname = useStorePathname()
   const searchParams = useSearchParams()
   // The pixel snippets already count the page they load on, so only a change of address is
   // reported -- comparing addresses (not "first render") keeps this right even when React runs
