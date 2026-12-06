@@ -3,7 +3,9 @@ import { getUnpublishedProductIds } from '@/lib/sales-channels'
 import { CARD_STOCK_INCLUDE, stockLeft, stockState, withCardStock } from '@/lib/card-stock'
 import { getStoreIdentity } from '@/lib/store-identity'
 import { getStorefrontSettings } from '@/lib/storefront-settings'
-import { feedCategories, productFeedXml } from '@/lib/product-feed'
+import { cheapestShippingByCountry, feedCategories, productFeedXml } from '@/lib/product-feed'
+import { normalizeCountry } from '@/lib/countries'
+import { resolveFreeShippingThresholdCents } from '@/lib/pricing'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,7 +26,11 @@ export async function GET(req: Request) {
   try {
     // The address it was reached on, so the links follow the store when its domain changes.
     const url = new URL(req.url).origin
-    const [unpublishedIds, store, settings] = await Promise.all([getUnpublishedProductIds(), getStoreIdentity(), getStorefrontSettings()])
+    const [unpublishedIds, store, settings, zones] = await Promise.all([
+      getUnpublishedProductIds(), getStoreIdentity(), getStorefrontSettings(),
+      db.shippingZone.findMany({ where: { isActive: true }, select: { countries: true, rates: { where: { isActive: true }, select: { name: true, price: true, freeAbove: true } } }, take: 50 }),
+    ])
+    const shipping = cheapestShippingByCountry(zones, resolveFreeShippingThresholdCents(settings.get('checkout.freeShippingThreshold')), normalizeCountry)
     const rows = await db.product.findMany({
       where: { status: 'ACTIVE', giftCard: false, id: { notIn: unpublishedIds } },
       select: {
@@ -43,7 +49,7 @@ export async function GET(req: Request) {
       const state = stockState({ available: stockLeft(row).product, trackInventory: row.trackInventory, continueSellingWhenOutOfStock: row.continueSellingWhenOutOfStock, preorder: row.preorder })
       return { ...card, preorder: state === 'preorder', categories: feedCategories(collections) }
     })
-    const body = productFeedXml(products, { name: store.name, url, currency: (settings.get('store.currency') || 'USD').toUpperCase() })
+    const body = productFeedXml(products, { name: store.name, url, currency: (settings.get('store.currency') || 'USD').toUpperCase(), shipping })
     const response = new Response(body, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': `public, max-age=${FEED_SECONDS}` } })
     if (cache) await cache.put(cacheKey, response.clone()).catch(() => {})
     return response

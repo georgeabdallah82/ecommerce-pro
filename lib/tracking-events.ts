@@ -87,7 +87,7 @@ export function trackLead() {
 // `customer` holds SHA-256 hashes (made on the server) of the buyer's email and phone, so the
 // platforms can match the sale to the person who saw the ad without receiving them in plain
 // text ("advanced matching"). It improves how many cash-on-delivery sales get credited to ads.
-export function trackPurchase(order: { orderNumber: string; value: number; currency: string; items: TrackedLineItem[]; customer?: { em?: string; ph?: string } }) {
+export function trackPurchase(order: { orderNumber: string; value: number; currency: string; items: TrackedLineItem[]; customer?: { em?: string; ph?: string; gph?: string } }) {
   if (typeof window === 'undefined') return
   const em = order.customer?.em
   const ph = order.customer?.ph
@@ -101,6 +101,10 @@ export function trackPurchase(order: { orderNumber: string; value: number; curre
     content_type: 'product',
     num_items: order.items.reduce((s, i) => s + i.quantity, 0),
   }, { eventID: `purchase-${order.orderNumber}` }))
+  // Google Ads enhanced conversions: the same hashes, set just before the conversion. Google uses them only with
+  // the shopper's consent (ad_user_data), so before Accept they are not sent.
+  const gph = order.customer?.gph
+  if (window.__googleAdsSendTo && (em || gph)) safely(() => window.gtag?.('set', 'user_data', { ...(em ? { sha256_email_address: em } : {}), ...(gph ? { sha256_phone_number: gph } : {}) }))
   if (window.__googleAdsSendTo) safely(() => window.gtag?.('event', 'conversion', { send_to: window.__googleAdsSendTo, value: order.value, currency: order.currency, transaction_id: order.orderNumber }))
   safely(() => window.gtag?.('event', 'purchase', {
     transaction_id: order.orderNumber,
