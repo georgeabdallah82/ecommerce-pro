@@ -1,4 +1,5 @@
 import { db } from '@/lib/prisma'
+import { adminLink } from '@/lib/admin-host'
 import { issueGiftCardsForOrder } from '@/lib/gift-cards'
 import { runInBackground } from '@/lib/background'
 import { queueRetry } from '@/lib/outbox'
@@ -583,7 +584,7 @@ export async function sendRefillReminderEmail(to: string, reminder: { firstName:
 // The owner's morning summary (lib/daily-summary.ts works out the numbers and words).
 export async function sendDailySummaryEmail(to: string, summary: { subject: string; dayLabel: string; ordersYesterday: number; sales: string; waiting: string[]; lowStock: Array<{ name: string; left: number }>; reviewEmailsSent: number }) {
   const brand = await emailBrand()
-  const admin = siteUrl() ? `${siteUrl()}/admin` : ''
+  const admin = siteUrl() ? adminLink('/admin', siteUrl()) : ''
   const link = (path: string, label: string) => admin ? `<a href="${escapeHtml(`${admin}${path}`)}" style="color:${brand.color};font-weight:700;text-decoration:none">${escapeHtml(label)}</a>` : ''
   const stat = (value: string, label: string) => `<td width="50%" style="padding:14px 16px;background:#f6f6f4;border-radius:10px"><div style="font-size:22px;font-weight:800;color:#121212">${escapeHtml(value)}</div><div style="font-size:12px;color:#6b7280;margin-top:2px">${escapeHtml(label)}</div></td>`
   const html = layout(`
@@ -610,7 +611,7 @@ export async function sendDailySummaryEmail(to: string, summary: { subject: stri
 export async function sendSecurityAlertEmail(to: string, alert: SecurityAlert) {
   const brand = await emailBrand()
   const message = securityAlertText(alert)
-  const settings = siteUrl() ? `${siteUrl()}/admin/settings` : ''
+  const settings = siteUrl() ? adminLink('/admin/settings', siteUrl()) : ''
   const html = layout(`
     <h1 style="font-size:20px;margin:0 0 12px;color:#b42318">Security alert</h1>
     ${message.lines.map(line => `<p style="font-size:14px;line-height:1.6;color:#3f3f46;margin:0 0 10px">${escapeHtml(line)}</p>`).join('')}
@@ -625,7 +626,7 @@ export async function sendSecurityAlertEmail(to: string, alert: SecurityAlert) {
 // "A customer could not place an order" / "An order is waiting": short and plain, with one button.
 export async function sendOrderProblemEmail(to: string, message: { subject: string; lines: string[]; path: string; button: string }) {
   const brand = await emailBrand()
-  const link = siteUrl() ? `${siteUrl()}${message.path}` : ''
+  const link = siteUrl() ? (message.path.startsWith('/admin') ? adminLink(message.path, siteUrl()) : `${siteUrl()}${message.path}`) : ''
   const html = layout(`
     <h1 style="font-size:20px;margin:0 0 12px;color:#b42318">${escapeHtml(message.subject)}</h1>
     ${message.lines.map(line => `<p style="font-size:14px;line-height:1.6;color:#3f3f46;margin:0 0 10px">${escapeHtml(line)}</p>`).join('')}
@@ -639,7 +640,7 @@ export async function sendOrderProblemEmail(to: string, message: { subject: stri
 // The owner's weekly report (Mondays, app/api/internal/daily/route.ts, lib/weekly-report.ts).
 export async function sendWeeklyReportEmail(to: string, r: { subject: string; weekLabel: string; currency: string; facts: WeeklyFacts; ordersChange: string; salesChange: string; cashWithDrivers: number; lowStock: number; adSpend: number }) {
   const brand = await emailBrand()
-  const admin = siteUrl() ? `${siteUrl()}/admin` : ''
+  const admin = siteUrl() ? adminLink('/admin', siteUrl()) : ''
   const m = (cents: number) => money(cents, r.currency)
   const f = r.facts
   const stat = (value: string, label: string, note = '') => `<td width="33%" style="padding:14px 12px;background:#f6f6f4;border-radius:10px;vertical-align:top"><div style="font-size:20px;font-weight:800;color:#121212">${escapeHtml(value)}</div><div style="font-size:12px;color:#6b7280;margin-top:2px">${escapeHtml(label)}</div>${note ? `<div style="font-size:12px;font-weight:700;color:${note.startsWith('-') ? '#b42318' : '#15803d'};margin-top:4px">${escapeHtml(note)} vs last week</div>` : ''}</td>`

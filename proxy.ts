@@ -12,11 +12,32 @@ import { CAMERA_PATHS, applySecurityHeaders } from '@/lib/security-headers'
 import { isBlockedDuringMaintenance, skipsMaintenanceCheck } from '@/lib/maintenance-paths'
 import { LANG_PATH_HEADER, arabicInnerPath } from '@/lib/lang-path'
 import { LANG_COOKIE } from '@/lib/i18n'
+import { STAFF_VIEW_COOKIE, configuredAdminHost, hiddenOnStoreHost, isAdminHost, servedOnAdminHost } from '@/lib/admin-host'
 
 // /theme-editor-preview is a staff-only technical surface (the theme editor's iframe target,
 // see app/theme-editor-preview/page.tsx), reloaded on every draft edit -- exempting it here
 // avoids a redirect-table lookup on every one of those renders, the same way /admin already is.
 const REDIRECT_BYPASS_PREFIXES = ['/admin', '/api', '/_next', '/theme-editor-preview']
+
+const ADMIN_PASS_HEADER = 'x-admin-pass'
+const ADMIN_MARK_HEADER = 'x-admin-mark'
+
+async function signAdminMark(nonce: string): Promise<string | null> {
+  const secret = process.env.AUTH_SECRET
+  if (!secret) return null
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`admin-host:${nonce}`)))
+  return btoa(String.fromCharCode(...mac))
+}
+
+async function validAdminMark(nonce: string | null, mark: string | null) {
+  if (!nonce || !mark) return false
+  const expected = await signAdminMark(nonce)
+  if (!expected || expected.length !== mark.length) return false
+  let diff = 0
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ mark.charCodeAt(i)
+  return diff === 0
+}
 
 function isStaticAsset(pathname: string) {
   return /\.[a-zA-Z0-9]+$/.test(pathname)
@@ -86,7 +107,29 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // /wp-login.php, /.env, /favicon.ico and other files the store does not have: a plain 404 here, without the store's
   // 404 page and the database reads that come with it (lib/probe-paths.ts).
   if (isFileProbe(pathname)) return applySecurityHeaders(new NextResponse('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } }))
+  // The admin's own address (lib/admin-host.ts). There, the admin, the API and Next's files are served; the address
+  // itself opens the admin; store pages go to the store's address (a "View store" link asks for the store with
+  // ?view=store); robots are told to stay out. On the store's address, once ADMIN_HOST is set, the admin is
+  // "page not found".
+  // Next runs this proxy again on a rewritten request (/admin/login -> /admin-login), and that second pass may arrive
+  // with another host. The first pass leaves a marker for it, signed with AUTH_SECRET, so it cannot be faked.
+  const host = request.headers.get('host') || request.nextUrl.host
+  const onAdminHost = isAdminHost(host) || (request.headers.get(ADMIN_PASS_HEADER) === '1' && await validAdminMark(request.headers.get('x-nonce'), request.headers.get(ADMIN_MARK_HEADER)))
+  if (onAdminHost) {
+    const toStore = () => {
+      const url = new URL(request.url)
+      url.searchParams.delete('view')
+      return `${url.protocol}//${host.replace(/^admin\./i, '')}${url.pathname}${url.search}`
+    }
+    if (requestPath === '/robots.txt') return applySecurityHeaders(new NextResponse('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' } }))
+    if (requestPath === '/') return NextResponse.redirect(request.nextUrl.searchParams.get('view') === 'store' ? toStore() : `${new URL(request.url).protocol}//${host}/admin`, 307)
+    if (!servedOnAdminHost(requestPath)) return NextResponse.redirect(toStore(), 307)
+  } else if (configuredAdminHost() && hiddenOnStoreHost(requestPath)) {
+    return applySecurityHeaders(NextResponse.rewrite(new URL('/not-found-page', request.url)))
+  }
+  const noIndexOnAdminHost = <R extends Response>(response: R) => { if (onAdminHost) response.headers.set('X-Robots-Tag', 'noindex, nofollow'); return response }
   const nonce = btoa(crypto.randomUUID())
+  const adminMark = onAdminHost ? await signAdminMark(nonce) : null
   const isThemePreview = pathname === '/theme-editor-preview'
   // The theme editor's live preview (components/theme-preview-frame.tsx) embeds this one route
   // in a same-origin <iframe>; every other route refuses to be framed.
@@ -94,6 +137,8 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // x-pathname: the storefront's language is decided per page (admin pages stay English, lib/i18n-server.ts).
   const withNonce = (headers: Headers) => {
     headers.set('x-nonce', nonce); headers.set('Content-Security-Policy', csp); headers.set('x-pathname', pathname)
+    headers.delete(ADMIN_PASS_HEADER); headers.delete(ADMIN_MARK_HEADER)
+    if (adminMark) { headers.set(ADMIN_PASS_HEADER, '1'); headers.set(ADMIN_MARK_HEADER, adminMark) }
     // Next runs this proxy again on the rewritten request (/shop), which then already carries the header: keep it.
     // Anything but "ar" is dropped; a visitor who sends "ar" themselves only gets the Arabic page, as with the cookie.
     if (arabicPath || headers.get(LANG_PATH_HEADER) === 'ar') headers.set(LANG_PATH_HEADER, 'ar')
@@ -110,7 +155,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     rewriteUrl.pathname = '/admin-login'
     const rewrite = NextResponse.rewrite(rewriteUrl, { request: { headers: withNonce(new Headers(request.headers)) } })
     rewrite.headers.set('Content-Security-Policy', csp)
-    return applySecurityHeaders(rewrite)
+    return noIndexOnAdminHost(applySecurityHeaders(rewrite))
   }
 
   const needsRedirectCheck = !REDIRECT_BYPASS_PREFIXES.some(p => pathname.startsWith(p)) && !isStaticAsset(pathname)
@@ -139,7 +184,8 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   }
 
   if (needsMaintenanceCheck) {
-    if (maintenanceSetting === 'true' && !(await isStaffSession(request.cookies.get('session')?.value))) {
+    // Staff who signed in on the admin address carry the staff_view cookie here (lib/auth.ts setSession).
+    if (maintenanceSetting === 'true' && !(await isStaffSession(request.cookies.get('session')?.value)) && !(await isStaffSession(request.cookies.get(STAFF_VIEW_COOKIE)?.value))) {
       // Rewriting to /maintenance is meaningless to an API client, and simply exempting the
       // whole '/api' prefix (as this used to) left checkout/orders/wishlist/reviews fully
       // reachable for non-staff visitors while every storefront page claimed the site wasn't
@@ -174,6 +220,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const forward = { request: { headers: withNonce(new Headers(request.headers)) } }
   const response = applySecurityHeaders(rememberArabic(arabicPath ? NextResponse.rewrite(pageUrl(), forward) : NextResponse.next(forward)), { framedBySameSite: isThemePreview, camera: CAMERA_PATHS.has(pathname) })
   response.headers.set('Content-Security-Policy', csp)
+  noIndexOnAdminHost(response)
 
   // The Android admin app signs its requests with a bearer token instead of the cookie (lib/mobile-auth.ts):
   // its answers are private too. No browser sends that header by itself, so it needs no same-origin check.
