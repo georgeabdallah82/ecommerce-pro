@@ -50,3 +50,18 @@ html body .focalStorefront .focalBadge {
    same look as the links beside them. */
 button.mkCatsLink { background: none; border: 0; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
 button.mkCatsLink:focus-visible, .mkCatsAll:focus-visible { outline: 2px solid var(--mk-ink, #121212); outline-offset: -2px; }
+
+/* "Order again" at the top of the homepage (components/home-order-again.tsx): one row of the shopper's
+   recent products, scrolling sideways, each with an outlined Add button (the page's main action stays the hero's). */
+.homeOrderAgain { margin-top: 18px; margin-bottom: 8px; }
+.homeOrderAgainHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.homeOrderAgainHead h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--store-text, #121212); }
+.homeOrderAgain ul { list-style: none; margin: 0; padding: 0 0 4px; display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; }
+.homeOrderAgain ul::-webkit-scrollbar { display: none; }
+.homeOrderAgain li { flex: 0 0 auto; width: min(280px, 78vw); display: flex; align-items: center; gap: 10px; padding: 10px; background: #fff; border: 1px solid var(--store-border, #ececec); border-radius: 14px; }
+.homeOrderAgain li img, .homeOrderAgainImg { flex: none; width: 64px; height: 64px; border-radius: 10px; object-fit: contain; background: #f6f6f4; }
+.homeOrderAgainText { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.homeOrderAgainText b { font-size: 14px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.homeOrderAgainText small { font-size: 14px; font-weight: 700; color: var(--store-primary, #d7261e); }
+.homeOrderAgain li button { flex: none; min-height: 40px; min-width: 64px; padding: 0 12px; border-radius: 10px; border: 0; box-shadow: inset 0 0 0 1.5px var(--store-primary, #d7261e); background: #fff; color: var(--store-primary, #d7261e); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.homeOrderAgain li button:focus-visible { outline: 2px solid var(--store-text, #121212); outline-offset: 2px; }

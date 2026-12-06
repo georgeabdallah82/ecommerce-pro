@@ -15,7 +15,8 @@ test('discount badges are haul-orange with ink text; phone card buttons are outl
 })
 
 test('one delivery promise: checkout uses a rate\'s day count only when the store has no area times', () => {
-  assert.match(read('app/checkout/page.tsx'), /const when = areaEta \|\| \(areas\.some\(a => a\.eta\) \? '' : rate\.estimatedDays/)
+  // Round 3 shows the area's time as dates first (docs/brand-round3-2026-12.md); the rule below is unchanged.
+  assert.match(read('app/checkout/page.tsx'), /\|\| areaEta \|\| \(areas\.some\(a => a\.eta\) \? '' : rate\.estimatedDays/)
   assert.match(read('lib/theme-defaults.ts'), /areas:'Beirut \| 2–3 days\\nMetn \| 3–5 days/)
 })
 

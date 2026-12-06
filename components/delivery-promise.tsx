@@ -6,6 +6,7 @@ import { whatsappUrl } from '@/lib/links'
 import { useI18n } from '@/components/lang-provider'
 import { loadStoreSettings } from '@/lib/store-settings-client'
 import { money } from '@/components/storefront-sections'
+import { useArrival } from '@/components/use-arrival'
 
 type Rate = { price: number; freeAbove?: number | null }
 
@@ -34,6 +35,7 @@ export default function DeliveryPromise({ area, eta, orderValue, currency, retur
   const { t } = useI18n()
   const [settings, setSettings] = useState<any>(null)
   const [rate, setRate] = useState<Rate | null>(null)
+  const arrival = useArrival(eta)
   useEffect(() => { let on = true; loadStoreSettings().then(data => { if (on) setSettings(data?.settings || null) }); return () => { on = false } }, [])
   const country = settings?.store?.country || ''
   useEffect(() => {
@@ -53,7 +55,8 @@ export default function DeliveryPromise({ area, eta, orderValue, currency, retur
     if (Number(rate.price) <= 0 || (freeAbove > 0 && orderValue >= freeAbove)) fee = t('Free delivery on this order')
     else fee = [money(Number(rate.price), currency), freeAbove > 0 ? t('free over {amount}', { amount: money(freeAbove, currency) }) : ''].filter(Boolean).join(' · ')
   } else if (freeAbove > 0) fee = t('Free delivery over {amount}', { amount: money(freeAbove, currency) })
-  const deliveryDetail = [fee, eta].filter(Boolean).join(' · ')
+  // The area's time as dates when it reads as days ("Arrives Tue 9 – Thu 11 Dec"), else as the store wrote it.
+  const deliveryDetail = [fee, arrival ? t('Arrives {dates}', { dates: arrival }) : eta].filter(Boolean).join(' · ')
 
   const whatsapp = whatsappUrl(settings?.contact?.phone, country)
   if (!settings && !eta) return null
