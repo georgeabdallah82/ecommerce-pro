@@ -1244,4 +1244,5 @@ export const AR: Record<string, string> = {
   "Open chat: new reply": "افتح المحادثة: ردّ جديد",
   "Our team will also reply here as soon as they can.": "سيردّ عليك فريقنا هنا أيضاً بأسرع وقت ممكن.",
   "Thanks for your message! Our team will reply here as soon as they can.": "شكراً لرسالتك! سيردّ عليك فريقنا هنا بأسرع وقت ممكن.",
+  "Until you choose, Google only receives anonymous visit signals, without cookies.": "إلى أن تختار، لا تتلقى Google سوى إشارات زيارة مجهولة الهوية، بدون ملفات تعريف الارتباط.",
 }

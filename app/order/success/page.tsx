@@ -23,14 +23,15 @@ import { proofState } from '@/lib/payment-proof'
 import s from './success.module.css'
 
 // Advanced matching for the ad pixels: SHA-256 of the buyer's email and phone, normalised the
-// way Meta and TikTok expect (lower-case email; phone as digits with the country code). Only the
-// hashes reach the browser.
+// way Meta and TikTok expect (lower-case email; phone as digits with the country code), plus the
+// phone as Google expects it (E.164, "+961..."). Only the hashes reach the browser.
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
 async function hashedCustomer(email: string | null, phone: string | null) {
   const em = (email || '').trim().toLowerCase()
   const country = phone ? (await db.setting.findUnique({ where: { key: 'store.country' } }).catch(() => null))?.value : ''
   const ph = internationalPhone(phone, country)
-  return { ...(em.includes('@') ? { em: sha256(em) } : {}), ...(ph ? { ph: sha256(ph) } : {}) }
+  // gph: the same phone in E.164 (with "+"), the form Google Ads enhanced conversions hash.
+  return { ...(em.includes('@') ? { em: sha256(em) } : {}), ...(ph ? { ph: sha256(ph), gph: sha256(`+${ph}`) } : {}) }
 }
 
 const address = (raw: string | null | undefined): Record<string, string> => { try { const a = JSON.parse(raw || '{}'); return a && typeof a === 'object' ? a : {} } catch { return {} } }

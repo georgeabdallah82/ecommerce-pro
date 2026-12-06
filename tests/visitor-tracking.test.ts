@@ -80,7 +80,10 @@ test('admin pages use the admin link (no background prefetch of every admin link
 test('ad pixels are only added on store pages', () => {
   const layout = read('app/layout.tsx')
   assert.match(layout, /pixelsAllowed = isTrackedPath\(/)
-  // Store pages only, and only after the shopper accepts (components/cookie-consent.tsx).
+  // Store pages only. Meta and TikTok only after the shopper accepts; Google's tag before that only with
+  // Consent Mode on, and then with every consent denied (components/cookie-consent.tsx, tracking-scripts.tsx).
   assert.match(layout, /\{pixelsAllowed \? <ConsentTracking/)
-  assert.match(read('components/cookie-consent.tsx'), /choice !== 'granted'\) return null/)
+  const consent = read('components/cookie-consent.tsx')
+  assert.match(consent, /\{granted \? <TrackingScripts /)
+  assert.match(consent, /\(granted \|\| config\.googleConsentMode\)/)
 })

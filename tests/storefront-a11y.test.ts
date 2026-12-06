@@ -9,8 +9,8 @@ const read = (path: string) => readFileSync(path, 'utf8')
 
 test('the skip link is the first keyboard stop, before the cookie banner', () => {
   const layout = read('app/layout.tsx')
-  assert.doesNotMatch(layout, /<body[^>]*><CookieBanner \/>/)
-  assert.match(layout, /<CartProvider><SkipLink\/><CookieBanner \/><NavProgress\/>/)
+  assert.doesNotMatch(layout, /<body[^>]*><CookieBanner[ />]/)
+  assert.match(layout, /<CartProvider><SkipLink\/><CookieBanner[^<]*\/><NavProgress\/>/)
 })
 
 test('the skip link has a target that exists on page load, so it resolves without JavaScript', () => {

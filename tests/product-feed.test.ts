@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { feedCategories, feedTitle, plainText, productFeedXml } from '@/lib/product-feed'
+import { cheapestShippingByCountry, feedCategories, feedTitle, plainText, productFeedXml } from '@/lib/product-feed'
+import { normalizeCountry } from '@/lib/countries'
+import { readFileSync } from 'node:fs'
 
 const store = { name: 'Yalla Haul', url: 'https://shop.example', currency: 'USD' }
 const base = { id: 'p1', name: 'Baloo tissues', slug: 'baloo-tissues', basePrice: 450, soldOut: false, images: [{ url: '/api/media/1.webp' }, { url: 'https://cdn.example/2.jpg' }] }
@@ -63,5 +65,51 @@ describe('feed descriptions Meta accepts', () => {
     assert.match(zero, /<g:description>Baloo Tissues<\/g:description>/)
     const own = productFeedXml([{ ...base, description: 'Soft tissues, 3 ply.' }], store)
     assert.match(own, /<g:description>Soft tissues, 3 ply.<\/g:description>/)
+  })
+})
+
+describe('product feed: delivery for Google Merchant Center', () => {
+  const zones = [
+    { countries: 'Lebanon|LB,LEBANON', rates: [{ name: 'Standard delivery', price: 500, freeAbove: 10000 }, { name: 'Express', price: 900, freeAbove: null }] },
+    { countries: 'Cyprus', rates: [{ name: 'Courier', price: 1500, freeAbove: null }] },
+  ]
+  it('the cheapest rate per country, with the lowest free-delivery threshold', () => {
+    const shipping = cheapestShippingByCountry(zones, 20000, normalizeCountry)
+    assert.deepEqual(shipping.find(s => s.country === 'LB'), { country: 'LB', service: 'Standard delivery', price: 500, freeAbove: 10000 })
+    assert.deepEqual(shipping.map(s => s.country).sort(), ['CY', 'LB'])
+    // A country name that can't be turned into a 2-letter code is skipped rather than sent wrong.
+    assert.deepEqual(cheapestShippingByCountry([{ countries: 'Atlantis', rates: [{ name: 'Boat', price: 100, freeAbove: null }] }], null, normalizeCountry), [])
+    assert.equal(cheapestShippingByCountry([{ countries: 'CY', rates: [{ name: 'Courier', price: 1500, freeAbove: null }] }], 20000, normalizeCountry)[0].freeAbove, 20000)
+  })
+  it('each item gets its delivery price, free once its price reaches the threshold', () => {
+    const shipping = cheapestShippingByCountry(zones, null, normalizeCountry)
+    const cheap = productFeedXml([{ ...base, basePrice: 450 }], { ...store, shipping })
+    const dear = productFeedXml([{ ...base, basePrice: 12000 }], { ...store, shipping })
+    assert.match(cheap, /<g:shipping><g:country>LB<\/g:country><g:service>Standard delivery<\/g:service><g:price>5\.00 USD<\/g:price><\/g:shipping>/)
+    assert.match(dear, /<g:shipping><g:country>LB<\/g:country><g:service>Standard delivery<\/g:service><g:price>0\.00 USD<\/g:price><\/g:shipping>/)
+    assert.doesNotMatch(productFeedXml([base], store), /g:shipping/)
+  })
+})
+
+describe('Google tag: Consent Mode and enhanced conversions', () => {
+  const tag = readFileSync('components/tracking-scripts.tsx', 'utf8')
+  const consent = readFileSync('components/cookie-consent.tsx', 'utf8')
+  it('every consent starts as the saved choice, or denied, before any config', () => {
+    const script = tag.slice(tag.indexOf('export function GoogleTag'))
+    const def = script.indexOf("gtag('consent','default',{ad_storage:g,analytics_storage:g,ad_user_data:g,ad_personalization:g")
+    assert.ok(def > 0)
+    assert.ok(def < script.indexOf("gtag('config'"))
+    assert.match(script, /var g=c==='granted'\?'granted':'denied'/)
+    assert.match(script, /gtag\('set','ads_data_redaction',true\)/)
+    assert.match(script, /allow_enhanced_conversions:true/)
+  })
+  it('Meta and TikTok still wait for Accept; Google loads before it only with Consent Mode on', () => {
+    assert.match(consent, /\{granted \? <TrackingScripts/)
+    assert.match(consent, /\(granted \|\| config\.googleConsentMode\)/)
+    assert.doesNotMatch(tag.slice(0, tag.indexOf('export function GoogleTag')), /googletagmanager/)
+  })
+  it('purchases send hashed email and E.164 phone for enhanced conversions', () => {
+    assert.match(readFileSync('lib/tracking-events.ts', 'utf8'), /sha256_email_address: em/)
+    assert.match(readFileSync('app/order/success/page.tsx', 'utf8'), /gph: sha256\(`\+\$\{ph\}`\)/)
   })
 })
