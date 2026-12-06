@@ -65,7 +65,27 @@ export function feedTitle(name: string) {
   return name.split(/(\s+)/).map(word => /\d/.test(word) ? word : word.replace(/[A-Za-z]+/g, w => w[0] + w.slice(1).toLowerCase())).join('')
 }
 
-export function productFeedXml(products: FeedProduct[], store: { name: string; url: string; currency: string }) {
+// Delivery for Google Merchant Center (g:shipping): per country, the cheapest active rate of the store's shipping
+// zones (Settings › Shipping), free once the product's price reaches that rate's "free above" or the store-wide
+// free-delivery threshold. Without it Merchant Center needs shipping set up in the account instead.
+export type FeedShipping = { country: string; service: string; price: number; freeAbove: number | null }
+
+export function cheapestShippingByCountry(zones: Array<{ countries: string; rates: Array<{ name: string; price: number; freeAbove: number | null }> }>, storeFreeAbove: number | null, normalize: (input: string) => string): FeedShipping[] {
+  const best = new Map<string, FeedShipping>()
+  for (const zone of zones) {
+    const codes = [...new Set(String(zone.countries || '').split(/[,\n|]/).map(c => normalize(c)).filter(c => /^[A-Z]{2}$/.test(c)))]
+    for (const rate of zone.rates) {
+      const freeAbove = [rate.freeAbove, storeFreeAbove].filter((n): n is number => typeof n === 'number' && n > 0).sort((a, b) => a - b)[0] ?? null
+      for (const country of codes) {
+        const current = best.get(country)
+        if (!current || rate.price < current.price) best.set(country, { country, service: rate.name.slice(0, 100), price: Math.max(0, rate.price), freeAbove })
+      }
+    }
+  }
+  return [...best.values()].slice(0, 20)
+}
+
+export function productFeedXml(products: FeedProduct[], store: { name: string; url: string; currency: string; shipping?: FeedShipping[] }) {
   const absolute = (url: string) => /^https?:\/\//i.test(url) ? url : `${store.url}${url.startsWith('/') ? '' : '/'}${url}`
   const items = products
     .filter(p => p.images.some(i => i.url && !/\.svg(\?|$)/i.test(i.url)))
@@ -91,6 +111,11 @@ export function productFeedXml(products: FeedProduct[], store: { name: string; u
         ...(onSale ? [`<g:sale_price>${xml(price(p.basePrice, store.currency))}</g:sale_price>`] : []),
         `<g:brand>${xml(p.brand || p.vendor || store.name)}</g:brand>`,
         validGtin(p.barcode) ? `<g:gtin>${validGtin(p.barcode)}</g:gtin>` : '<g:identifier_exists>no</g:identifier_exists>',
+        ...(store.shipping || []).map(s => {
+          // basePrice is what the shopper pays (the sale price when on sale).
+          const cost = s.freeAbove != null && p.basePrice >= s.freeAbove ? 0 : s.price
+          return `<g:shipping><g:country>${s.country}</g:country><g:service>${xml(s.service)}</g:service><g:price>${xml(price(cost, store.currency))}</g:price></g:shipping>`
+        }),
         ...(p.categories?.length ? [`<g:product_type>${xml(p.categories.join(', ').slice(0, 750))}</g:product_type>`, `<g:custom_label_0>${xml(p.categories[0].slice(0, 100))}</g:custom_label_0>`] : []),
         '</item>',
       ].join('')

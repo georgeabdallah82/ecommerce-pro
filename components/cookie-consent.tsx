@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useI18n } from '@/components/lang-provider'
-import { TrackingScripts } from '@/components/tracking-scripts'
+import { GoogleTag, TrackingScripts } from '@/components/tracking-scripts'
 import type { TrackingConfig } from '@/lib/tracking'
 import styles from './cookie-consent.module.css'
 
@@ -34,7 +34,10 @@ function saveChoice(choice: Choice) {
   try { localStorage.setItem(KEY, choice) } catch {}
 }
 
-// Loads the ad pixels only after the shopper has accepted.
+// Loads the ad pixels only after the shopper has accepted. Google's tag is the one exception when Consent Mode is
+// on (Settings › Tracking): it loads at once with every consent "denied" (no cookies), and is told "granted" when
+// the shopper accepts (components/tracking-scripts.tsx GoogleTag). It stays in the same place either way, so it
+// is never loaded twice.
 export function ConsentTracking({ config, nonce }: { config: TrackingConfig; nonce?: string }) {
   const [choice, setChoice] = useState<Choice | null>(null)
   useEffect(() => {
@@ -43,12 +46,16 @@ export function ConsentTracking({ config, nonce }: { config: TrackingConfig; non
     window.addEventListener(CHANGED, update)
     return () => window.removeEventListener(CHANGED, update)
   }, [])
-  if (choice !== 'granted') return null
-  return <TrackingScripts config={config} nonce={nonce} />
+  const granted = choice === 'granted'
+  const google = (config.gaMeasurementId || config.googleAdsId) && (granted || config.googleConsentMode)
+  return <>
+    {google ? <GoogleTag config={config} nonce={nonce} granted={granted} /> : null}
+    {granted ? <TrackingScripts config={config} nonce={nonce} /> : null}
+  </>
 }
 
 // The banner: shown until the shopper chooses, and again from "Cookie settings". Not in the admin or the theme editor.
-export function CookieBanner() {
+export function CookieBanner({ googleBeforeChoice = false }: { googleBeforeChoice?: boolean }) {
   const pathname = usePathname() || ''
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
@@ -98,6 +105,7 @@ export function CookieBanner() {
   return <div ref={bannerRef} role="region" aria-label={t('Cookies')} className={styles.banner}>
     <p className={styles.text}>
       {t('We use cookies to measure visits and to show you relevant ads on Facebook, Instagram, Google and TikTok.')}{' '}
+      {googleBeforeChoice ? <>{t('Until you choose, Google only receives anonymous visit signals, without cookies.')}{' '}</> : null}
       <Link href="/privacy-policy">{t('Privacy policy')}</Link>
     </p>
     <div className={styles.actions}>

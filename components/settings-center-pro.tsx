@@ -166,7 +166,7 @@ export default function SettingsCenterPro({ initial, addSearchWord, initialTab, 
       'payment.cod', 'payment.card', 'payment.bank', 'payment.wallet',
       'checkout.guestCheckout', 'notifications.orderEmail', 'notifications.lowStock',
       'notifications.reviews', 'notifications.security', 'notifications.orderProblems', 'notifications.dailySummary', 'notifications.weeklyReport', 'email.customerOrder', 'email.fulfillment', 'email.abandonedCheckout', 'email.giftCard', 'email.returnStatus', 'email.orderEdit', 'email.reviewRequest', 'email.refillReminder',
-      'checkout.giftOption', 'product.whatsappOrder', 'product.questions',
+      'checkout.giftOption', 'product.whatsappOrder', 'product.questions', 'tracking.googleConsentMode',
     ].map(k => [k, map.get(k) !== 'false'])),
     // Off until switched on.
     ...Object.fromEntries(['currency.showLbp', 'freeGift.enabled', 'welcome.enabled', 'invite.enabled', 'whatsapp.cloud.enabled', 'whatsapp.cloud.arabicVersion'].map(k => [k, map.get(k) === 'true'])),
@@ -666,6 +666,8 @@ export default function SettingsCenterPro({ initial, addSearchWord, initialTab, 
                 <Field label="Google Ads purchase conversion label" value={values['tracking.googleAdsPurchaseLabel']} onChange={v => set('tracking.googleAdsPurchaseLabel', v)} />
                 <Field label="TikTok Pixel ID" value={values['tracking.tiktokPixelId']} onChange={v => set('tracking.tiktokPixelId', v)} />
               </div>
+              <Toggle label="Google Consent Mode: let Google estimate visits and sales from shoppers who don't accept cookies" keyName="tracking.googleConsentMode" value={flags['tracking.googleConsentMode']} onChange={() => toggle('tracking.googleConsentMode')} />
+              <p className={ui.muted}>On: Google&apos;s tag loads before the shopper chooses, with everything set to &ldquo;denied&rdquo; &mdash; no cookies, only anonymous signals, and the cookie banner says so. Google Ads then reports more of your sales. Off: nothing from Google loads until the shopper taps Accept. Meta and TikTok always wait for Accept. Purchases also send the buyer&apos;s hashed email and phone to Google Ads (enhanced conversions) when they accepted: turn on &ldquo;Enhanced conversions&rdquo; in Google Ads › Goals › Settings for it to count.</p>
             </Card>
             <Card title="Meta Conversions API (server)" desc="Your store's server also reports each sale straight to Meta, so sales still count when a shopper's browser blocks the pixel. Meta counts each sale once even when both the pixel and the server report it.">
               <label className={ui.fieldLabel}>Access token
