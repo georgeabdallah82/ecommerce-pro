@@ -374,9 +374,16 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
           <div className="focalAccordions">
             {showDescription && product.descriptionHtml && <details open><summary>{t('Description')}<ChevronDown size={16} /></summary><div className="pdpRichText" dangerouslySetInnerHTML={{ __html: product.descriptionHtml }} /></details>}
             <ProductSizeGuide text={product.sizeGuide} label={t('Size guide')} />
-            <details><summary>{t('Product information')}<ChevronDown size={16} /></summary><p>{t('SKU')} {selectedVariant?.sku || product.sku || '—'}</p></details>
+            <details><summary>{t('Product information')}<ChevronDown size={16} /></summary>
+              {/* What the product record knows: brand, SKU and weight (empty rows are left out). */}
+              <table className="pdpSpecs"><tbody>
+                {product.brand ? <tr><th>{t('Brand')}</th><td>{product.brand}</td></tr> : null}
+                <tr><th>{t('SKU')}</th><td>{selectedVariant?.sku || product.sku || '—'}</td></tr>
+                {Number(product.weight) > 0 ? <tr><th>{t('Weight')}</th><td>{`${Number(product.weight)} ${product.weightUnit || 'kg'}`}</td></tr> : null}
+              </tbody></table>
+            </details>
             {showShippingAccordion && (
-              <details><summary>{t('Shipping & returns')}<ChevronDown size={16} /></summary><p>{merchantShippingText(pp.shippingText) || <ShippingNote />}</p></details>
+              <details><summary>{t('Delivery and returns')}<ChevronDown size={16} /></summary><p>{merchantShippingText(pp.shippingText) || <ShippingNote />}</p></details>
             )}
             {showSpecs && product.metafields?.length > 0 && (
               <details><summary>{t('Specifications')}<ChevronDown size={16} /></summary>

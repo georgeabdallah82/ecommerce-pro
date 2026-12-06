@@ -104,7 +104,6 @@ export function CategoryTabs({ navigation, phone = false }: { navigation: NavIte
   const [panel, setPanel] = useState<string | null>(null) // 'all' | root item id
   const [edges, setEdges] = useState({ left: false, right: false })
   const trackRef = useRef<HTMLDivElement>(null)
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const roots = navTree(navigation)
   const collections = useMenuCollections(panel === 'all')
   useEffect(() => { setSearch(window.location.search); setPanel(null) }, [pathname])
@@ -122,17 +121,21 @@ export function CategoryTabs({ navigation, phone = false }: { navigation: NavIte
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
   }, [measure, roots.length])
+  // The panel opens on a click or tap (not on hover, which opened it by accident on the way to the page
+  // and never on a touch screen), and closes with Escape, a click outside the bar, or the next page.
+  const navRef = useRef<HTMLElement>(null)
   useEffect(() => {
     if (!panel) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPanel(null) }
+    const onDown = (e: PointerEvent) => { if (navRef.current && !navRef.current.contains(e.target as Node)) setPanel(null) }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onDown)
+    return () => { window.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown) }
   }, [panel])
 
   if (!roots.length) return null
   const here = pathname + search
-  const openSoon = (id: string) => { if (closeTimer.current) clearTimeout(closeTimer.current); setPanel(id) }
-  const closeSoon = () => { if (closeTimer.current) clearTimeout(closeTimer.current); closeTimer.current = setTimeout(() => setPanel(null), 160) }
+  const toggle = (id: string) => setPanel(current => current === id ? null : id)
   // The arrows sit at the left and right edges and scroll that way; right to left (Arabic),
   // "further along" the bar is the left one.
   const scrollBy = (d: number) => trackRef.current?.scrollBy({ left: d * Math.max(240, (trackRef.current?.clientWidth || 600) * 0.6), behavior: 'smooth' })
@@ -140,9 +143,9 @@ export function CategoryTabs({ navigation, phone = false }: { navigation: NavIte
   const openItem = panel && panel !== 'all' ? roots.find(r => r.id === panel) : null
 
   return (
-    <nav className={`mkCats${phone ? '' : ' mkCatsComputerOnly'}`} aria-label={t('Categories')} onMouseLeave={closeSoon}>
+    <nav ref={navRef} className={`mkCats${phone ? '' : ' mkCatsComputerOnly'}`} aria-label={t('Categories')}>
       <div className="mkWrap mkCatsInner">
-        <button type="button" className={`mkCatsAll ${panel === 'all' ? 'on' : ''}`} aria-expanded={panel === 'all'} onClick={() => setPanel(panel === 'all' ? null : 'all')} onMouseEnter={() => openSoon('all')}>
+        <button type="button" className={`mkCatsAll ${panel === 'all' ? 'on' : ''}`} aria-expanded={panel === 'all'} aria-controls="mk-cats-panel" onClick={() => toggle('all')}>
           <LayoutGrid size={16} aria-hidden="true" /> {t('All categories')} <ChevronDown size={14} className="mkCatsChevron" aria-hidden="true" />
         </button>
         <div className={`mkCatsScroller ${edges.left ? 'fadeLeft' : ''} ${edges.right ? 'fadeRight' : ''}`}>
@@ -152,18 +155,20 @@ export function CategoryTabs({ navigation, phone = false }: { navigation: NavIte
               const url = item.url || '#'
               const active = isActiveUrl(url, pathname, here)
               const hasKids = item.children.length > 0
-              return <Link key={item.id} href={url} className={`mkCatsLink ${active ? 'on' : ''} ${panel === item.id ? 'open' : ''}`} aria-current={active ? 'page' : undefined}
-                onMouseEnter={() => hasKids ? openSoon(item.id) : closeSoon()}
-                aria-haspopup={hasKids ? 'true' : undefined} aria-expanded={hasKids ? panel === item.id : undefined}>
-                {item.label}{hasKids && <ChevronDown size={13} className="mkCatsChevron" aria-hidden="true" />}
-              </Link>
+              // An item with sub-items opens its panel; the panel's "Shop all" link goes to the item's own page.
+              return hasKids
+                ? <button key={item.id} type="button" className={`mkCatsLink ${active ? 'on' : ''} ${panel === item.id ? 'open' : ''}`}
+                  aria-expanded={panel === item.id} aria-controls="mk-cats-panel" onClick={() => toggle(item.id)}>
+                  {item.label}<ChevronDown size={13} className="mkCatsChevron" aria-hidden="true" />
+                </button>
+                : <Link key={item.id} href={url} className={`mkCatsLink ${active ? 'on' : ''}`} aria-current={active ? 'page' : undefined}>{item.label}</Link>
             })}
           </div>
           {edges.right && <button type="button" className="mkCatsArrow right" aria-label={t(rtl ? 'Scroll categories back' : 'Scroll categories forward')} onClick={() => scrollBy(1)}><ChevronRight size={16} /></button>}
         </div>
       </div>
 
-      {panel && <div className="mkCatsPanel" onMouseEnter={() => panel && openSoon(panel)}>
+      {panel && <div className="mkCatsPanel" id="mk-cats-panel">
         <div className="mkWrap">
           {panel === 'all' ? (
             <>

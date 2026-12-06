@@ -7,10 +7,11 @@ import { Search, SlidersHorizontal, X } from 'lucide-react'
 import StorefrontSections, { ProductCard, QuickView } from '@/components/storefront-sections'
 import { useWishlist } from '@/components/use-wishlist'
 import { SearchTracker } from '@/components/search-tracker'
+import ListingFilters from '@/components/listing-filters'
 
 type AnyMap = Record<string, any>
 
-export default function AliExpressShop({ theme, products, collections, query, sections = [], pagination, suggestion = null }: { theme: AnyMap; products: AnyMap[]; collections: AnyMap[]; query: { q?: string; collection?: string; min?: string; max?: string; sort?: string; page?: string }; sections?: AnyMap[]; pagination?: { page: number; pages: number; total: number }; suggestion?: string | null }) {
+export default function AliExpressShop({ theme, products, collections, query, sections = [], pagination, suggestion = null, brands = [] }: { theme: AnyMap; products: AnyMap[]; collections: AnyMap[]; query: { q?: string; collection?: string; min?: string; max?: string; sort?: string; page?: string; brand?: string; stock?: string; deal?: string }; sections?: AnyMap[]; pagination?: { page: number; pages: number; total: number }; suggestion?: string | null; brands?: Array<{ name: string; count: number }> }) {
   const { t, count: plural } = useI18n()
   const { wishlist, toggleWish } = useWishlist()
   const [quickProduct, setQuickProduct] = useState<AnyMap | null>(null)
@@ -41,11 +42,21 @@ export default function AliExpressShop({ theme, products, collections, query, se
     const qs = params.toString()
     return qs ? `/shop?${qs}` : '/shop'
   }
+  const filterHref = (next: { brand?: string; min?: string; max?: string; stock?: string; deal?: string }) => {
+    const params = new URLSearchParams()
+    const merged: Record<string, string | undefined> = { q: query.q, collection: query.collection, sort: query.sort, ...next }
+    for (const [k, v] of Object.entries(merged)) if (v) params.set(k, v)
+    const qs = params.toString()
+    return qs ? `/shop?${qs}` : '/shop'
+  }
   const activeCollection = collections.find(c => c.slug === query.collection)
   const activeFilters = [
     query.q ? { label: t('Search: {query}', { query: query.q }), href: without('q') } : null,
     activeCollection ? { label: activeCollection.name, href: without('collection') } : null,
     priceActive ? { label: t('Price: {min} to {max}', { min: query.min || '0', max: query.max || t('any') }), href: without('min', 'max') } : null,
+    query.brand ? { label: t('Brand: {name}', { name: query.brand }), href: without('brand') } : null,
+    query.stock === 'in' ? { label: t('In stock'), href: without('stock') } : null,
+    query.deal === '1' ? { label: t('On sale'), href: without('deal') } : null,
   ].filter(Boolean) as { label: string; href: string }[]
 
   return (
@@ -70,7 +81,7 @@ export default function AliExpressShop({ theme, products, collections, query, se
             <form method="GET" id="shop-price-filter" className={`aliPriceFilter ${priceOpen ? 'open' : ''}`}>
               {query.collection && <input type="hidden" name="collection" value={query.collection} />}
               {query.q && <input type="hidden" name="q" value={query.q} />}
-              {query.sort && <input type="hidden" name="sort" value={query.sort} />}
+              {(['sort', 'brand', 'stock', 'deal'] as const).map(k => query[k] ? <input key={k} type="hidden" name={k} value={query[k]} /> : null)}
               <h3>{t('Price')}</h3>
               <div className="aliPriceInputs">
                 <input type="number" name="min" aria-label={t('Minimum price')} placeholder={t('Min')} defaultValue={query.min} min={0} />
@@ -84,10 +95,8 @@ export default function AliExpressShop({ theme, products, collections, query, se
 
         <div className="aliShopMain">
           <form method="GET" className="aliShopToolbar">
-            {query.collection && <input type="hidden" name="collection" value={query.collection} />}
-            {query.min && <input type="hidden" name="min" value={query.min} />}
-            {query.max && <input type="hidden" name="max" value={query.max} />}
-            {query.q && <input type="hidden" name="q" value={query.q} />}
+            {/* Sorting keeps every filter in place. */}
+            {(['collection', 'min', 'max', 'q', 'brand', 'stock', 'deal'] as const).map(k => query[k] ? <input key={k} type="hidden" name={k} value={query[k]} /> : null)}
             {showSort && (
               <select name="sort" aria-label={t('Sort products')} defaultValue={sort} onChange={e => e.currentTarget.form?.submit()}>
                 <option value="newest">{t('Newest')}</option>
@@ -98,6 +107,7 @@ export default function AliExpressShop({ theme, products, collections, query, se
               </select>
             )}          </form>
 
+          {showFilters && <ListingFilters value={query} brands={brands} currency={theme.currency || 'USD'} hrefFor={filterHref} />}
           {activeFilters.length > 0 && (
             <div className="shopActiveFilters">
               {activeFilters.map(f => <Link key={f.href} href={f.href} className="shopFilterChip" aria-label={t('Remove filter: {name}', { name: f.label })}>{f.label} <X size={14} aria-hidden="true" /></Link>)}

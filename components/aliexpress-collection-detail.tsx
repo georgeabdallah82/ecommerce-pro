@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { useI18n } from '@/components/lang-provider'
 import { useMemo, useState } from 'react'
+import ListingFilters from '@/components/listing-filters'
+import { brandFacets, inPriceRange, listingPriceCents, matchesListingFilters, type ListingFilterValue } from '@/lib/listing-filters'
 import { ChevronRight } from 'lucide-react'
 import StorefrontSections, { ProductCard, QuickView, StoreImage } from '@/components/storefront-sections'
 import { useWishlist } from '@/components/use-wishlist'
@@ -21,13 +23,18 @@ export default function AliExpressCollectionDetail({ theme, collection, products
   const showImage = cp.showImage !== false
   const showSort = cp.showSort !== false
 
+  // Same chips as /shop, filtered here in the browser (the whole collection is already on the page).
+  const [filters, setFilters] = useState<ListingFilterValue>({})
+  const brands = useMemo(() => brandFacets(products), [products])
+  const filtered = useMemo(() => products.filter(p => matchesListingFilters(p, filters) && inPriceRange(listingPriceCents(p), filters)), [products, filters])
   const sorted = useMemo(() => {
+    const products = filtered
     if (sort === 'price_asc') return [...products].sort((a, b) => Number(a.basePrice || 0) - Number(b.basePrice || 0))
     if (sort === 'price_desc') return [...products].sort((a, b) => Number(b.basePrice || 0) - Number(a.basePrice || 0))
     if (sort === 'bestselling') return [...products].sort((a, b) => Number(b.soldCount || 0) - Number(a.soldCount || 0))
     if (sort === 'rating') return [...products].sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0))
     return products
-  }, [products, sort])
+  }, [filtered, sort])
 
   return (
     <main className="focalStorefront aliCollectionPage">
@@ -61,7 +68,7 @@ export default function AliExpressCollectionDetail({ theme, collection, products
 
       <div className="aliContainer">
         <div className="aliCollectionToolbar">
-          <span className="focalResultCount">{plural(products.length, 'product')}</span>
+          <span className="focalResultCount" aria-live="polite">{plural(filtered.length, 'product')}</span>
           {showSort && (
             <select value={sort} onChange={e => setSort(e.target.value)} aria-label={t('Sort products')}>
               <option value="curated">{t('Featured')}</option>
@@ -73,6 +80,7 @@ export default function AliExpressCollectionDetail({ theme, collection, products
           )}
         </div>
 
+        {products.length > 1 && <ListingFilters value={filters} brands={brands} currency={theme.currency || 'USD'} onChange={setFilters} />}
         {/* The product names are h3: this is the level between them and the page's h1, for screen readers. */}
         <h2 className="srOnly">{t('Products')}</h2>
         {sorted.length ? (
@@ -82,7 +90,9 @@ export default function AliExpressCollectionDetail({ theme, collection, products
             ))}
           </div>
         ) : (
-          <p className="aliEmptyState">{t('No products in this collection yet.')}</p>
+          products.length
+            ? <p className="aliEmptyState">{t('No products match your filters.')} <button type="button" className="textLink" onClick={() => setFilters({})}>{t('Clear all')}</button></p>
+            : <p className="aliEmptyState">{t('No products in this collection yet.')}</p>
         )}
       </div>
 

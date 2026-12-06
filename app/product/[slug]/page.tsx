@@ -195,7 +195,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         }).catch(() => []) as Promise<Array<{ order: { userId: string } | null }>>
       : Promise.resolve([] as Array<{ order: { userId: string } | null }>),
     // "Frequently bought together" (lib/recommendations.ts); the page works without it.
-    getBoughtTogether([product.id], 2).catch(error => { console.error('[recommendations] product page', error); return [] }),
+    getBoughtTogether([product.id], 2, { related: true }).catch(error => { console.error('[recommendations] product page', error); return [] }),
     // How many reviews gave each rating, for the summary above the reviews; the page works without it.
     product.reviews.length ? getRatingCounts(product.id).catch(() => null) : Promise.resolve(null),
   ])
