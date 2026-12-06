@@ -79,6 +79,9 @@ jobs:
             echo "VAPID_PUBLIC_KEY=$(node -p 'JSON.parse(process.argv[1]).publicKey' "$vapid")"
             echo "VAPID_PRIVATE_KEY=$(node -p 'JSON.parse(process.argv[1]).privateKey' "$vapid")"
             echo "VAPID_SUBJECT=mailto:ci@example.com"
+            # One address here (127.0.0.1), so the admin is served on it as before: wrangler.jsonc's ADMIN_HOST would make
+            # this the store's address and hide the admin (lib/admin-host.ts). An empty value switches that off.
+            echo "ADMIN_HOST="
           } > .dev.vars
           nohup npx wrangler dev --port 8787 --ip 127.0.0.1 > wrangler.log 2>&1 &
           for i in $(seq 1 90); do grep -q "Ready on" wrangler.log && exit 0; sleep 2; done
