@@ -10,6 +10,7 @@ import { config, money } from '@/lib/config'
 import { trackInitiateCheckout } from '@/lib/tracking-events'
 import { CartNotices } from '@/components/cart-notices'
 import { useI18n } from '@/components/lang-provider'
+import { useArrival } from '@/components/use-arrival'
 import { internationalPhone } from '@/lib/phone'
 import { LbpNote } from '@/components/selling-client'
 import { countryCode as isoCountryCode, countryName } from '@/lib/delivery-countries'
@@ -432,6 +433,8 @@ export default function Checkout() {
   // The most coins this order can take: the balance, or the merchandise total if that is less.
   const coinLimit = quote ? Math.min(coinBalance, quote.maxCoins) : coinBalance
   const areaEta = areas.find(a => a.name === area)?.eta || ''
+  // The area's time as dates ("Tue 9 – Thu 11 Dec") when it reads as a number of days.
+  const areaArrival = useArrival(areaEta)
   const paymentNotes: Record<string, string> = { COD: t('Pay in cash when your order arrives.'), CARD: t('Pay securely by card on the next step.'), BANK_TRANSFER: settings?.payment.details.bank?.label ? t('Send the payment to the account below; we ship once it arrives.') : t('Transfer to our bank account; we ship once it arrives.'), WALLET: t('Use your store wallet balance.') }
   const showBankDetails = paymentMethod === 'BANK_TRANSFER' && bankDetails
   const fieldClass = (name: string) => `${s.field} ${errors[name] ? s.invalid : ''}`
@@ -508,7 +511,7 @@ export default function Checkout() {
             <option value="">{t('Choose your area')}</option>
             {areas.map(a => <option key={a.name} value={a.name}>{a.name}</option>)}
           </select>
-          {fieldError('area') || (areaEta ? <span id="co-area-help" className={s.help}><Truck size={13} style={{ verticalAlign: '-2px' }} /> {t('Delivery: {when}', { when: areaEta })}</span> : null)}
+          {fieldError('area') || (areaEta ? <span id="co-area-help" className={s.help}><Truck size={13} style={{ verticalAlign: '-2px' }} /> {areaArrival ? t('Arrives {dates}', { dates: areaArrival }) : t('Delivery: {when}', { when: areaEta })}</span> : null)}
         </label>}
         <div className={`${s.row} ${s.row2}`}>
           <label className={fieldClass('firstName')}><span id="co-firstName-label" className={s.label}>{t('First name')}</span><input id="co-firstName" ref={firstNameRef} className={s.input} name="firstName" autoComplete="given-name" aria-required="true" aria-labelledby="co-firstName-label" aria-describedby={describedBy('firstName')} aria-invalid={!!errors.firstName} onBlur={e => captureCheckoutProgress(e.currentTarget.form)} />{fieldError('firstName')}</label>
@@ -538,7 +541,7 @@ export default function Checkout() {
                   const cost = on && quote ? quote.shipping : rateCost(rate)
                   // The delivery times in Theme settings › Delivery bar are the store's one promise (the product page shows the same
                   // ones); a rate's own day count is used only by a store that has none, so the two can never disagree.
-                  const when = areaEta || (areas.some(a => a.eta) ? '' : rate.estimatedDays ? plural(rate.estimatedDays, 'day') : '')
+                  const when = (areaArrival && t('Arrives {dates}', { dates: areaArrival })) || areaEta || (areas.some(a => a.eta) ? '' : rate.estimatedDays ? plural(rate.estimatedDays, 'day') : '')
                   return <label key={rate.id || 'standard'} className={`${s.choice} ${on ? s.choiceOn : ''}`}>
                     <input type="radio" name="shippingRateOption" checked={on} onChange={() => setSelectedRateId(rate.id || '')} />
                     <span className={s.choiceDot} aria-hidden="true" />

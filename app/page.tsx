@@ -11,6 +11,7 @@ import StorefrontSections from '@/components/storefront-sections'
 import ScrollReveal from '@/components/scroll-reveal'
 import {Footer} from '@/components/footer'
 import TrustIcon from '@/components/trust-icon'
+import HomeOrderAgain from '@/components/home-order-again'
 import type { Metadata } from 'next'
 import { absoluteUrl, siteUrl } from '@/lib/seo'
 
@@ -54,6 +55,8 @@ export default async function Home(){
     })}
     <FlashSaleBanner/>
     <OccasionBanner/>
+    {/* Returning shoppers only (signed in, ordered before): their recent products, one tap from the cart. */}
+    <HomeOrderAgain currency={theme.currency||'USD'}/>
     <StorefrontSections theme={theme} sections={sections} products={products} collections={collections}/>
     {theme.design==='market'&&<ScrollReveal/>}
     {trustItems.length>0&&(

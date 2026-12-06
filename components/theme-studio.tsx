@@ -253,7 +253,7 @@ function sectionDefaults(type: string): Section {
   if (type === 'category_strip') return { id: makeId(type), type, enabled: true, settings: { heading: 'Shop by category', limit: 12 } }
   if (type === 'flash_deals') return { id: makeId(type), type, enabled: true, settings: { heading: 'Flash Deals', limit: 12 } }
   if (type === 'new_arrivals') return { id: makeId(type), type, enabled: true, settings: { heading: 'New Arrivals', limit: 12 } }
-  if (type === 'best_sellers') return { id: makeId(type), type, enabled: true, settings: { heading: 'Best Sellers', limit: 12 } }
+  if (type === 'best_sellers') return { id: makeId(type), type, enabled: true, settings: { heading: 'Best sellers', limit: 12 } }
   if (type === 'main_product') return { id: makeId(type), type, enabled: true, settings: { ...base, previewProductId: '', stickyAddToCart: true, showReviews: true, showWishlist: true } }
   if (type === 'main_collection_banner') return { id: makeId(type), type, enabled: true, settings: { ...base, heading: 'Collection' } }
   if (type === 'main_collection_grid') return { id: makeId(type), type, enabled: true, settings: { ...base, heading: 'Products', limit: 24, columns: 4 } }
