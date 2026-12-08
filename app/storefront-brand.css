@@ -66,24 +66,131 @@ button.mkCatsLink:focus-visible, .mkCatsAll:focus-visible { outline: 2px solid v
 .homeOrderAgain li button { flex: none; min-height: 40px; min-width: 64px; padding: 0 12px; border-radius: 10px; border: 0; box-shadow: inset 0 0 0 1.5px var(--store-primary, #d7261e); background: #fff; color: var(--store-primary, #d7261e); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
 .homeOrderAgain li button:focus-visible { outline: 2px solid var(--store-text, #121212); outline-offset: 2px; }
 
-/* "How ordering works" (components/market-sections.tsx OrderSteps): three numbered cards and a WhatsApp button.
-   Numbers in haul-orange with ink text (badges carry ink); the button is WhatsApp's own green, outlined, so the
-   hero's red button stays the page's one main action. */
-.mkSteps .mkStepList { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; counter-reset: none; }
-.mkSteps .mkStepList li { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 4px; align-content: start; padding: 18px; background: #fff; border: 1px solid var(--store-border, #ececec); border-radius: 14px; }
-.mkSteps .mkStepNum { grid-row: span 2; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--store-accent, #ff7a1a); color: #121212; font-weight: 800; font-size: 15px; }
-.mkSteps .mkStepList b { font-size: 16px; font-weight: 700; color: var(--store-text, #121212); line-height: 1.3; }
-.mkSteps .mkStepList span:not(.mkStepNum) { font-size: 14px; line-height: 1.5; color: var(--store-muted, #6b7280); }
-.mkStepsWhatsapp { margin-top: 16px; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 10px; background: #fff; color: #15803d; box-shadow: inset 0 0 0 1.5px #15803d; font-weight: 700; font-size: 15px; text-decoration: none; touch-action: manipulation; }
-.mkStepsWhatsapp:hover { background: #f0fdf4; }
-.mkStepsWhatsapp:focus-visible { outline: 2px solid var(--store-text, #121212); outline-offset: 2px; }
-@media (max-width: 760px) {
-  .mkSteps .mkStepList { grid-template-columns: 1fr; gap: 10px; }
-  .mkSteps .mkStepList li { padding: 14px; }
-  .mkStepsWhatsapp { display: flex; justify-content: center; width: 100%; }
-}
-
 /* A trust strip item with a link (e.g. WhatsApp support) reads as a link: same look, underlined heading on hover. */
 a.aliTrustLink { color: inherit; text-decoration: none; }
-a.aliTrustLink:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { a.aliTrustLink:hover strong { text-decoration: underline; text-underline-offset: 3px; } }
 a.aliTrustLink:focus-visible { outline: 2px solid var(--store-text, #121212); outline-offset: 2px; border-radius: 10px; }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Homepage polish (docs/homepage-polish-2026-12.md)
+   --------------------------------------------------------------------------------------------------------------- */
+
+/* Product cards: every card the same height in a row, names held to two lines, and the price, delivery note and
+   button pinned to the bottom, so "Add to cart" lines up across the row whatever the name's length. The button is
+   a soft blush fill with red text (red = tappable) instead of a red outline on every card, which read as a wall of
+   boxes; it fills red on hover and when pressed. */
+html body.mk .mkCardSlot { display: flex; flex-direction: column; }
+html body.mk .mkCardSlot > .mkCard { flex: 1; }
+html body.mk .mkCard { display: flex !important; flex-direction: column; }
+html body.mk .mkCardBody { flex: 1; display: flex !important; flex-direction: column; gap: 4px; }
+html body.mk .mkCard h3 { min-height: calc(2 * 1.35em) !important; }
+html body.mk .mkCardBody > .mkCardNote { margin-top: auto; padding-top: 2px; }
+html body.mk .mkCardBody > :not(.mkCardNote) + .mkCardAdd { margin-top: auto !important; }
+html body.mk .mkCardAdd, html body.mk .mkCardAdd:not(.done):not(.soldOut):not(:disabled) {
+  background: var(--br-blush, #fdecea) !important; color: var(--br-red, #d7261e) !important; box-shadow: none !important;
+  min-height: 42px; border-radius: 10px; font-weight: 700; margin-top: 8px;
+}
+html body.mk .mkCardAdd:not(.done):not(.soldOut):not(:disabled):hover, html body.mk .mkCardAdd:not(.done):not(.soldOut):not(:disabled):active {
+  background: var(--br-red, #d7261e) !important; color: #fff !important;
+}
+html body.mk .mkCardAdd.done { background: var(--mk-green, #15803d) !important; color: #fff !important; }
+@media (max-width: 760px) {
+  html body.mk .mkCardAdd:not(.done):not(.soldOut):not(:disabled) { background: var(--br-blush, #fdecea) !important; color: var(--br-red, #d7261e) !important; box-shadow: none !important; }
+}
+
+/* How ordering works: one cream panel. Heading top left, the WhatsApp button top right (computers), and the
+   three steps in a row joined by a dotted line through the numbers. Phones: steps stacked with the line running
+   down, then the button full width. */
+html body.mk .mkSteps .mkStepsPanel {
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "head button" "steps steps"; align-items: center;
+  gap: 24px 24px; padding: 32px; background: var(--br-cream, #fff1e6); border-radius: 14px;
+}
+html body.mk .mkStepsHead { grid-area: head; min-width: 0; }
+html body.mk .mkStepsHead h2 { margin: 0; font-family: var(--mk-display, inherit); font-size: clamp(22px, 2.4vw, 28px); font-weight: 800; letter-spacing: -.01em; color: #121212; }
+html body.mk .mkStepsHead p { margin: 6px 0 0; color: #6b7280; font-size: 15px; }
+html body.mk .mkSteps .mkStepList { grid-area: steps; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; position: relative; }
+html body.mk .mkSteps .mkStepList li { position: relative; display: grid; gap: 6px; align-content: start; padding: 0; background: none; border: 0; }
+/* The line from one number to the next. */
+html body.mk .mkSteps .mkStepList li:not(:last-child)::after {
+  content: ""; position: absolute; top: 20px; inset-inline-start: 52px; inset-inline-end: -16px; border-top: 2px dotted color-mix(in srgb, #ff7a1a 55%, transparent);
+}
+html body.mk .mkSteps .mkStepNum { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #ff7a1a; color: #121212; font-weight: 800; font-size: 17px; margin-bottom: 6px; }
+html body.mk .mkSteps .mkStepList b { font-size: 17px; font-weight: 700; line-height: 1.3; color: #121212; }
+html body.mk .mkSteps .mkStepText { font-size: 15px; line-height: 1.5; color: #4b5563; }
+html body.mk .mkStepsWhatsapp {
+  grid-area: button; justify-self: end; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 48px; padding: 0 22px; border-radius: 10px; background: #15803d; color: #fff !important; box-shadow: none;
+  font-weight: 700; font-size: 16px; text-decoration: none; touch-action: manipulation; transition: background-color .15s ease;
+}
+html body.mk .mkStepsWhatsapp:hover { background: #166534; }
+html body.mk .mkStepsWhatsapp:focus-visible { outline: 3px solid #121212; outline-offset: 2px; }
+@media (max-width: 760px) {
+  html body.mk .mkSteps .mkStepsPanel { grid-template-columns: 1fr; grid-template-areas: "head" "steps" "button"; padding: 22px 18px; gap: 20px; }
+  html body.mk .mkSteps .mkStepList { grid-template-columns: 1fr; gap: 18px; }
+  html body.mk .mkSteps .mkStepList li { grid-template-columns: 40px 1fr; column-gap: 14px; row-gap: 2px; }
+  html body.mk .mkSteps .mkStepNum { grid-row: span 2; margin-bottom: 0; }
+  html body.mk .mkSteps .mkStepList li:not(:last-child)::after { top: 44px; bottom: -16px; inset-inline-start: 19px; inset-inline-end: auto; border-top: 0; border-inline-start: 2px dotted color-mix(in srgb, #ff7a1a 55%, transparent); }
+  html body.mk .mkStepsWhatsapp { justify-self: stretch; }
+}
+
+/* Trust strip: as many equal columns as it has items (it was fixed at 4, so 3 items left a hole on the right),
+   divided by hairlines; on phones one item per row. */
+html body.mk .aliTrustStrip .aliContainer.aliTrustRow { display: grid !important; grid-template-columns: repeat(var(--trust-cols, 3), minmax(0, 1fr)) !important; gap: 0 !important; padding: 8px !important; }
+html body.mk .aliTrustRow > .aliTrustItem { display: grid !important; grid-template-columns: 44px minmax(0, 1fr) !important; grid-auto-rows: auto; align-items: center; align-content: center; column-gap: 14px !important; row-gap: 2px !important; padding: 16px 20px !important; text-align: start !important; }
+html body.mk .aliTrustRow > .aliTrustItem > :not(:first-child) { grid-column: 2; }
+html body.mk .aliTrustRow > .aliTrustItem + .aliTrustItem { border-inline-start: 1px solid var(--br-line, #ececec) !important; }
+html body.mk .aliTrustRow > .aliTrustItem > :first-child { grid-row: span 2; }
+html body.mk .aliTrustItem strong { color: #121212 !important; font-size: 15px !important; font-weight: 700 !important; }
+html body.mk .aliTrustItem span:not(:first-child) { color: #6b7280 !important; font-size: 13.5px !important; }
+@media (hover: hover) { html body.mk a.aliTrustLink:hover { background: var(--br-blush, #fdecea) !important; border-radius: 10px; } }
+@media (max-width: 760px) {
+  html body.mk .aliTrustStrip .aliContainer.aliTrustRow { grid-template-columns: 1fr !important; }
+  html body.mk .aliTrustRow > .aliTrustItem + .aliTrustItem { border-inline-start: 0 !important; border-top: 1px solid var(--br-line, #ececec) !important; }
+  html body.mk .aliTrustRow > .aliTrustItem { padding: 14px 12px !important; }
+}
+html body.mk .aliTrustRow .aliTrustIcon { width: 44px !important; height: 44px !important; border-radius: 50% !important; display: grid !important; place-items: center !important; background: var(--br-blush, #fdecea) !important; color: var(--br-red, #d7261e) !important; margin: 0 !important; }
+
+/* Footer: ink background, white sentence-case headings (orange headings on black competed with everything), muted
+   links that brighten on hover, and the store's contact in the brand column (WhatsApp pill + number, email,
+   delivery promise) instead of a red band above the footer. Newsletter as one joined field. */
+html body.mk .focalFooter { background: #121212 !important; padding: 56px 0 0 !important; margin-top: 48px !important; }
+html body.mk .focalFooter .footerGrid { gap: 40px 32px !important; align-items: start; padding-bottom: 40px; }
+html body.mk .focalFooter strong { color: #fff !important; font-family: var(--mk-display, inherit); font-size: 15px !important; font-weight: 700 !important; letter-spacing: 0 !important; display: block; margin-bottom: 14px; }
+html body.mk .focalFooter .footerGrid p { margin: 0 !important; }
+html body.mk .focalFooter .footerGrid p > a { display: flex; align-items: center; min-height: 34px; font-size: 14.5px; color: rgba(255,255,255,.72) !important; text-decoration: none; }
+html body.mk .focalFooter .footerGrid p > a:hover { color: #fff !important; }
+html body.mk .focalFooter .muted { color: rgba(255,255,255,.66) !important; }
+html body.mk .focalFooterContact { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 12px; }
+html body.mk .focalFooterContact li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; color: rgba(255,255,255,.72); }
+html body.mk .focalFooterContact li > svg { flex: none; color: rgba(255,255,255,.5); }
+html body.mk .focalFooterContact a { color: rgba(255,255,255,.85) !important; text-decoration: none; }
+html body.mk .focalFooterContact a:hover { color: #fff !important; text-decoration: underline; text-underline-offset: 3px; }
+html body.mk .focalFooterContact .focalFooterWhatsapp {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px;
+  background: #15803d !important; color: #fff !important; font-weight: 700; font-size: 14px; text-decoration: none !important;
+}
+html body.mk .focalFooterContact .focalFooterWhatsapp:hover { background: #166534 !important; }
+html body.mk .focalFooterWhatsappNumber { color: #fff; font-weight: 700; font-size: 15px; letter-spacing: .01em; }
+html body.mk .focalFooterSocial { margin-top: 20px !important; }
+html body.mk .focalFooterSocial a { width: 38px !important; height: 38px !important; background: rgba(255,255,255,.08) !important; color: #fff !important; }
+html body.mk .focalFooterSocial a:hover { background: var(--br-red, #d7261e) !important; }
+html body.mk .focalFooterNewsletter p { margin: 0 0 14px !important; font-size: 14px; line-height: 1.5; }
+html body.mk .focalFooterNewsletterForm { display: flex !important; flex-wrap: nowrap !important; gap: 0 !important; border-radius: 10px; overflow: hidden; background: #fff; padding: 4px; }
+html body.mk .focalFooterNewsletterForm input[type="email"] { flex: 1 1 auto !important; min-width: 0 !important; height: 44px !important; border: 0 !important; background: transparent !important; color: #121212 !important; padding: 0 12px !important; font-size: 14px !important; }
+html body.mk .focalFooterNewsletterForm input[type="email"]::placeholder { color: #6b7280 !important; }
+html body.mk .focalFooterNewsletterForm button { flex: none; height: 44px !important; border-radius: 8px !important; padding: 0 16px !important; background: var(--br-red, #d7261e) !important; color: #fff !important; }
+html body.mk .focalFooterBottom { margin-top: 0 !important; padding: 20px 0 24px !important; border-top: 1px solid rgba(255,255,255,.1) !important; font-size: 13px; color: rgba(255,255,255,.6); }
+html body.mk .focalFooterBottom :is(button, a) { color: rgba(255,255,255,.72) !important; }
+html body.mk .focalFooterPayments span { border: 0 !important; background: rgba(255,255,255,.08); border-radius: 999px !important; padding: 6px 12px !important; font-weight: 600 !important; color: rgba(255,255,255,.85); }
+@media (max-width: 700px) {
+  html body.mk .focalFooter { padding-top: 40px !important; }
+  html body.mk .focalFooter .footerGrid { gap: 32px 20px !important; }
+  html body.mk .focalFooter .footerGrid > .focalFooterNewsletter { grid-column: 1 / -1; }
+  html body.mk .focalFooter .footerGrid p > a { min-height: 44px; }
+  html body.mk .focalFooterBottom { flex-direction: column; gap: 12px; }
+}
+/* Icon and text stay on one line (the text wraps beside its icon); only the WhatsApp row may wrap (button, then number). */
+html body.mk .focalFooterContact li { flex-wrap: nowrap; align-items: flex-start; }
+html body.mk .focalFooterContact li > svg { margin-top: 2px; }
+html body.mk .focalFooterContact li > :is(span, a) { min-width: 0; }
+html body.mk .focalFooterContact li:has(.focalFooterWhatsapp) { flex-wrap: wrap; align-items: center; }
