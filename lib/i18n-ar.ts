@@ -305,6 +305,7 @@ export const AR: Record<string, string> = {
   "No reviews yet.": "لا توجد تقييمات بعد.",
   "Customer reviews": "آراء العملاء",
   "Delivery and returns": "التوصيل والإرجاع",
+  "Recent searches": "عمليات البحث الأخيرة",
   "Beirut 2–3 days · other regions 3–5 days": "بيروت ٢–٣ أيام · باقي المناطق ٣–٥ أيام",
   "How ordering works": "كيف تطلب",
   "Arrives {dates}": "يصل {dates}",

@@ -14,6 +14,10 @@ import styles from './cookie-consent.module.css'
 
 const KEY = 'cookieConsent'
 const CHANGED = 'cookie-consent:change'
+// Fired when the shopper answers the banner (the push popup waits for it: components/push-opt-in.tsx).
+export const COOKIE_CHANGED_EVENT = CHANGED
+// Whether the shopper has answered the banner yet.
+export function cookieChoiceMade(): boolean { return readChoice() !== null }
 export const COOKIE_SETTINGS_EVENT = 'cookie-consent:open'
 
 type Choice = 'granted' | 'denied'
