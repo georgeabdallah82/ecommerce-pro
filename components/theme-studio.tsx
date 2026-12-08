@@ -62,7 +62,7 @@ import {
   Rows3,
   MessageCircle,
   Truck,
-  BadgePercent, Languages, AlertTriangle, RotateCcw, Search } from 'lucide-react'
+  BadgePercent, Languages, AlertTriangle, RotateCcw, Search, ListOrdered } from 'lucide-react'
 import SectionInspector, {
   renderPanel, SectionDesign,
   text, image, textarea, select, toggle, range, color, deliveryAreas, contrastReadout,
@@ -185,6 +185,7 @@ const META: Record<string, string> = {
   countdown: 'Countdown timer',
   stats: 'Stats / counters',
   social_grid: 'Social / Instagram feed',
+  order_steps: 'How ordering works',
   footer: 'Footer',
 }
 const SECTION_ICONS: Record<string, typeof ImageIcon> = {
@@ -228,6 +229,7 @@ const SECTION_ICONS: Record<string, typeof ImageIcon> = {
   countdown: Timer,
   stats: TrendingUp,
   social_grid: Camera,
+  order_steps: ListOrdered,
   footer: PanelBottom,
 }
 const clone = <T,>(value: T): T => structuredClone(value)
@@ -757,6 +759,19 @@ export default function ThemeStudio({ initial }: Props) {
         blocks: item.blocks ? item.blocks.map(block => ({ id: makeId(block.type), type: block.type, settings: { ...block.settings } })) : base.blocks,
       } as Section
     })
+    if (preset.replaceHome) {
+      // A whole homepage: its sections take the place of the current ones (header, announcement bar and footer
+      // stay). It is a draft until Publish, and Undo brings the old homepage back.
+      if (!window.confirm(`Replace the homepage sections with “${preset.label}”? The header, announcement bar and footer stay. Nothing changes on your store until you publish, and Undo brings the current homepage back.`)) return
+      const kept = current.filter(section => !isContentSection(section))
+      const firstFooter = kept.findIndex(section => !isTopSection(section))
+      const list = firstFooter < 0 ? [...kept, ...made] : [...kept.slice(0, firstFooter), ...made, ...kept.slice(firstFooter)]
+      commit(withPage(list))
+      setSelectedId(made[0].id)
+      flash(`Homepage replaced with “${preset.label}” (${made.length} sections). Publish to put it live; Undo brings the old one back.`)
+      closePicker()
+      return
+    }
     const list = [...current]
     list.splice(insertionIndex(list), 0, ...made)
     commit(withPage(list))
@@ -1414,7 +1429,7 @@ export default function ThemeStudio({ initial }: Props) {
             </div>
             {pickerTab === 'presets' ? (
               <div className={styles.presetList}>
-                {SECTION_PRESETS.map(preset => (
+                {SECTION_PRESETS.filter(preset => isHome || !preset.replaceHome).map(preset => (
                   <button key={preset.id} className={styles.presetCard} onClick={() => addPreset(preset)}>
                     <strong>{preset.label}</strong>
                     <span>{preset.description}</span>

@@ -36,7 +36,8 @@ describe('section colours (theme studio > Design)', () => {
 
   it('wraps every storefront section and the studio Design tab offers the colours', () => {
     const sections = readFileSync('components/storefront-sections.tsx', 'utf8')
-    assert.match(sections, /visible\.map\(\(section:any\)=>withSectionColors\(section,/)
+    // The index is passed so each section knows the ones above it (homepage rows never repeat a list).
+    assert.match(sections, /visible\.map\(\(section:any,index:number\)=>withSectionColors\(section,/)
     const studio = readFileSync('components/theme-studio.tsx', 'utf8')
     assert.match(studio, /<SectionDesign section=\{selected\}/)
     assert.doesNotMatch(studio, /Content width/)
