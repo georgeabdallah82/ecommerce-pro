@@ -275,3 +275,66 @@ html body.mk .focalStorefront > *:has(.mkHead h2) ~ * .mkHead h2::before { displ
 @media (max-width: 900px) and (prefers-reduced-motion: reduce) {
   html body.mk .focalNav.mkHeader .aliNavSearchWrap { transition: none; }
 }
+
+/* Cart page (components/aliexpress-cart.tsx): one heading line, "Your cart" and its count. */
+html body.mk .cartPage .cartHeader.cartHeaderSlim { display: block; margin: 0 0 14px; padding-top: 16px; }
+html body.mk .cartPage .cartHeader.cartHeaderSlim h1 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0; font-size: clamp(26px, 4vw, 36px); line-height: 1.1; letter-spacing: -.02em; }
+html body.mk .cartPage .cartHeaderCount { font-size: 15px; font-weight: 600; letter-spacing: 0; color: #6b7280; }
+/* The free-delivery note: readable on both states (it was dark text on the theme's dark red). Not there yet:
+   cream with ink text and a red truck. Free: delivery green. */
+html body.mk .aliShippingBanner { background: #fff1e6 !important; border: 1px solid #fde0c8 !important; color: #121212 !important; font-size: 14px; font-weight: 600; }
+html body.mk .aliShippingBanner svg { color: #d7261e !important; }
+html body.mk .aliShippingBanner strong { color: #d7261e !important; }
+html body.mk .aliShippingBanner.isFree { background: #e8f5ec !important; border-color: #bfe3cb !important; color: #166534 !important; }
+html body.mk .aliShippingBanner.isFree svg { color: #15803d !important; }
+/* Select all: a quiet row, sentence case, not shouty capitals. */
+html body.mk .cartPage .cartItemsHead { padding: 10px 16px; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #6b7280; }
+html body.mk .cartPage .cartItemsHead .aliCartCheck { color: #121212; }
+/* The cart drawer's count: ink on light grey (it was red on the theme's dark red). */
+html body .focalCartHeadBadge { color: #121212 !important; background: #f1f1f1 !important; font-size: 12px !important; }
+
+/* Shop page, phones and tablets (components/aliexpress-shop.tsx): one row, Filter and Sort side by side, and the
+   filters in a sheet from the bottom. The inline price button, price form and filter chips move into the sheet. */
+.aliSheetToggle, .aliSheetOverlay { display: none; }
+@media (max-width: 900px) {
+  html body.mk .aliShopPage .aliFilterToggle, html body.mk .aliShopPage .aliShopSidebar > .aliPriceFilter, html body.mk .aliShopMain > .listingFilters { display: none !important; }
+  html body.mk .aliShopPage .aliShopTitle { font-size: 24px !important; margin-block: 14px 8px !important; }
+  html body.mk .aliShopToolbar { display: flex !important; gap: 8px; align-items: center; margin: 0 0 8px !important; }
+  html body.mk .aliShopToolbar select { flex: 1 1 0; width: auto !important; min-width: 0; min-height: 44px; margin: 0 !important; }
+  .aliSheetToggle { display: inline-flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid #ececec; border-radius: 999px; background: #fff; color: #121212; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+  .aliSheetToggle.active { border-color: #121212; }
+  .aliSheetCount { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #d7261e; color: #fff; font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; }
+  html body.mk .aliShopPage .aliResultCount { margin: 0 0 10px !important; font-size: 14px; color: #6b7280; }
+  .aliSheetOverlay { display: flex; position: fixed; inset: 0; z-index: 90; background: rgba(18, 18, 18, .45); align-items: flex-end; animation: aliSheetFade .18s ease both; }
+  .aliFilterSheet { width: 100%; max-height: 85dvh; display: flex; flex-direction: column; background: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 -12px 40px rgba(18, 18, 18, .2); animation: aliSheetUp .26s cubic-bezier(.16, 1, .3, 1) both; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .aliSheetHead { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 8px; font-size: 18px; }
+  .aliSheetClose { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: #f5f5f5; border-radius: 999px; color: #121212; cursor: pointer; }
+  .aliSheetBody { overflow-y: auto; padding: 4px 16px 12px; }
+  .aliSheetBody .listingFilters { flex-wrap: wrap; overflow: visible; margin: 0 0 16px; }
+  .aliSheetBody .aliSheetPrice { display: block !important; margin: 0; padding: 0; border: 0; box-shadow: none; background: none; }
+  .aliSheetBody .aliSheetPrice h3 { font-size: 15px; margin: 0 0 8px; }
+  .aliSheetFoot { display: flex; gap: 10px; align-items: center; padding: 12px 16px; border-top: 1px solid #ececec; }
+  .aliSheetClear { color: #121212; font-weight: 600; text-decoration: underline; padding: 12px 4px; }
+  html body.mk .aliSheetDone { flex: 1; min-height: 48px; }
+  @keyframes aliSheetUp { from { transform: translateY(100%); } to { transform: none; } }
+  @keyframes aliSheetFade { from { opacity: 0; } to { opacity: 1; } }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) { .aliSheetOverlay, .aliFilterSheet { animation: none; } }
+
+/* Collection page, phones (components/aliexpress-collection-detail.tsx): the breadcrumb already says it is a
+   collection, so the "COLLECTION" label goes, the title is smaller and the count, sort and price chips sit tighter. */
+@media (max-width: 760px) {
+  html body.mk .aliCollectionPage .aliCollectionsHead .focalEyebrow { display: none !important; }
+  html body.mk .aliCollectionPage .aliCollectionsHead { padding-block: 4px 0 !important; margin-bottom: 8px !important; }
+  html body.mk .aliCollectionPage .aliCollectionsHead h1 { font-size: 28px !important; line-height: 1.15 !important; margin: 0 !important; }
+  html body.mk .aliCollectionPage .aliBreadcrumbs { padding-block: 10px 4px !important; }
+  html body.mk .aliCollectionPage .aliCollectionToolbar { padding: 0 0 8px !important; margin: 0 0 8px !important; border-bottom: 0 !important; }
+  html body.mk .aliCollectionPage .aliCollectionToolbar select { min-height: 44px; }
+  html body.mk .aliCollectionPage .listingFilters { margin: 0 0 12px !important; }
+}
+
+/* Product page: the breadcrumb stays on one line; a long product name ends in "…" (the full name is the title
+   just below), instead of two lines above the photo. */
+html body.mk .aliProductPage .aliBreadcrumbs { flex-wrap: nowrap; min-width: 0; }
+html body.mk .aliProductPage .aliBreadcrumbs > :is(a, svg) { flex: none; }
+html body.mk .aliProductPage .aliBreadcrumbs > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

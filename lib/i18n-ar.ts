@@ -1284,4 +1284,6 @@ export const AR: Record<string, string> = {
   "Until you choose, Google only receives anonymous visit signals, without cookies.": "إلى أن تختار، لا تتلقى Google سوى إشارات زيارة مجهولة الهوية، بدون ملفات تعريف الارتباط.",
   "View cart": "عرض السلة",
   "{count} items added to cart": "أُضيفت {count} منتجات إلى السلة",
+  "Filter": "تصفية",
+  "Show {count}": "عرض {count}",
 }

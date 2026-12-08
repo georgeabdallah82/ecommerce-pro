@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useI18n } from '@/components/lang-provider'
+import { localePath } from '@/lib/lang-path'
 import { dateLocale } from '@/lib/i18n'
 import { BadgeCheck, CalendarClock, Check, ChevronDown, ChevronRight, Heart, MessageCircle, MessageSquareText, Minus, Plus, Share2, ShoppingBag, Star, X, ZoomIn } from 'lucide-react'
 import { useCart } from '@/components/cart-provider'
@@ -155,7 +156,8 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
   const discountPct = compareAt > shownPrice ? Math.round((1 - shownPrice / compareAt) * 100) : 0
   // Swipe the main photo sideways to change it (the small pictures below still work as buttons).
   const swipeStart = useRef<{ x: number; y: number } | null>(null)
-  const swipeCount = Math.min(gallery.length, 8)
+  // Every photo: swiping and the "1 / 9" count cover all of them (it stopped at 8 while the product had more).
+  const swipeCount = gallery.length
   const onSwipeEnd = (e: React.TouchEvent) => {
     const start = swipeStart.current
     swipeStart.current = null
@@ -221,7 +223,7 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
 
   const buyNow = () => {
     addItem(buildItem(), false)
-    router.push('/checkout')
+    router.push(localePath('/checkout', lang))
   }
 
   // The page address for the WhatsApp message, known only in the browser (set after loading, so
@@ -277,7 +279,7 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
           </div>
           {gallery.length > 1 && (
             <div className="aliProductThumbs">
-              {gallery.slice(0, 8).map((im: AnyMap, i: number) => (
+              {gallery.map((im: AnyMap, i: number) => (
                 <button key={im.id || i} type="button" className={activeImgIndex === i ? 'active' : ''} onClick={() => setActiveImgIndex(i)} aria-label={t('View image {n}', { n: i + 1 })}>
                   <StoreImage src={im.url} alt={im.alt || product.name} />
                 </button>

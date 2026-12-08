@@ -320,7 +320,8 @@ const storeSettings = loadStoreSettings
 // never its middle. It rises above what is under it, up to twice its own height, and moves out of the way only when
 // there is no room ('focus' or 'room'). offsetTop and offsetLeft give its resting place: a fixed element's, without
 // the slide-away transform or the rise.
-const CONTROL = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, label, [role="button"]'
+// Plus what must stay readable: a price line of an order or cart summary (its total), or anything marked data-wa-clear.
+const CONTROL = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, label, [role="button"], .summaryLine, [data-wa-clear]'
 type ButtonPlace = { lift: number; away: '' | 'focus' | 'room' }
 function placeButton(el: HTMLElement): ButtonPlace {
   const left = el.offsetLeft, top = el.offsetTop, width = el.offsetWidth, height = el.offsetHeight
@@ -440,6 +441,8 @@ export function WhatsAppFloat({ theme }: { theme: any }) {
   if (!enabled || !store) return null
   // Never over the checkout form or inside the admin.
   if (pathname.startsWith('/admin') || pathname.startsWith('/checkout') || pathname.startsWith('/driver/')) return null
+  // The order confirmation has its own "Send my order on WhatsApp" button; the floating one only covered its text.
+  if (pathname.startsWith('/order/success')) return null
   if (pathname === '/theme-editor-preview' && !theme.__preview) return null
   // The number set in the theme studio, or else the store's contact phone (Settings).
   const base = whatsappUrl(String(w.number || '').trim() || store.phone, store.country)
