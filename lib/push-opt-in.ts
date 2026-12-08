@@ -26,7 +26,16 @@ export type PushOfferInput = {
   pathname: string
   dismissedAt: number | null // when "Not now" was tapped (ms), from localStorage
   now: number
+  // The cookie banner has been answered: two boxes in the same corner at once was the first thing a new visitor saw.
+  consentDecided?: boolean
+  // The visitor has shown interest (a second page in this browser, or something in the cart): asking on the very
+  // first glance at the homepage rarely gets a yes, and a "no" in the browser is for good.
+  engaged?: boolean
 }
+
+// Pages this browser has viewed in the store, counted by the popup (components/push-opt-in.tsx).
+export const PUSH_PROMPT_VIEWS_KEY = 'push.prompt.views'
+export const PUSH_PROMPT_MIN_VIEWS = 2
 
 export function shouldOfferPush(input: PushOfferInput): boolean {
   if (!input.enabled || !input.hasKey || !input.supported) return false
@@ -37,6 +46,7 @@ export function shouldOfferPush(input: PushOfferInput): boolean {
   // browser prompt.
   if (QUIET_PATHS.some(path => input.pathname === path || input.pathname.startsWith(`${path}/`))) return false
   if (input.dismissedAt && input.now - input.dismissedAt < PUSH_PROMPT_SNOOZE_DAYS * 86_400_000) return false
+  if (input.consentDecided === false || input.engaged === false) return false
   return true
 }
 

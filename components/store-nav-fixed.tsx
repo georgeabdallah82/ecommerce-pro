@@ -2,6 +2,7 @@
 
 import { ArrowRight, Check, ChevronDown, Clock, Gift, Heart, Megaphone, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, Tag, Trash2, Truck, UserRound, X } from 'lucide-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useStorePathname } from '@/components/use-store-pathname'
 import { keyOf, useCart } from './cart-provider'
@@ -9,6 +10,7 @@ import { CategoryTabs, DeliveryBar, MarketMenu } from './market-chrome'
 import { LanguageSwitch, useI18n } from './lang-provider'
 import CartSuggestions from './cart-suggestions'
 import { useShopper } from './use-shopper'
+import SearchSuggestions from './search-suggestions'
 import { money as formatMoney } from '@/lib/config'
 import { fontCssStack } from '@/lib/font-options'
 import { loadStoreSettings } from '@/lib/store-settings-client'
@@ -340,6 +342,7 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
   const [activeRootId, setActiveRootId] = useState<string | null>(null)
   const [announcementClosed, setAnnouncementClosed] = useState(false)
   const [desktopSearchOpen, setDesktopSearchOpen] = useState(false)
+  const router = useRouter()
   const desktopSearchBlurTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Reads the store's actual configured threshold (checkout.freeShippingThreshold, in dollars)
@@ -436,7 +439,7 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
         <button className="focalNavMobile" aria-label={t('Menu')} onClick={() => setMenu(true)}><Menu size={19}/></button>
         <Link href="/" className="focalLogo" style={{ fontFamily: fontCssStack(theme.typography.heading) }}>{logoSrc ? <img src={logoSrc} alt={theme.brandName} className={logoWhite ? 'mkLogoWhite' : undefined} style={{ maxWidth: headerSettings.logoWidth || 160 }} /> : <span>{theme.brandName}</span>}</Link>
         {headerSettings.showSearch !== false && (
-          <form className="aliNavSearchWrap" action="/shop" method="GET" onSubmit={() => setDesktopSearchOpen(false)}>
+          <form className="aliNavSearchWrap" action="/shop" method="GET" role="search" onSubmit={() => setDesktopSearchOpen(false)}>
             <div className="aliNavSearchBar">
               {market && <DeliveryBar theme={theme} variant="search" />}
               <input
@@ -466,11 +469,8 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
                     <div className="focalSearchItemPrice">{money(p.basePrice || 0)}</div>
                   </Link>
                 ))}
-                {!searchQuery.trim() && (
-                  <div style={{ padding: '18px 8px', textAlign: 'center', fontSize: 13, color: 'var(--focal-muted)' }}>
-                    {t('Type a product name or keyword above to find items instantly.')}
-                  </div>
-                )}
+                {/* Nothing typed yet: recent searches and categories (empty when there are neither, and then the box hides). */}
+                {!searchQuery.trim() && <SearchSuggestions onPick={() => setDesktopSearchOpen(false)}/>}
               </div>
             )}
           </form>
@@ -498,31 +498,29 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
     {/* PREDICTIVE LIVE SEARCH OVERLAY */}
     {search && <div className="focalSearchOverlay" onClick={() => setSearch(false)}>
       <div className="focalSearchCard" onClick={e => e.stopPropagation()}>
-        <div className="focalSearchHeader">
-          <Search size={18} color="var(--focal-muted)"/>
+        {/* A real search form: the keyboard's Search / Enter opens the results page (it did nothing before). */}
+        <form className="focalSearchHeader" action="/shop" method="GET" role="search" onSubmit={e => {
+          // Go to the results first, then close the sheet: closing it on submit removed the form before the browser
+          // could follow it, so the keyboard's Search key did nothing.
+          e.preventDefault()
+          const q = searchQuery.trim()
+          router.push(q ? `/shop?q=${encodeURIComponent(q)}` : '/shop')
+          setSearch(false)
+        }}>
+          <Search size={18} color="var(--focal-muted)" aria-hidden="true"/>
           <input
             autoFocus
+            name="q"
+            type="search"
+            enterKeyHint="search"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            placeholder={t('Search products, collections, or materials...')}
+            placeholder={market ? (headerSettings.searchPlaceholder || t('Search products…')) : t('Search products, collections, or materials...')}
             aria-label={t('Search store')}
           />
-          {searchQuery && <button className="focalCartDeleteBtn" onClick={() => setSearchQuery('')} aria-label={t('Clear')}><X size={15}/></button>}
-          <button className="focalNavIcon" onClick={() => setSearch(false)} aria-label={t('Close search')}><X size={16}/></button>
-        </div>
-        <div className="focalSearchChips">
-          <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--focal-muted)', alignSelf: 'center', marginInlineEnd: 4 }}>{t('POPULAR:')}</span>
-          {['All Products', 'Essentials', 'Home', 'Care', 'Starter Kit'].map(tag => (
-            <button
-              key={tag}
-              type="button"
-              className="focalSearchChip"
-              onClick={() => setSearchQuery(tag === 'All Products' ? '' : tag)}
-            >
-              {t(tag)}
-            </button>
-          ))}
-        </div>
+          {searchQuery && <button type="button" className="focalCartDeleteBtn" onClick={() => setSearchQuery('')} aria-label={t('Clear')}><X size={15}/></button>}
+          <button type="button" className="focalNavIcon" onClick={() => setSearch(false)} aria-label={t('Close search')}><X size={16}/></button>
+        </form>
         <div className="focalSearchResults">
           {searchLoading && <div style={{ padding: '24px 0', textAlign: 'center', fontSize: 13, color: 'var(--focal-muted)' }}>{t('Searching catalog…')}</div>}
           {!searchLoading && searchQuery.trim() && searchResults.length === 0 && (
@@ -538,11 +536,7 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
               <div className="focalSearchItemPrice">{money(p.basePrice || 0)}</div>
             </Link>
           ))}
-          {!searchQuery.trim() && (
-            <div style={{ padding: '24px 0', textAlign: 'center', fontSize: 13, color: 'var(--focal-muted)' }}>
-              {t('Type a product name or keyword above to find items instantly.')}
-            </div>
-          )}
+          {!searchQuery.trim() && <SearchSuggestions onPick={() => setSearch(false)}/>}
         </div>
       </div>
     </div>}

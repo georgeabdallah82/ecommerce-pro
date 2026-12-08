@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react'
 import { useStorePathname } from '@/components/use-store-pathname'
 import { Bell, X } from 'lucide-react'
-import { PUSH_PROMPT_DELAY_MS, PUSH_PROMPT_DISMISSED_KEY, PUSH_PROMPT_SUBSCRIBED_KEY, shouldOfferPush } from '@/lib/push-opt-in'
+import { PUSH_PROMPT_DELAY_MS, PUSH_PROMPT_DISMISSED_KEY, PUSH_PROMPT_MIN_VIEWS, PUSH_PROMPT_SUBSCRIBED_KEY, PUSH_PROMPT_VIEWS_KEY, shouldOfferPush } from '@/lib/push-opt-in'
+import { COOKIE_CHANGED_EVENT, cookieChoiceMade } from '@/components/cookie-consent'
+import { useCart } from '@/components/cart-provider'
 import { pushSupported, subscribeThisBrowser } from '@/lib/push-client'
 import styles from './push-opt-in.module.css'
 import { useI18n } from '@/components/lang-provider'
@@ -16,12 +18,29 @@ function store(key: string, value: string | null) {
 }
 
 // The storefront's "Want offers and order updates?" box (rules in lib/push-opt-in.ts). Shown a
-// few seconds after a visitor arrives, never on checkout or in the admin; "Not now" hides it for
+// few seconds after the cookie banner is answered and the visitor shows interest (a second page or
+// something in the cart), never on checkout or in the admin; "Not now" hides it for
 // 30 days. Yes asks the browser, then saves the device for Push campaigns (/api/push/subscribe).
 // Browsers without web push (iPhone Safari outside a home-screen app) never see it.
 export default function PushOptIn({ vapidPublicKey, enabled, storeName }: { vapidPublicKey?: string; enabled: boolean; storeName: string }) {
   const { t } = useI18n()
   const pathname = useStorePathname() || '/'
+  const { count: cartCount } = useCart()
+  // Asked only after the cookie banner is answered and once the visitor shows interest (lib/push-opt-in.ts).
+  const [consentDecided, setConsentDecided] = useState(false)
+  const [views, setViews] = useState(0)
+  useEffect(() => {
+    const update = () => setConsentDecided(cookieChoiceMade())
+    update()
+    window.addEventListener(COOKIE_CHANGED_EVENT, update)
+    return () => window.removeEventListener(COOKIE_CHANGED_EVENT, update)
+  }, [])
+  useEffect(() => {
+    const next = (readStored(PUSH_PROMPT_VIEWS_KEY) || 0) + 1
+    store(PUSH_PROMPT_VIEWS_KEY, String(Math.min(next, 999)))
+    setViews(next)
+  }, [pathname])
+  const engaged = views >= PUSH_PROMPT_MIN_VIEWS || cartCount > 0
   const [open, setOpen] = useState(false)
   const [state, setState] = useState<'ask' | 'busy' | 'done' | 'blocked'>('ask')
 
@@ -36,12 +55,14 @@ export default function PushOptIn({ vapidPublicKey, enabled, storeName }: { vapi
       pathname,
       dismissedAt: readStored(PUSH_PROMPT_DISMISSED_KEY),
       now: Date.now(),
+      consentDecided,
+      engaged,
     })
     if (!offer) { setOpen(false); return }
     // The welcome-discount popup goes first when it is due (components/welcome-popup.tsx).
     const timer = window.setTimeout(() => { if (!document.documentElement.dataset.welcomePopup) setOpen(true) }, PUSH_PROMPT_DELAY_MS)
     return () => window.clearTimeout(timer)
-  }, [enabled, vapidPublicKey, pathname])
+  }, [enabled, vapidPublicKey, pathname, consentDecided, engaged])
 
   function notNow() {
     store(PUSH_PROMPT_DISMISSED_KEY, String(Date.now()))

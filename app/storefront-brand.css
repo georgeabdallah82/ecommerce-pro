@@ -201,3 +201,33 @@ html body.mk .focalFooterContact li { flex-wrap: nowrap; align-items: flex-start
 html body.mk .focalFooterContact li > svg { margin-top: 2px; }
 html body.mk .focalFooterContact li > :is(span, a) { min-width: 0; }
 html body.mk .focalFooterContact li:has(.focalFooterWhatsapp) { flex-wrap: wrap; align-items: center; }
+
+/* Search bar (components/store-nav-fixed.tsx): one clean focus ring around the whole bar. The text box's own focus
+   outline was clipped by the bar's rounded, overflow-hidden edges into broken corner marks. The Search button keeps a
+   visible keyboard focus inside the bar. */
+html body.mk .focalNav.mkHeader .aliNavSearchBar input:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; }
+html body.mk .focalNav.mkHeader .aliNavSearchBar:focus-within, html body.mk .focalNav.mkHeader.mkHeaderLight .aliNavSearchBar:focus-within { box-shadow: inset 0 0 0 2px var(--br-red, #d7261e), 0 0 0 4px rgba(215, 38, 30, .14) !important; }
+html body.mk .focalNav.mkHeader .aliNavSearchSubmit:focus-visible { outline: 2px solid #fff !important; outline-offset: -5px !important; }
+html body.mk .aliNavSearchDropdown:empty { display: none; }
+html body.mk .aliNavSearchDropdown { padding: 8px !important; border-radius: 14px !important; }
+
+/* What the search box shows before anything is typed (components/search-suggestions.tsx). */
+.searchSuggest { display: grid; gap: 14px; padding: 8px 6px; text-align: start; }
+.searchSuggestHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 4px 6px; }
+.searchSuggestHead span { font-size: 13px; font-weight: 700; color: #6b7280; }
+.searchSuggestClear { border: 0; background: none; padding: 6px 4px; min-height: 32px; font: inherit; font-size: 13px; font-weight: 600; color: var(--br-red, #d7261e); cursor: pointer; }
+.searchSuggestRecent { list-style: none; margin: 0; padding: 0; display: grid; }
+.searchSuggestRecent a { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 10px; border-radius: 10px; color: #121212; text-decoration: none; font-size: 14.5px; }
+.searchSuggestRecent a svg { flex: none; color: #9ca3af; }
+.searchSuggestRecent a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.searchSuggestRecent a:hover, .searchSuggestRecent a:focus-visible { background: #f6f6f4; }
+.searchSuggestChips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 4px; }
+.searchSuggestChip { display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 999px; background: var(--br-blush, #fdecea); color: var(--br-red, #d7261e); font-size: 14px; font-weight: 600; text-decoration: none; }
+.searchSuggestChip:hover, .searchSuggestChip:focus-visible { background: var(--br-red, #d7261e); color: #fff; }
+
+/* Phones' search sheet: the search row is one bar like the header's (one border, red ring with a soft glow when
+   focused), the text box transparent inside it, 16 px text so iPhones don't zoom in. */
+html body.mk .focalSearchHeader { display: flex !important; align-items: center; gap: 8px; padding: 4px 4px 4px 14px !important; margin-bottom: 8px; border: 0 !important; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px #e5e7eb; }
+html body.mk .focalSearchHeader:focus-within { box-shadow: inset 0 0 0 2px var(--br-red, #d7261e), 0 0 0 4px rgba(215, 38, 30, .14); }
+html body.mk .focalSearchHeader input { flex: 1; min-width: 0; height: 44px; border: 0 !important; background: transparent !important; box-shadow: none !important; outline: none !important; font-size: 16px !important; padding: 0 !important; color: #121212; }
+html body.mk .focalSearchHeader input::-webkit-search-cancel-button { display: none; }
