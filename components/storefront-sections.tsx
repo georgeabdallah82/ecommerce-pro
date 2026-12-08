@@ -224,7 +224,7 @@ export function ProductCard({p,theme,onQuickView,preview,onSelect,wishlist,toggl
           {card.deliveryText!==''&&<span className="mkCardNote"><Truck size={13}/> {card.deliveryText||t('Cash on delivery')}</span>}
           {card.showAddToCart!==false&&(p.soldOut
             ?<button type="button" className="mkCardAdd soldOut" disabled aria-describedby={nameId}>{t('Sold out')}</button>
-            :<button type="button" className={`mkCardAdd ${added?'done':''}`} onClick={quickAdd} aria-describedby={nameId}>{added?<><Check size={15}/> {t('Added')}</>:hasOptions?t('Choose options'):t('Add to cart')}</button>)}
+            :<button type="button" className={`mkCardAdd ${added?'done':''}`} onClick={quickAdd} aria-describedby={nameId}>{added?<><Check size={16} className="mkCardAddIcon" aria-hidden="true"/> {t('Added')}</>:<><ShoppingBag size={16} className="mkCardAddIcon" aria-hidden="true"/> {hasOptions?t('Choose options'):t('Add to cart')}</>}</button>)}
         </div>
       </div>
     );

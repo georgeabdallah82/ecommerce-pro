@@ -9,7 +9,13 @@ These fixes follow the store owner's review of the published shop-first homepage
   - Names keep two lines of space.
   - The delivery note and the button are pinned to the bottom of the card.
   - Measured: all buttons in each row at the same height (3 of 3 and 12 of 12), on both widths.
-- **Lighter button.** It is a soft blush fill with red text, and fills red on hover or press. Before, a red outline on every card read as a wall of boxes.
+- **A real buy button,** on every screen size. Before, the round 1 white button with a red outline read as a wall of boxes.
+  - Solid brand red with a bag icon and a soft red glow.
+  - On hover, it lifts slightly, turns darker red and the bag nudges.
+  - It presses in on tap.
+  - When added, it turns green with a tick and pops once.
+  - Motion is off for shoppers who set their device to reduce motion.
+  - This replaces the round 1 phone rule.
 
 ## How ordering works (`components/market-sections.tsx`, `OrderSteps`)
 

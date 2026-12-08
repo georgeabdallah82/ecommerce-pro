@@ -1,7 +1,7 @@
 /* Yalla Haul brand rules, loaded after every other storefront stylesheet (app/layout.tsx), so they win over the
    older theme layers without editing each of them (docs/brand-phase1-2026-12.md):
    - discount badges are haul-orange with ink text, never red (the brand keeps red for things you tap or buy);
-   - one main action per screen: product cards use the outlined button on phones too (desktop already does). */
+   - product card buttons are solid red buy buttons (see "Add to cart" further down, docs/homepage-polish-2026-12.md). */
 
 html body .mkCardBadge,
 html body .focalBadge,
@@ -14,13 +14,6 @@ html body .focalStorefront .focalBadge {
   text-transform: none !important;
 }
 
-@media (max-width: 760px) {
-  html body.mk .mkCardAdd:not(.done):not(.soldOut):not(:disabled) {
-    background: var(--store-surface, #fff);
-    color: var(--store-primary, #d7261e);
-    box-shadow: inset 0 0 0 1.5px var(--store-primary, #d7261e);
-  }
-}
 
 /* Reviews with none yet: one quiet line (components/aliexpress-product.tsx). */
 .aliReviewNone { margin: 4px 0 0; color: var(--store-muted, #5b616b); font-size: 15px; }
@@ -86,16 +79,30 @@ html body.mk .mkCardBody { flex: 1; display: flex !important; flex-direction: co
 html body.mk .mkCard h3 { min-height: calc(2 * 1.35em) !important; }
 html body.mk .mkCardBody > .mkCardNote { margin-top: auto; padding-top: 2px; }
 html body.mk .mkCardBody > :not(.mkCardNote) + .mkCardAdd { margin-top: auto !important; }
-html body.mk .mkCardAdd, html body.mk .mkCardAdd:not(.done):not(.soldOut):not(:disabled) {
-  background: var(--br-blush, #fdecea) !important; color: var(--br-red, #d7261e) !important; box-shadow: none !important;
-  min-height: 42px; border-radius: 10px; font-weight: 700; margin-top: 8px;
+/* Add to cart: a real buy button. Solid brand red with a bag icon, a soft red glow, a small lift on hover and a
+   press-in on tap; when added it turns green with a tick and pops once. Motion is off for reduced-motion users. */
+html body.mk .mkCardAdd {
+  min-height: 44px; margin-top: 10px; border-radius: 10px; border: 0; gap: 8px; font-weight: 700; font-size: 14.5px; letter-spacing: .005em;
+  transition: background-color .18s ease, box-shadow .18s ease, transform .12s ease;
 }
-html body.mk .mkCardAdd:not(.done):not(.soldOut):not(:disabled):hover, html body.mk .mkCardAdd:not(.done):not(.soldOut):not(:disabled):active {
+html body.mk .mkCardAdd:not(.done):not(.soldOut):not(:disabled) {
   background: var(--br-red, #d7261e) !important; color: #fff !important;
+  box-shadow: 0 6px 14px -8px rgba(215, 38, 30, .65), inset 0 -2px 0 rgba(0, 0, 0, .12) !important;
 }
-html body.mk .mkCardAdd.done { background: var(--mk-green, #15803d) !important; color: #fff !important; }
-@media (max-width: 760px) {
-  html body.mk .mkCardAdd:not(.done):not(.soldOut):not(:disabled) { background: var(--br-blush, #fdecea) !important; color: var(--br-red, #d7261e) !important; box-shadow: none !important; }
+@media (hover: hover) {
+  html body.mk .mkCardAdd:not(.done):not(.soldOut):not(:disabled):hover {
+    background: var(--br-red-dark, #b81f18) !important; color: #fff !important; transform: translateY(-1px);
+    box-shadow: 0 10px 18px -8px rgba(215, 38, 30, .7), inset 0 -2px 0 rgba(0, 0, 0, .14) !important;
+  }
+  html body.mk .mkCardAdd:not(.done):not(.soldOut):not(:disabled):hover .mkCardAddIcon { animation: mkBagNudge .45s ease; }
+}
+html body.mk .mkCardAdd:not(.done):not(.soldOut):not(:disabled):active { transform: translateY(1px) scale(.98); box-shadow: inset 0 2px 0 rgba(0, 0, 0, .15) !important; }
+html body.mk .mkCardAdd.done { background: var(--mk-green, #15803d) !important; color: #fff !important; box-shadow: 0 6px 14px -8px rgba(21, 128, 61, .7) !important; animation: mkAddedPop .35s cubic-bezier(.2, .9, .3, 1.3); }
+html body.mk .mkCardAdd:focus-visible { outline: 3px solid #121212 !important; outline-offset: 2px; }
+@keyframes mkAddedPop { 0% { transform: scale(.94); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes mkBagNudge { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-12deg) translateY(-1px); } 60% { transform: rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) {
+  html body.mk .mkCardAdd, html body.mk .mkCardAdd .mkCardAddIcon { animation: none !important; transition: none !important; transform: none !important; }
 }
 
 /* How ordering works: one cream panel. Heading top left, the WhatsApp button top right (computers), and the

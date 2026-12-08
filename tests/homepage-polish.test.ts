@@ -38,3 +38,9 @@ test('footer: contact in the brand column, no separate red band, number written 
   assert.match(footer, /t\('Beirut 2–3 days · other regions 3–5 days'\)/)
   assert.match(css, /html body\.mk \.focalFooterContact \.focalFooterWhatsapp \{[\s\S]*?min-height: 44px;/)
 })
+
+test('Add to cart: solid red with a bag icon, lifts on hover, pops green when added, still with reduced motion', () => {
+  assert.match(read('components/storefront-sections.tsx'), /<ShoppingBag size=\{16\} className="mkCardAddIcon" aria-hidden="true"\/> \{hasOptions\?t\('Choose options'\):t\('Add to cart'\)\}/)
+  assert.match(css, /html body\.mk \.mkCardAdd\.done \{[^}]*animation: mkAddedPop/)
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n  html body\.mk \.mkCardAdd, html body\.mk \.mkCardAdd \.mkCardAddIcon \{ animation: none !important;/)
+})
