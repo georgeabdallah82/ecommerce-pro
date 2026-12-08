@@ -38,7 +38,8 @@ export default function BoughtTogether({ main, items, currency }: { main: CartIt
 
   function addAll() {
     const all = [main, ...chosenLines.map(({ line }) => line)]
-    all.forEach((line, i) => addItem(line, i === all.length - 1))
+    // Every line announces itself; added together they make one "N items added" bar (components/cart-provider.tsx).
+    all.forEach(line => addItem(line))
     setAdded(true)
     window.setTimeout(() => setAdded(false), 1800)
   }

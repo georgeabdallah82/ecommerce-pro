@@ -25,14 +25,15 @@ html body.mk .focalNav.mkHeaderCheckout { position: relative !important; }
 /* Keyboard focus and links to a part of the page land below the header (WCAG 2.4.11). */
 html:has(body.mk) { scroll-padding-top: 90px; }
 
-/* Phones: the first row (menu, logo, account, cart) tucks away while the shopper scrolls down and
-   comes back as soon as they scroll up (components/store-nav-scroll.tsx); the search bar stays on
-   screen. Product pages and checkout have a one-row header, so they never tuck. Focus anywhere in
-   the header brings the whole of it back. */
+/* Phones: while the shopper scrolls down the header slims to its first row (menu, logo, search button,
+   account, cart) and the search box comes back as soon as they scroll up (components/store-nav-scroll.tsx).
+   The search row is clipped away, not removed, so the page below never jumps, and the clip lets taps
+   through. Product pages and checkout have a one-row header, so they never tuck. Focus anywhere in the
+   header (typing a search) keeps the whole of it. The search button and row rules: app/storefront-brand.css. */
 @media (max-width: 900px) {
   html:has(body.mk) { scroll-padding-top: 134px; }
   html body.mk .focalNav.mkHeader { transition: transform .28s var(--mk-ease, ease), box-shadow .2s ease; }
-  html body.mk .focalNav.mkHeader.focalNavTucked:not(.mkHeaderProduct, .mkHeaderCheckout):not(:focus-within) { transform: translateY(calc(-100% + 68px)); }
+  html body.mk .focalNav.mkHeader.focalNavTucked:not(.mkHeaderProduct, .mkHeaderCheckout):not(:focus-within) { clip-path: inset(0 0 var(--mk-tuck-cut, 0px) 0); }
 }
 @media (prefers-reduced-motion: reduce) {
   html body.mk .focalNav.mkHeader { transition: none; }

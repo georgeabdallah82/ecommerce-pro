@@ -11,6 +11,7 @@ import { LanguageSwitch, useI18n } from './lang-provider'
 import CartSuggestions from './cart-suggestions'
 import { useShopper } from './use-shopper'
 import SearchSuggestions from './search-suggestions'
+import CartAddedBar from './cart-added-bar'
 import { money as formatMoney } from '@/lib/config'
 import { fontCssStack } from '@/lib/font-options'
 import { loadStoreSettings } from '@/lib/store-settings-client'
@@ -540,6 +541,9 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
         </div>
       </div>
     </div>}
+
+    {/* After Add to cart: a small bar with View cart, instead of the drawer taking the screen (components/cart-added-bar.tsx). */}
+    {!isCartOpen && <CartAddedBar />}
 
     {/* ANIMATED SLIDE-OUT CART DRAWER */}
     {isCartOpen && <div className="focalCartOverlay" onClick={closeCart}>

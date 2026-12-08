@@ -263,3 +263,15 @@ html body.mk .mkHero + .aliCategoryStrip { margin-top: 0 !important; }
 /* The speed-lines mark (the brand's signature) stays on the first section heading of a page only; on every heading
    it stopped standing out. */
 html body.mk .focalStorefront > *:has(.mkHead h2) ~ * .mkHead h2::before { display: none !important; }
+
+/* Phones, scrolling down: the tucked header (app/storefront-uplift.css) shows a search button in place of the
+   search box; the button opens the same search sheet. A thin line marks the slim header's bottom edge. */
+@media (max-width: 900px) {
+  html body.mk .focalNav.mkHeader .aliNavSearchWrap { transition: opacity .18s ease; }
+  html body.mk .focalNav.mkHeader.focalNavTucked:not(.mkHeaderProduct, .mkHeaderCheckout):not(:focus-within) .aliNavSearchWrap { opacity: 0; visibility: hidden; transition: opacity .12s ease, visibility 0s .12s; }
+  html body.mk .focalNav.mkHeader.focalNavTucked:not(.mkHeaderProduct, .mkHeaderCheckout):not(:focus-within) .aliNavSearchIconMobile { display: inline-flex !important; }
+  html body.mk .focalNav.mkHeader.focalNavTucked:not(.mkHeaderProduct, .mkHeaderCheckout):not(:focus-within)::after { content: ''; position: absolute; left: 0; right: 0; bottom: var(--mk-tuck-cut, 0px); height: 1px; background: #ececec; pointer-events: none; }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+  html body.mk .focalNav.mkHeader .aliNavSearchWrap { transition: none; }
+}

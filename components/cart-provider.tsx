@@ -19,9 +19,17 @@ export type CartItem = {
   bundleId?: string | null
 }
 
+// What the "Added to cart" bar shows (components/cart-added-bar.tsx): the last line added, and how many lines
+// were added together (Frequently bought together adds several at once). `at` restarts the bar.
+export type AddedNotice = { name: string; image?: string; lines: number; at: number }
+
 type CartContextValue = {
   items: CartItem[]
-  addItem: (item: CartItem, openDrawer?: boolean, track?: boolean) => void
+  // announce (default true): show the "Added to cart · View cart" bar. It used to open the whole cart drawer,
+  // which took the screen on phones after every add; the drawer now opens from the bar or the cart button.
+  addItem: (item: CartItem, announce?: boolean, track?: boolean) => void
+  lastAdded: AddedNotice | null
+  dismissAdded: () => void
   updateQty: (key: string, qty: number) => void
   removeItem: (key: string) => void
   clear: () => void
@@ -131,7 +139,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (ready) localStorage.setItem('ecom-cart-selected-v1', JSON.stringify(selected))
   }, [selected, ready])
 
-  const openCart = () => setIsOpen(true)
+  const [lastAdded, setLastAdded] = useState<AddedNotice | null>(null)
+  const openCart = () => { setLastAdded(null); setIsOpen(true) }
   const closeCart = () => setIsOpen(false)
   const toggleCart = () => setIsOpen(prev => !prev)
 
@@ -142,7 +151,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     openCart,
     closeCart,
     toggleCart,
-    addItem: (item: CartItem, openDrawer = true, track = true) => {
+    lastAdded,
+    dismissAdded: () => setLastAdded(null),
+    addItem: (item: CartItem, announce = true, track = true) => {
       setItems(prev => {
         const safe: CartItem = {
           ...item,
@@ -162,7 +173,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       })
       // track=false: restoring a saved cart (abandoned-cart link) isn't the shopper adding anything.
       if (track && item.productId) trackAddToCart({ id: String(item.productId), name: item.name, price: item.price / 100, quantity: Math.max(1, Math.floor(Number(item.quantity) || 1)) }, config.currency)
-      if (openDrawer) setIsOpen(true)
+      // Lines added within a moment of each other (a bundle, Frequently bought together) make one notice.
+      if (announce && !isOpen) {
+        const now = Date.now()
+        setLastAdded(prev => ({ name: String(item.name || ''), image: item.image, lines: prev && now - prev.at < 600 ? prev.lines + 1 : 1, at: now }))
+      }
     },
     updateQty: (key, qty) => setItems(prev => {
       const next = Math.floor(Number(qty) || 0)
@@ -198,7 +213,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     selectedSubtotal: items.filter(x => selected[keyOf(x)] !== false).reduce((a, b) => a + b.price * b.quantity, 0),
     notices,
     dismissNotices: () => setNotices([]),
-  }), [items, ready, isOpen, selected, notices])
+  }), [items, ready, isOpen, selected, notices, lastAdded])
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }

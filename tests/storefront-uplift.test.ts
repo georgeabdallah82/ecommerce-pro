@@ -26,13 +26,13 @@ test('the header is as tall as its controls (the logo a 44 px tap target), gets 
   assert.match(sheet, /html body\.mk \.focalNav\.mkHeaderCheckout \{ position: relative !important; \}/)
 })
 
-test('phones: the first row tucks while scrolling down, never on one-row headers or with focus inside', () => {
+test('phones: the header slims to its first row while scrolling down, never on one-row headers or with focus inside', () => {
   const sheet = css()
-  assert.match(sheet, /@media \(max-width: 900px\) \{[^@]*html body\.mk \.focalNav\.mkHeader\.focalNavTucked:not\(\.mkHeaderProduct, \.mkHeaderCheckout\):not\(:focus-within\) \{ transform: translateY\(calc\(-100% \+ 68px\)\); \}/)
+  assert.match(sheet, /@media \(max-width: 900px\) \{[^@]*html body\.mk \.focalNav\.mkHeader\.focalNavTucked:not\(\.mkHeaderProduct, \.mkHeaderCheckout\):not\(:focus-within\) \{ clip-path: inset\(0 0 var\(--mk-tuck-cut, 0px\) 0\); \}/)
   assert.match(sheet, /@media \(prefers-reduced-motion: reduce\) \{\n  html body\.mk \.focalNav\.mkHeader \{ transition: none; \}/)
   const scroll = read('components/store-nav-scroll.tsx')
   assert.match(scroll, /nav\.classList\.toggle\('focalNavScrolled', y > 8\)/)
-  assert.match(scroll, /if \(y > last \+ 4 && y > nav\.offsetHeight \+ 120\) nav\.classList\.add\('focalNavTucked'\)/)
+  assert.match(scroll, /if \(y > last \+ 4 && y > nav\.offsetHeight \+ 120\) \{[\s\S]*?nav\.classList\.add\('focalNavTucked'\)/)
   assert.match(scroll, /else if \(y < last - 4 \|\| y <= nav\.offsetHeight\) nav\.classList\.remove\('focalNavTucked'\)/)
   assert.match(scroll, /requestAnimationFrame\(update\)/, 'one update per frame')
   // The same rhythm as the WhatsApp button.
