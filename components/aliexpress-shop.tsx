@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useI18n } from '@/components/lang-provider'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
@@ -19,6 +19,15 @@ export default function AliExpressShop({ theme, products, collections, query, se
   // an active price shows as a chip above the results, so the panel stays closed until asked for.
   const priceActive = Boolean(query.min || query.max)
   const [priceOpen, setPriceOpen] = useState(false)
+  // Phones: one "Filter · Sort" row; the filters open in a sheet from the bottom (the price chips, in stock,
+  // on sale, brand and a price range), so the first products show on the first screen.
+  const [sheetOpen, setSheetOpen] = useState(false)
+  useEffect(() => {
+    if (!sheetOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSheetOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [sheetOpen])
   const sort = query.sort || 'newest'
   const cp = theme.collectionPage || {}
   const showFilters = cp.showFilters !== false
@@ -58,6 +67,23 @@ export default function AliExpressShop({ theme, products, collections, query, se
     query.stock === 'in' ? { label: t('In stock'), href: without('stock') } : null,
     query.deal === '1' ? { label: t('On sale'), href: without('deal') } : null,
   ].filter(Boolean) as { label: string; href: string }[]
+  // Filters the sheet sets (search and collection have their own places on the page).
+  const filterCount = [priceActive, query.brand, query.stock === 'in', query.deal === '1'].filter(Boolean).length
+
+  const priceForm = (sidebar: boolean) => (
+    <form method="GET" id={sidebar ? 'shop-price-filter' : undefined} className={sidebar ? `aliPriceFilter ${priceOpen ? 'open' : ''}` : 'aliPriceFilter open aliSheetPrice'}>
+      {query.collection && <input type="hidden" name="collection" value={query.collection} />}
+      {query.q && <input type="hidden" name="q" value={query.q} />}
+      {(['sort', 'brand', 'stock', 'deal'] as const).map(k => query[k] ? <input key={k} type="hidden" name={k} value={query[k]} /> : null)}
+      <h3>{t('Price')}</h3>
+      <div className="aliPriceInputs">
+        <input type="number" name="min" aria-label={t('Minimum price')} placeholder={t('Min')} defaultValue={query.min} min={0} />
+        <span>-</span>
+        <input type="number" name="max" aria-label={t('Maximum price')} placeholder={t('Max')} defaultValue={query.max} min={0} />
+      </div>
+      <button type="submit" className="focalButton primary aliPriceApply">{t('Apply')}</button>
+    </form>
+  )
 
   return (
     <main className="focalStorefront aliShopPage">
@@ -78,18 +104,7 @@ export default function AliExpressShop({ theme, products, collections, query, se
             <button type="button" className={`aliFilterToggle ${priceActive ? 'active' : ''}`} aria-expanded={priceOpen} aria-controls="shop-price-filter" onClick={() => setPriceOpen(open => !open)}>
               <SlidersHorizontal size={15} /> {priceActive ? t('Price: {min} to {max}', { min: query.min || '0', max: query.max || t('any') }) : t('Filter by price')}
             </button>
-            <form method="GET" id="shop-price-filter" className={`aliPriceFilter ${priceOpen ? 'open' : ''}`}>
-              {query.collection && <input type="hidden" name="collection" value={query.collection} />}
-              {query.q && <input type="hidden" name="q" value={query.q} />}
-              {(['sort', 'brand', 'stock', 'deal'] as const).map(k => query[k] ? <input key={k} type="hidden" name={k} value={query[k]} /> : null)}
-              <h3>{t('Price')}</h3>
-              <div className="aliPriceInputs">
-                <input type="number" name="min" aria-label={t('Minimum price')} placeholder={t('Min')} defaultValue={query.min} min={0} />
-                <span>-</span>
-                <input type="number" name="max" aria-label={t('Maximum price')} placeholder={t('Max')} defaultValue={query.max} min={0} />
-              </div>
-              <button type="submit" className="focalButton primary aliPriceApply">{t('Apply')}</button>
-            </form>
+            {priceForm(true)}
           </aside>
         )}
 
@@ -97,6 +112,11 @@ export default function AliExpressShop({ theme, products, collections, query, se
           <form method="GET" className="aliShopToolbar">
             {/* Sorting keeps every filter in place. */}
             {(['collection', 'min', 'max', 'q', 'brand', 'stock', 'deal'] as const).map(k => query[k] ? <input key={k} type="hidden" name={k} value={query[k]} /> : null)}
+            {showFilters && (
+              <button type="button" className={`aliSheetToggle${activeFilters.length ? ' active' : ''}`} aria-haspopup="dialog" aria-expanded={sheetOpen} onClick={() => setSheetOpen(true)}>
+                <SlidersHorizontal size={16} aria-hidden="true" /> {t('Filter')}{filterCount > 0 && <span className="aliSheetCount">{filterCount}</span>}
+              </button>
+            )}
             {showSort && (
               <select name="sort" aria-label={t('Sort products')} defaultValue={sort} onChange={e => e.currentTarget.form?.submit()}>
                 <option value="newest">{t('Newest')}</option>
@@ -153,6 +173,24 @@ export default function AliExpressShop({ theme, products, collections, query, se
           added here needs no extra data fetching of its own. */}
       {sections.length > 0 && <StorefrontSections theme={theme} sections={sections} products={products} collections={collections} />}
 
+      {sheetOpen && showFilters && (
+        <div className="aliSheetOverlay" onClick={() => setSheetOpen(false)}>
+          <div className="aliFilterSheet" role="dialog" aria-modal="true" aria-label={t('Filter products')} onClick={e => e.stopPropagation()}>
+            <div className="aliSheetHead">
+              <strong>{t('Filter products')}</strong>
+              <button type="button" className="aliSheetClose" onClick={() => setSheetOpen(false)} aria-label={t('Close')}><X size={18} /></button>
+            </div>
+            <div className="aliSheetBody">
+              <ListingFilters value={query} brands={brands} currency={theme.currency || 'USD'} hrefFor={filterHref} />
+              {priceForm(false)}
+            </div>
+            <div className="aliSheetFoot">
+              {filterCount > 0 && <Link href={without('min', 'max', 'brand', 'stock', 'deal')} className="aliSheetClear" scroll={false}>{t('Clear all')}</Link>}
+              <button type="button" className="focalButton primary aliSheetDone" onClick={() => setSheetOpen(false)}>{t('Show {count}', { count: plural(total, 'product') })}</button>
+            </div>
+          </div>
+        </div>
+      )}
       {quickProduct && <QuickView product={quickProduct} theme={theme} onClose={() => setQuickProduct(null)} />}
     </main>
   )

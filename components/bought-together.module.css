@@ -50,7 +50,8 @@
 }
 .checkLabel input:not(:checked) + .tick { background: transparent; color: transparent; border-color: var(--store-border, #d6d3d1); }
 .checkLabel input:focus-visible + .tick { outline: 2px solid var(--store-text, #171717); outline-offset: 2px; }
-.locked { opacity: .55; }
+/* This item is always in the set: a solid ink tick, not a faded red one that looked like a broken checkbox. */
+.locked { opacity: 1; background: var(--store-text, #121212); border-color: var(--store-text, #121212); color: #fff; }
 .name { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; overflow-wrap: anywhere; }
 .name a { color: inherit; text-decoration: none; font-weight: 600; }
 .name a:hover { text-decoration: underline; }

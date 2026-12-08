@@ -10,7 +10,7 @@ const chrome = read('components/market-chrome.tsx')
 const css = read('app/storefront-whatsapp.css')
 
 test('at rest it never covers a link, button or field, only the corner of a large one', () => {
-  assert.match(chrome, /const CONTROL = 'a\[href\], button, input:not\(\[type="hidden"\]\), select, textarea, summary, label, \[role="button"\]'/)
+  assert.match(chrome, /const CONTROL = 'a\[href\], button, input:not\(\[type="hidden"\]\), select, textarea, summary, label, \[role="button"\], \.summaryLine, \[data-wa-clear\]'/)
   // What is on top at six points across its column, edge to edge, every 8 px down, so a product card's photo counts as
   // the card's link and a card peeking in at the edge of a row is seen.
   assert.match(chrome, /for \(let y = top - highest \+ 4; y < top \+ height; y \+= 8\) \{\n\s+for \(let x = left \+ 2; x <= right - 2; x \+= \(width - 4\) \/ 5\) \{/)

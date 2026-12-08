@@ -10,6 +10,7 @@ import { config, money } from '@/lib/config'
 import { trackInitiateCheckout } from '@/lib/tracking-events'
 import { CartNotices } from '@/components/cart-notices'
 import { useI18n } from '@/components/lang-provider'
+import { localePath } from '@/lib/lang-path'
 import { useArrival } from '@/components/use-arrival'
 import { internationalPhone } from '@/lib/phone'
 import { LbpNote } from '@/components/selling-client'
@@ -417,7 +418,8 @@ export default function Checkout() {
       if (output.payment?.type === 'mpgs') { setClientCheckout(output.payment as ClientCheckout); setLoading(false); return }
       // The server signs the thank-you link (lib/order-access.ts); the order number alone shows nothing.
       const successUrl = typeof output.order.successPath === 'string' && output.order.successPath.startsWith('/order/success?') ? output.order.successPath : `/order/success?order=${encodeURIComponent(output.order.orderNumber)}`
-      router.push(successUrl)
+      // In the shopper's language: an Arabic shopper lands on /ar/order/success, not the English address.
+      router.push(localePath(successUrl, lang))
     } catch (e) { setError(e instanceof Error ? e.message : t('Unable to place order')); setLoading(false) }
   }
 

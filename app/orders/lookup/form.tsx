@@ -4,10 +4,11 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { useI18n } from '@/components/lang-provider'
+import { localePath } from '@/lib/lang-path'
 
 export default function OrderLookupPage() {
   const router = useRouter()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [orderNumber, setOrderNumber] = useState('')
   const [contact, setContact] = useState('')
   const [error, setError] = useState('')
@@ -25,7 +26,8 @@ export default function OrderLookupPage() {
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(t(data.error || 'Unable to find that order.'))
-      router.push(`/account/orders/${encodeURIComponent(data.orderNumber)}?t=${encodeURIComponent(data.token)}`)
+      // In the shopper's language (/ar/account/orders/... for Arabic).
+      router.push(localePath(`/account/orders/${encodeURIComponent(data.orderNumber)}?t=${encodeURIComponent(data.token)}`, lang))
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Unable to find that order.'))
       setLoading(false)

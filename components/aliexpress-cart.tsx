@@ -93,13 +93,9 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
   return (
     <main className="cartPage focalStorefront aliCartPage">
       <div className="focalContainer">
-        <header className="cartHeader">
-          <div>
-            <span className="focalEyebrow">{t('Your cart')}</span>
-            <h1>{t('Ready to checkout?')}</h1>
-            <p>{t('{count} saved for checkout.', { count: plural(itemCount, 'item') })}</p>
-          </div>
-          <span className="pill" aria-label={t('{count} in cart', { count: plural(itemCount, 'item') })}>{plural(itemCount, 'item')}</span>
+        {/* One line: "Your cart · 2 items" (it was an eyebrow, a big question, a sentence and a pill, 300 px on phones). */}
+        <header className="cartHeader cartHeaderSlim">
+          <h1>{t('Your cart')} <span className="cartHeaderCount">{plural(itemCount, 'item')}</span></h1>
         </header>
         <CartNotices />
         <FreeGiftBar subtotal={selectedSubtotal} currency={theme?.currency || 'USD'} />
@@ -108,7 +104,7 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
         {flashInCart && <div className="aliShippingBanner"><Zap size={16} /><span>{t('Flash sale prices are taken off at checkout.')}</span></div>}
 
         {showFreeShippingBar && freeShippingThreshold !== null && (
-          <div className="aliShippingBanner">
+          <div className={`aliShippingBanner${remainingForFreeShipping > 0 ? '' : ' isFree'}`}>
             <Truck size={16} />
             {remainingForFreeShipping > 0
               ? <span>{t('Add {amount} more to your selected items for free delivery', { amount: money(remainingForFreeShipping) })}</span>
@@ -118,13 +114,14 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
 
         <div className="cartLayout">
           <section className="cartItemsCard" aria-label={t('Shopping cart items')}>
-            <div className="cartItemsHead">
+            {/* Select all only matters with two lines or more. */}
+            {items.length > 1 && <div className="cartItemsHead">
               <label className="aliCartCheck">
                 <input type="checkbox" checked={allSelected} onChange={() => allSelected ? deselectAll() : selectAll()} aria-label={t('Select all items')} />
                 <span>{t('Select all')}</span>
               </label>
               <span>{t('{n} selected', { n: selectedCount })}</span>
-            </div>
+            </div>}
 
             {items.map(item => {
               const key = keyOf(item)

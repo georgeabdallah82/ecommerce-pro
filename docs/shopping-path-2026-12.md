@@ -31,3 +31,36 @@ search box comes back on scroll up.
 ## Tests
 
 `tests/shopping-path.test.ts`; `tests/storefront-uplift.test.ts` updated.
+
+## Fixes from the shopping-path audit
+
+**After the order**
+- Arabic shoppers stay on Arabic addresses. Checkout goes to `/ar/order/success` and order lookup goes to
+  `/ar/account/orders/…`; before, both dropped `/ar` and showed English. "Order again", "Refill" and "Buy now"
+  also keep the language (`localePath`).
+- The order page says "Delivery", not "Shipping". Dates read "8 Dec 2026, 11:20". The order number sits
+  right in Arabic (`<bdi>`).
+- The WhatsApp button is gone from the order confirmation, which has its own "Send my order on WhatsApp"
+  button. Elsewhere it also keeps clear of the price lines of a summary (`.summaryLine`, `[data-wa-clear]`
+  in `components/market-chrome.tsx`).
+
+**Cart**
+- One heading line, "Your cart · 2 items", replaces the eyebrow, the question, the sentence and the pill.
+- Free-delivery note: cream with ink text while there is more to add, green once delivery is free. Before,
+  it was dark text on the theme's dark red.
+- Select all shows only with two lines or more, in a quieter row.
+- The drawer's item count is ink on light grey (before: red on dark red).
+
+**Shop and collection pages on phones**
+- /shop has one row, **Filter** and **Sort** side by side. Filter opens a sheet from the bottom with:
+  - the price chips, In stock, On sale and the brand;
+  - a price range;
+  - **Clear all** and **Show N products**.
+- The sheet stays open while chips are picked. The first product moved from 535 px to 399 px.
+- Collection pages: no "COLLECTION" label, a smaller title and a tighter toolbar. The first product moved
+  from 448 px to 371 px.
+
+**Product page**
+- Frequently bought together: "This item" has a solid ink tick. It looked like a broken, disabled checkbox.
+- The photo count and swiping cover every photo ("1 / 9"; it stopped at 8), and every thumbnail shows.
+- The breadcrumb stays on one line; a long product name ends in "…".
