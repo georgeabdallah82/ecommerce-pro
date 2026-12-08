@@ -106,7 +106,7 @@ export function CookieBanner({ googleBeforeChoice = false }: { googleBeforeChoic
     window.dispatchEvent(new Event(CHANGED))
   }
 
-  return <div ref={bannerRef} role="region" aria-label={t('Cookies')} className={styles.banner}>
+  return <div ref={bannerRef} role="region" aria-label={t('Cookies')} className={`${styles.banner} cookieBanner`}>
     <p className={styles.text}>
       {t('We use cookies to measure visits and to show you relevant ads on Facebook, Instagram, Google and TikTok.')}{' '}
       {googleBeforeChoice ? <>{t('Until you choose, Google only receives anonymous visit signals, without cookies.')}{' '}</> : null}

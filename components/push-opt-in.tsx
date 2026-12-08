@@ -96,7 +96,7 @@ export default function PushOptIn({ vapidPublicKey, enabled, storeName }: { vapi
 
   if (!open) return null
   return (
-    <div className={styles.box} role="dialog" aria-labelledby="push-opt-in-title" aria-describedby="push-opt-in-text">
+    <div className={`${styles.box} pushOptInBox`} role="dialog" aria-labelledby="push-opt-in-title" aria-describedby="push-opt-in-text">
       <button type="button" className={styles.close} onClick={notNow} aria-label={t('Not now')}><X size={16} /></button>
       <span className={styles.icon} aria-hidden="true"><Bell size={20} /></span>
       {state === 'done' ? (

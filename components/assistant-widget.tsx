@@ -51,10 +51,19 @@ function load(): Saved {
   return { conversationId: null, messages: [] }
 }
 
+// Opens the assistant from elsewhere: on phones its bubble is hidden (one floating button, WhatsApp, is enough on a
+// small screen) and the phone menu has a "Shopping assistant" row that fires this (components/market-chrome.tsx).
+export const ASSISTANT_OPEN_EVENT = 'assistant:open'
+
 export function AssistantWidget({ welcome, welcomeAr, suggestions, side, storeName }: { welcome: string; welcomeAr: string; suggestions: AssistantSuggestion[]; side: 'left' | 'right'; storeName: string }) {
   const { t, lang, dir } = useI18n()
   const pathname = useStorePathname() || '/'
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const openIt = () => { setOpen(true); setUnread(false) }
+    window.addEventListener(ASSISTANT_OPEN_EVENT, openIt)
+    return () => window.removeEventListener(ASSISTANT_OPEN_EVENT, openIt)
+  }, [])
   const [state, setState] = useState<Saved>({ conversationId: null, messages: [] })
   const [ready, setReady] = useState(false)
   const [draft, setDraft] = useState('')
@@ -221,7 +230,7 @@ export function AssistantWidget({ welcome, welcomeAr, suggestions, side, storeNa
   const showSuggestions = !busy && (state.messages.length === 0 || ended)
 
   return (
-    <aside className={`${styles.dock} ${side === 'left' ? styles.left : styles.right}`} aria-label={t('Shopping assistant')}>
+    <aside className={`${styles.dock} ${side === 'left' ? styles.left : styles.right} assistantDock`} data-side={side} aria-label={t('Shopping assistant')}>
       {open ? (
         <div className={styles.panel} role="dialog" aria-modal="false" aria-labelledby="assistant-title" dir={dir}>
           <header className={styles.head}>

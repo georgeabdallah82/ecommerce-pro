@@ -100,6 +100,8 @@
   .dock { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
   .right { right: 14px; } .left { left: 14px; }
   .launcher { width: 52px; height: 52px; }
+  /* One floating button on phones: WhatsApp's. The assistant opens from the menu ("Shopping assistant"). */
+  .launcher { display: none; }
   .launcher.tucked { transform: translateY(170%); opacity: 0; pointer-events: none; }
   /* A sheet over the lower part of the screen on phones. */
   .panel { position: fixed; inset: auto 0 0 0; width: 100%; height: min(86dvh, 640px); border-radius: 18px 18px 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }

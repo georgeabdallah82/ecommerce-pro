@@ -6,7 +6,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStorePathname } from '@/components/use-store-pathname'
-import { ChevronDown, ChevronLeft, ChevronRight, FileText, Heart, LayoutGrid, MapPin, MessageCircle, Package, Search, UserRound, X } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, FileText, Heart, LayoutGrid, MapPin, MessageCircle, Package, Search, UserRound, X, Sparkles } from 'lucide-react'
 import { whatsappUrl } from '@/lib/links'
 import { parseDeliveryAreas } from '@/lib/storefront-market'
 import type { Shopper } from './use-shopper'
@@ -66,13 +66,14 @@ function navTree(items: NavItem[]): NavNode[] {
 }
 
 // The store's collections for the menus, fetched once per page load and only when a menu
-// that shows them is opened.
+// that shows them is opened. Empty ones are left out (a tap led to "No products in this collection yet"),
+// the same as the homepage's category strip.
 let collectionsRequest: Promise<MenuCollection[]> | null = null
 export function useMenuCollections(active: boolean) {
   const [list, setList] = useState<MenuCollection[] | null>(null)
   useEffect(() => {
     if (!active || list) return
-    collectionsRequest ??= fetch('/api/store/collections').then(r => (r.ok ? r.json() : { collections: [] })).then(d => d.collections || []).catch(() => [])
+    collectionsRequest ??= fetch('/api/store/collections').then(r => (r.ok ? r.json() : { collections: [] })).then(d => (d.collections || []).filter((c: MenuCollection) => Number(c.count || 0) > 0)).catch(() => [])
     let live = true
     collectionsRequest.then(c => { if (live) setList(c) })
     return () => { live = false }
@@ -210,6 +211,8 @@ export function MarketMenu({ open, onClose, navigation, brand, logo, logoWhite, 
   const { t } = useI18n()
   const collections = useMenuCollections(open)
   const panelRef = useRef<HTMLElement>(null)
+  const [hasAssistant, setHasAssistant] = useState(false)
+  useEffect(() => { if (open) setHasAssistant(!!document.querySelector('.assistantDock')) }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -292,6 +295,8 @@ export function MarketMenu({ open, onClose, navigation, brand, logo, logoWhite, 
             <li><Link href="/orders/lookup" className="mkMenuRow" onClick={onClose}><Package size={17} /><span>{t('Track my order')}</span><ChevronRight size={16} /></Link></li>
             <li><Link href="/wishlist" className="mkMenuRow" onClick={onClose}><Heart size={17} /><span>{t('Wishlist')}</span><ChevronRight size={16} /></Link></li>
             {wa && <li><a href={wa} target="_blank" rel="noopener noreferrer" className="mkMenuRow"><MessageCircle size={17} /><span>{t('WhatsApp us')}</span><ChevronRight size={16} /></a></li>}
+            {/* The shopping assistant's bubble is hidden on phones (components/assistant-widget.tsx); it opens from here. */}
+            {hasAssistant && <li><button type="button" className="mkMenuRow" onClick={() => { onClose(); window.dispatchEvent(new Event('assistant:open')) }}><Sparkles size={17} /><span>{t('Shopping assistant')}</span><ChevronRight size={16} /></button></li>}
             <li><Link href="/refund-policy" className="mkMenuRow" onClick={onClose}><FileText size={17} /><span>{t('Delivery & refund policy')}</span><ChevronRight size={16} /></Link></li>
             <InstallAppRow storeName={brand} onDone={onClose} />
           </ul>

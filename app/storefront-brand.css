@@ -231,3 +231,35 @@ html body.mk .focalSearchHeader { display: flex !important; align-items: center;
 html body.mk .focalSearchHeader:focus-within { box-shadow: inset 0 0 0 2px var(--br-red, #d7261e), 0 0 0 4px rgba(215, 38, 30, .14); }
 html body.mk .focalSearchHeader input { flex: 1; min-width: 0; height: 44px; border: 0 !important; background: transparent !important; box-shadow: none !important; outline: none !important; font-size: 16px !important; padding: 0 !important; color: #121212; }
 html body.mk .focalSearchHeader input::-webkit-search-cancel-button { display: none; }
+
+/* Computers: the shopping assistant's bubble sits bottom-left, where the cookie banner and the notification box also
+   open; they now sit above it instead of on top of it. (Phones show only the WhatsApp bubble.) */
+@media (min-width: 760px) {
+  html body:has(.assistantDock[data-side="left"]) :is(.cookieBanner, .pushOptInBox) { bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+/* The phone menu's "Shopping assistant" row is a button: same look as the links beside it. */
+button.mkMenuRow { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+
+/* Under the hero: the category strip's cream band starts right at the hero's bottom edge. It kept the section gap
+   above it, which left an empty grey band between the two. */
+html body.mk .mkHero + .aliCategoryStrip { margin-top: 0 !important; }
+
+/* Phones: four or fewer categories sit side by side as compact tiles (picture above name), so they take one short
+   row instead of a full-width card each; five or more keep the grid of tiles above. Nothing scrolls out of sight. */
+@media (max-width: 759px) {
+  html body.mk .aliCategoryRow:not(:has(> .aliCategoryItem:nth-child(5))) { display: grid !important; grid-auto-flow: column !important; grid-auto-columns: minmax(0, 1fr) !important; grid-template-columns: none !important; gap: 10px !important; }
+  html body.mk .aliCategoryRow:not(:has(> .aliCategoryItem:nth-child(5))) > .aliCategoryItem { width: auto !important; grid-template-columns: minmax(0, 1fr) !important; justify-items: center !important; align-content: start; gap: 8px !important; padding: 12px 6px !important; text-align: center; }
+  html body.mk .aliCategoryRow:not(:has(> .aliCategoryItem:nth-child(5))) > .aliCategoryItem::after { display: none !important; }
+  html body.mk .aliCategoryRow:not(:has(> .aliCategoryItem:nth-child(5))) > .aliCategoryItem .aliCategoryIcon { width: 64px !important; border-radius: 14px !important; }
+  html body.mk .aliCategoryRow:not(:has(> .aliCategoryItem:nth-child(5))) > .aliCategoryItem > span:last-child { font-size: 14px; text-align: center; }
+  html body.mk .aliCategoryStrip { padding: 22px 0 24px !important; }
+}
+
+/* Phones: the hero is at most 400 px tall (it took more than half the first screen, before any product). */
+@media (max-width: 759px) {
+  html body.mk .mkHero-full .mkHeroFrame { height: min(var(--mk-hero-hm, 460px), 400px) !important; }
+}
+
+/* The speed-lines mark (the brand's signature) stays on the first section heading of a page only; on every heading
+   it stopped standing out. */
+html body.mk .focalStorefront > *:has(.mkHead h2) ~ * .mkHead h2::before { display: none !important; }
