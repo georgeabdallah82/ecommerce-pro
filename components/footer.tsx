@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import NewsletterForm from '@/components/newsletter-form'
-import { MessageCircle } from 'lucide-react'
+import { Mail, MessageCircle, Truck } from 'lucide-react'
 import { config } from '@/lib/config'
-import { whatsappUrl } from '@/lib/links'
+import { whatsappDigits, whatsappUrl } from '@/lib/links'
 import { markT } from '@/lib/i18n'
 import { useI18n } from '@/components/lang-provider'
 import { CookieSettingsButton } from '@/components/cookie-consent'
@@ -30,7 +30,7 @@ const SOCIAL_LINKS: Array<{ key: string; label: string; Icon: () => React.JSX.El
 
 const FOOTER_LINK_GROUPS = [
   { title: markT('Shop'), links: [{ href: '/shop', label: markT('All products') }, { href: '/collections', label: markT('Collections') }, { href: '/wishlist', label: markT('Wishlist') }, { href: '/wholesale', label: markT('Wholesale & bulk orders') }, { href: '/stores', label: markT('Our stores') }] },
-  { title: markT('Account'), links: [{ href: '/account', label: markT('My account') }, { href: '/orders/lookup', label: markT('Track your order') }, { href: '/cart', label: markT('Cart') }] },
+  { title: markT('Help'), links: [{ href: '/orders/lookup', label: markT('Track your order') }, { href: '/refund-policy', label: markT('Delivery and returns') }, { href: '/account', label: markT('My account') }, { href: '/cart', label: markT('Cart') }] },
   { title: markT('Legal'), links: [{ href: '/privacy-policy', label: markT('Privacy Policy') }, { href: '/terms-of-service', label: markT('Terms of Service') }, { href: '/refund-policy', label: markT('Refund Policy') }] },
 ]
 
@@ -58,6 +58,7 @@ export function Footer({ theme }: { theme?: any }) {
   const [whatsapp, setWhatsapp] = useState(config.whatsapp)
   const [country, setCountry] = useState(config.country)
   const [payments, setPayments] = useState<string[]>([])
+  const [email, setEmail] = useState('')
   useEffect(() => {
     let active = true
     loadStoreSettings()
@@ -66,6 +67,7 @@ export function Footer({ theme }: { theme?: any }) {
         if (!active || !settings) return
         if (settings.contact?.phone) setWhatsapp(settings.contact.phone)
         if (settings.store?.country) setCountry(settings.store.country)
+        if (settings.contact?.email) setEmail(String(settings.contact.email))
         const p = settings.payment || {}
         setPayments([p.card && markT('Card'), p.cod && markT('Cash on delivery'), p.bank && markT('Bank transfer')].filter(Boolean) as string[])
       })
@@ -73,6 +75,9 @@ export function Footer({ theme }: { theme?: any }) {
     return () => { active = false }
   }, [])
   const whatsappLink = whatsappUrl(whatsapp, country)
+  // The number as people write it here: +961 79 137 663 (other countries: + and the digits).
+  const digits = whatsappDigits(whatsapp, country)
+  const shownNumber = digits.startsWith('961') && digits.length === 11 ? `+961 ${digits.slice(3, 5)} ${digits.slice(5, 8)} ${digits.slice(8)}` : digits ? `+${digits}` : ''
 
   return <>
     <style dangerouslySetInnerHTML={{ __html: `
@@ -80,10 +85,8 @@ export function Footer({ theme }: { theme?: any }) {
 .focalFooter .footerGrid{min-width:0}
 .focalFooter .footerGrid>div{min-width:0}
 .focalFooter a,.focalFooter p{overflow-wrap:anywhere}
-.focalFooterHelp{background:var(--store-primary,#d42a2a);color:#fff}
 .focalFooter .footerLogo{max-height:36px;display:inline-block}
 .focalFooter .footerLogoCard{max-height:36px;display:inline-block;background:#fff;padding:8px 14px;border-radius:10px}
-.focalFooterHelpInner{display:flex;align-items:center;justify-content:center;gap:14px;padding:14px 0;font-size:13px;font-weight:700;flex-wrap:wrap;text-align:center}
 .focalFooterWhatsapp{display:inline-flex;align-items:center;gap:7px;background:#fff;color:var(--store-primary,#d42a2a);padding:8px 16px;border-radius:999px;font-weight:800;font-size:12px}
 .footerGrid.marketplace{grid-template-columns:1.4fr 1fr 1fr 1fr}
 .focalFooterSocial{display:flex;gap:8px;margin-top:16px}
@@ -110,21 +113,8 @@ export function Footer({ theme }: { theme?: any }) {
   .focalFooterBottom{justify-content:center;text-align:center}
 }
 ` }} />
-    {whatsappLink && (
-      // A landmark of its own, like the delivery chip: it sits just above the <footer>, and its styles follow it there.
-      <div className="focalFooterHelp" role="region" aria-label={t('Need help with your order?')}>
-        <div className="focalContainer focalFooterHelpInner">
-          <span>{t('Need help with your order?')}</span>
-          <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="focalFooterWhatsapp">
-            <MessageCircle size={15} /> {t('WhatsApp us')}
-          </a>
-          {/* The number as text too: many customers save it rather than tap. */}
-          <span className="focalFooterWhatsappNumber" dir="ltr">{whatsapp}</span>
-        </div>
-      </div>
-    )}
     <footer className="footer focalFooter">
-      <div className="focalContainer footerGrid marketplace" style={{ gridTemplateColumns: `1.4fr repeat(${visibleGroups.length + (showNewsletter ? 1 : 0)}, 1fr)` }}>
+      <div className="focalContainer footerGrid marketplace" style={{ gridTemplateColumns: `1.5fr repeat(${visibleGroups.length}, 1fr)${showNewsletter ? ' 1.5fr' : ''}` }}>
         <div>
           {theme?.logoUrlDark ? (
             <img className="footerLogo" src={theme.logoUrlDark} alt={brand} />
@@ -134,6 +124,20 @@ export function Footer({ theme }: { theme?: any }) {
             <div className="logo">{brand}</div>
           )}
           {description && <p className="muted">{description}</p>}
+          {/* How to reach the store, inside the footer landmark (it was a red band of its own above it): WhatsApp with
+              the number as text too (many customers save it rather than tap), the email, and the delivery promise. */}
+          <ul className="focalFooterContact">
+            {whatsappLink && (
+              <li>
+                <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="focalFooterWhatsapp">
+                  <MessageCircle size={16} aria-hidden="true" /> {t('WhatsApp us')}
+                </a>
+                <span className="focalFooterWhatsappNumber" dir="ltr">{shownNumber}</span>
+              </li>
+            )}
+            {email && <li><Mail size={15} aria-hidden="true" /><a href={`mailto:${email}`}>{email}</a></li>}
+            <li><Truck size={15} aria-hidden="true" /><span>{t('Beirut 2–3 days · other regions 3–5 days')}</span></li>
+          </ul>
           {activeSocial.length > 0 && (
             <div className="focalFooterSocial">
               {activeSocial.map(({ key, label, Icon }) => (

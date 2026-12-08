@@ -126,9 +126,12 @@ test('email preferences and an expired courier link: the store\'s message card, 
   assert.match(read('app/pay-invoice/[id]/page.tsx'), /<p className=\{`\$\{s\.small\} linkContact`\}>/)
 })
 
-test('the footer\'s help band is a landmark, so nothing on the page sits outside one', () => {
-  // It shows above the footer once the store has a phone number (axe: region).
-  assert.match(read('components/footer.tsx'), /<div className="focalFooterHelp" role="region" aria-label=\{t\('Need help with your order\?'\)\}>/)
+test('the store\'s contact sits inside the footer landmark, so nothing on the page sits outside one', () => {
+  // It was a red band of its own above the footer (a region landmark); it is now the footer's contact list
+  // (docs/homepage-polish-2026-12.md), still with the number as text beside the WhatsApp link.
+  const footer = read('components/footer.tsx')
+  assert.doesNotMatch(footer, /focalFooterHelp/)
+  assert.match(footer, /<ul className="focalFooterContact">[\s\S]*className="focalFooterWhatsapp"[\s\S]*<span className="focalFooterWhatsappNumber" dir="ltr">\{shownNumber\}<\/span>/)
 })
 
 test('with the store\'s phone number set: the footer WhatsApp link is 44 px to tap and the WhatsApp order button passes contrast', () => {

@@ -9,7 +9,8 @@ const read = (path: string) => readFileSync(path, 'utf8')
 test('discount badges are haul-orange with ink text; phone card buttons are outlined', () => {
   const css = read('app/storefront-brand.css')
   assert.match(css, /\.mkCardBadge,[\s\S]*background: var\(--store-accent, #ff7a1a\) !important;\s*color: #121212 !important;/)
-  assert.match(css, /@media \(max-width: 760px\)[\s\S]*\.mkCardAdd:not\(\.done\)[\s\S]*box-shadow: inset 0 0 0 1\.5px var\(--store-primary/)
+  // Card buttons are solid red buy buttons on every screen since the homepage polish (docs/homepage-polish-2026-12.md).
+  assert.match(css, /html body\.mk \.mkCardAdd:not\(\.done\):not\(\.soldOut\):not\(:disabled\) \{\n  background: var\(--br-red, #d7261e\) !important; color: #fff !important;/)
   assert.match(read('app/layout.tsx'), /import '\.\/storefront-whatsapp\.css'\nimport '\.\/storefront-brand\.css'/)
   assert.doesNotMatch(read('app/storefront-legacy.css'), /15, ?139, ?114/)
 })
