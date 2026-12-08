@@ -10,6 +10,7 @@ import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import { ProductCard, StoreImage, img, money } from '@/components/storefront-sections'
 import { useCart } from '@/components/cart-provider'
 import { useI18n } from '@/components/lang-provider'
+import { useStoreWhatsapp } from '@/components/use-store-whatsapp'
 
 type AnyMap = Record<string, any>
 type Common = {
@@ -24,6 +25,8 @@ type Common = {
   onSelect?: () => void
   wishlist: Record<string, boolean>
   toggleWish: (id: string) => void
+  // The homepage sections above this one (StorefrontSections), so a row never repeats a list already shown.
+  earlier?: AnyMap[]
 }
 
 const n = (v: any, d: number) => (Number.isFinite(Number(v)) && v !== '' && v !== null ? Number(v) : d)
@@ -31,6 +34,16 @@ const sold = (p: AnyMap) => Number(p.soldCount || 0)
 const onSale = (p: AnyMap) => Number(p.compareAtPrice || 0) > Number(p.basePrice || 0)
 const newest = (list: AnyMap[]) => [...list].sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
 const bestOf = (list: AnyMap[]) => [...list].filter(p => sold(p) > 0).sort((a, b) => sold(b) - sold(a))
+// Which product list an earlier section already shows in full: the newest products or the ones on sale.
+const on = (x: AnyMap) => x && x.enabled !== false && x.settings?.enabled !== false
+export function listsShownAbove(earlier: AnyMap[] = []) {
+  const shown = new Set<'new' | 'sale'>()
+  for (const x of earlier.filter(on)) {
+    if (x.type === 'new_arrivals' || (x.type === 'product_rail' && x.settings?.source === 'new')) shown.add('new')
+    if (x.type === 'flash_deals' || (x.type === 'product_rail' && x.settings?.source === 'sale')) shown.add('sale')
+  }
+  return shown
+}
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 // Focus from the keyboard, not from a click (older browsers without :focus-visible count every focus).
 const keyboardFocus = (el: Element) => { try { return el.matches(':focus-visible') } catch { return true } }
@@ -214,15 +227,18 @@ export function ProductTabs(c: Common) {
     const out: { key: string; label: string; items: AnyMap[] }[] = []
     const deals = products.filter(onSale).sort((a, b) => (Number(b.compareAtPrice) - Number(b.basePrice)) / Number(b.compareAtPrice) - (Number(a.compareAtPrice) - Number(a.basePrice)) / Number(a.compareAtPrice))
     const best = bestOf(products)
-    if (s.showDeals !== false && deals.length) out.push({ key: 'deals', label: s.dealsLabel || tr('Deals'), items: deals })
+    const above = listsShownAbove(c.earlier)
+    if (s.showDeals !== false && deals.length && !above.has('sale')) out.push({ key: 'deals', label: s.dealsLabel || tr('Deals'), items: deals })
     // Before the first sale there is no best-seller list; a "Popular" tab would only repeat the New tab.
     if (s.showBest !== false && best.length) out.push({ key: 'best', label: s.bestLabel || tr('Best sellers'), items: best })
-    if (s.showNew !== false) out.push({ key: 'new', label: s.newLabel || tr('New'), items: newest(products) })
+    // A row above already lists the newest products (e.g. "Latest drops"): the same tab here would repeat it.
+    if (s.showNew !== false && !above.has('new')) out.push({ key: 'new', label: s.newLabel || tr('New'), items: newest(products) })
     // A tab shows only when it can fill a row: one card reads as unfinished, so a shorter list is left out.
     return out.filter(l => l.items.length >= n(s.minProducts, 4))
-  }, [products, s.showDeals, s.showBest, s.showNew, s.dealsLabel, s.bestLabel, s.newLabel, tr])
+  }, [products, s.showDeals, s.showBest, s.showNew, s.dealsLabel, s.bestLabel, s.newLabel, tr, c.earlier])
   const [tab, setTab] = useState(0)
   const active = lists[Math.min(tab, lists.length - 1)]
+  if (!lists.length && products.length >= n(s.minProducts, 4)) return <Hidden preview={preview} name={s.heading || 'Product tabs'} reason="Every tab it would show is already a row above it on this page." id={section.id} selected={selected} click={click} />
   if (!lists.length || products.length < n(s.minProducts, 4)) return <Hidden preview={preview} name={s.heading || 'Product tabs'} reason={`Your store has ${products.length} product${products.length === 1 ? '' : 's'}; this row needs ${n(s.minProducts, 4)}.`} id={section.id} selected={selected} click={click} />
   return (
     <section className={`mkSection ${selected ? 'isSelected' : ''}`} onClick={e => click(section.id, e)}>
@@ -260,6 +276,8 @@ export function ProductRail(c: Common) {
   const list = items.slice(0, n(s.limit, 12))
   // Before the first sale this row would show the same products as the row above it; it stays
   // hidden unless the merchant wrote a heading for that time ("Heading before the first sale").
+  const shownAbove = (source === 'new' || source === 'sale') && listsShownAbove(c.earlier).has(source)
+  if (shownAbove) return <Hidden preview={preview} name={s.heading || 'Product row'} reason={source === 'new' ? 'A row above already shows the newest products.' : 'A row above already shows the products on sale.'} id={section.id} selected={selected} click={click} />
   const repeatsRowAbove = source === 'best' && !ranked && !String(s.emptyHeading || '').trim()
   if (repeatsRowAbove) return <Hidden preview={preview} name={s.heading || 'Product row'} reason="No sales yet, so this row would repeat the row above. It appears after the first sales." id={section.id} selected={selected} click={click} />
   if (list.length < n(s.minProducts, 4)) return <Hidden preview={preview} name={s.heading || 'Product row'} reason={`It has ${list.length} product${list.length === 1 ? '' : 's'}; it needs ${n(s.minProducts, 4)}.`} id={section.id} selected={selected} click={click} />
@@ -414,6 +432,42 @@ export function BundlesSection({ section, theme, preview, selected, click }: Com
             </article>
           ))}
         </div>
+      </div>
+    </section>
+  )
+}
+
+/* ---------------- How ordering works: numbered steps + "Order on WhatsApp" ---------------- */
+// For a cash-on-delivery store the question before the first order is "how does this work?": order here (or on
+// WhatsApp), we confirm, you pay at the door. The WhatsApp button uses the store's number (Settings › Phone /
+// WhatsApp) and only shows when one is set.
+export function OrderSteps({ section, preview, selected, click }: Pick<Common, 'section' | 'preview' | 'selected' | 'click'>) {
+  const s = section.settings || {}
+  const { t: tr } = useI18n()
+  const steps: AnyMap[] = (section.blocks || []).filter((b: AnyMap) => b?.settings?.heading)
+  const whatsapp = useStoreWhatsapp()
+  if (!steps.length) return <Hidden preview={preview} name="How ordering works" reason="It has no steps." id={section.id} selected={selected} click={click} />
+  const message = String(s.whatsappMessage || '').trim()
+  const href = whatsapp && (message ? `${whatsapp}?text=${encodeURIComponent(message)}` : whatsapp)
+  return (
+    <section className={`mkSection mkSteps ${selected ? 'isSelected' : ''}`} onClick={e => click(section.id, e)}>
+      <div className="mkWrap">
+        <Head heading={s.heading || tr('How ordering works')} sub={s.subheading} />
+        <ol className="mkStepList">
+          {steps.map((b, i) => (
+            <li key={b.id || i}>
+              <span className="mkStepNum" aria-hidden="true">{i + 1}</span>
+              <b>{b.settings.heading}</b>
+              {b.settings.text ? <span>{b.settings.text}</span> : null}
+            </li>
+          ))}
+        </ol>
+        {href && s.whatsappLabel !== '' ? (
+          <a className="mkStepsWhatsapp" href={href} target="_blank" rel="noopener noreferrer" onClick={preview ? e => e.preventDefault() : undefined}>
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.6-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.7a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3Z"/></svg>
+            {s.whatsappLabel || tr('Order on WhatsApp')}
+          </a>
+        ) : null}
       </div>
     </section>
   )

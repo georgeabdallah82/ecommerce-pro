@@ -48,6 +48,12 @@ export function priceBandDefaults() {
   ]
 }
 
+export const orderStepDefaults = () => [
+  { type: 'step', settings: { heading: 'Order here or on WhatsApp', text: 'Pick your products and send your order in a minute.' } },
+  { type: 'step', settings: { heading: 'We confirm on WhatsApp', text: 'We message you to confirm the order and the delivery day.' } },
+  { type: 'step', settings: { heading: 'Pay cash at the door', text: 'Beirut 2–3 days, other regions 3–5 days. You pay when it arrives.' } },
+]
+
 export function marketSectionDefaults(type: string): Record<string, any> | null {
   if (type === 'hero_slider') return { settings: { layout: 'full', autoplay: true, speed: 5, height: 560, mobileHeight: 460 }, blocks: heroSlideDefaults() }
   if (type === 'offer_banners') return { settings: {}, blocks: offerDefaults() }
@@ -56,6 +62,8 @@ export function marketSectionDefaults(type: string): Record<string, any> | null 
   if (type === 'category_spotlight') return { settings: { heading: '', collection: '', kicker: 'Featured', bannerHeading: 'A cleaner home in one order', buttonLabel: 'Shop now', imageUrl: STOCK.spotCleaning, bannerPosition: 'left', limit: 4, minProducts: 2 } }
   if (type === 'shop_by_price') return { settings: { heading: 'Shop by price', limit: 10, minProducts: 2 }, blocks: priceBandDefaults() }
   if (type === 'recently_viewed') return { settings: { heading: 'Recently viewed', limit: 6 } }
+  // "How ordering works": three steps and an "Order on WhatsApp" button (components/market-sections.tsx OrderSteps).
+  if (type === 'order_steps') return { settings: { heading: 'How ordering works', whatsappLabel: 'Order on WhatsApp', whatsappMessage: 'Hi, I would like to order:' }, blocks: orderStepDefaults() }
   if (type === 'bundles') return { settings: { heading: 'Bundle & save', subheading: 'Ready-made sets, cheaper than buying each item', limit: 6 } }
   return null
 }

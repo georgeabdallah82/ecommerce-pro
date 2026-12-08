@@ -5,13 +5,43 @@
 
 export type PresetBlock = { type: string; settings: Record<string, any> }
 export type PresetItem = { type: string; settings?: Record<string, any>; blocks?: PresetBlock[] }
-export type SectionPreset = { id: string; label: string; description: string; items: PresetItem[] }
+// `replaceHome`: the preset is a whole homepage. It replaces the homepage's content sections (the header,
+// announcement bar and footer stay) instead of being added among them; it is offered on the homepage only.
+export type SectionPreset = { id: string; label: string; description: string; items: PresetItem[]; replaceHome?: boolean }
 
 const promo = (heading: string, text: string): PresetBlock => ({ type: 'promo', settings: { heading, text, imageUrl: '', url: '/shop' } })
 const quote = (text: string, author: string, role: string): PresetBlock => ({ type: 'quote', settings: { quote: text, author, role, rating: 5 } })
 const question = (q: string, a: string): PresetBlock => ({ type: 'question', settings: { question: q, answer: a, heading: q, text: a } })
 
+const trust = (heading: string, text: string, url = ''): PresetBlock => ({ type: 'trust_item', settings: { heading, text, url } })
+
+// The shop-first homepage (docs/homepage-layout-2026-12.md): one hero with one main button, categories right
+// under it, real deals, new arrivals, best sellers once there are sales, how ordering works, and the promises.
+// Every product row hides itself until it can be filled, so it suits a catalog of a dozen products or hundreds.
+export const SHOP_FIRST_HOME: SectionPreset = {
+  id: 'shop-first-home',
+  label: 'Shop-first homepage',
+  description: 'Replaces the homepage: one hero, categories, deals, new arrivals, how ordering works and your promises. Header, announcement and footer stay.',
+  replaceHome: true,
+  items: [
+    { type: 'hero_slider', settings: { layout: 'full', autoplay: false, height: 520, mobileHeight: 440 }, blocks: [
+      { type: 'hero_slide', settings: { tag: 'Home essentials', heading: 'Everything for your home,', highlight: 'delivered', text: 'Cash on delivery · Beirut 2–3 days, other regions 3–5 days.', buttonLabel: 'Shop now', buttonUrl: '/shop', secondaryLabel: 'Browse categories', secondaryUrl: '/collections', imageUrl: '/stock/hero-kitchen.jpg', mobileImageUrl: '' } },
+    ] },
+    { type: 'category_strip', settings: { heading: 'Shop by category', limit: 12 } },
+    { type: 'product_rail', settings: { heading: 'Deals', subheading: 'Marked down from their usual price', source: 'sale', limit: 12, showRank: false, minProducts: 3 } },
+    { type: 'product_rail', settings: { heading: 'New arrivals', subheading: '', source: 'new', limit: 12, showRank: false, minProducts: 4 } },
+    { type: 'product_rail', settings: { heading: 'Best sellers', subheading: 'What customers are ordering', source: 'best', limit: 12, showRank: true, minProducts: 4 } },
+    { type: 'order_steps' },
+    { type: 'trust_strip', settings: { textAlign: 'center' }, blocks: [
+      trust('Cash on delivery', 'Pay when your order arrives'),
+      trust('Delivery all over Lebanon', 'Beirut 2–3 days · other regions 3–5 days'),
+      trust('WhatsApp support', 'Questions? Message us', 'whatsapp'),
+    ] },
+  ],
+}
+
 export const SECTION_PRESETS: SectionPreset[] = [
+  SHOP_FIRST_HOME,
   {
     id: 'banner-promos',
     label: 'Banner + 3 promo cards',
