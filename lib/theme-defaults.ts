@@ -25,7 +25,9 @@ export const defaultTheme={
   // Floating WhatsApp button. Empty number uses the store's contact phone (Settings).
   whatsapp:{enabled:false,number:'',message:'Hi! I would like to order.',position:'right',label:'',showOnMobile:true},
   // Product cards: the small line under the price.
-  productCardMarket:{deliveryText:'Cash on delivery',showAddToCart:true},
+  // The line under a card's price is off by default: cash on delivery is said once per page (announcement, hero,
+  // promises), not on every card (docs/ui-round-2026-12.md). Theme editor > Product card text turns it on.
+  productCardMarket:{deliveryText:'',showAddToCart:true},
   // Arabic version of the storefront (lib/i18n.ts): off until the owner shows it to customers.
   languages:{arabic:false,defaultLang:'en'},
   customCss:'',

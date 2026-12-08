@@ -22,6 +22,8 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  /* Two lines kept for every name, so the Add buttons line up across the row. */
+  min-height: calc(2 * 1.3em);
 }
 .price { font-size: 13px; font-weight: 850; color: var(--store-text, #171717); }
 .add {
@@ -31,15 +33,27 @@
   justify-content: center;
   gap: 4px;
   height: 40px;
-  border: 1px solid var(--store-primary, #d7261e);
+  /* The same solid red buy button as the product cards (app/storefront-brand.css, "Add to cart"). */
+  border: 0;
   border-radius: 10px;
-  background: transparent;
-  color: var(--store-primary, #d7261e);
+  background: var(--store-primary, #d7261e);
+  color: #fff;
+  box-shadow: 0 6px 14px -8px rgba(215, 38, 30, .65), inset 0 -2px 0 rgba(0, 0, 0, .12);
+  transition: background-color .18s ease, transform .12s ease;
   font: inherit;
   font-size: 13px;
   font-weight: 800;
   text-decoration: none;
   cursor: pointer;
 }
-.add:hover { background: var(--store-primary, #d7261e); color: var(--store-button-text, #fff); }
+.add:hover { background: #b81f18; color: #fff; }
+.add:active { transform: translateY(1px) scale(.98); }
+@media (prefers-reduced-motion: reduce) { .add { transition: none; } .add:active { transform: none; } }
 .add:focus-visible { outline: 2px solid var(--store-text, #171717); outline-offset: 2px; }
+
+/* Placeholder cards while the first suggestions load: a soft shimmer, still for reduced motion. */
+.skeleton { background: linear-gradient(90deg, #eeeeec 0%, #f6f6f4 50%, #eeeeec 100%); background-size: 200% 100%; animation: suggestShimmer 1.2s ease-in-out infinite; border-color: transparent; }
+.skeletonLine { display: block; height: 12px; border-radius: 6px; }
+.skeletonShort { width: 55%; }
+@keyframes suggestShimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
