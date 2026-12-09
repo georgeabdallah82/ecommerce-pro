@@ -8,6 +8,7 @@
 // - Cancelling: before it ships the held stock is freed; after it ships the stock comes back.
 // - Overselling: more than is in stock is refused, and two shoppers racing for the last one get it once.
 // - Staff sign-in: the password alone opens nothing, a wrong code is refused, a code works once.
+// - Admin is staff only: a signed-in customer and a visitor with no session are refused by the admin pages and APIs.
 //
 // Throwaway data only: its own product and orders, on the runner's own database (DATABASE_URL).
 import pg from 'pg'
@@ -65,10 +66,30 @@ export async function customerSignIn({ browser, B, step, email, password }) {
     await signIn(password)
     const signedIn = await session(page)
     step('sign-in: the right password signs the customer in', signedIn?.user?.email === email && new URL(page.url()).pathname.startsWith('/account'), `url=${page.url().slice(B.length)} user=${signedIn?.user?.email || 'none'}`)
+    await adminRefused({ browser, B, step, page, who: 'a signed-in customer' })
     await page.evaluate(() => fetch('/api/auth/logout', { method: 'POST' }).catch(() => null))
     const after = await session(page)
     step('sign-in: signing out ends the session', !after?.user, `user=${after?.user?.email || 'none'}`)
   } finally { await ctx.close() }
+}
+
+// ---------- Admin is for staff: every admin API answers 401/403 with no data, and /admin sends the visitor away
+const ADMIN_APIS = ['/api/admin/orders', '/api/admin/customers', '/api/admin/products', '/api/admin/settings', '/api/admin/users', '/api/admin/inventory']
+async function adminRefused({ browser, B, step, page, who }) {
+  if (!page.url().startsWith(B)) await page.goto(B + '/', { waitUntil: 'domcontentloaded' })
+  const answers = await page.evaluate(async urls => Promise.all(urls.map(async url => {
+    const r = await fetch(url, { cache: 'no-store' })
+    const text = await r.text()
+    return { url, status: r.status, leaked: /"(orders|customers|products|users|items|settings)"\s*:\s*[[{]/.test(text) }
+  })), ADMIN_APIS)
+  const bad = answers.filter(a => (a.status !== 401 && a.status !== 403) || a.leaked)
+  step(`admin APIs refuse ${who}`, bad.length === 0, bad.map(a => `${a.url}=${a.status}${a.leaked ? ' (data)' : ''}`).join(' ') || answers.map(a => a.status).join(','))
+  await page.goto(B + '/admin', { waitUntil: 'networkidle' })
+  step(`the admin page sends ${who} to sign in`, /\/admin\/login|\/admin-login|\/account\/login/.test(new URL(page.url()).pathname), page.url().slice(B.length))
+  if (who !== 'a visitor with no session') {
+    const ctx = await browser.newContext()
+    try { await adminRefused({ browser, B, step, page: await ctx.newPage(), who: 'a visitor with no session' }) } finally { await ctx.close() }
+  }
 }
 
 // ---------- Orders, refunds, cancelling and stock

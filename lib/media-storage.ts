@@ -2,7 +2,7 @@ import { mkdir, unlink, writeFile } from 'fs/promises'
 import path from 'path'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { db } from '@/lib/prisma'
-import { isPublicHttpUrl } from '@/lib/product-import'
+import { fetchPublicUrl, isPublicHttpUrl } from '@/lib/product-import'
 import { reviewPhotoKey } from '@/lib/review-photos'
 import { VIDEO_CONTENT_TYPES, VIDEO_KEY_PREFIX, type VideoType } from '@/lib/product-video'
 import { userError } from '@/lib/user-error'
@@ -68,7 +68,7 @@ export async function saveVideoBytes(bytes: Uint8Array, type: VideoType) {
 // don't disappear (or break) when the supplier changes their page.
 export async function saveMediaFromUrl(url: string, name: string, alt?: string | null) {
   if (!isPublicHttpUrl(url)) throw userError('Not a public image address')
-  const res = await fetch(url, { headers: { accept: 'image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8' }, signal: AbortSignal.timeout(15000), redirect: 'follow' })
+  const res = await fetchPublicUrl(url, { headers: { accept: 'image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8' }, signal: AbortSignal.timeout(15000) }).catch(() => { throw userError('Image download failed') })
   if (!res.ok) throw userError(`Image download failed (${res.status})`)
   const type = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase()
   if (!type.startsWith('image/') || type === 'image/svg+xml') throw userError('Not a photo')

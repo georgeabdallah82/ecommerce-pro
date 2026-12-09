@@ -138,7 +138,24 @@ export function isPublicHttpUrl(raw: string) {
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return false
   const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '')
   if (!host.includes('.') || host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return false
-  if (/^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) return false
+  if (/^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(host)) return false
+  // Other spellings of an IP address (0177.0.0.1, 0x7f.1): refused rather than guessed at.
+  if (/^[\d.]+$/.test(host) && host.split('.').some(part => part.length > 1 && part.startsWith('0'))) return false
+  if (/^0x[\da-f]+(\.|$)/i.test(host) || /\.0x[\da-f]+(\.|$)/i.test(host)) return false
   if (host.includes(':')) return false // IPv6 literals
   return true
+}
+
+// fetch() for an address someone typed in: every redirect is followed by hand and checked like the first address,
+// so a public page cannot bounce the request to a private one. At most 5 redirects.
+export async function fetchPublicUrl(raw: string, init: RequestInit = {}, maxRedirects = 5): Promise<Response> {
+  let url = raw
+  for (let hop = 0; hop <= maxRedirects; hop++) {
+    if (!isPublicHttpUrl(url)) throw new Error('Not a public web address')
+    const res = await fetch(url, { ...init, redirect: 'manual' })
+    const location = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null
+    if (!location) return res
+    url = new URL(location, url).toString()
+  }
+  throw new Error('Too many redirects')
 }

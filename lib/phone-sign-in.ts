@@ -80,9 +80,9 @@ export async function startPhoneSignIn(typed: unknown, ip: string, lang: Lang): 
   if (!config?.enabled || !config.connected || !config.templates.login) return { ok: false, status: 404, error: PHONE_MESSAGES.off }
   const phone = await normalizedPhone(typed)
   if (!phone) return { ok: false, status: 400, error: PHONE_MESSAGES.badNumber }
-  if (await durableLimitReached(`phone-code-wrong:${phone}`, PHONE_WRONG_CODES_LOCK)) return { ok: false, status: 429, error: PHONE_MESSAGES.locked }
+  if (await durableLimitReached(`phone-code-wrong:${phone}`, PHONE_WRONG_CODES_LOCK, { failClosed: true })) return { ok: false, status: 429, error: PHONE_MESSAGES.locked }
   for (const [key, limit, windowMs] of [[`phone-code:ip:${ip}`, 10, HOUR], [`phone-code:number:${phone}`, 3, 15 * 60_000], [`phone-code:day:${phone}`, 10, 24 * HOUR], ['phone-code:store', 300, 24 * HOUR]] as const) {
-    if (!(await consumeDurableRateLimit(key, limit, windowMs)).allowed) return { ok: false, status: 429, error: PHONE_MESSAGES.tooMany }
+    if (!(await consumeDurableRateLimit(key, limit, windowMs, { failClosed: true })).allowed) return { ok: false, status: 429, error: PHONE_MESSAGES.tooMany }
   }
   const code = newCode()
   await db.phoneLoginCode.deleteMany({ where: { phone } })
@@ -120,8 +120,8 @@ export async function verifyPhoneSignIn(typed: unknown, typedCode: unknown, ip: 
   const phone = await normalizedPhone(typed)
   if (!phone) return { ok: false, status: 400, error: PHONE_MESSAGES.badNumber }
   const wrongKey = `phone-code-wrong:${phone}`
-  if (await durableLimitReached(wrongKey, PHONE_WRONG_CODES_LOCK)) return { ok: false, status: 429, error: PHONE_MESSAGES.locked }
-  if (!(await consumeDurableRateLimit(`phone-verify:ip:${ip}`, 30, HOUR)).allowed) return { ok: false, status: 429, error: PHONE_MESSAGES.tooMany }
+  if (await durableLimitReached(wrongKey, PHONE_WRONG_CODES_LOCK, { failClosed: true })) return { ok: false, status: 429, error: PHONE_MESSAGES.locked }
+  if (!(await consumeDurableRateLimit(`phone-verify:ip:${ip}`, 30, HOUR, { failClosed: true })).allowed) return { ok: false, status: 429, error: PHONE_MESSAGES.tooMany }
   const code = String(typedCode ?? '').replace(/\D/g, '').slice(0, 6)
   const row = await db.phoneLoginCode.findFirst({ where: { phone }, orderBy: { createdAt: 'desc' } })
   if (!row || row.expiresAt <= new Date() || row.attempts >= PHONE_CODE_TRIES) {
@@ -130,7 +130,7 @@ export async function verifyPhoneSignIn(typed: unknown, typedCode: unknown, ip: 
   }
   if (code.length !== 6 || !sameHash(codeHash(phone, code), row.codeHash)) {
     await db.phoneLoginCode.update({ where: { id: row.id }, data: { attempts: { increment: 1 } } }).catch(() => undefined)
-    await consumeDurableRateLimit(wrongKey, PHONE_WRONG_CODES_LOCK + 1, HOUR)
+    await consumeDurableRateLimit(wrongKey, PHONE_WRONG_CODES_LOCK + 1, HOUR, { failClosed: true })
     return { ok: false, status: 400, error: row.attempts + 1 >= PHONE_CODE_TRIES ? PHONE_MESSAGES.expired : PHONE_MESSAGES.wrong }
   }
   // Used once.

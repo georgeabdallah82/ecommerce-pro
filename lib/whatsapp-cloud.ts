@@ -1,5 +1,5 @@
 import { db } from '@/lib/prisma'
-import { openSecret } from '@/lib/two-step'
+import { isSealedSecret, openSecret } from '@/lib/two-step'
 import { queueRetry, type DeliveryResult } from '@/lib/outbox'
 import { collectsCashOnDelivery } from '@/lib/orders'
 import { internationalPhone } from '@/lib/phone'
@@ -69,8 +69,8 @@ export async function whatsappCloudConfig() {
   const map = new Map(rows.map(r => [r.key, r.value]))
   // A sealed key is opened here; a plain one saved before sealing still works (the daily job seals it).
   const stored = (map.get(WHATSAPP_KEYS.token) || '').trim()
-  const token = stored.startsWith('v1.') ? ((await openSecret(stored)) || '') : stored
-  if (stored.startsWith('v1.') && !token) console.error('[whatsapp] the saved access key cannot be read (the secret key changed); enter it again in Settings')
+  const token = isSealedSecret(stored) ? ((await openSecret(stored)) || '') : stored
+  if (isSealedSecret(stored) && !token) console.error('[whatsapp] the saved access key cannot be read (the secret key changed); enter it again in Settings')
   const phoneNumberId = (map.get(WHATSAPP_KEYS.phoneNumberId) || '').replace(/\D/g, '')
   const templates = {
     confirmed: templateName(map.get(WHATSAPP_KEYS.templates.confirmed)),

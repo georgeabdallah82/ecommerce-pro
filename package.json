@@ -14,12 +14,13 @@
     "upload": "npm run build:cloudflare && opennextjs-cloudflare upload",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "tsc --noEmit",
+    "lint": "oxlint",
     "test": "tsx --test \"tests/**/*.test.ts\" \"app/**/__tests__/*.test.ts\"",
     "backend:audit": "node scripts/backend-audit.mjs",
     "db:push": "prisma db push",
     "db:deploy": "prisma migrate deploy",
-    "db:ensure-admin": "tsx scripts/ensure-admin.ts"
+    "db:ensure-admin": "tsx scripts/ensure-admin.ts",
+    "test:db": "tsx --test \"tests/db/*.dbtest.ts\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -47,6 +48,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@types/web-push": "^3.6.4",
+    "oxlint": "1.97.0",
     "prisma": "^6.19.3",
     "tsx": "^4.19.4",
     "typescript": "^7.0.2",

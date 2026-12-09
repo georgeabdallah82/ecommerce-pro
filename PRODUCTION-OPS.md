@@ -24,19 +24,32 @@ Admin > Tax manages per-country tax rates (`TaxRate`), the same shape as Shippin
 - Shipping/delivery fulfillment converts reservations into stock deductions.
 - `InventoryItem.locationId` is a real foreign key to `StoreLocation` (managed in Admin > Operations), not a free-text field. Inventory transfers and purchase order receiving move stock by matching `locationId`, not by name, so renaming a location no longer silently orphans the inventory rows tagged with its old name.
 
-## Expired reservations
+## Expired reservations and other scheduled jobs
 
-Cloudflare Workers don't support scheduled tasks inside the main app worker, so cleanup runs as its own small Worker with a Cron Trigger: `workers/release-expired-reservations/`. It runs every 30 minutes (UTC) and calls:
+There is **one scheduler**: the main app Worker's own Cron Triggers (`wrangler.jsonc` "triggers", handled by
+`scheduled()` in `worker.ts`). No other Worker runs jobs.
 
-`GET /api/internal/release-expired-reservations`
+| Cron | What runs |
+| --- | --- |
+| `37 5 * * *` (daily, UTC) | `/api/internal/daily`: the owner's morning summary, review requests, reminders |
+| `*/15 * * * *` | `/api/internal/order-watch` (only while an order is waiting and outside quiet hours); at the top of each hour, while there is work (a card checkout or a failed message sets the marker in the media bucket, `lib/hourly-jobs.ts`) and every 6 hours regardless: `/api/internal/reconcile-refunds`, `/api/internal/release-expired-reservations`, `/api/internal/retry-outbox`, `/api/internal/hourly-idle` |
 
-with:
+The cron calls each job inside the same Worker with `POST` and a per-instance random key (`x-internal-job`,
+`lib/internal-job.ts`); no secret is stored for it. A job can also be run by hand with `POST` and
+`Authorization: Bearer $CRON_SECRET` (if `CRON_SECRET` is set).
 
-`Authorization: Bearer $CRON_SECRET`
+`/api/internal/release-expired-reservations` cancels **card** checkouts left unpaid at the payment page for over
+30 minutes and gives their stock, coupon use, coins and gift-card balance back. It never touches cash on delivery or
+bank transfer orders, nor any order whose payment is paid, partly refunded or refunded. Before releasing it asks
+the gateway: a card payment that went through without its notification is marked paid instead. Each order is
+claimed with a conditional update inside one transaction, so two runs at once never release the same stock twice.
+It logs one JSON line per event (`{"job":"release-expired-reservations","event":"run","released":…}`) and answers
+500 when every order it tried failed, which reaches the owner's job-failure alert.
 
-To deploy it: `cd workers/release-expired-reservations && npx wrangler secret put CRON_SECRET && npx wrangler secret put SITE_URL && npx wrangler deploy`. `SITE_URL` is the production site's canonical HTTPS URL; `CRON_SECRET` must match the main app's `CRON_SECRET`. It fails loudly (throws, visible in the Worker's logs) on missing configuration, upstream non-2xx responses, or timeouts.
-
-It calls the main app through a `MAIN_APP` service binding (declared in this worker's `wrangler.jsonc`, pointing at the main app worker's `name` from the root `wrangler.jsonc`), not a plain `fetch()` to its public URL — Cloudflare blocks Worker-to-Worker fetches over `*.workers.dev` subdomains by default (surfaces as `error code: 1042` / HTTP 404), and a service binding routes directly between the two workers without hitting that restriction. If the main app worker's `name` in `wrangler.jsonc` ever changes, update the `service` value in this worker's binding to match.
+**Retired:** the stand-alone `ecommerce-pro-release-expired-reservations` Worker (it called the job with `GET`, which
+the job stopped accepting, so it failed every 30 minutes without doing anything). Its code is removed. If it is still
+deployed, delete it in the Cloudflare dashboard (Workers & Pages › ecommerce-pro-release-expired-reservations ›
+Settings › Delete); until then the job answers its `GET` with 410 and logs `legacy-scheduler`.
 
 ## Payment integration
 
@@ -171,7 +184,7 @@ Cloudflare Workers don't share environment variables with any other platform —
 
 - `NEON_DATABASE_URL` — not set here: the deploy job uploads it with each version from the `NEON_DATABASE_URL` GitHub Actions secret (the Neon pooled connection string). Migrations run against the direct (non-pooled) address in the same job, before the new version goes live.
 - `AUTH_SECRET`
-- `CRON_SECRET` (must match what's set on the `release-expired-reservations` worker above)
+- `CRON_SECRET` (optional: only to run a scheduled job by hand with `Authorization: Bearer`; the cron itself needs no secret)
 - `PAYMENT_WEBHOOK_SECRET`
 - `AREEBA_WEBHOOK_SECRET` — the gateway's notification secret, set once webhooks are enabled in Merchant Administration and a test order shows the webhook accepted by the header. Not the same as `PAYMENT_WEBHOOK_SECRET`. See `docs/owner-decisions-2026-11.md`.
 - `NEXT_PUBLIC_SITE_URL`
@@ -180,21 +193,45 @@ Cloudflare Workers don't share environment variables with any other platform —
 
 Non-secret `NEXT_PUBLIC_*` build-time values can instead go in `wrangler.jsonc`'s `vars` if preferred, since they aren't sensitive.
 
-## Rotating AUTH_SECRET
+## Encryption keys and rotating AUTH_SECRET
 
-Do not change `AUTH_SECRET` casually. Many things are derived from it, and changing it breaks them:
+Two different jobs, two different secrets:
+
+| Secret | What it does | If it changes |
+| --- | --- | --- |
+| `AUTH_SECRET` | Signs sessions, signed links (order view, payment return, unsubscribe) and the 2-step sign-in ticket. | Everyone is signed out and older signed links stop working. Nothing stored is lost. |
+| `DATA_ENCRYPTION_KEY` (optional) | Encrypts secrets kept in the database: staff 2-step secrets, the payment gateway's API password, the Meta and WhatsApp access tokens. | Values sealed with it can only be read while it (or `DATA_ENCRYPTION_KEY_PREVIOUS`) still holds that key. |
+
+**Until `DATA_ENCRYPTION_KEY` is set, nothing changes**: those values stay encrypted with a key derived from `AUTH_SECRET` ("v1"), exactly as before, and changing `AUTH_SECRET` would still make them unreadable. Values already stored as "v1" stay readable after the new key is added; new and re-saved values use the new key ("v2", which names its key by a short fingerprint, never the key itself). Nothing rotates or re-encrypts on its own.
+
+### Adding the encryption key (once)
+
+1. Make a key: `openssl rand -hex 32`. Keep a copy in the password manager: without it, values sealed with it cannot be read.
+2. Cloudflare dashboard, Workers & Pages, `ecommerce-pro`, Settings, Variables and Secrets: add a **secret** `DATA_ENCRYPTION_KEY` with that value. (Do not change any other secret.)
+3. Move the stored secrets onto it. First a dry run, then the real run (`CRON_SECRET` must be set on the Worker for this):
+   ```
+   curl -X POST -H "Authorization: Bearer $CRON_SECRET" "https://yallahaul.com/api/internal/reseal-secrets?dryRun=1"
+   curl -X POST -H "Authorization: Bearer $CRON_SECRET" "https://yallahaul.com/api/internal/reseal-secrets"
+   ```
+   The answer is counts only: `moved`, `alreadyCurrent`, and `unreadable` (a value that cannot be opened is left exactly as it was; re-enter it in Settings, or have that staff member re-enroll 2-step). Running it again is harmless.
+4. From then on `AUTH_SECRET` can be rotated without losing stored secrets (see below).
+
+### Rotating the encryption key
+
+1. Make a new key. In Cloudflare, set `DATA_ENCRYPTION_KEY_PREVIOUS` to the **current** key and `DATA_ENCRYPTION_KEY` to the new one. Both are read, so nothing stops working.
+2. Run `/api/internal/reseal-secrets` as above until `moved` is 0 and `unreadable` is 0 (or explained).
+3. Only then delete `DATA_ENCRYPTION_KEY_PREVIOUS`. Deleting it earlier makes the values still sealed with it unreadable.
+
+### Rotating AUTH_SECRET
+
+Do not change `AUTH_SECRET` casually:
 
 - **Every signed-in customer and staff member is signed out** (session tokens are signed with it).
-- **Saved secrets become unreadable**, because they are encrypted with a key derived from it:
-  - the Meta conversion token (Settings shows a warning and conversion reporting stops until it is pasted again);
-  - the payment provider settings (re-enter them in Settings, Payments);
-  - each staff member's 2-step login secret (staff must enroll again; the store will not accept their old codes).
 - **Signed links stop working**: order view links from checkout and the card-payment return, and the unsubscribe links in marketing email.
 - **The admin 2-step sign-in ticket** (10 minutes) is invalidated; staff just start the sign-in again.
+- **Only if `DATA_ENCRYPTION_KEY` is not set up yet (or `reseal-secrets` still reports values to move)**: stored secrets sealed the old way become unreadable: the Meta and WhatsApp tokens, the payment settings, and each staff member's 2-step secret (staff must enroll again). Set up the encryption key first and this item goes away.
 
-Before rotating, record the payment provider settings and the Meta token, and tell staff they will need to sign in again and re-enroll 2-step. After rotating, check the Settings warnings, re-enter the Meta token and payment settings, and confirm one staff member can sign in.
-
-There is no key-rotation support yet. A separate encryption key, with the old key kept readable during the change, would let the store rotate `AUTH_SECRET` without these breaks; that needs a code change and a data migration, and is not in place.
+Before rotating, run `reseal-secrets?dryRun=1` and confirm `moved` is 0 in both groups. After rotating, confirm one staff member can sign in and Settings shows no unreadable-secret warnings.
 
 ## Automatic deploy on merge to main
 
@@ -217,7 +254,7 @@ Without `CLOUDFLARE_API_TOKEN` set, the `deploy` job fails fast with a clear err
 5. Verify `GET /api/products`, authentication/session, navigation, storefront settings, and the critical checkout read paths.
 6. Test COD checkout with stock, shared inventory, variants, coupons, cancellation, and fulfillment.
 7. Test payment webhooks with duplicate and out-of-order events.
-8. Deploy `workers/release-expired-reservations/` and verify its Cron Trigger is enabled in the Cloudflare dashboard.
+8. Verify the main Worker's two Cron Triggers (`37 5 * * *`, `*/15 * * * *`) are listed under Workers & Pages › ecommerce-pro › Settings › Triggers, and that no `ecommerce-pro-release-expired-reservations` Worker exists.
 9. Verify `/robots.txt` and `/sitemap.xml` on the production domain.
 10. Create the `ecommerce-pro-media` R2 bucket (`npx wrangler r2 bucket create ecommerce-pro-media`) before the first deploy, and verify an admin file upload from `/admin/media` round-trips (uploads, then loads back via its `/api/media/[key]` URL).
 11. Set `RESEND_API_KEY` and `EMAIL_FROM`, then verify a real order confirmation and a real password reset email both arrive.

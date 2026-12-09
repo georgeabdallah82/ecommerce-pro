@@ -6,6 +6,14 @@ import { markOnlinePaymentPaid, restoreUnpaidCheckoutBenefits } from '@/lib/paym
 import { OrderStatus, PaymentMethod, PaymentStatus } from '@prisma/client'
 
 const RESERVATION_MINUTES = 30
+
+// One JSON line per event, so Cloudflare's Workers logs can be filtered by job and outcome. Never order details
+// beyond the order number, never error messages that could carry SQL or data: only the error's name.
+function log(level: 'info' | 'warn' | 'error', event: string, fields: Record<string, unknown>) {
+  const line = JSON.stringify({ job: 'release-expired-reservations', level, event, ...fields })
+  if (level === 'error') console.error(line); else if (level === 'warn') console.warn(line); else console.log(line)
+}
+const errorName = (error: unknown) => (error instanceof Error ? error.name : typeof error)
 // A card order sits at status: PENDING until staff manually confirm it (see lib/orders.ts's
 // PENDING -> CONFIRMED transition) -- the payment gateway webhook/return handlers only ever
 // flip paymentStatus to PAID, they never touch status. Without this exclusion, an order that
@@ -51,7 +59,7 @@ export async function POST(req: Request) {
       if (await paidAtGateway(candidate)) { paid += 1; continue }
     } catch (error) {
       failed += 1
-      console.error('[expired-reservations] could not record a gateway payment', candidate.orderNumber, error)
+      log('error', 'gateway-check-failed', { order: candidate.orderNumber, error: errorName(error) })
       continue
     }
     try {
@@ -63,20 +71,39 @@ export async function POST(req: Request) {
         if (!isStorefrontCheckout) return false
         const reservation = await tx.inventoryMovement.findFirst({ where: { referenceId: order.orderNumber, type: 'SALE_RESERVATION' } })
         if (!reservation) return false
+        // Claim the order first, with a conditional update only one run can win: two runs at once (the hourly job and
+        // a run by hand with the CRON_SECRET) both passed the checks above and could each give the stock back. The
+        // second run's update waits for the first one's row lock, then matches nothing and stops here.
+        const claimed = await tx.order.updateMany({
+          where: { id: order.id, status: OrderStatus.PENDING, paymentMethod: PaymentMethod.CARD, paymentStatus: { notIn: RESOLVED_PAYMENT_STATUSES } },
+          data: { status: OrderStatus.CANCELLED, fulfillmentStatus: 'UNFULFILLED' },
+        })
+        if (claimed.count !== 1) return false
+        await tx.orderEvent.create({ data: { orderId: order.id, status: OrderStatus.CANCELLED, message: 'Checkout reservation expired.' } })
         await releaseOrderReservations(tx, order.id, 'Expired checkout reservation')
         // Like a failed payment: the customer gets back the coupon use, coins and gift-card
         // balance this unpaid checkout had taken (they used to be lost when it expired).
         await restoreUnpaidCheckoutBenefits(tx, order, 'Expired checkout coin restoration')
-        await tx.order.update({ where: { id: order.id }, data: { status: OrderStatus.CANCELLED, fulfillmentStatus: 'UNFULFILLED', events: { create: { status: OrderStatus.CANCELLED, message: 'Checkout reservation expired.' } } } })
         return true
       }, { requireTransaction: true } as any)
       if (didRelease) released += 1
     } catch (error) {
       // Nothing was kept for this order (its release could not run as one transaction), so the next run tries it again.
       failed += 1
-      console.error('[expired-reservations] could not release an order', candidate.orderNumber, error)
+      log('error', 'release-failed', { order: candidate.orderNumber, error: errorName(error) })
     }
   }
 
-  return Response.json({ released, failed, paid, checked: candidates.length })
+  const result = { released, failed, paid, checked: candidates.length }
+  log(failed ? 'error' : 'info', 'run', result)
+  // A run where every order failed answers 500, so the cron run and the owner's job-failure alert (worker.ts) see it.
+  return Response.json(result, { status: failed && !released && !paid ? 500 : 200 })
+}
+
+// The retired stand-alone cleanup Worker (workers/release-expired-reservations, removed) called this with GET every
+// 30 minutes. The main Worker's cron (worker.ts) is the only scheduler now; a GET still arriving means that old
+// Worker is deployed: say so plainly in the logs and to the caller, and do nothing.
+export async function GET() {
+  log('warn', 'legacy-scheduler', { hint: 'Delete the Cloudflare Worker "ecommerce-pro-release-expired-reservations"; the main Worker runs this job.' })
+  return Response.json({ error: 'Gone: this job runs from the main Worker cron (POST). Delete the old ecommerce-pro-release-expired-reservations Worker.' }, { status: 410 })
 }

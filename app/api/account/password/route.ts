@@ -9,7 +9,7 @@ import { json } from '@/lib/utils'
 export async function POST(req: Request) {
   try {
     const user = await requireUser()
-    const limit = await consumeDurableRateLimit(`password-change:${user.id}`, 10, 15 * 60 * 1000)
+    const limit = await consumeDurableRateLimit(`password-change:${user.id}`, 10, 15 * 60 * 1000, { failClosed: true })
     if (!limit.allowed) return json({ error: 'Too many attempts. Please wait a few minutes and try again.' }, { status: 429 })
     // A body of null (valid JSON) is read like an empty one, not as a crash (docs/input-hardening-2026-11.md).
     const body = (await req.json().catch(() => null)) ?? {}

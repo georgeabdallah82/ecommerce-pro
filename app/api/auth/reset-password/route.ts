@@ -10,7 +10,7 @@ const MAX_PER_IP = 30
 
 export async function POST(request: NextRequest) {
   const ip = clientIp(request.headers)
-  const limit = await consumeDurableRateLimit(`password-reset:ip:${ip}`, MAX_PER_IP, WINDOW_MS)
+  const limit = await consumeDurableRateLimit(`password-reset:ip:${ip}`, MAX_PER_IP, WINDOW_MS, { failClosed: true })
   const headers = { 'Cache-Control': 'private, no-store' }
   if (!limit.allowed) return NextResponse.json({ error: 'Too many requests. Try again later.' }, { status: 429, headers: { ...headers, 'Retry-After': String(limit.retryAfterSeconds) } })
 

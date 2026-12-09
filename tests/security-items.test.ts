@@ -30,10 +30,10 @@ describe('the Meta conversions token is sealed', () => {
     const settings = read('app/api/admin/settings/route.ts')
     assert.match(settings, /SECRET_KEYS\.has\(key\) && value \? sealSecret\(value\)/)
     const meta = read('lib/meta-capi.ts')
-    assert.match(meta, /storedToken\.startsWith\('v1\.'\) \? \(\(await openSecret\(storedToken\)\) \|\| ''\) : storedToken/)
+    assert.match(meta, /isSealedSecret\(storedToken\) \? \(\(await openSecret\(storedToken\)\) \|\| ''\) : storedToken/)
   })
   it('older plain tokens are sealed by the daily job', () => {
-    assert.match(read('lib/secret-settings.ts'), /row\.value\.startsWith\('v1\.'\)/)
+    assert.match(read('lib/secret-settings.ts'), /isSealedSecret\(row\.value\)/)
     assert.match(read('app/api/internal/daily/route.ts'), /sealPlainSecrets\(\)/)
   })
 })

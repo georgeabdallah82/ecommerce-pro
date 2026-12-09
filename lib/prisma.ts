@@ -2170,6 +2170,18 @@ function getMockHandler(model: string) {
         // unfiltered (neither w.id nor w.updatedAt is set) and every order in the store, not just
         // this customer's, had its userId wiped.
         if (w.userId !== undefined) targets = targets.filter((x: any) => x.userId === w.userId)
+        // Conditional claims (lib/payment-outcome.ts, the expiry job): `where: { id, paymentStatus: { notIn: [...] } }`
+        // must answer count 0 once another request already moved the order on, as PostgreSQL does.
+        for (const field of ['status', 'paymentStatus', 'paymentMethod'] as const) {
+          const c = w[field]
+          if (c === undefined) continue
+          if (typeof c === 'string') targets = targets.filter((x: any) => x[field] === c)
+          else {
+            if (c.in) targets = targets.filter((x: any) => c.in.includes(x[field]))
+            if (c.notIn) targets = targets.filter((x: any) => !c.notIn.includes(x[field]))
+            if (typeof c.not === 'string') targets = targets.filter((x: any) => x[field] !== c.not)
+          }
+        }
         for (const target of targets) Object.assign(target, args?.data || {}, { updatedAt: new Date() })
         return { count: targets.length }
       }
@@ -2914,6 +2926,8 @@ function createResilientPrismaClient(): any {
 const db: PrismaClient = (globalForPrisma.prisma ?? createResilientPrismaClient()) as PrismaClient
 globalForPrisma.prisma = db
 
+// Whether queries reach a real PostgreSQL database (not the in-memory development mock): raw SQL only works there.
+export const hasRealDatabase = () => !!databaseUrl
 export const prisma = db
 export { db }
 export default db

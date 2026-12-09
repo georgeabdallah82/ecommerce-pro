@@ -27,6 +27,10 @@ export async function runPlatformHealth(): Promise<{ status: HealthSeverity; che
   const lowStock = inventory.filter(i => i.quantity - i.reserved <= i.lowStockThreshold)
 
   checks.push({ key: 'auth', label: 'Authentication', severity: severityFor(Boolean(process.env.AUTH_SECRET), true), message: process.env.AUTH_SECRET ? 'AUTH_SECRET is configured.' : 'AUTH_SECRET is missing.' })
+  // Secrets stored in the database are encrypted with DATA_ENCRYPTION_KEY when set; otherwise with a key derived from
+  // AUTH_SECRET, so rotating AUTH_SECRET would make them unreadable (PRODUCTION-OPS.md, "Encryption keys").
+  const dataKeyReady = (process.env.DATA_ENCRYPTION_KEY || '').trim().length >= 32
+  checks.push({ key: 'data-encryption-key', label: 'Encryption key for stored secrets', severity: dataKeyReady ? 'ok' : 'warning', message: dataKeyReady ? 'DATA_ENCRYPTION_KEY is configured, separate from AUTH_SECRET.' : 'DATA_ENCRYPTION_KEY is not set: stored secrets are encrypted with a key derived from AUTH_SECRET, so AUTH_SECRET cannot be rotated without re-entering them (PRODUCTION-OPS.md).' })
   checks.push({ key: 'site-url', label: 'Store URL', severity: severityFor(Boolean(process.env.NEXT_PUBLIC_SITE_URL), false), message: process.env.NEXT_PUBLIC_SITE_URL ? 'NEXT_PUBLIC_SITE_URL is configured.' : 'NEXT_PUBLIC_SITE_URL is not configured.' })
   // Without these, order confirmations and password resets are silently skipped (lib/email.ts).
   const emailReady = Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM)

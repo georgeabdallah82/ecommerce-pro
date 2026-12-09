@@ -3,7 +3,7 @@ import { requirePermission } from '@/lib/auth'
 import { audit } from '@/lib/audit'
 import { json } from '@/lib/utils'
 import { saveMediaFromUrl } from '@/lib/media-storage'
-import { importSku, importSource, importVariants, isBlockedPage, isPublicHttpUrl, normalizeImport, parseProductHtml } from '@/lib/product-import'
+import { importSku, importSource, importVariants, isBlockedPage, fetchPublicUrl, isPublicHttpUrl, normalizeImport, parseProductHtml } from '@/lib/product-import'
 import { POST as createProduct } from '@/app/api/admin/products/route'
 import { userError } from '@/lib/user-error'
 
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
       const { source } = importSource(url)
       let html = ''
       try {
-        const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; StoreProductImporter/1.0)', accept: 'text/html,application/xhtml+xml', 'accept-language': 'en-US,en;q=0.9' }, signal: AbortSignal.timeout(15000), redirect: 'follow' })
+        const res = await fetchPublicUrl(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; StoreProductImporter/1.0)', accept: 'text/html,application/xhtml+xml', 'accept-language': 'en-US,en;q=0.9' }, signal: AbortSignal.timeout(15000) })
         html = (await res.text()).slice(0, 3_000_000)
         if (!res.ok && !html) throw userError(`The site answered ${res.status}`)
       } catch {

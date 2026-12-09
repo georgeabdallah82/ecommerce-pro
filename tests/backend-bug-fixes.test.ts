@@ -45,7 +45,8 @@ describe('card checkouts left at the payment page give their stock back', () => 
   it('the job answers the Worker\'s own POST, and asks the gateway before cancelling', () => {
     const job = read('app/api/internal/release-expired-reservations/route.ts')
     assert.match(job, /export async function POST\(req: Request\) \{\n  if \(!isInternalJobRequest\(req\)\)/)
-    assert.doesNotMatch(job, /export async function GET/)
+    // GET is only the retired stand-alone scheduler: it answers 410 and runs nothing.
+    assert.match(job, /export async function GET\(\) \{\n  log\('warn', 'legacy-scheduler'/)
     assert.match(job, /if \(await paidAtGateway\(candidate\)\) \{ paid \+= 1; continue \}/)
     assert.match(job, /await markOnlinePaymentPaid\(order, transaction\.id, 'expiry'\)/)
   })

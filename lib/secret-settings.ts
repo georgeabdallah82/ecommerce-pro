@@ -1,10 +1,10 @@
 import { db } from '@/lib/prisma'
-import { openSecret, sealSecret } from '@/lib/two-step'
+import { isSealedSecret, openSecret, sealSecret } from '@/lib/two-step'
 
-// False when a sealed value can no longer be opened, e.g. after AUTH_SECRET was changed.
+// False when a sealed value can no longer be opened, e.g. after AUTH_SECRET or DATA_ENCRYPTION_KEY was changed.
 export async function isReadableSecret(stored: string | null | undefined) {
   const value = String(stored || '')
-  if (!value || !value.startsWith('v1.')) return true
+  if (!value || !isSealedSecret(value)) return true
   return (await openSecret(value)) !== null
 }
 
@@ -16,7 +16,7 @@ export async function sealPlainSecrets() {
   const rows = await db.setting.findMany({ where: { key: { in: SEALED_KEYS } }, select: { key: true, value: true } })
   let sealed = 0
   for (const row of rows) {
-    if (!row.value || row.value.startsWith('v1.')) continue
+    if (!row.value || isSealedSecret(row.value)) continue
     await db.setting.update({ where: { key: row.key }, data: { value: await sealSecret(row.value) } })
     sealed++
   }

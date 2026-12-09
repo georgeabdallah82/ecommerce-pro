@@ -71,7 +71,11 @@ jobs:
       - name: Upload the store to Cloudflare as a preview version (not deployed)
         run: |
           node -e 'const f="wrangler.jsonc",fs=require("fs"),c=JSON.parse(fs.readFileSync(f,"utf8"));c.preview_urls=true;fs.writeFileSync(f,JSON.stringify(c,null,2))'
-          npx opennextjs-cloudflare upload -- --message launch-traffic-test-preview-not-deployed --var REHEARSAL_ERROR_DETAILS:1 2>&1 | tee upload.log
+          # A one-off key for the preview's /api/internal/db-probe: only this run knows it, and the version is never deployed.
+          probe_token="$(openssl rand -hex 32)"
+          echo "::add-mask::$probe_token"
+          echo "PROBE_TOKEN=$probe_token" >> "$GITHUB_ENV"
+          npx opennextjs-cloudflare upload -- --message launch-traffic-test-preview-not-deployed --var REHEARSAL_ERROR_DETAILS:1 --var REHEARSAL_PROBE_TOKEN:$probe_token 2>&1 | tee upload.log
           url="$(grep -o 'Version Preview URL: https://[^ ]*' upload.log | head -1 | sed 's/Version Preview URL: //')"
           version="$(grep -o 'Worker Version ID: [0-9a-f-]*' upload.log | head -1 | sed 's/Worker Version ID: //')"
           if [ -z "$url" ] || [ -z "$version" ]; then echo "::error::Cloudflare did not return a preview URL and version"; exit 1; fi

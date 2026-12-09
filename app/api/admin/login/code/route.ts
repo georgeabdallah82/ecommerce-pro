@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const userId = await readTwoStepTicket()
   if (!userId) return restart()
   const limitKey = `admin-2step:${userId}`
-  const limit = await consumeDurableRateLimit(limitKey, MAX_TRIES, WINDOW_MS)
+  const limit = await consumeDurableRateLimit(limitKey, MAX_TRIES, WINDOW_MS, { failClosed: true })
   if (!limit.allowed) {
     return NextResponse.json({ error: 'Too many wrong codes. Wait 15 minutes and try again.' }, { status: 429, headers: { ...headers, 'Retry-After': String(limit.retryAfterSeconds) } })
   }
