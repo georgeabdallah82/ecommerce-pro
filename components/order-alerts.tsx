@@ -16,6 +16,7 @@ export default function OrderAlerts({ vapidPublicKey }: { vapidPublicKey?: strin
   const [state, setState] = useState<'hidden' | 'disabled' | 'enabled'>('hidden')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [actionsOpen, setActionsOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -134,12 +135,14 @@ export default function OrderAlerts({ vapidPublicKey }: { vapidPublicKey?: strin
 
   if (state === 'hidden') return null
   return (
-    <div className="orderAlertsWrap">
+    <div className="orderAlertsWrap" data-open={actionsOpen ? 'true' : undefined}>
       <button
         type="button"
         className="orderAlertsBtn"
-        onClick={enable}
-        disabled={busy || state === 'enabled'}
+        // Phones: with alerts on, the bell shows "Test alert" and "Turn off" (hidden there to keep the top bar on screen).
+        onClick={state === 'enabled' ? () => setActionsOpen(open => !open) : enable}
+        disabled={busy}
+        aria-expanded={state === 'enabled' ? actionsOpen : undefined}
         title={state === 'enabled' ? 'Order alerts are enabled on this device' : 'Enable new-order notifications on this device'}
         data-enabled={state === 'enabled' ? 'true' : 'false'}
       >
@@ -147,14 +150,14 @@ export default function OrderAlerts({ vapidPublicKey }: { vapidPublicKey?: strin
         <span>{busy ? 'Working…' : state === 'enabled' ? 'Order alerts on' : 'Enable order alerts'}</span>
       </button>
       {state === 'enabled' && (
-        <>
+        <span className="orderAlertsActions">
           <button type="button" className="orderAlertsIconBtn" onClick={test} disabled={busy} title="Send a test order alert to this device" aria-label="Send test alert">
             <Send size={14} /><span>Test alert</span>
           </button>
           <button type="button" className="orderAlertsIconBtn" onClick={disableAlerts} disabled={busy} title="Turn off order alerts on this device" aria-label="Turn off order alerts on this device">
             <BellOff size={14} /><span>Turn off</span>
           </button>
-        </>
+        </span>
       )}
       {message && <span className={`orderAlertsMsg ${ui.muted}`} role="status">{message}</span>}
       <style jsx>{`
@@ -171,6 +174,15 @@ export default function OrderAlerts({ vapidPublicKey }: { vapidPublicKey?: strin
            Floating it below the button keeps the header's box intact no
            matter how long the message is. */
         .orderAlertsMsg{position:absolute;top:100%;right:0;margin-top:8px;z-index:1;display:block;width:max-content;max-width:240px;padding:8px 10px;border:1px solid var(--admin-border);border-radius:10px;background:var(--admin-surface);box-shadow:var(--admin-shadow-md, 0 8px 24px rgba(0,0,0,.12));font-size:11px;line-height:1.4;text-align:left}
+        .orderAlertsActions{display:flex;align-items:center;gap:6px}
+        /* Phones: "Test alert" and "Turn off" open as a small menu under the bell, so the top bar keeps its width. */
+        @media(max-width:560px){
+          .orderAlertsWrap:not([data-open='true']) .orderAlertsActions{display:none}
+          .orderAlertsActions{position:absolute;top:calc(100% + 8px);right:0;z-index:95;flex-direction:column;align-items:stretch;gap:4px;padding:6px;border:1px solid var(--glass-hair, var(--admin-border));border-radius:14px;background:var(--glass-fill-strong, var(--admin-surface));-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);box-shadow:var(--admin-shadow-lg)}
+          .orderAlertsActions .orderAlertsIconBtn{width:auto!important;height:44px!important;padding:0 12px!important;justify-content:flex-start!important;border:0;background:transparent}
+          .orderAlertsActions .orderAlertsIconBtn span{display:inline!important}
+        }
+        @media(min-width:561px){.orderAlertsBtn[data-enabled='true']{cursor:default}}
         @media(max-width:1100px){
           .orderAlertsBtn,.orderAlertsIconBtn{width:38px;height:38px;padding:0;justify-content:center;border-radius:10px}
           .orderAlertsBtn span,.orderAlertsIconBtn span{display:none}

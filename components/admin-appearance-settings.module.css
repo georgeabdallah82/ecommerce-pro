@@ -74,9 +74,9 @@ html[data-admin-theme='dark'] .segmented { background: rgb(255 255 255 / .06); }
   border-radius: 18px; border: 1px solid var(--glass-hair, var(--admin-border));
   background-color: var(--admin-bg);
   background-image:
-    radial-gradient(70% 60% at 0% 0%, color-mix(in srgb, var(--admin-accent) calc(10% + var(--lg, .5) * 20%), transparent), transparent 70%),
-    radial-gradient(60% 60% at 100% 20%, color-mix(in srgb, #5b8cff calc(10% + var(--lg, .5) * 20%), transparent), transparent 70%),
-    radial-gradient(60% 60% at 60% 100%, color-mix(in srgb, #ffb347 calc(8% + var(--lg, .5) * 18%), transparent), transparent 70%);
+    radial-gradient(70% 60% at 0% 0%, color-mix(in srgb, var(--admin-accent) calc(10% + var(--lg, .25) * 20%), transparent), transparent 70%),
+    radial-gradient(60% 60% at 100% 20%, color-mix(in srgb, #ff7a1a calc(8% + var(--lg, .25) * 18%), transparent), transparent 70%),
+    radial-gradient(60% 60% at 60% 100%, color-mix(in srgb, #ffb347 calc(8% + var(--lg, .25) * 18%), transparent), transparent 70%);
   font-size: 12px;
 }
 html[data-admin-bg='off'] .preview { background-image: none; }

@@ -41,7 +41,7 @@ shadows. It replaces the fixed dark colours that lived in `components/admin-them
 - `lib/admin-appearance.ts`:
   - `{ theme: light|dark|system, glass: 0–100, reflections, motion, background }`;
   - presets Minimal 0 · Subtle 25 · Balanced 50 · Strong 75 · Maximum 100;
-  - defaults: light, Balanced, all effects on.
+  - defaults: light, Subtle, all effects on.
 - **Per staff member**, in the existing `Setting` table under `admin.appearance:<userId>`, with no schema change.
   `PUT /api/admin/appearance` updates it; any staff member can change only their own row. It follows the person
   across devices and survives signing out.
@@ -67,3 +67,14 @@ shadows. It replaces the fixed dark colours that lived in `components/admin-them
 ## Tests
 
 `tests/admin-liquid-glass.test.ts`.
+
+## Phone fixes (after the first release)
+
+- **The glow:** it banded on Android, because a fixed body background repeats as the page scrolls. It is now its
+  own fixed layer (`body:has(.adminShell)::before`), uses brand red and orange only (the blue and violet are gone),
+  and is softer.
+- **The default:** now Subtle (25) instead of Balanced.
+- **Dashboard Sales card:** the header wraps (the period switch goes full width under the title on phones), and the
+  card's parts may shrink. On narrow phones the card and its chart had run past the screen edge.
+- **Order alerts:** with alerts on, "Test alert" and "Turn off" open as a small glass menu from the bell on phones.
+  They used to sit inline and pushed the profile photo off the top bar.
