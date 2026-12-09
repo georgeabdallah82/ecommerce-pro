@@ -280,7 +280,7 @@ export default function OrderDetailAdmin({ initial, canStartOrderEdit, storeTime
     {o.status === 'CANCELLED' || o.status === 'REFUNDED'
       ? <div className={`${s.closed} ${o.status === 'CANCELLED' ? s.closedCancelled : ''}`}><XCircle size={18}/> This order was {o.status === 'CANCELLED' ? 'cancelled' : 'refunded'}. Nothing more to do.</div>
       : <ol className={s.stages} aria-label="Order progress">
-          {JOURNEY.map((st, i) => <li key={st} className={`${s.stage}${i < stage ? ` ${s.stageDone}` : ''}${i === stage ? ` ${s.stageNow}` : ''}`} aria-current={i === stage ? 'step' : undefined}><span className={s.stageNo}>{i < stage ? <Check size={12}/> : i + 1}</span>{statusInfo(st).label}</li>)}
+          {JOURNEY.map((st, i) => <li key={st} className={`${s.stage}${i < stage ? ` ${s.stageDone}` : ''}${i === stage ? ` ${s.stageNow}` : ''}`} aria-current={i === stage ? 'step' : undefined}><span className={s.stageNo}>{i < stage ? <Check size={12}/> : i + 1}</span><span className={s.stageLabel}>{statusInfo(st).label}</span></li>)}
         </ol>}
 
     {editing && <section className={s.panel}>
@@ -320,7 +320,7 @@ export default function OrderDetailAdmin({ initial, canStartOrderEdit, storeTime
             <span className={s.stepNo}>3</span>
             <div className={s.stepBody}>
               <span className={s.stepLabel}>Move the order on</span>
-              <div className={s.actions}>{step && <button type="button" className={`${ui.btn} ${s.primary}`} disabled={moving} onClick={advance}>{moving ? 'Saving…' : `3. ${step.label}`}</button>}</div>
+              <div className={s.actions}>{step && <button type="button" className={`${ui.btn} ${s.primary}`} disabled={moving} onClick={advance}>{moving ? 'Saving…' : step.label}</button>}</div>
             </div>
           </div>
         </div>}
