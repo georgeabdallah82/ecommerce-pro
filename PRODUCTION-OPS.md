@@ -213,6 +213,9 @@ Two different jobs, two different secrets:
    curl -X POST -H "Authorization: Bearer $CRON_SECRET" "https://yallahaul.com/api/internal/reseal-secrets?dryRun=1"
    curl -X POST -H "Authorization: Bearer $CRON_SECRET" "https://yallahaul.com/api/internal/reseal-secrets"
    ```
+   No terminal (on a phone): GitHub, Actions, "Move stored secrets to the encryption key", Run workflow (dry run is
+   ticked by default; untick it for the real run). It needs the repo secret `CRON_SECRET` with the same value as the
+   Worker's. The result shows on the run's summary page.
    The answer is counts only: `moved`, `alreadyCurrent`, and `unreadable` (a value that cannot be opened is left exactly as it was; re-enter it in Settings, or have that staff member re-enroll 2-step). Running it again is harmless.
 4. From then on `AUTH_SECRET` can be rotated without losing stored secrets (see below).
 
