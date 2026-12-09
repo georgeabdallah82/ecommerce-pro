@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { Bell, Coins, MapPin, Package, Wallet } from 'lucide-react'
+import { Bell, ChevronRight, Coins, Heart, MapPin, Package, Wallet } from 'lucide-react'
 import { getCurrentUser } from '@/lib/auth'
 import { db } from '@/lib/prisma'
 import { money } from '@/lib/config'
@@ -11,8 +11,8 @@ import ChangePassword from '@/components/change-password'
 import DeleteAccount from '@/components/delete-account'
 import BuyAgain from '@/components/buy-again'
 import { buyAgainItems } from '@/lib/order-again'
-import { getT } from '@/lib/i18n-server'
-import { statusLabel } from '@/lib/i18n'
+import { getLang, getT } from '@/lib/i18n-server'
+import { dateLocale, statusLabel } from '@/lib/i18n'
 
 export default async function Account(){
   const u=await getCurrentUser()
@@ -22,7 +22,7 @@ export default async function Account(){
 
   const buyAgain=await buyAgainItems(u.id).catch(()=>[])
   const [orders, orderCount, addresses, walletAggregate, walletCurrencyRow, coinAggregate, unreadNotifications, storeCurrency]=await Promise.all([
-    db.order.findMany({where:{userId:u.id},orderBy:{createdAt:'desc'},take:20,include:{items:true}}),
+    db.order.findMany({where:{userId:u.id},orderBy:{createdAt:'desc'},take:3,include:{items:true}}),
     db.order.count({where:{userId:u.id}}),
     db.address.findMany({where:{userId:u.id},orderBy:{isDefault:'desc'}}),
     db.walletTransaction.aggregate({where:{userId:u.id},_sum:{amount:true}}),
@@ -35,5 +35,36 @@ export default async function Account(){
   const walletCurrency=walletCurrencyRow?.currency||storeCurrency
   const coinBalance=Math.max(0,Number(coinAggregate._sum.amount||0))
 
-  return <><main className="section"><div className="container"><div className="sectionHead"><div><span className="muted">{t('ACCOUNT')}</span><h1 className="h2">{t('Welcome, {name}.',{name:u.name})}</h1></div><form action="/api/auth/logout" method="post"><button className="btn secondary">{t('Sign out')}</button></form></div><div className="grid accountStats"><Link href="/account/orders" className="card stat"><span className="statIcon" aria-hidden="true"><Package size={18}/></span><span className="muted">{t('Orders')}</span><strong>{orderCount}</strong></Link><div className="card stat"><span className="statIcon" aria-hidden="true"><MapPin size={18}/></span><span className="muted">{t('Saved addresses')}</span><strong>{addresses.length}</strong></div><Link href="/account/wallet" className="card stat"><span className="statIcon" aria-hidden="true"><Wallet size={18}/></span><span className="muted">{t('Wallet')}</span><strong>{money(walletBalance,walletCurrency)}</strong></Link><Link href="/account/wallet" className="card stat"><span className="statIcon" aria-hidden="true"><Coins size={18}/></span><span className="muted">{t('Coins')}</span><strong>{coinBalance.toLocaleString()}</strong></Link><Link href="/account/notifications" className="card stat"><span className="statIcon" aria-hidden="true"><Bell size={18}/></span><span className="muted">{t('Notifications')}</span><strong>{unreadNotifications}</strong></Link></div><div className="card" style={{padding:20,marginBottom:20}}><div className="sectionHead small"><div><span className="muted">{t('REWARDS')}</span><h2 className="accountTitle">{t('Your wallet & coins')}</h2><p className="muted">{t('Use wallet credit for Wallet checkout. Every 1 coin is worth 0.01 in store currency.')}</p></div><Link href="/account/wallet" className="btn secondary">{t('View wallet')}</Link></div><div className="grid twoColumn"><div><span className="muted">{t('Available wallet')}</span><div style={{fontSize:28,fontWeight:700,marginTop:4}}>{money(walletBalance,walletCurrency)}</div></div><div><span className="muted">{t('Available coins')}</span><div style={{fontSize:28,fontWeight:700,marginTop:4}}>{coinBalance.toLocaleString()}</div></div></div></div><BuyAgain items={buyAgain} currency={storeCurrency}/><div className="grid twoColumn"><section><div className="sectionHead small"><h2 className="accountTitle">{t('Recent orders')}</h2>{orderCount>orders.length?<Link className="textLink" href="/account/orders">{t('View all ({count})',{count:orderCount})}</Link>:<span className="muted">{t('Showing {shown} of {total}',{shown:orders.length,total:orderCount})}</span>}</div>{!orders.length?<div className="card empty"><p className="muted">{t('No orders yet.')}</p><Link href="/shop" className="btn">{t('Start shopping')}</Link></div>:<div className="grid" style={{gap:10}}>{orders.map(o=><Link href={`/account/orders/${o.orderNumber}`} className="card orderCard" key={o.id}><div><strong dir="ltr">#{o.orderNumber}</strong><span className="muted">{o.createdAt.toLocaleDateString()}</span></div><div><span className="pill" data-status={o.status}>{statusLabel(t,o.status)}</span><strong>{money(o.grandTotal,o.currency)}</strong></div></Link>)}</div>}</section><AddressBook addresses={addresses}/><div className="card" style={{padding:24,marginTop:24,alignSelf:'start'}}><h2 className="accountTitle" style={{marginTop:0}}>{t('Your data')}</h2><p className="muted">{t('Download a copy of your account, addresses, orders, reviews and wishlist as a file.')}</p><a className="btn secondary" href="/api/account/data-export" download>{t('Download my data')}</a></div><ChangePassword/><DeleteAccount/></div></div></main><StoreFooter /></>
+  const locale=dateLocale(await getLang())
+  const firstName=(u.name||'').trim().split(/\s+/)[0]||''
+  // An account hub (December 2026): a greeting, three quick tiles, the account's pages as a list, the latest orders and
+  // the addresses; the settings shoppers rarely open (password, their data, deleting the account) fold away at the end.
+  // Before, it was one 8,000 px column on phones with the wallet and coins shown twice and every form open.
+  const menu:[string,string,React.ReactNode,string|number|null][]=[
+    ['/account/orders',t('Your orders'),<Package size={18} key="o"/>,orderCount||null],
+    ['/account/wallet',t('Wallet & coins'),<Wallet size={18} key="w"/>,null],
+    ['/account/notifications',t('Notifications'),<Bell size={18} key="n"/>,unreadNotifications||null],
+    ['/wishlist',t('Wishlist'),<Heart size={18} key="h"/>,null],
+    ['#addresses',t('Addresses'),<MapPin size={18} key="a"/>,addresses.length||null],
+  ]
+  return <><main className="section accountHome"><div className="container">
+    <header className="accountHello"><span className="accountAvatar" aria-hidden="true">{(firstName[0]||'?').toUpperCase()}</span><div><h1 className="h2">{firstName?t('Hi, {name}',{name:firstName}):t('Your account')}</h1>{u.email&&<p className="muted" dir="ltr">{u.email}</p>}</div></header>
+    <div className="accountQuick">
+      <Link href="/account/orders" className="card accountTile"><Package size={18} aria-hidden="true"/><span className="muted">{t('Orders')}</span><strong>{orderCount}</strong></Link>
+      <Link href="/account/wallet" className="card accountTile"><Wallet size={18} aria-hidden="true"/><span className="muted">{t('Wallet')}</span><strong>{money(walletBalance,walletCurrency)}</strong></Link>
+      <Link href="/account/wallet" className="card accountTile"><Coins size={18} aria-hidden="true"/><span className="muted">{t('Coins')}</span><strong>{coinBalance.toLocaleString(locale)}</strong></Link>
+    </div>
+    <BuyAgain items={buyAgain} currency={storeCurrency}/>
+    <div className="accountColumns">
+      <section className="accountRecent"><div className="sectionHead small"><h2 className="accountTitle">{t('Recent orders')}</h2>{orderCount>orders.length&&<Link className="textLink" href="/account/orders">{t('View all ({count})',{count:orderCount})}</Link>}</div>{!orders.length?<div className="card empty"><p className="muted">{t('No orders yet.')}</p><Link href="/shop" className="btn">{t('Start shopping')}</Link></div>:<div className="grid" style={{gap:10}}>{orders.map(o=><Link href={`/account/orders/${o.orderNumber}`} className="card orderCard" key={o.id}><div><strong dir="ltr">#{o.orderNumber}</strong><span className="muted">{o.createdAt.toLocaleDateString(locale,{dateStyle:'medium'})}</span></div><div><span className="pill" data-status={o.status}>{statusLabel(t,o.status)}</span><strong>{money(o.grandTotal,o.currency)}</strong></div></Link>)}</div>}</section>
+      <nav className="card accountMenu" aria-label={t('Your account')}><ul>{menu.map(([href,label,icon,badge])=><li key={href}>{href.startsWith('#')?<a href={href}>{icon}<span>{label}</span>{badge!==null&&<em>{badge}</em>}<ChevronRight size={16} className="flipRtl" aria-hidden="true"/></a>:<Link href={href}>{icon}<span>{label}</span>{badge!==null&&<em>{badge}</em>}<ChevronRight size={16} className="flipRtl" aria-hidden="true"/></Link>}</li>)}</ul></nav>
+    </div>
+    <div id="addresses" className="accountAddresses"><AddressBook addresses={addresses}/></div>
+    <section className="accountSettings" aria-labelledby="account-settings"><h2 className="accountTitle" id="account-settings">{t('Account settings')}</h2>
+      <details className="card accountFold"><summary>{t('Change password')}</summary><ChangePassword/></details>
+      <details className="card accountFold"><summary>{t('Your data')}</summary><div className="accountFoldBody"><p className="muted">{t('Download a copy of your account, addresses, orders, reviews and wishlist as a file.')}</p><a className="btn secondary" href="/api/account/data-export" download>{t('Download my data')}</a></div></details>
+      <details className="card accountFold accountDanger"><summary>{t('Delete my account')}</summary><DeleteAccount/></details>
+      <form action="/api/auth/logout" method="post" className="accountSignOut"><button className="btn secondary">{t('Sign out')}</button></form>
+    </section>
+  </div></main><StoreFooter /></>
 }

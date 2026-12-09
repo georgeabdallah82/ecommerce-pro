@@ -75,7 +75,7 @@ export default async function Shop({searchParams}:{searchParams:Promise<{q?:stri
     getThemeState(),
     q||sp.sale==='flash'?db.product.findMany({where,select:CANDIDATE_SELECT})
       :storefrontCached(`shop-candidates:${sp.collection||''}`,()=>db.product.findMany({where,select:CANDIDATE_SELECT})),
-    storefrontCached('shop-collections',()=>db.collection.findMany({where:{isActive:true},orderBy:{sortOrder:'asc'}}))
+    storefrontCached('shop-collections:v2',()=>db.collection.findMany({where:{isActive:true},orderBy:{sortOrder:'asc'},include:{_count:{select:{products:{where:{product:{status:ProductStatus.ACTIVE}}}}}}}).then(rows=>rows.map(({_count,...c})=>({...c,count:_count.products}))))
   ])
   const hasMin=Number.isFinite(min)&&min>0;const hasMax=Number.isFinite(max)&&max>0
   const minCents=hasMin?Math.trunc(min*100):null;const maxCents=hasMax?Math.trunc(max*100):null

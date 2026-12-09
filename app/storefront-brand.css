@@ -338,3 +338,53 @@ html body .focalCartHeadBadge { color: #121212 !important; background: #f1f1f1 !
 html body.mk .aliProductPage .aliBreadcrumbs { flex-wrap: nowrap; min-width: 0; }
 html body.mk .aliProductPage .aliBreadcrumbs > :is(a, svg) { flex: none; }
 html body.mk .aliProductPage .aliBreadcrumbs > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Account hub (app/account/page.tsx): greeting, three quick tiles, the account's pages as a list, recent orders,
+   addresses, and the settings folded away at the end. */
+html body.mk main.accountHome .accountHello { display: flex; align-items: center; gap: 14px; margin: 8px 0 18px; }
+html body.mk main.accountHome .accountHello h1 { margin: 0; font-size: clamp(26px, 4vw, 34px); line-height: 1.15; }
+html body.mk main.accountHome .accountHello p { margin: 2px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+html body.mk .accountAvatar { flex: none; width: 52px; height: 52px; border-radius: 999px; display: grid; place-items: center; background: #d7261e; color: #fff; font-size: 22px; font-weight: 700; }
+html body.mk .accountQuick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+html body.mk .accountTile { display: flex; flex-direction: column; gap: 2px; padding: 14px !important; min-width: 0; color: #121212; text-decoration: none; }
+html body.mk .accountTile svg { color: #d7261e; margin-bottom: 4px; }
+html body.mk .accountTile .muted { font-size: 13px; }
+html body.mk .accountTile strong { font-size: 18px; line-height: 1.2; overflow-wrap: anywhere; }
+html body.mk .accountColumns { display: grid; gap: 16px; margin-bottom: 8px; }
+@media (min-width: 900px) { html body.mk .accountColumns { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; } }
+html body.mk .accountMenu { padding: 4px 0 !important; }
+html body.mk .accountMenu ul { list-style: none; margin: 0; padding: 0; }
+html body.mk .accountMenu li + li { border-top: 1px solid #ececec; }
+html body.mk .accountMenu a { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; color: #121212; text-decoration: none; font-weight: 600; }
+html body.mk .accountMenu a > svg:first-child { color: #d7261e; flex: none; }
+html body.mk .accountMenu a span { flex: 1; }
+html body.mk .accountMenu a em { font-style: normal; font-size: 13px; font-weight: 700; min-width: 24px; height: 24px; padding: 0 8px; border-radius: 999px; background: #f1f1f1; display: inline-grid; place-items: center; }
+html body.mk .accountMenu a > svg:last-child { color: #6b7280; flex: none; }
+@media (hover: hover) { html body.mk .accountMenu a:hover { background: #fafafa; } }
+html body.mk .accountAddresses { scroll-margin-top: 140px; }
+html body.mk .accountSettings { margin-top: 24px; display: grid; gap: 10px; }
+html body.mk .accountSettings > h2 { margin-bottom: 4px; }
+html body.mk .accountFold { padding: 0 !important; overflow: hidden; }
+html body.mk .accountFold > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding: 0 18px; font-weight: 600; cursor: pointer; }
+html body.mk .accountFold > summary::-webkit-details-marker { display: none; }
+html body.mk .accountFold > summary::after { content: ''; width: 9px; height: 9px; border: solid #6b7280; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-top: -4px; transition: transform .2s ease; }
+html body.mk .accountFold[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+html body.mk .accountDanger > summary { color: #b81f18; }
+/* The password and delete forms keep their own card and heading elsewhere; inside a fold the summary is the heading. */
+html body.mk .accountFold > :is(form, section).card { margin: 0 !important; padding: 0 18px 18px !important; border: 0 !important; box-shadow: none !important; background: none !important; }
+html body.mk .accountFold > :is(form, section).card > h2:first-child { display: none; }
+html body.mk .accountFoldBody { padding: 0 18px 18px; }
+html body.mk .accountFoldBody p { margin-top: 0; }
+html body.mk .accountSignOut { margin-top: 6px; }
+html body.mk .accountSignOut .btn { width: 100%; min-height: 48px; }
+@media (min-width: 640px) { html body.mk .accountSignOut .btn { width: auto; } }
+
+/* Empty cart: the icon on cream with a red bag (it was ink on the theme's dark red). */
+html body.mk .cartPage .emptyCartUX .icon { background: #fff1e6 !important; color: #d7261e !important; }
+/* No search results: the categories below the way out, as chips that wrap. */
+html body.mk .shopEmptyCats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; padding-top: 18px; border-top: 1px solid #ececec; width: 100%; }
+/* Hub sections: headings close to their content, and the empty address book a short note, not a 200 px box. */
+html body.mk main.accountHome :is(.accountRecent, .accountAddresses) .sectionHead { margin-bottom: 10px !important; padding-bottom: 0 !important; border-bottom: 0 !important; min-height: 0; }
+html body.mk main.accountHome :is(.accountRecent, .accountAddresses) .sectionHead h2 { margin-block: 0; }
+html body.mk main.accountHome .accountAddresses { margin-top: 20px; }
+html body.mk main.accountHome .accountAddresses .card.empty { min-height: 0 !important; padding: 18px !important; }

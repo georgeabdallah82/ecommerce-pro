@@ -59,6 +59,7 @@ export default function AliExpressShop({ theme, products, collections, query, se
     return qs ? `/shop?${qs}` : '/shop'
   }
   const activeCollection = collections.find(c => c.slug === query.collection)
+  const shownCollections = collections.filter(c => c.count === undefined || Number(c.count) > 0).slice(0, 8)
   const activeFilters = [
     query.q ? { label: t('Search: {query}', { query: query.q }), href: without('q') } : null,
     activeCollection ? { label: activeCollection.name, href: without('collection') } : null,
@@ -134,7 +135,8 @@ export default function AliExpressShop({ theme, products, collections, query, se
               {activeFilters.length > 1 && <Link href="/shop" className="shopFilterClear">{t('Clear all')}</Link>}
             </div>
           )}
-          <p className="aliResultCount">{plural(total, 'product')}</p>
+          {/* The empty state already says nothing matched; "0 products" above it said it twice. */}
+          {total > 0 && <p className="aliResultCount">{plural(total, 'product')}</p>}
 
           {sorted.length > 0 ? (
             <div className="aliDenseGrid aliShopGrid">
@@ -150,6 +152,12 @@ export default function AliExpressShop({ theme, products, collections, query, se
               <p>{query.q ? t('Check the spelling or try a shorter word.') : t('Try another collection or price range.')}</p>
               {query.q && suggestion && <p><Link className="textLink" href={`/shop?q=${encodeURIComponent(suggestion)}`}>{t('Did you mean "{word}"?', { word: suggestion })}</Link></p>}
               <Link className="focalButton primary" href="/shop">{t('See all products')}</Link>
+              {/* Not a dead end: the store's categories, one tap away. */}
+              {shownCollections.length > 0 && (
+                <nav className="shopEmptyCats" aria-label={t('Shop by category')}>
+                  {shownCollections.map(c => <Link key={c.id} href={`/collections/${c.slug}`} className="listingChip">{c.name}</Link>)}
+                </nav>
+              )}
             </div>
           )}
 

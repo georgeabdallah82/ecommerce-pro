@@ -37,7 +37,7 @@ describe('customers can delete their own account', () => {
     assert.match(route, /clearSession\(\)/)
   })
   it('the account page offers it', () => {
-    assert.match(read('app/account/page.tsx'), /<ChangePassword\/><DeleteAccount\/>/)
+    assert.match(read('app/account/page.tsx'), /<summary>\{t\('Change password'\)\}<\/summary><ChangePassword\/>[\s\S]*<summary>\{t\('Delete my account'\)\}<\/summary><DeleteAccount\/>/)
     assert.match(read('components/delete-account.tsx'), /\/api\/account\/delete/)
   })
 })
