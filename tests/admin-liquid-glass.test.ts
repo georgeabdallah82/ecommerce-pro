@@ -116,7 +116,8 @@ describe('the glow reaches the glass', () => {
 describe('no request on an ordinary page load', () => {
   it('only a real choice from the old browser-only toggle is saved on load, and only after the page settles', () => {
     const provider = read('components/admin-appearance.tsx')
-    assert.ok(provider.includes('if (!initial && local && !sameAppearance(normalizeAppearance(local), DEFAULT_APPEARANCE)) save(normalizeAppearance(local), 2500)'))
+    assert.ok(provider.includes('if (!initial && local?.legacy && !sameAppearance(normalizeAppearance(local.value), DEFAULT_APPEARANCE)) save(normalizeAppearance(local.value), 2500)'))
+    assert.ok(provider.includes('let start = initial ?? (local?.legacy ? local.value : DEFAULT_APPEARANCE)'), 'a browser copy with no saved row is an old default, not a choice')
     assert.ok(!provider.includes('if (!initial && local) save(local)'))
   })
 })

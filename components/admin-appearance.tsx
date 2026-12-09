@@ -30,12 +30,13 @@ export function applyAppearance(a: AdminAppearance) {
   return theme
 }
 
-function readLocal(): AdminAppearance | null {
+// This browser's copy, and whether it is only the older Light/Dark toggle's key.
+function readLocal(): { value: AdminAppearance; legacy: boolean } | null {
   try {
     const saved = parseAppearance(window.localStorage.getItem(APPEARANCE_STORAGE_KEY))
-    if (saved) return saved
+    if (saved) return { value: saved, legacy: false }
     const legacy = window.localStorage.getItem(LEGACY_THEME_KEY)
-    return legacy === 'dark' || legacy === 'light' ? { ...DEFAULT_APPEARANCE, theme: legacy } : null
+    return legacy === 'dark' || legacy === 'light' ? { value: { ...DEFAULT_APPEARANCE, theme: legacy }, legacy: true } : null
   } catch { return null }
 }
 function writeLocal(a: AdminAppearance) {
@@ -63,11 +64,11 @@ export function AdminAppearanceProvider({ initial, children }: { initial: AdminA
 
   useIsoLayoutEffect(() => {
     const local = readLocal()
-    let start = initial ?? local ?? DEFAULT_APPEARANCE
-    // A choice made with the older browser-only toggle (no saved row yet): keep it and save it once, after the page
-    // has settled. Never on an ordinary page load: the browser copy of the defaults is not a choice to save, and a
-    // request on every load kept pages from going quiet (the staging check's "network idle" timed out on /admin).
-    if (!initial && local && !sameAppearance(normalizeAppearance(local), DEFAULT_APPEARANCE)) save(normalizeAppearance(local), 2500)
+    // Every change is saved to the person's row, so a browser copy with no row behind it is not a choice: it is
+    // an old default (Balanced, before Subtle became the default) and is dropped. Only the older Light/Dark toggle's
+    // choice is kept and saved, once, after the page has settled. Never a request on an ordinary page load.
+    let start = initial ?? (local?.legacy ? local.value : DEFAULT_APPEARANCE)
+    if (!initial && local?.legacy && !sameAppearance(normalizeAppearance(local.value), DEFAULT_APPEARANCE)) save(normalizeAppearance(local.value), 2500)
     start = normalizeAppearance(start)
     latest.current = start
     setAppearance(start)
