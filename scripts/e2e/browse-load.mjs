@@ -91,7 +91,7 @@ async function shopper(stats, until) {
 }
 
 async function probe() {
-  return fetch(BASE + '/api/internal/db-probe', { signal: AbortSignal.timeout(30_000) })
+  return fetch(BASE + '/api/internal/db-probe', { headers: { authorization: `Bearer ${process.env.PROBE_TOKEN || ''}` }, signal: AbortSignal.timeout(30_000) })
     .then(async r => r.status === 200 ? JSON.stringify((await r.json()).clients) : `http ${r.status}`)
     .catch(() => 'no answer')
 }

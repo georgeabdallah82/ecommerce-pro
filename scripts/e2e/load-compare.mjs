@@ -44,7 +44,7 @@ const shopper = () => phase('a shopper, a page every 2s', async failed => {
     const path = pagesSeen[i % pagesSeen.length]
     await Promise.all([load(NEW, path, failed.new), load(LIVE, path, failed.live)])
     if (i % 10 === 9) {
-      const probe = await fetch(NEW + '/api/internal/db-probe', { signal: AbortSignal.timeout(30000) }).then(async r => r.status === 200 ? (await r.json()).clients : `http ${r.status}`).catch(() => 'no answer')
+      const probe = await fetch(NEW + '/api/internal/db-probe', { headers: { authorization: `Bearer ${process.env.PROBE_TOKEN || ''}` }, signal: AbortSignal.timeout(30000) }).then(async r => r.status === 200 ? (await r.json()).clients : `http ${r.status}`).catch(() => 'no answer')
       console.log(`  after ${i + 1} shopper pages, new version isolate:`, JSON.stringify(probe))
     }
     await new Promise(r => setTimeout(r, 2000))

@@ -22,6 +22,7 @@ export function parseCoinsUsed(rawJson: string | null) {
 }
 
 type Source = 'return' | 'webhook' | 'expiry'
+const RESOLVED = ['PAID', 'FAILED', 'REFUNDED', 'PARTIALLY_REFUNDED'] as any[]
 
 // Gives back what an unpaid card checkout used -- the coupon use, redeemed coins and gift-card
 // balance -- when the order dies without being paid (payment failed, or the reservation expired).
@@ -42,15 +43,20 @@ export async function markOnlinePaymentPaid(order: { id: string; orderNumber: st
   let transitioned = false
   let afterCancel = false
   await db.$transaction(async tx => {
-    const current = await tx.order.findUnique({ where: { id: order.id }, select: { paymentStatus: true, status: true } })
-    if (current?.paymentStatus !== 'PAID') {
+    // Claim the transition first, in one conditional write: when the return redirect and one or more webhook
+    // notifications arrive at the same moment, PostgreSQL's row lock lets exactly one of them change the order,
+    // so the confirmation email, the sale report and the webhook go out once. (Reading the status and then writing
+    // let every one of them see "not paid yet".)
+    const claimed = await tx.order.updateMany({ where: { id: order.id, paymentStatus: { not: 'PAID' } }, data: { paymentStatus: 'PAID' } })
+    if (claimed.count === 1) {
+      transitioned = true
       // The money arrived after the order was cancelled (the customer cancelled, or the unpaid
       // reservation expired while they were still on the bank's page): record the payment and
       // flag it on the order so staff refund it or re-open the order -- it used to be marked
       // paid silently, a cancelled order quietly holding the customer's money.
+      const current = await tx.order.findUnique({ where: { id: order.id }, select: { status: true } })
       afterCancel = current?.status === 'CANCELLED'
-      await tx.order.update({ where: { id: order.id }, data: { paymentStatus: 'PAID', ...(afterCancel ? { events: { create: { status: 'CANCELLED', message: 'Card payment received after this order was cancelled. Refund the customer, or contact them to place it again.' } } } : {}) } })
-      transitioned = true
+      if (afterCancel) await tx.orderEvent.create({ data: { orderId: order.id, status: 'CANCELLED', message: 'Card payment received after this order was cancelled. Refund the customer, or contact them to place it again.' } })
     }
     await tx.paymentTransaction.update({ where: { id: transactionId }, data: { status: 'paid' } })
   })
@@ -78,18 +84,22 @@ export async function markOnlinePaymentFailed(order: { id: string; orderNumber: 
         paymentTransactions: { where: { provider: 'checkout' }, select: { provider: true, rawJson: true }, orderBy: { createdAt: 'asc' }, take: 1 },
       },
     })
-    if (!current || ['PAID', 'FAILED', 'REFUNDED', 'PARTIALLY_REFUNDED'].includes(current.paymentStatus)) return
-    if (current.status === 'CANCELLED') {
-      // Already cancelled (by the customer, staff or the expired-reservation job), which gave
+    if (!current || RESOLVED.includes(current.paymentStatus)) return
+    // Claim the cancellation first, in one conditional write, so only one of several notifications arriving at the
+    // same moment gives back the stock, the coupon, the coins and the gift card. (Reading then writing let each of
+    // them see an open order and give everything back again.)
+    const claimed = await tx.order.updateMany({ where: { id: order.id, paymentStatus: { notIn: RESOLVED }, status: { not: 'CANCELLED' } }, data: { paymentStatus: 'FAILED', status: 'CANCELLED' } })
+    if (claimed.count !== 1) {
+      // Already cancelled (by the customer, staff, the expired-reservation job or another notification), which gave
       // back the coupon, coins and gift card itself -- only record the failed payment, or
       // they'd be given back a second time.
-      await tx.order.update({ where: { id: order.id }, data: { paymentStatus: 'FAILED' } })
+      await tx.order.updateMany({ where: { id: order.id, paymentStatus: { notIn: RESOLVED } }, data: { paymentStatus: 'FAILED' } })
       await tx.paymentTransaction.update({ where: { id: transactionId }, data: { status: 'failed' } })
       return
     }
+    await tx.orderEvent.create({ data: { orderId: order.id, status: 'CANCELLED', message: 'Online payment failed.' } })
     await releaseOrderReservations(tx, order.id, 'Online payment failed')
     await restoreUnpaidCheckoutBenefits(tx, { id: order.id, orderNumber: current.orderNumber, userId: current.userId, couponCode: current.couponCode, grandTotal: current.grandTotal, paymentTransactions: current.paymentTransactions }, 'Failed payment coin restoration')
-    await tx.order.update({ where: { id: order.id }, data: { paymentStatus: 'FAILED', status: 'CANCELLED', events: { create: { status: 'CANCELLED', message: 'Online payment failed.' } } } })
     await tx.paymentTransaction.update({ where: { id: transactionId }, data: { status: 'failed' } })
     transitioned = true
   }, { requireTransaction: true } as any)

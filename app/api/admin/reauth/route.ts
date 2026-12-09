@@ -32,7 +32,7 @@ export async function POST(request: Request) {
   }
   const body = await request.json().catch(() => ({})) as { password?: unknown; code?: unknown }
   const limitKey = `reauth:${user.id}`
-  const limit = await consumeDurableRateLimit(limitKey, MAX_TRIES, WINDOW_MS)
+  const limit = await consumeDurableRateLimit(limitKey, MAX_TRIES, WINDOW_MS, { failClosed: true })
   if (!limit.allowed) {
     return NextResponse.json({ error: 'Too many tries. Wait 15 minutes and try again.' }, { status: 429, headers: { ...headers, 'Retry-After': String(limit.retryAfterSeconds) } })
   }

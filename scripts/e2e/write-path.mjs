@@ -44,7 +44,7 @@ function totpNow(secret) {
 }
 const stamp = Date.now().toString(36)
 // Rehearsal diagnostics on a preview version (PROBE_DB=1): the database error, if any, in full.
-const probe = async label => { if (!process.env.PROBE_DB) return; const r = await fetch(B + '/api/internal/db-probe').catch(e => null); console.log(`db probe (${label}):`, r ? r.status : 'no answer', r ? (await r.text()).slice(0, 3000) : '') }
+const probe = async label => { if (!process.env.PROBE_DB) return; const r = await fetch(B + '/api/internal/db-probe', { headers: { authorization: `Bearer ${process.env.PROBE_TOKEN || ''}` } }).catch(e => null); console.log(`db probe (${label}):`, r ? r.status : 'no answer', r ? (await r.text()).slice(0, 3000) : '') }
 
 // ---------- Shopper: add to cart, cash-on-delivery checkout
 const shop = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })

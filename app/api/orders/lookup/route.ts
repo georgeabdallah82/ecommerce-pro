@@ -12,7 +12,7 @@ const NO_STORE = { 'Cache-Control': 'no-store' }
 // in the address bar.
 export async function POST(request: Request) {
   const ip = clientIp(request.headers)
-  const limit = await consumeDurableRateLimit(`order-lookup:ip:${ip}`, 30, 15 * 60 * 1000)
+  const limit = await consumeDurableRateLimit(`order-lookup:ip:${ip}`, 30, 15 * 60 * 1000, { failClosed: true })
   if (!limit.allowed) {
     return json({ error: 'Too many attempts. Please try again later.' }, { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds), ...NO_STORE } })
   }
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   }
   // Order numbers count up, so each one also gets its own small allowance: trying many phone
   // numbers against one order from many addresses stops quickly.
-  const perOrder = await consumeDurableRateLimit(`order-lookup:order:${orderNumber}`, 10, 60 * 60 * 1000)
+  const perOrder = await consumeDurableRateLimit(`order-lookup:order:${orderNumber}`, 10, 60 * 60 * 1000, { failClosed: true })
   if (!perOrder.allowed) {
     return json({ error: 'Too many attempts. Please try again later.' }, { status: 429, headers: { 'Retry-After': String(perOrder.retryAfterSeconds), ...NO_STORE } })
   }

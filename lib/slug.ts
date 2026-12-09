@@ -22,6 +22,7 @@ const ARABIC_LATIN: Record<string, string> = Object.fromEntries(([
 
 // NFKD splits accents and hamza marks off their letters (e.g. alef-with-hamza -> alef + hamza),
 // so the marks, Arabic short vowels and the tatweel stretch can be dropped in one pass.
+// oxlint-disable-next-line no-misleading-character-class -- matching lone combining marks is the point
 const MARKS = new RegExp('[\\u0300-\\u036f\\u0610-\\u061a\\u0640\\u064b-\\u065f\\u0670]', 'g')
 const ARABIC = new RegExp('[\\u0600-\\u06ff]', 'g')
 

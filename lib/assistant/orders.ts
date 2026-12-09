@@ -18,9 +18,9 @@ export async function trackOrder(input: { orderNumber?: unknown; contact?: unkno
   const contact = typeof input.contact === 'string' ? input.contact.trim().slice(0, 254) : ''
   if (!orderNumber || !/^[A-Z0-9-]{3,60}$/.test(orderNumber)) return { ok: false, reason: 'invalid' }
 
-  const ipLimit = await consumeDurableRateLimit(`order-lookup:ip:${who.ip}`, 30, 15 * 60 * 1000)
+  const ipLimit = await consumeDurableRateLimit(`order-lookup:ip:${who.ip}`, 30, 15 * 60 * 1000, { failClosed: true })
   if (!ipLimit.allowed) return { ok: false, reason: 'too_many' }
-  const orderLimit = await consumeDurableRateLimit(`order-lookup:order:${orderNumber}`, 10, 60 * 60 * 1000)
+  const orderLimit = await consumeDurableRateLimit(`order-lookup:order:${orderNumber}`, 10, 60 * 60 * 1000, { failClosed: true })
   if (!orderLimit.allowed) return { ok: false, reason: 'too_many' }
 
   const order = await db.order.findUnique({

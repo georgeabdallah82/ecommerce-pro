@@ -30,3 +30,33 @@ describe('release-expired-reservations cron', () => {
     assert.equal((await db.order.findUnique({ where: { id: card } }))?.status, 'CANCELLED')
   })
 })
+
+describe('one scheduler, one release per order', () => {
+  it('the retired stand-alone scheduler\'s GET is refused with 410 and changes nothing', async () => {
+    const { GET } = await import('@/app/api/internal/release-expired-reservations/route')
+    const id = await storefrontOrder('ORD-TEST-LEGACY', 'CARD')
+    const res = await GET()
+    assert.equal(res.status, 410)
+    assert.equal((await db.order.findUnique({ where: { id } }))?.status, 'PENDING')
+    // Tidy up so later runs in this file start clean.
+    await db.order.update({ where: { id }, data: { status: 'CANCELLED' } as any })
+  })
+
+  it('two runs at once release an abandoned card checkout once', async () => {
+    process.env.CRON_SECRET = 'test-cron-secret'
+    const id = await storefrontOrder('ORD-TEST-TWICE', 'CARD')
+    const run = () => POST(new Request('http://x/api/internal/release-expired-reservations', { method: 'POST', headers: { authorization: 'Bearer test-cron-secret' } }))
+    const [a, b] = await Promise.all([run(), run()])
+    const total = ((await a.json()).released as number) + ((await b.json()).released as number)
+    assert.equal(total, 1)
+    assert.equal((await db.order.findUnique({ where: { id } }))?.status, 'CANCELLED')
+    const releases = await db.inventoryMovement.findMany({ where: { referenceId: 'ORD-TEST-TWICE', type: 'SALE_RELEASE' } as any })
+    assert.equal(releases.length, 1)
+  })
+
+  it('logs one JSON line per run', () => {
+    const job = require('node:fs').readFileSync('app/api/internal/release-expired-reservations/route.ts', 'utf8')
+    assert.ok(job.includes("const line = JSON.stringify({ job: 'release-expired-reservations', level, event, ...fields })"))
+    assert.ok(job.includes("log(failed ? 'error' : 'info', 'run', result)"))
+  })
+})

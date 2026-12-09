@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers'
+import { dataKeyBytes, dataKeys, findDataKey, type DataKey } from '@/lib/data-keys'
 import { SignJWT, jwtVerify } from 'jose'
 
 // Admin 2-step login: after the password, a 6-digit code from an authenticator app on the
@@ -101,25 +102,42 @@ function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)), c => c.charCodeAt(0))
 }
 
-async function sealingKey() {
+// "v1": the key derived from AUTH_SECRET (every value sealed before DATA_ENCRYPTION_KEY existed). Still read, and
+// still written while DATA_ENCRYPTION_KEY is not set. "v2": a DATA_ENCRYPTION_KEY, named by its fingerprint
+// (lib/data-keys.ts).
+async function legacySealingKey() {
   const raw = process.env.AUTH_SECRET
   if (!raw) throw new Error('AUTH_SECRET is required')
   const digest = await subtle.digest('SHA-256', new TextEncoder().encode(`two-step-login:${raw}`))
   return subtle.importKey('raw', digest, 'AES-GCM', false, ['encrypt', 'decrypt'])
 }
+const dataSealingKey = (key: DataKey) => subtle.importKey('raw', new Uint8Array(dataKeyBytes(key, 'two-step')), 'AES-GCM', false, ['encrypt', 'decrypt'])
+
+// Whether a stored value is sealed (as opposed to a plain value saved before sealing existed).
+export const isSealedSecret = (value: string | null | undefined) => /^v[12]\./.test(String(value || ''))
 
 export async function sealSecret(secret: string) {
   const iv = globalThis.crypto.getRandomValues(new Uint8Array(12))
-  const sealed = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv }, await sealingKey(), new TextEncoder().encode(secret)))
-  return `v1.${toBase64Url(iv)}.${toBase64Url(sealed)}`
+  const { current } = dataKeys()
+  const key = current ? await dataSealingKey(current) : await legacySealingKey()
+  const sealed = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(secret)))
+  return current ? `v2.${current.id}.${toBase64Url(iv)}.${toBase64Url(sealed)}` : `v1.${toBase64Url(iv)}.${toBase64Url(sealed)}`
 }
 
 export async function openSecret(stored: string | null | undefined) {
-  const [version, iv, sealed] = String(stored || '').split('.')
-  if (version !== 'v1' || !iv || !sealed) return null
+  const parts = String(stored || '').split('.')
   try {
-    const plain = await subtle.decrypt({ name: 'AES-GCM', iv: fromBase64Url(iv) }, await sealingKey(), fromBase64Url(sealed))
-    return new TextDecoder().decode(plain)
+    if (parts[0] === 'v1' && parts.length === 3 && parts[1] && parts[2]) {
+      const plain = await subtle.decrypt({ name: 'AES-GCM', iv: fromBase64Url(parts[1]) }, await legacySealingKey(), fromBase64Url(parts[2]))
+      return new TextDecoder().decode(plain)
+    }
+    if (parts[0] === 'v2' && parts.length === 4 && parts[2] && parts[3]) {
+      const key = findDataKey(parts[1])
+      if (!key) return null // sealed with a key this deployment no longer has
+      const plain = await subtle.decrypt({ name: 'AES-GCM', iv: fromBase64Url(parts[2]) }, await dataSealingKey(key), fromBase64Url(parts[3]))
+      return new TextDecoder().decode(plain)
+    }
+    return null
   } catch { return null }
 }
 

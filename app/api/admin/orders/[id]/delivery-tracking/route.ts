@@ -35,7 +35,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return json({
       tracking: {
         ...tracking,
-        publicUrl: `${process.env.NEXT_PUBLIC_SITE_URL || ''}/track/${tracking.trackingToken}` || `/track/${tracking.trackingToken}`,
+        publicUrl: `${process.env.NEXT_PUBLIC_SITE_URL || ''}/track/${tracking.trackingToken}`,
       },
     })
   } catch (error) {
@@ -98,7 +98,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return json({
       tracking: {
         ...next,
-        publicUrl: `${process.env.NEXT_PUBLIC_SITE_URL || ''}/track/${next.trackingToken}` || `/track/${next.trackingToken}`,
+        publicUrl: `${process.env.NEXT_PUBLIC_SITE_URL || ''}/track/${next.trackingToken}`,
       },
     })
   } catch (error) {

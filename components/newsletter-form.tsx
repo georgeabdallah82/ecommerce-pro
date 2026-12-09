@@ -16,7 +16,9 @@ export default function NewsletterForm({
   className?: string; buttonClassName?: string; buttonLabel?: string; placeholder?: string
   successMessage?: string; source?: string; preview?: boolean
 }) {
-  const preview = previewProp || !!useContext(StorefrontPreviewContext)
+  // Read the context on every render (React needs the same hooks in the same order each time).
+  const inPreview = !!useContext(StorefrontPreviewContext)
+  const preview = previewProp || inPreview
   const { t } = useI18n()
   const label = buttonLabel || t('Subscribe')
   const hint = placeholder || t('Email address')

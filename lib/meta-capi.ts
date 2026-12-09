@@ -3,7 +3,7 @@ import { db } from '@/lib/prisma'
 import { cleanTrackingIds } from '@/lib/tracking'
 import { internationalPhone, isLebanon } from '@/lib/phone'
 import { SESSION_COOKIE } from '@/lib/visitor-tracking'
-import { openSecret } from '@/lib/two-step'
+import { isSealedSecret, openSecret } from '@/lib/two-step'
 import { queueRetry, type DeliveryResult } from '@/lib/outbox'
 
 // Meta Conversions API: the store's server reports each sale to Meta directly, alongside the
@@ -105,8 +105,8 @@ async function loadMetaCapiConfig() {
   const pixelId = cleanTrackingIds({ metaPixelId: map.get('tracking.metaPixelId') || '' }).metaPixelId
   // A sealed token is opened here; a plain one saved before sealing still works (the daily job seals it).
   const storedToken = (map.get('tracking.metaCapiToken') || '').trim()
-  const token = storedToken.startsWith('v1.') ? ((await openSecret(storedToken)) || '') : storedToken
-  if (storedToken.startsWith('v1.') && !token) console.error('[meta-capi] the saved token cannot be read (the secret key changed); enter it again in Settings')
+  const token = isSealedSecret(storedToken) ? ((await openSecret(storedToken)) || '') : storedToken
+  if (isSealedSecret(storedToken) && !token) console.error('[meta-capi] the saved token cannot be read (the secret key changed); enter it again in Settings')
   return { pixelId, token, testCode: (map.get('tracking.metaCapiTestCode') || '').trim(), storeCountry: map.get('store.country') || 'Lebanon', enabled: !!(pixelId && token) }
 }
 

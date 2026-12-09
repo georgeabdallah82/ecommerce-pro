@@ -56,7 +56,7 @@ export async function POST(req: Request) {
   }
 
   const code = String(body.code ?? '').trim().slice(0, 40)
-  const limit = await consumeDurableRateLimit(`admin-enroll:${user.id}`, 10, 15 * 60 * 1000)
+  const limit = await consumeDurableRateLimit(`admin-enroll:${user.id}`, 10, 15 * 60 * 1000, { failClosed: true })
   if (!limit.allowed) {
     return NextResponse.json({ error: 'Too many tries. Wait 15 minutes and try again.' }, { status: 429, headers: { ...headers, 'Retry-After': String(limit.retryAfterSeconds) } })
   }

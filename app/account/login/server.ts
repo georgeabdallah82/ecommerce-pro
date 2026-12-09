@@ -18,8 +18,8 @@ export async function login(formData: FormData) {
   const ip = clientIp(await headers())
   const ipKey = `login:ip:${ip}`
   const emailKey = `login:email:${email}`
-  const ipLimit = await consumeDurableRateLimit(ipKey, 100, 15 * 60 * 1000)
-  const emailLimit = await consumeDurableRateLimit(emailKey, 10, 15 * 60 * 1000)
+  const ipLimit = await consumeDurableRateLimit(ipKey, 100, 15 * 60 * 1000, { failClosed: true })
+  const emailLimit = await consumeDurableRateLimit(emailKey, 10, 15 * 60 * 1000, { failClosed: true })
   if (!ipLimit.allowed || !emailLimit.allowed) redirect(`/account/login?error=rate-limited${back}`)
 
   const user = await db.user.findUnique({ where: { email } })

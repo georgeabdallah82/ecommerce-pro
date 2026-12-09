@@ -52,7 +52,7 @@ test('the screens confirm when the server asks, then run the request once more',
 
 test('the confirmation route checks the password or a 2-step code, limits tries, and never echoes a secret', () => {
   const route = read('app/api/admin/reauth/route.ts')
-  assert.match(route, /consumeDurableRateLimit\(limitKey, MAX_TRIES, WINDOW_MS\)/)
+  assert.match(route, /consumeDurableRateLimit\(limitKey, MAX_TRIES, WINDOW_MS, \{ failClosed: true \}\)/)
   assert.match(route, /verifyPassword\(password, user\.passwordHash\)/)
   assert.match(route, /confirmWithCode\(user, code\)/)
   assert.match(route, /totpLastStep: \{ lt: step \}/, 'a code counts once')

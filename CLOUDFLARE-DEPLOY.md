@@ -30,9 +30,9 @@ Do not commit real secret values to GitHub. Store sensitive values as Cloudflare
 
 ## Database
 
-The application uses MongoDB through Prisma. Cloudflare Workers cannot open MongoDB's raw TCP connection, so production requests run through Prisma Accelerate. Set the Worker's `DATABASE_URL` secret to the Prisma Accelerate `prisma://` connection string, while direct `mongodb://` or `mongodb+srv://` URLs are reserved for Prisma schema pushes and migration tooling.
+The application uses Neon PostgreSQL through Prisma (the store moved off MongoDB and Prisma Accelerate on 2026-10-09; see PRODUCTION-OPS.md). Requests reach Neon over its serverless driver using `NEON_DATABASE_URL` (the pooled connection string), which the deploy job uploads with each version from the GitHub Actions secret of the same name. Migrations run against Neon's direct (non-pooled) address in the deploy job before the new version goes live.
 
-Before switching production traffic, follow the backup, migration, secret, scheduled-worker, and smoke-test procedures in [PRODUCTION-OPS.md](PRODUCTION-OPS.md). In particular, validate login, registration, admin login, checkout, order creation, and administrative CRUD against the deployed Worker and its production MongoDB data.
+Before switching production traffic, follow the backup, migration, secret, scheduled-job (the main Worker's own Cron Triggers; there is no separate scheduler Worker), and smoke-test procedures in [PRODUCTION-OPS.md](PRODUCTION-OPS.md). In particular, validate login, registration, admin login, checkout, order creation, and administrative CRUD against the deployed Worker and its production Neon PostgreSQL data.
 
 ## Local Workers-runtime preview
 

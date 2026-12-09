@@ -31,8 +31,8 @@ export async function POST(request: Request) {
 
   const ipKey = `admin-login:ip:${clientIp(request.headers)}`
   const emailKey = `admin-login:email:${email}`
-  const ipLimit = await consumeDurableRateLimit(ipKey, MAX_PER_IP, WINDOW_MS)
-  const emailLimit = await consumeDurableRateLimit(emailKey, MAX_PER_EMAIL, WINDOW_MS)
+  const ipLimit = await consumeDurableRateLimit(ipKey, MAX_PER_IP, WINDOW_MS, { failClosed: true })
+  const emailLimit = await consumeDurableRateLimit(emailKey, MAX_PER_EMAIL, WINDOW_MS, { failClosed: true })
   if (!ipLimit.allowed || !emailLimit.allowed) {
     const retryAfter = Math.max(ipLimit.retryAfterSeconds, emailLimit.retryAfterSeconds)
     return NextResponse.json({ error: 'Too many sign-in attempts. Please try again later.' }, { status: 429, headers: { ...headers, 'Retry-After': String(retryAfter) } })
