@@ -43,7 +43,7 @@ export default async function AllOrders({ searchParams }: { searchParams: Promis
         {orders.map(o => (
           <Link href={`/account/orders/${o.orderNumber}`} className="card orderCard orderRow" key={o.id}>
             <OrderThumbs photos={o.items.slice(0, 3).map(item => realPhoto(item.product?.images?.[0]?.url))} />
-            <div className="orderMeta"><strong dir="ltr">#{o.orderNumber}</strong><span className="muted">{o.createdAt.toLocaleDateString(locale)} · {countOf(lang, o.items.reduce((n, item) => n + item.quantity, 0), 'item')}</span></div>
+            <div className="orderMeta"><strong dir="ltr">#{o.orderNumber}</strong><span className="muted">{o.createdAt.toLocaleDateString(locale, { dateStyle: 'medium' })} · {countOf(lang, o.items.reduce((n, item) => n + item.quantity, 0), 'item')}</span></div>
             {/* The status in the shopper's language (it showed the raw value, "CONFIRMED", in Arabic too), coloured by stage. */}
             <div><span className="pill" data-status={o.status}>{statusLabel(t, o.status)}</span><strong>{money(o.grandTotal, o.currency)}</strong></div>
           </Link>

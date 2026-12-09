@@ -53,14 +53,14 @@ test('every order status has a label in both languages and its own colour, reada
   assert.match(read('app/account/orders/[orderNumber]/page.tsx'), /<span className="pill" data-status=\{order\.status\}>\{statusLabel\(tr,order\.status\)\}<\/span>/)
 })
 
-test('the dashboard tiles have icons, and the ones with a page are links', () => {
+test('the account hub: three quick tiles with icons, and the account pages as a list', () => {
   const page = read('app/account/page.tsx')
-  assert.match(page, /import \{ Bell, Coins, MapPin, Package, Wallet \} from 'lucide-react'/)
-  assert.match(page, /<Link href="\/account\/orders" className="card stat"><span className="statIcon" aria-hidden="true"><Package size=\{18\}\/><\/span>/)
-  assert.match(page, /<div className="card stat"><span className="statIcon" aria-hidden="true"><MapPin size=\{18\}\/><\/span><span className="muted">\{t\('Saved addresses'\)\}/, 'no page of its own: the addresses are further down')
-  assert.equal((page.match(/<Link href="\/account\/wallet" className="card stat">/g) || []).length, 2, 'the wallet and the coins')
-  assert.match(page, /<Link href="\/account\/notifications" className="card stat"><span className="statIcon" aria-hidden="true"><Bell size=\{18\}\/><\/span>/)
-  assert.equal((page.match(/className="statIcon"/g) || []).length, 5)
+  assert.match(page, /import \{ Bell, ChevronRight, Coins, Heart, MapPin, Package, Wallet \} from 'lucide-react'/)
+  assert.match(page, /<Link href="\/account\/orders" className="card accountTile"><Package size=\{18\} aria-hidden="true"\/>/)
+  assert.equal((page.match(/<Link href="\/account\/wallet" className="card accountTile">/g) || []).length, 2, 'the wallet and the coins')
+  for (const href of ['/account/orders', '/account/wallet', '/account/notifications', '/wishlist', '#addresses']) assert.ok(page.includes(`['${href}',`), href)
+  assert.ok(page.includes('<nav className="card accountMenu" aria-label={t(\'Your account\')}>'))
+  assert.ok(!page.includes("t('REWARDS')"), 'the wallet and coins are shown once')
 })
 
 test('the tiles sit two to a row on phones, three and two on tablets, five on computers', () => {
@@ -99,14 +99,14 @@ test('an empty wishlist says how to save something, with the way to the shop', (
 })
 
 test('the account pages\' card titles are h2 under the page\'s h1, all one size', () => {
-  const titles: [string, number][] = [['app/account/page.tsx', 3], ['app/account/orders/[orderNumber]/page.tsx', 5], ['app/account/wallet/page.tsx', 2], ['app/account/orders/page.tsx', 1], ['app/account/notifications/page.tsx', 1], ['components/buy-again.tsx', 1], ['components/address-book.tsx', 1], ['components/change-password.tsx', 1], ['components/delete-account.tsx', 1]]
+  const titles: [string, number][] = [['app/account/page.tsx', 2], ['app/account/orders/[orderNumber]/page.tsx', 5], ['app/account/wallet/page.tsx', 2], ['app/account/orders/page.tsx', 1], ['app/account/notifications/page.tsx', 1], ['components/buy-again.tsx', 1], ['components/address-book.tsx', 1], ['components/change-password.tsx', 1], ['components/delete-account.tsx', 1]]
   for (const [file, count] of titles) {
     const src = read(file)
     assert.doesNotMatch(src, /<h3[ >]/, `${file}: an h3 straight after the h1 skips a level`)
     assert.equal((src.match(/<h2 className="(?:h3 )?accountTitle"/g) || []).length, count, file)
   }
-  // "Your data" had no padding, its text against the card's edge, and stretched to the card beside it.
-  assert.match(read('app/account/page.tsx'), /<div className="card" style=\{\{padding:24,marginTop:24,alignSelf:'start'\}\}><h2 className="accountTitle" style=\{\{marginTop:0\}\}>\{t\('Your data'\)\}<\/h2>/)
+  // The rarely used settings fold away at the end of the hub, "Your data" with its own padding.
+  assert.ok(read('app/account/page.tsx').includes('<details className="card accountFold"><summary>{t(\'Your data\')}</summary><div className="accountFoldBody">'))
   const styles = css()
   assert.match(styles, /html body\.mk h2\.accountTitle \{ font-size: 1\.17em; margin-block: 1em; \}/, 'the size the h3s had')
   // The way back is a 44 px target, and the order timeline's times are no longer 11.7 px.

@@ -1286,4 +1286,5 @@ export const AR: Record<string, string> = {
   "{count} items added to cart": "أُضيفت {count} منتجات إلى السلة",
   "Filter": "تصفية",
   "Show {count}": "عرض {count}",
+  "Account settings": "إعدادات الحساب",
 }
