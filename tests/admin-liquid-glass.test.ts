@@ -66,7 +66,7 @@ describe('applied to the admin only', () => {
 describe('Liquid Glass tokens', () => {
   const css = read('app/admin/admin-glass.css')
   it('one intensity drives fill, blur, reflections and depth, in light and dark', () => {
-    assert.ok(css.includes('--lg: var(--lg-i, .5);'))
+    assert.ok(css.includes('--lg: var(--lg-i, .25);'))
     assert.ok(css.includes('--glass-a: calc(.95 - var(--lg) * .33);'), 'light fill never below .62')
     assert.ok(css.includes('--glass-a: calc(.93 - var(--lg) * .3);'), 'dark fill never below .63')
     assert.ok(css.includes('--glass-blur: calc(8px + var(--lg) * 22px);'))
@@ -116,7 +116,29 @@ describe('the glow reaches the glass', () => {
 describe('no request on an ordinary page load', () => {
   it('only a real choice from the old browser-only toggle is saved on load, and only after the page settles', () => {
     const provider = read('components/admin-appearance.tsx')
-    assert.ok(provider.includes('if (!initial && local && !sameAppearance(normalizeAppearance(local), DEFAULT_APPEARANCE)) save(normalizeAppearance(local), 2500)'))
+    assert.ok(provider.includes('if (!initial && local?.legacy && !sameAppearance(normalizeAppearance(local.value), DEFAULT_APPEARANCE)) save(normalizeAppearance(local.value), 2500)'))
+    assert.ok(provider.includes('let start = initial ?? (local?.legacy ? local.value : DEFAULT_APPEARANCE)'), 'a browser copy with no saved row is an old default, not a choice')
     assert.ok(!provider.includes('if (!initial && local) save(local)'))
+  })
+})
+
+describe('phone fixes (December 2026)', () => {
+  it('the glow is its own fixed layer, in brand colours only, so it never bands on phones', () => {
+    const css = read('app/admin/admin-glass.css')
+    assert.ok(css.includes("html[data-admin-theme] body:has(.adminShell)::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--glass-art); }"))
+    assert.ok(!css.includes('background-attachment: fixed'))
+    assert.ok(!css.includes('#5b8cff') && !css.includes('#c77dff'))
+  })
+  it('starts at Subtle', () => {
+    assert.equal(DEFAULT_APPEARANCE.glass, 25)
+    assert.ok(read('app/layout.tsx').includes('Math.min(100,Math.max(0,g)):25)/100'))
+  })
+  it('the Sales card fits a phone, and order alert actions fold behind the bell', () => {
+    const dash = read('components/admin-dashboard-v2.module.css')
+    assert.ok(dash.includes('.cardHead { display: flex; flex-wrap: wrap;'))
+    assert.ok(dash.includes('.card > * { min-width: 0; }'))
+    const alerts = read('components/order-alerts.tsx')
+    assert.ok(alerts.includes(".orderAlertsWrap:not([data-open='true']) .orderAlertsActions{display:none}"))
+    assert.ok(alerts.includes("onClick={state === 'enabled' ? () => setActionsOpen(open => !open) : enable}"))
   })
 })

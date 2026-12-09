@@ -21,7 +21,8 @@ export const GLASS_PRESETS = [
   { id: 'maximum', label: 'Maximum', value: 100, hint: 'The most depth and shine' },
 ] as const
 
-export const DEFAULT_APPEARANCE: AdminAppearance = { theme: 'light', glass: 50, reflections: true, motion: true, background: true }
+// Subtle by default: a light touch of glass; anyone can slide it up (it was Balanced, which felt washed out on phones).
+export const DEFAULT_APPEARANCE: AdminAppearance = { theme: 'light', glass: 25, reflections: true, motion: true, background: true }
 
 // The browser copy, read before the page paints (app/layout.tsx adminThemeScript).
 export const APPEARANCE_STORAGE_KEY = 'admin.appearance'
