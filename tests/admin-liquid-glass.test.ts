@@ -112,3 +112,11 @@ describe('the glow reaches the glass', () => {
     assert.ok(read('app/admin/admin-glass.css').includes('html[data-admin-theme] body:has(.adminShell) :is(.adminShell, .adminMain) { background: transparent !important; }'))
   })
 })
+
+describe('no request on an ordinary page load', () => {
+  it('only a real choice from the old browser-only toggle is saved on load, and only after the page settles', () => {
+    const provider = read('components/admin-appearance.tsx')
+    assert.ok(provider.includes('if (!initial && local && !sameAppearance(normalizeAppearance(local), DEFAULT_APPEARANCE)) save(normalizeAppearance(local), 2500)'))
+    assert.ok(!provider.includes('if (!initial && local) save(local)'))
+  })
+})

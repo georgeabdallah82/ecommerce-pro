@@ -50,7 +50,7 @@ export function AdminAppearanceProvider({ initial, children }: { initial: AdminA
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const latest = useRef(appearance)
 
-  const save = useCallback((a: AdminAppearance) => {
+  const save = useCallback((a: AdminAppearance, delay = 450) => {
     if (timer.current) clearTimeout(timer.current)
     setSaving('saving')
     // Dragging the slider sends one request when it stops, not one per step.
@@ -58,13 +58,16 @@ export function AdminAppearanceProvider({ initial, children }: { initial: AdminA
       fetch('/api/admin/appearance', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(a) })
         .then(r => setSaving(r.ok ? 'saved' : 'error'))
         .catch(() => setSaving('error'))
-    }, 450)
+    }, delay)
   }, [])
 
   useIsoLayoutEffect(() => {
     const local = readLocal()
     let start = initial ?? local ?? DEFAULT_APPEARANCE
-    if (!initial && local) save(local) // first visit since the browser-only toggle: keep the choice, and save it
+    // A choice made with the older browser-only toggle (no saved row yet): keep it and save it once, after the page
+    // has settled. Never on an ordinary page load: the browser copy of the defaults is not a choice to save, and a
+    // request on every load kept pages from going quiet (the staging check's "network idle" timed out on /admin).
+    if (!initial && local && !sameAppearance(normalizeAppearance(local), DEFAULT_APPEARANCE)) save(normalizeAppearance(local), 2500)
     start = normalizeAppearance(start)
     latest.current = start
     setAppearance(start)
