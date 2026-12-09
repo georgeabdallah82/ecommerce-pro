@@ -1,0 +1,133 @@
+/*
+ * Liquid Glass for the admin (December 2026). Imported by app/admin/layout.tsx only, and every rule is scoped to a page
+ * that has the admin shell (body:has(.adminShell)), so the storefront can never pick any of it up.
+ *
+ * ONE KNOB: --lg-i on <html>, 0 (Minimal, almost solid) to 1 (Maximum), set from the staff member's appearance
+ * (lib/admin-appearance.ts; before paint by app/layout.tsx, live by components/admin-appearance.tsx). Every token
+ * below is derived from it, in a light and a dark version, and components only read the tokens:
+ *   --glass-fill / --glass-fill-strong   translucent surface (cards / things that float: menus, modals, search)
+ *   --glass-bar / --glass-sidebar        the top bar, phone tab bar and sidebar
+ *   --glass-filter                       backdrop blur + saturation (only on what floats over content)
+ *   --glass-sheen, --glass-edge          the top reflection and the light along the edge
+ *   --glass-hair, --glass-shadow         hairline border and depth
+ * Readability: fills never go below ~60% opaque, text, inputs and tables keep solid surfaces, and without
+ * backdrop-filter support (or with "reduce transparency") the glass turns almost solid.
+ */
+
+body:has(.adminShell) {
+  --lg: var(--lg-i, .5);
+  --glass-reflect: 1;
+  --glass-rgb: 255 255 255;
+  --glass-a: calc(.95 - var(--lg) * .33);
+  --glass-a-strong: calc(.97 - var(--lg) * .2);
+  /* Bars carry small labels over moving content (top bar, phone tab bar): they stay more opaque. */
+  --glass-a-bar: calc(.94 - var(--lg) * .2);
+  --glass-blur: calc(8px + var(--lg) * 22px);
+  --glass-sat: calc(1.15 + var(--lg) * .65);
+  --glass-edge-a: calc((.55 + var(--lg) * .4) * var(--glass-reflect));
+  --glass-sheen-a: calc((.1 + var(--lg) * .38) * var(--glass-reflect));
+  --glass-depth: calc(.05 + var(--lg) * .07);
+  --glass-shade: 30 28 50;
+  --glass-hair: rgb(20 20 40 / calc(.085 - var(--lg) * .03));
+
+  --glass-fill: rgb(var(--glass-rgb) / var(--glass-a));
+  --glass-fill-strong: rgb(var(--glass-rgb) / var(--glass-a-strong));
+  --glass-bar: rgb(var(--glass-rgb) / var(--glass-a-bar));
+  --glass-sidebar: rgb(var(--glass-rgb) / calc(var(--glass-a-bar) + .04));
+  --glass-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  /* Page modules' own cards and panels (their background reads var(--glass-panel, var(--admin-surface))). */
+  --glass-panel: var(--glass-sheen), var(--glass-fill);
+  --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / var(--glass-sheen-a)) 0%, rgb(255 255 255 / 0) 46%);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / var(--glass-edge-a)), inset 0 0 0 1px rgb(255 255 255 / calc(var(--glass-edge-a) * .3));
+  --glass-edge-side: inset -1px 0 0 rgb(255 255 255 / calc(var(--glass-edge-a) * .6));
+  --glass-shadow: 0 1px 2px rgb(var(--glass-shade) / .04), 0 calc(6px + var(--lg) * 12px) calc(22px + var(--lg) * 30px) rgb(var(--glass-shade) / var(--glass-depth));
+  --glass-shadow-hover: 0 1px 2px rgb(var(--glass-shade) / .05), 0 calc(10px + var(--lg) * 14px) calc(28px + var(--lg) * 34px) rgb(var(--glass-shade) / calc(var(--glass-depth) * 1.5));
+  --glass-button-sheen: linear-gradient(180deg, rgb(255 255 255 / calc(var(--glass-reflect) * (.1 + var(--lg) * .16))), rgb(255 255 255 / 0) 60%);
+  --glass-button-edge: inset 0 1px 0 rgb(255 255 255 / calc(var(--glass-reflect) * (.18 + var(--lg) * .2)));
+
+  /* The soft light behind the glass (Visual effects › Background): brand colour, a cool blue and a warm glow. */
+  --glass-art-a: calc(7% + var(--lg) * 25%);
+  --glass-art:
+    radial-gradient(70vmax 58vmax at 10% 0%, color-mix(in srgb, var(--admin-accent) var(--glass-art-a), transparent), transparent 68%),
+    radial-gradient(60vmax 54vmax at 96% 34%, color-mix(in srgb, #5b8cff var(--glass-art-a), transparent), transparent 68%),
+    radial-gradient(64vmax 52vmax at 46% 104%, color-mix(in srgb, #ffb347 calc(var(--glass-art-a) * .9), transparent), transparent 68%),
+    radial-gradient(40vmax 34vmax at 62% 18%, color-mix(in srgb, #c77dff calc(var(--glass-art-a) * .55), transparent), transparent 70%);
+}
+
+/* Dark glass: deep graphite, a faint cool edge light and real shadows (not the light theme inverted). */
+html[data-admin-theme='dark'] body:has(.adminShell) {
+  --glass-rgb: 26 28 33;
+  --glass-a: calc(.93 - var(--lg) * .3);
+  --glass-a-strong: calc(.96 - var(--lg) * .18);
+  --glass-a-bar: calc(.92 - var(--lg) * .18);
+  --glass-edge-a: calc((.07 + var(--lg) * .13) * var(--glass-reflect));
+  --glass-sheen-a: calc((.025 + var(--lg) * .075) * var(--glass-reflect));
+  --glass-depth: calc(.32 + var(--lg) * .18);
+  --glass-shade: 0 0 0;
+  --glass-hair: rgb(255 255 255 / calc(.07 + var(--lg) * .05));
+  --glass-button-sheen: linear-gradient(180deg, rgb(255 255 255 / calc(var(--glass-reflect) * (.08 + var(--lg) * .1))), rgb(255 255 255 / 0) 60%);
+  --glass-art-a: calc(9% + var(--lg) * 25%);
+  --admin-bg: #0d0f12;
+  --admin-surface: #17191d;
+  --admin-border: #2a2d33;
+  --admin-border-soft: #212429;
+  --admin-sidebar-bg: #121418;
+  --admin-sidebar-hover: rgb(255 255 255 / .06);
+}
+
+html[data-admin-reflections='off'] body:has(.adminShell) { --glass-reflect: 0; }
+
+/* The page behind the glass. "html[data-admin-theme]" outranks the plain background in admin-overhaul.css. */
+html[data-admin-theme] body:has(.adminShell) {
+  background-color: var(--admin-bg) !important;
+  background-image: var(--glass-art) !important;
+  background-attachment: fixed !important;
+}
+html[data-admin-bg='off'] body:has(.adminShell) { background-image: none !important; }
+/* The shell and main area painted the page colour again on top (admin-overhaul.css), hiding the glow: see-through now. */
+html[data-admin-theme] body:has(.adminShell) :is(.adminShell, .adminMain) { background: transparent !important; }
+
+/* Without backdrop blur the glass would just be see-through: near-solid instead. Same for "reduce transparency". */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body:has(.adminShell), html[data-admin-theme='dark'] body:has(.adminShell) { --glass-a: .97; --glass-a-strong: .985; --glass-a-bar: .97; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  body:has(.adminShell), html[data-admin-theme='dark'] body:has(.adminShell) { --glass-a: .98; --glass-a-strong: .99; --glass-a-bar: .98; --glass-blur: 0px; }
+}
+
+/* Visual effects › Animated transitions off (the system's "reduce motion" already does this). */
+html[data-admin-motion='off'] body:has(.adminShell) *,
+html[data-admin-motion='off'] body:has(.adminShell) *::before,
+html[data-admin-motion='off'] body:has(.adminShell) *::after {
+  animation-duration: .001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* The older shared surfaces (admin-overhaul.css): same glass as the card atom. */
+html[data-admin-theme] body:has(.adminShell) :is(.statCard, .dashboardPanel, .recentPanel, .productTableCard, .opsCard, .healthCheck, .healthHero, .adminPanel, .adminTile, .onlineStoreHero, .catalogToolbar) {
+  background: var(--glass-sheen), var(--glass-fill) !important;
+  border-color: var(--glass-hair) !important;
+  box-shadow: var(--glass-edge), var(--glass-shadow) !important;
+  color: var(--admin-ink) !important;
+}
+html[data-admin-theme] body:has(.adminShell) :is(.dashboardPanel, .opsCard, .statCard):hover { box-shadow: var(--glass-edge), var(--glass-shadow-hover) !important; }
+
+/* Dark mode for the older global classes (these lived in components/admin-theme-toggle.tsx with fixed colours). */
+html[data-admin-theme='dark'] body:has(.adminShell) .card { background: var(--glass-sheen), var(--glass-fill) !important; border-color: var(--glass-hair) !important; color: var(--admin-ink) !important; box-shadow: var(--glass-edge), var(--glass-shadow) !important; }
+html[data-admin-theme='dark'] body:has(.adminShell) :is(.table, .catalogPagination) { background: var(--admin-surface) !important; color: var(--admin-ink) !important; border-color: var(--admin-border) !important; }
+html[data-admin-theme='dark'] body:has(.adminShell) .table th { background: #1d2025 !important; color: var(--admin-muted) !important; border-color: var(--admin-border) !important; }
+html[data-admin-theme='dark'] body:has(.adminShell) .table td { color: var(--admin-ink-soft) !important; border-color: var(--admin-border) !important; }
+html[data-admin-theme='dark'] body:has(.adminShell) .table tbody tr:hover { background: #1d2025 !important; }
+html[data-admin-theme='dark'] body:has(.adminShell) :is(.input, .textarea, select, .productSearch) { background: #121418 !important; color: var(--admin-ink) !important; border-color: #33373e !important; }
+html[data-admin-theme='dark'] body:has(.adminShell) :is(.input, .textarea)::placeholder { color: #737881 !important; }
+html[data-admin-theme='dark'] body:has(.adminShell) :is(.input, .textarea, select):focus { border-color: var(--admin-accent) !important; box-shadow: 0 0 0 3px var(--admin-focus) !important; }
+html[data-admin-theme='dark'] body:has(.adminShell) :is(.opsTabs button.active, .orderViews button.active) { background: var(--admin-accent) !important; color: var(--admin-accent-ink) !important; }
+html[data-admin-theme='dark'] body:has(.adminShell) .orderViews button { color: var(--admin-ink) !important; }
+html[data-admin-theme='dark'] body:has(.adminShell) .orderViews button:hover { background: rgb(255 255 255 / .06) !important; }
+html[data-admin-theme='dark'] body:has(.adminShell) .empty { background: var(--glass-fill) !important; border-color: var(--admin-border) !important; color: var(--admin-muted) !important; }
+html[data-admin-theme='dark'] body:has(.adminShell) .empty strong { color: var(--admin-ink) !important; }
+
+/* Modal and search backdrops: a gentle dim with a little blur, scaled with the level. */
+html[data-admin-theme] body:has(.adminShell) { --glass-scrim: rgb(10 12 16 / calc(.34 + var(--lg) * .06)); }

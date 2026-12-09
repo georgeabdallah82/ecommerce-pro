@@ -115,7 +115,7 @@
 .sectionHead p { margin: 3px 0 0; font-size: 13px; color: var(--admin-muted); }
 
 /* Cards ------------------------------------------------------------------ */
-.card { overflow: hidden; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg, 18px); background: var(--admin-surface); box-shadow: var(--admin-shadow-sm); }
+.card { overflow: hidden; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg, 18px); background: var(--glass-panel, var(--admin-surface)); box-shadow: var(--admin-shadow-sm); }
 .cardHead { display: flex; align-items: flex-start; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--admin-border); background: linear-gradient(180deg, var(--admin-border-soft), transparent); }
 .cardHead::before { content: ''; flex: 0 0 3px; align-self: stretch; border-radius: 3px; background: var(--admin-accent); }
 .cardHead h2 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -.01em; color: var(--admin-ink); }

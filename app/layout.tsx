@@ -130,7 +130,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const storeName = String(theme.brandName || storefrontSettings.get('store.name') || 'our store').trim()
   const whatsappRight = theme.whatsapp?.enabled === true && theme.whatsapp?.position !== 'left'
   const assistantWidget = assistant.enabled ? <AssistantWidget welcome={withStoreName(assistant.welcome, storeName)} welcomeAr={withStoreName(assistant.welcomeAr, storeName)} suggestions={assistant.suggestions} side={whatsappRight ? 'left' : 'right'} storeName={storeName}/> : null
-  const adminThemeScript = `try{if(location.pathname.startsWith('/admin')){var t=localStorage.getItem('admin.theme')==='dark'?'dark':'light';document.documentElement.dataset.adminTheme=t;document.documentElement.style.colorScheme=t}}catch(e){}`
+  // Admin pages only: the staff member's appearance (lib/admin-appearance.ts) before the first paint, from this
+  // browser's copy: light/dark/system, the Liquid Glass level (--lg-i) and the three effects. The older
+  // Light/Dark key is still read. Nothing on the storefront reads any of these.
+  const adminThemeScript = `try{if(location.pathname.startsWith('/admin')){var d=document.documentElement,p={};try{p=JSON.parse(localStorage.getItem('admin.appearance')||'{}')||{}}catch(e){}var m=p.theme||(localStorage.getItem('admin.theme')==='dark'?'dark':'light');var t=m==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):(m==='dark'?'dark':'light');d.dataset.adminTheme=t;d.style.colorScheme=t;var g=Number(p.glass);d.style.setProperty('--lg-i',String((typeof p.glass==='number'&&isFinite(g)?Math.min(100,Math.max(0,g)):50)/100));if(p.reflections===false)d.dataset.adminReflections='off';if(p.motion===false)d.dataset.adminMotion='off';if(p.background===false)d.dataset.adminBg='off'}}catch(e){}`
   // These need to be visible at :root, not just <body>: several
   // storefront-legacy.css :root{} rules resolve their own tokens via
   // var(--store-x, fallback), and that lookup only sees custom properties

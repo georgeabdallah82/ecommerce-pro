@@ -1,10 +1,13 @@
 import './admin-overhaul.css'
+import './admin-glass.css'
 import { unreadTotal } from '@/lib/team-chat/server'
 import { getCurrentUser } from '@/lib/auth'
 import { hasPermission, type Permission } from '@/lib/permissions'
 import { redirect } from 'next/navigation'
 import AdminNav, { type AdminSidebarGroup } from '@/components/admin-nav'
 import { ToastProvider } from '@/components/admin-toast'
+import { AdminAppearanceProvider } from '@/components/admin-appearance'
+import { appearanceSettingKey, parseAppearance } from '@/lib/admin-appearance'
 import { ConfirmProvider } from '@/components/admin-confirm'
 import { ReauthProvider } from '@/components/admin-reauth'
 import { getThemeState } from '@/lib/theme'
@@ -93,6 +96,8 @@ const groups: AdminSidebarGroup[] = [
     { href: '/admin/users', label: 'Users & roles', permission: 'users.view', icon: 'users' },
     { href: '/admin/activity', label: 'Activity log', permission: 'activity.view', icon: 'activity' },
     { href: '/admin/settings', label: 'Settings', permission: 'settings.view', icon: 'settings' },
+    // Personal (theme and Liquid Glass level, saved per staff member): every staff member.
+    { href: '/admin/appearance', label: 'Appearance', permission: 'staff', icon: 'theme' },
   ]},
 ]
 
@@ -158,12 +163,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // The team notice board: staff only, and never allowed to break a page.
   const now = new Date()
   const notices = activeNotices(await getNotices().catch(() => []), now).map(n => ({ id: n.id, text: n.text, authorName: n.authorName, age: noticeAge(n.createdAt, now) }))
+  // This staff member's own appearance (Admin › Appearance): theme and Liquid Glass level, saved per person.
+  const appearance = parseAppearance((await db.setting.findUnique({ where: { key: appearanceSettingKey(user.id) } }).catch(() => null))?.value)
   const roleLabel = user.staffRoleId ? (await getStaffRoles().catch(() => [])).find(r => r.id === user.staffRoleId)?.name || 'Staff' : builtInRoleName(user.role)
 
   return <>
     <style dangerouslySetInnerHTML={{__html:adminCss}} />
     {brandCss && <style dangerouslySetInnerHTML={{__html:brandCss}} />}
     <div className="adminShell">
+      <AdminAppearanceProvider initial={appearance}>
       <ToastProvider>
         <ConfirmProvider>
           <AdminNav groups={visibleGroups} brand={brand} ordersToFulfill={ordersToFulfill} teamChatUnread={teamChatUnread} banner={<TeamNotices notices={notices} />} name={user.name} email={user.email} role={roleLabel} avatarUrl={user.avatarUrl ?? null} vapidPublicKey={process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY}>
@@ -171,6 +179,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </AdminNav>
         </ConfirmProvider>
       </ToastProvider>
+      </AdminAppearanceProvider>
     </div>
   </>
 }

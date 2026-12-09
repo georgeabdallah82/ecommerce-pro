@@ -1,0 +1,113 @@
+/* Admin › Appearance (components/admin-appearance-settings.tsx). Built from the same Liquid Glass tokens as the
+   rest of the admin (app/admin/admin-glass.css), so the preview is the real thing at a smaller size. */
+
+.page { display: grid; gap: 22px; }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--admin-muted); }
+.title { margin: 6px 0 0; font-size: var(--admin-page-title); font-weight: 800; letter-spacing: -.03em; color: var(--admin-ink); }
+.summary { margin: 4px 0 0; font-size: 15px; color: var(--admin-muted); max-width: 60ch; }
+.headActions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.saveState { display: inline-flex; align-items: center; gap: 5px; min-height: 20px; font-size: 13px; font-weight: 600; color: var(--admin-success-strong); }
+.reset { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--glass-hair, var(--admin-border)); background: var(--glass-sheen), var(--glass-fill-strong, var(--admin-surface)); color: var(--admin-ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: var(--glass-edge, none); transition: background .15s ease, transform .15s ease; }
+.reset:hover:not(:disabled) { transform: translateY(-1px); }
+.reset:disabled { opacity: .5; cursor: default; }
+.reset:focus-visible, .segment:focus-visible, .preset:focus-visible, .switch:focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 2px; }
+
+.layout { display: grid; gap: 20px; align-items: start; }
+@media (min-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); } .previewCol { position: sticky; top: calc(var(--admin-topbar-h) + 20px); } }
+.controls { display: grid; gap: 16px; }
+
+.section, .previewCol {
+  padding: 20px;
+  border-radius: var(--admin-card-radius, 20px);
+  border: 1px solid var(--glass-hair, var(--admin-border-soft));
+  background: var(--glass-panel, var(--admin-surface));
+  box-shadow: var(--glass-edge, none), var(--glass-shadow, var(--admin-shadow-sm));
+  min-width: 0;
+}
+.sectionTitle { margin: 0 0 12px; font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: var(--admin-ink); }
+.sectionRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sectionRow .sectionTitle { margin: 0; }
+.note { margin: 8px 0 0; font-size: 13.5px; color: var(--admin-muted); }
+.level { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: var(--admin-accent-soft); color: var(--admin-ink); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Theme: a segmented control, like iOS. */
+.segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: rgb(var(--glass-shade, 0 0 0) / .07); }
+html[data-admin-theme='dark'] .segmented { background: rgb(255 255 255 / .06); }
+.segment { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 0; border-radius: 11px; background: transparent; color: var(--admin-ink-soft); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background .18s ease, color .18s ease, box-shadow .18s ease; }
+.segment[data-on] { background: var(--glass-sheen), var(--glass-fill-strong, var(--admin-surface)); color: var(--admin-ink); box-shadow: var(--glass-edge, none), 0 2px 8px rgb(0 0 0 / .1); }
+
+/* Liquid Glass slider: the filled part in the accent, a glass thumb, a tick at each preset. */
+.sliderWrap { position: relative; margin: 18px 0 6px; padding: 6px 0 14px; }
+.slider { -webkit-appearance: none; appearance: none; width: 100%; height: 32px; margin: 0; background: transparent; cursor: pointer; }
+.slider::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--admin-accent) 0 var(--ap-fill), rgb(127 127 140 / .25) var(--ap-fill) 100%); }
+.slider::-moz-range-track { height: 8px; border-radius: 999px; background: rgb(127 127 140 / .25); }
+.slider::-moz-range-progress { height: 8px; border-radius: 999px; background: var(--admin-accent); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -11px; border-radius: 999px; border: 1px solid rgb(0 0 0 / .08); background: linear-gradient(180deg, #fff, #f1f1f4); box-shadow: 0 2px 8px rgb(0 0 0 / .2), inset 0 1px 0 #fff; transition: transform .15s ease; }
+.slider::-moz-range-thumb { width: 28px; height: 28px; border-radius: 999px; border: 1px solid rgb(0 0 0 / .08); background: linear-gradient(180deg, #fff, #f1f1f4); box-shadow: 0 2px 8px rgb(0 0 0 / .2); }
+.slider:active::-webkit-slider-thumb { transform: scale(1.12); }
+.slider:focus-visible { outline: none; }
+.slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--admin-focus), 0 2px 8px rgb(0 0 0 / .2); }
+.ticks { position: absolute; left: 15px; right: 15px; bottom: 4px; height: 6px; pointer-events: none; }
+.ticks span { position: absolute; width: 2px; height: 6px; margin-left: -1px; border-radius: 2px; background: var(--admin-muted); opacity: .5; }
+
+.presets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 520px) { .presets { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.preset { min-height: 40px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--glass-hair, var(--admin-border)); background: transparent; color: var(--admin-ink-soft); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .15s ease, color .15s ease, border-color .15s ease; }
+.preset:hover { color: var(--admin-ink); border-color: var(--admin-border); }
+.preset[aria-pressed='true'] { background: var(--admin-accent); border-color: var(--admin-accent); color: var(--admin-accent-ink); }
+
+/* Effects: rows with an iOS-style switch. */
+.effects { list-style: none; margin: 0; padding: 0; }
+.effects li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; }
+.effects li + li { border-top: 1px solid var(--glass-hair, var(--admin-border-soft)); }
+.effects strong { display: block; font-size: 14.5px; color: var(--admin-ink); }
+.effects li span { display: block; margin-top: 2px; font-size: 13px; color: var(--admin-muted); }
+.switch { position: relative; flex: none; width: 52px; height: 32px; border: 0; border-radius: 999px; background: rgb(127 127 140 / .35); cursor: pointer; transition: background .2s ease; }
+.switch span { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 999px; background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .22); transition: transform .22s cubic-bezier(.3, .7, .3, 1); }
+.switch[data-on] { background: var(--admin-success); }
+.switch[data-on] span { transform: translateX(20px); }
+
+/* Live preview: a small admin made of the same tokens, on its own glow so the glass always shows. */
+.preview {
+  position: relative; overflow: hidden; display: grid; grid-template-columns: 132px minmax(0, 1fr); min-height: 440px;
+  border-radius: 18px; border: 1px solid var(--glass-hair, var(--admin-border));
+  background-color: var(--admin-bg);
+  background-image:
+    radial-gradient(70% 60% at 0% 0%, color-mix(in srgb, var(--admin-accent) calc(10% + var(--lg, .5) * 20%), transparent), transparent 70%),
+    radial-gradient(60% 60% at 100% 20%, color-mix(in srgb, #5b8cff calc(10% + var(--lg, .5) * 20%), transparent), transparent 70%),
+    radial-gradient(60% 60% at 60% 100%, color-mix(in srgb, #ffb347 calc(8% + var(--lg, .5) * 18%), transparent), transparent 70%);
+  font-size: 12px;
+}
+html[data-admin-bg='off'] .preview { background-image: none; }
+.pvSidebar { display: grid; align-content: start; gap: 4px; padding: 12px 8px; background: var(--glass-sheen), var(--glass-sidebar, var(--admin-sidebar-bg)); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); border-right: 1px solid var(--glass-hair, var(--admin-border)); color: var(--admin-sidebar-ink); }
+.pvBrand { display: flex; align-items: center; gap: 6px; padding: 4px 6px 10px; font-weight: 800; font-size: 12.5px; }
+.pvLogo { width: 18px; height: 18px; border-radius: 6px; background: var(--admin-accent); }
+.pvItem { display: flex; align-items: center; gap: 7px; padding: 7px 8px; border-radius: 9px; font-weight: 600; color: var(--admin-sidebar-ink); }
+.pvItem[data-on] { background: var(--admin-accent-soft); color: var(--admin-ink); }
+.pvIcon { width: 12px; height: 12px; border-radius: 4px; background: currentColor; opacity: .35; }
+.pvMain { position: relative; display: grid; align-content: start; gap: 10px; padding: 0 12px 12px; min-width: 0; }
+.pvTopbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 -12px; padding: 10px 12px; background: var(--glass-sheen), var(--glass-bar, var(--admin-topbar-bg)); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); border-bottom: 1px solid var(--glass-hair, var(--admin-border)); }
+.pvSearch { flex: 1; max-width: 200px; padding: 6px 10px; border-radius: 999px; background: var(--admin-surface); border: 1px solid var(--admin-border); color: var(--admin-muted); }
+.pvAvatar { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 999px; background: var(--admin-accent); color: var(--admin-accent-ink); font-weight: 800; }
+.pvCards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pvCard, .pvPanel { border-radius: 14px; border: 1px solid var(--glass-hair, var(--admin-border-soft)); background: var(--glass-panel, var(--admin-surface)); box-shadow: var(--glass-edge, none), var(--glass-shadow, var(--admin-shadow-sm)); color: var(--admin-ink); }
+.pvCard { display: grid; gap: 2px; padding: 10px; }
+.pvCard span { color: var(--admin-muted); font-weight: 600; }
+.pvCard strong { font-size: 18px; letter-spacing: -.02em; }
+.pvCard em { font-style: normal; font-weight: 700; color: var(--admin-success-strong); }
+.pvPanel { display: grid; gap: 6px; padding: 10px; }
+.pvPanelHead { display: flex; align-items: center; justify-content: space-between; }
+.pvRow { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--glass-hair, var(--admin-border-soft)); }
+.pvPill { padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 11px; background: var(--admin-success-soft); color: var(--admin-success-strong); }
+.pvPill[data-tone='Pending'] { background: var(--admin-warning-soft); color: var(--admin-warning); }
+.pvActions { display: flex; gap: 6px; margin-top: 4px; }
+.pvBtn, .pvBtnSecondary, .pvBtnGhost { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 9px; font-weight: 700; font-size: 11px; }
+.pvBtn { background: var(--glass-button-sheen, none), var(--admin-accent); color: var(--admin-accent-ink); box-shadow: var(--glass-button-edge, none); }
+.pvBtnSecondary { background: var(--glass-sheen), var(--glass-fill-strong, var(--admin-surface)); border: 1px solid var(--glass-hair, var(--admin-border)); color: var(--admin-ink-soft); }
+.pvBtnGhost { color: var(--admin-accent); }
+/* A menu floating over the panel: the real backdrop blur, so the level is easy to judge. */
+.pvMenu { position: absolute; right: 22px; bottom: 6px; display: grid; gap: 2px; width: 132px; padding: 6px; border-radius: 14px; border: 1px solid var(--glass-hair, var(--admin-border)); background: var(--glass-sheen), var(--glass-fill-strong, var(--admin-surface)); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); box-shadow: var(--glass-edge, none), var(--admin-shadow-lg); color: var(--admin-ink); }
+.pvMenu span { padding: 6px 8px; border-radius: 8px; font-weight: 600; }
+.pvMenu span:first-child { background: var(--admin-accent-soft); }
+@media (max-width: 560px) { .preview { grid-template-columns: 96px minmax(0, 1fr); font-size: 11px; } .pvMenu { display: none; } }

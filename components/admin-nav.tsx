@@ -312,6 +312,7 @@ export default function AdminNav({
           </div>
           <div className={styles.accountThemeRow}><AdminThemeToggle /></div>
           <Link href="/admin/profile" className={styles.accountItem} role="menuitem"><UserRound size={15} aria-hidden="true" /> My profile</Link>
+          <Link href="/admin/appearance" className={styles.accountItem} role="menuitem"><Palette size={15} aria-hidden="true" /> Appearance</Link>
           <Link href="/?view=store" className={styles.accountItem} role="menuitem"><Store size={15} aria-hidden="true" /> View storefront</Link>
           <form action="/api/auth/logout" method="post">
             <button className={styles.accountItem} type="submit" role="menuitem"><LogOut size={15} aria-hidden="true" /> Sign out</button>
@@ -451,6 +452,7 @@ export default function AdminNav({
             <div className={styles.mobileFoot}>
               {role && <span className={styles.rolePill}>{role}</span>}
               <div className={styles.accountThemeRow}><AdminThemeToggle /></div>
+              <Link href="/admin/appearance" className={styles.accountItem} onClick={() => setMobileOpen(false)}><Palette size={15} aria-hidden="true" /> Appearance</Link>
               <Link href="/?view=store" className={styles.accountItem} onClick={() => setMobileOpen(false)}><Store size={15} aria-hidden="true" /> View storefront</Link>
               <form action="/api/auth/logout" method="post">
                 <button className={styles.accountItem} type="submit"><LogOut size={15} aria-hidden="true" /> Sign out</button>

@@ -32,10 +32,15 @@
   display: flex;
   flex-direction: column;
   padding: 18px 12px 12px;
-  background: var(--admin-sidebar-bg);
+  /* Liquid Glass (app/admin/admin-glass.css): fill, blur, edge light and depth all follow the chosen level. */
+  background: var(--glass-sheen), var(--glass-sidebar, var(--admin-sidebar-bg));
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-edge-side, none);
   color: var(--admin-sidebar-ink);
-  border-right: 1px solid var(--admin-border);
+  border-right: 1px solid var(--glass-hair, var(--admin-border));
   box-sizing: border-box;
+  z-index: 2;
   transition: width .25s var(--nav-ease), flex-basis .25s var(--nav-ease), padding .25s var(--nav-ease);
 }
 
@@ -232,9 +237,11 @@
   align-items: center;
   gap: 16px;
   padding: 0 28px;
-  background: var(--admin-topbar-bg);
-  backdrop-filter: blur(18px);
-  border-bottom: 1px solid var(--admin-border);
+  /* Liquid Glass (app/admin/admin-glass.css): fill, blur, edge light and depth all follow the chosen level. */
+  background: var(--glass-sheen), var(--glass-bar, var(--admin-topbar-bg));
+  -webkit-backdrop-filter: var(--glass-filter, blur(18px));
+  backdrop-filter: var(--glass-filter, blur(18px));
+  border-bottom: 1px solid var(--glass-hair, var(--admin-border));
   box-sizing: border-box;
 }
 .topbarLogo { display: none; align-items: center; text-decoration: none; flex: 0 0 auto; }
@@ -301,10 +308,13 @@
   flex-direction: column;
   gap: 2px;
   padding: 8px;
-  border: 1px solid var(--admin-border);
-  border-radius: 14px;
-  background: var(--admin-surface);
-  box-shadow: var(--admin-shadow-lg);
+  /* Liquid Glass (app/admin/admin-glass.css): fill, blur, edge light and depth all follow the chosen level. */
+  border: 1px solid var(--glass-hair, var(--admin-border));
+  border-radius: 16px;
+  background: var(--glass-sheen), var(--glass-fill-strong, var(--admin-surface));
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-edge, none), var(--admin-shadow-lg);
   z-index: 90;
 }
 .accountHead { display: flex; flex-direction: column; gap: 3px; padding: 8px 9px 10px; border-bottom: 1px solid var(--admin-border-soft); margin-bottom: 4px; }
@@ -393,10 +403,13 @@
   max-height: 70vh;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--admin-border);
-  border-radius: 16px;
-  background: var(--admin-surface);
-  box-shadow: var(--admin-shadow-lg);
+  /* Liquid Glass (app/admin/admin-glass.css): fill, blur, edge light and depth all follow the chosen level. */
+  border: 1px solid var(--glass-hair, var(--admin-border));
+  border-radius: 20px;
+  background: var(--glass-sheen), var(--glass-fill-strong, var(--admin-surface));
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-edge, none), var(--admin-shadow-lg);
   overflow: hidden;
 }
 .searchInputWrap { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--admin-border-soft); color: var(--admin-muted); flex: 0 0 auto; }
@@ -422,9 +435,12 @@
   display: flex;
   flex-direction: column;
   padding: 16px calc(14px + env(safe-area-inset-left)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
-  background: var(--admin-sidebar-bg);
+  /* Liquid Glass (app/admin/admin-glass.css): fill, blur, edge light and depth all follow the chosen level. */
+  background: var(--glass-sheen), var(--glass-fill-strong, var(--admin-sidebar-bg));
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
   color: var(--admin-sidebar-ink);
-  box-shadow: 20px 0 60px rgba(0, 0, 0, .2);
+  box-shadow: var(--glass-edge, none), 20px 0 60px rgba(0, 0, 0, .2);
   overflow: hidden;
   box-sizing: border-box;
 }
@@ -491,9 +507,12 @@
     display: flex;
     height: calc(var(--admin-tabbar-h) + env(safe-area-inset-bottom));
     padding: 6px 6px env(safe-area-inset-bottom);
-    background: var(--admin-sidebar-bg);
-    border-top: 1px solid var(--admin-border);
-    box-shadow: 0 -8px 24px rgba(0, 0, 0, .08);
+    /* Liquid Glass, like the iPhone tab bar (app/admin/admin-glass.css). */
+    background: var(--glass-sheen), var(--glass-bar, var(--admin-sidebar-bg));
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    border-top: 1px solid var(--glass-hair, var(--admin-border));
+    box-shadow: var(--glass-edge, none), 0 -8px 24px rgba(0, 0, 0, .08);
     box-sizing: border-box;
   }
 }
@@ -539,6 +558,8 @@
 
 /* Logos: the light logo on light surfaces; the dark-background logo in dark mode */
 :root[data-admin-theme='dark'] .sidebar .logoImg { filter: brightness(0) invert(1); }
+/* The phone top bar and menu showed the logo's dark lettering on the dark glass: white there too, as in the sidebar. */
+:root[data-admin-theme='dark'] :is(.topbarLogo, .mobileHead) .logoImg { filter: brightness(0) invert(1); }
 .drawerLogoDark { display: none; }
 :root[data-admin-theme='dark'] .drawerLogoLight { display: none; }
 :root[data-admin-theme='dark'] .drawerLogoDark { display: inline-flex; }

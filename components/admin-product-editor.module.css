@@ -59,7 +59,7 @@
 .main { min-width: 0; display: grid; gap: 14px; }
 .main > div { min-width: 0; }
 
-.card { border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg); box-shadow: var(--admin-shadow-sm); background: var(--admin-surface); }
+.card { border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg); box-shadow: var(--admin-shadow-sm); background: var(--glass-panel, var(--admin-surface)); }
 .cardHead { padding: 16px 18px 0; }
 .cardHead h2 { margin: 0; font-size: 15px; color: var(--admin-ink); }
 .cardHead p { margin: 3px 0 0; font-size: 12px; color: var(--admin-muted); }

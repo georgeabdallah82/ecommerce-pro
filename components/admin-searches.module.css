@@ -12,7 +12,7 @@
 .periodOn { background: var(--admin-ink) !important; color: var(--admin-surface) !important; }
 
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.stat { display: grid; gap: 4px; padding: 16px 18px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg); background: var(--admin-surface); box-shadow: var(--admin-shadow-sm); }
+.stat { display: grid; gap: 4px; padding: 16px 18px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg); background: var(--glass-panel, var(--admin-surface)); box-shadow: var(--admin-shadow-sm); }
 .stat span { font-size: 12px; font-weight: 700; color: var(--admin-muted); }
 .stat strong { font-size: 28px; letter-spacing: -.02em; color: var(--admin-ink); font-variant-numeric: tabular-nums; }
 .stat small { font-size: 12px; color: var(--admin-muted); }
@@ -24,7 +24,7 @@
 .empty p { margin: 0; font-size: 13.5px; max-width: 460px; line-height: 1.55; }
 
 .tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; align-items: start; }
-.panel { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg); background: var(--admin-surface); box-shadow: var(--admin-shadow-sm); min-width: 0; }
+.panel { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg); background: var(--glass-panel, var(--admin-surface)); box-shadow: var(--admin-shadow-sm); min-width: 0; }
 .panelHead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .panelHead h2 { margin: 0; font-size: 16px; color: var(--admin-ink); }
 .panelHead p { margin: 3px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--admin-muted); }

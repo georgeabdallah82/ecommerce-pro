@@ -17,7 +17,7 @@
 .needsItem span { text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
 
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.kpi { display: grid; gap: 12px; padding: 20px; border-radius: var(--admin-radius-lg); background: var(--admin-surface); border: 1px solid var(--admin-border); box-shadow: var(--admin-shadow-sm); text-decoration: none; color: var(--admin-ink); animation: rise .6s both cubic-bezier(.2, .7, .2, 1); }
+.kpi { display: grid; gap: 12px; padding: 20px; border-radius: var(--admin-radius-lg); background: var(--glass-panel, var(--admin-surface)); border: 1px solid var(--admin-border); box-shadow: var(--admin-shadow-sm); text-decoration: none; color: var(--admin-ink); animation: rise .6s both cubic-bezier(.2, .7, .2, 1); }
 .kpi:nth-child(2) { animation-delay: .06s; }
 .kpi:nth-child(3) { animation-delay: .12s; }
 .kpi:nth-child(4) { animation-delay: .18s; }
@@ -30,7 +30,7 @@
 .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--admin-success); margin-right: 6px; vertical-align: middle; animation: pulse 1.8s infinite; }
 
 .row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }
-.card { display: grid; align-content: start; gap: 14px; padding: 20px; border-radius: var(--admin-radius-lg); background: var(--admin-surface); border: 1px solid var(--admin-border); box-shadow: var(--admin-shadow-sm); min-width: 0; animation: rise .6s both cubic-bezier(.2, .7, .2, 1); }
+.card { display: grid; align-content: start; gap: 14px; padding: 20px; border-radius: var(--admin-radius-lg); background: var(--glass-panel, var(--admin-surface)); border: 1px solid var(--admin-border); box-shadow: var(--admin-shadow-sm); min-width: 0; animation: rise .6s both cubic-bezier(.2, .7, .2, 1); }
 .cardHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .cardTitle { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: var(--admin-ink); }
 .cardSub { margin: 4px 0 0; font-size: 13.5px; color: var(--admin-muted); }

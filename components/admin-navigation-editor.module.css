@@ -145,7 +145,7 @@
   padding: 16px;
   border: 1px solid var(--admin-border-soft);
   border-radius: 14px;
-  background: var(--admin-surface);
+  background: var(--glass-panel, var(--admin-surface));
 }
 .child .form { margin-left: 0; }
 .field { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--admin-ink); }
