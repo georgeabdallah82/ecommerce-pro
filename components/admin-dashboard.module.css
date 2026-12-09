@@ -33,7 +33,7 @@
   gap: 7px;
   padding: 18px 20px;
   border-radius: var(--admin-card-radius);
-  background: var(--admin-surface);
+  background: var(--glass-panel, var(--admin-surface));
   box-shadow: var(--admin-card-shadow);
   color: var(--admin-ink);
   text-decoration: none;
@@ -47,7 +47,7 @@ a.kpi:hover { box-shadow: var(--admin-shadow-md); }
 .liveDot { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: var(--admin-success); box-shadow: 0 0 0 3px var(--admin-success-ring); vertical-align: 1px; }
 
 .grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-.panel { padding: 20px; border-radius: var(--admin-card-radius); background: var(--admin-surface); box-shadow: var(--admin-card-shadow); min-width: 0; }
+.panel { padding: 20px; border-radius: var(--admin-card-radius); background: var(--glass-panel, var(--admin-surface)); box-shadow: var(--admin-card-shadow); min-width: 0; }
 .panelHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .panelHead h2 { margin: 0; font-size: 16px; letter-spacing: -.01em; color: var(--admin-ink); }
 .panelHead a { font-size: 13px; font-weight: 700; color: var(--admin-accent-strong); text-decoration: none; display: inline-flex; align-items: center; min-height: 40px; padding-inline: 4px; margin: -10px -4px; }

@@ -42,12 +42,13 @@
   padding: 0 16px;
   border-radius: var(--admin-radius-md);
   border: 1px solid var(--admin-accent);
-  background: var(--admin-accent);
+  /* A soft top light on the solid accent (the Liquid Glass reflections setting can turn it off). */
+  background: var(--glass-button-sheen, none), var(--admin-accent);
   color: var(--admin-accent-ink);
   font: inherit;
   font-size: 12px;
   font-weight: 850;
-  box-shadow: var(--admin-shadow-sm);
+  box-shadow: var(--glass-button-edge, none), var(--admin-shadow-sm);
   cursor: pointer;
   text-align: center;
   transition: transform .15s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease;
@@ -55,13 +56,13 @@
 .btn:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: var(--admin-shadow-md);
-  background: var(--admin-accent-strong);
+  background: var(--glass-button-sheen, none), var(--admin-accent-strong);
   border-color: var(--admin-accent-strong);
 }
 .btn:disabled { background: var(--admin-border-soft); border-color: var(--admin-border); color: var(--admin-muted-soft); }
 .btn:focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 2px; }
 
-.btnSecondary { border-color: var(--admin-border); background: var(--admin-surface); color: var(--admin-ink-soft); }
+.btnSecondary { border-color: var(--glass-hair, var(--admin-border)); background: var(--glass-sheen), var(--glass-fill-strong, var(--admin-surface)); color: var(--admin-ink-soft); }
 .btnSecondary:hover:not(:disabled) { background: var(--admin-border-soft); border-color: var(--admin-border); transform: translateY(-1px); box-shadow: var(--admin-shadow-md); }
 
 .btnGhost { border-color: var(--admin-border); background: transparent; color: var(--admin-ink-soft); }
@@ -128,15 +129,16 @@
 /* Surfaces */
 .card {
   overflow: hidden;
-  background: var(--admin-surface);
-  /* Redesign: borderless (a hairline only), rounded, softly lifted. */
-  border: 1px solid var(--admin-border-soft);
+  /* Liquid Glass (app/admin/admin-glass.css): a translucent fill with an edge light, no per-card blur (cards sit on
+     the soft page background, so a blur there costs phones a lot and adds nothing). */
+  background: var(--glass-sheen), var(--glass-fill, var(--admin-surface));
+  border: 1px solid var(--glass-hair, var(--admin-border-soft));
   border-radius: var(--admin-card-radius, 20px);
-  box-shadow: var(--admin-card-shadow, var(--admin-shadow-sm));
+  box-shadow: var(--glass-edge, none), var(--glass-shadow, var(--admin-card-shadow, var(--admin-shadow-sm)));
   color: var(--admin-ink);
   transition: box-shadow .18s ease, transform .18s ease;
 }
-.card:hover { box-shadow: var(--admin-card-shadow, var(--admin-shadow-md)); }
+.card:hover { box-shadow: var(--glass-edge, none), var(--glass-shadow-hover, var(--admin-card-shadow, var(--admin-shadow-md))); }
 
 /* Forms */
 .input, .select {
@@ -370,10 +372,13 @@
   position: relative;
   max-height: calc(100vh - 44px);
   overflow: auto;
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-radius-lg);
-  background: var(--admin-surface);
-  box-shadow: var(--admin-shadow-lg);
+  border: 1px solid var(--glass-hair, var(--admin-border));
+  border-radius: calc(var(--admin-radius-lg) + 4px);
+  /* Liquid Glass: modals float above the page, so they get the real blur. */
+  background: var(--glass-sheen), var(--glass-fill-strong, var(--admin-surface));
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-edge, none), var(--admin-shadow-lg);
   transition: box-shadow .18s ease, transform .18s ease;
   animation: adminModalIn .2s ease-out;
 }

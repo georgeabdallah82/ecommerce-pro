@@ -1,6 +1,6 @@
 /* My profile (components/admin-profile-form.tsx). */
 .wrap { display: grid; gap: 16px; max-width: 640px; }
-.card { display: grid; gap: 16px; padding: 22px; border-radius: var(--admin-radius-lg); background: var(--admin-surface); border: 1px solid var(--admin-border); box-shadow: var(--admin-shadow-sm); }
+.card { display: grid; gap: 16px; padding: 22px; border-radius: var(--admin-radius-lg); background: var(--glass-panel, var(--admin-surface)); border: 1px solid var(--admin-border); box-shadow: var(--admin-shadow-sm); }
 .h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: var(--admin-ink); }
 .photoRow { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
 .avatar { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; overflow: hidden; background: var(--admin-accent); color: var(--admin-accent-ink); font-size: 26px; font-weight: 900; flex: none; }

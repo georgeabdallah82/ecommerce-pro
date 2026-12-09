@@ -22,7 +22,7 @@
 .mediaCard {
   border: 1px solid var(--admin-border);
   border-radius: var(--admin-radius-lg);
-  background: var(--admin-surface);
+  background: var(--glass-panel, var(--admin-surface));
   overflow: hidden;
   box-shadow: var(--admin-shadow-sm);
 }
