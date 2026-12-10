@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextFetchEvent, NextRequest } from 'next/server'
 import { jwtVerify } from 'jose'
-import { countRedirectHit, findRedirect, getSettingValue, getStaffAccess } from '@/lib/edge-db'
+import { countRedirectHit, findRedirect, getSettingValue, getStaffAccess, readArabicStoreSwitch } from '@/lib/edge-db'
 import { MAINTENANCE_GATE_HEADER, readEdgeConfig, redirectFor } from '@/lib/edge-config'
 import { isFileProbe } from '@/lib/probe-paths'
 import { isSessionRevoked } from '@/lib/session-revocation'
@@ -10,8 +10,8 @@ import { contentSecurityPolicy } from '@/lib/csp'
 import { httpsRedirectTarget, wwwRedirectTarget } from '@/lib/www-redirect'
 import { CAMERA_PATHS, applySecurityHeaders } from '@/lib/security-headers'
 import { isBlockedDuringMaintenance, skipsMaintenanceCheck } from '@/lib/maintenance-paths'
-import { LANG_PATH_HEADER, arabicInnerPath } from '@/lib/lang-path'
-import { LANG_COOKIE } from '@/lib/i18n'
+import { LANG_PATH_HEADER, arabicAddressGoesToEnglish, arabicInnerPath } from '@/lib/lang-path'
+import { LANG_COOKIE, PREVIEW_COOKIE } from '@/lib/i18n'
 import { STAFF_VIEW_COOKIE, configuredAdminHost, hiddenOnStoreHost, isAdminHost, servedOnAdminHost } from '@/lib/admin-host'
 
 // /theme-editor-preview is a staff-only technical surface (the theme editor's iframe target,
@@ -167,6 +167,16 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // unhandled, it turned every page and API call into a bare 500 -- checkout showed "Unable
   // to load checkout settings". Treat it as "no redirect" / "not in maintenance" instead.
   const edge = needsRedirectCheck || needsMaintenanceCheck ? await readEdgeConfig().catch(() => null) : null
+  // An Arabic address while the Arabic store is off: the English page, decided here, before the page renders. The page
+  // itself cannot send the visitor away: an Arabic address is served by rewriting to the English one, and a redirect
+  // from inside that rewrite is followed internally with the Arabic marker still set, which looped until it failed
+  // with a 500 (docs/arabic-off-redirect-2026-12.md). Without the media-bucket copy this one setting is read from the
+  // database, for Arabic addresses only; when that cannot tell either, the page renders (in English if Arabic is off).
+  if (arabicPath) {
+    const preview = request.cookies.get(PREVIEW_COOKIE)?.value === '1'
+    const arabicOn = preview ? true : edge ? edge.arabic : await readArabicStoreSwitch().catch(() => null)
+    if (arabicAddressGoesToEnglish({ arabicOn, preview })) return applySecurityHeaders(NextResponse.redirect(pageUrl(), 307))
+  }
   const edgeRedirect = edge && needsRedirectCheck ? redirectFor(edge, pathname) : null
   const [redirect, maintenanceSetting] = edge
     ? [edgeRedirect === undefined ? await findRedirect(pathname).catch(() => null) : edgeRedirect, needsMaintenanceCheck ? (edge.maintenance ? 'true' : 'false') : null]

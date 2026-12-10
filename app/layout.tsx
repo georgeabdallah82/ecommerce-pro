@@ -18,8 +18,7 @@ import './storefront-cards.css'
 import './storefront-whatsapp.css'
 import './storefront-brand.css'
 import { headers } from 'next/headers'
-import { redirect } from 'next/navigation'
-import { LANG_PATH_HEADER, hasLangAlternates, langAlternates } from '@/lib/lang-path'
+import { hasLangAlternates, langAlternates } from '@/lib/lang-path'
 import { db } from '@/lib/prisma'
 import { getSiteSeo } from '@/lib/seo'
 import { getThemeState, defaultTheme, defaultNavigation } from '@/lib/theme'
@@ -111,8 +110,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // Same cached read the theme already made: the notification popup's switch and the AI assistant's chat button.
     getStorefrontSettings().catch(() => new Map<string, string>()),
   ])
-  // An Arabic address (/ar/...) while the Arabic store is off (and this is not the owner's preview): the English page.
-  if (requestHeaders.get(LANG_PATH_HEADER) === 'ar' && lang !== 'ar') redirect(requestHeaders.get('x-pathname') || '/')
+  // An Arabic address (/ar/...) while the Arabic store is off is sent to the English page by proxy.ts, before this
+  // renders. Redirecting here instead looped: the rewrite that serves Arabic addresses follows a redirect internally,
+  // with the Arabic marker still set. If the two ever disagree (a copy a moment out of date), the page simply shows
+  // in English (lang is 'en' here).
   const vars = {
     '--store-bg': theme.colors.background, '--store-surface': theme.colors.surface, '--store-text': theme.colors.text, '--store-muted': theme.colors.muted,
     '--store-primary': theme.colors.primary, '--store-secondary': theme.colors.secondary, '--store-accent': theme.colors.accent, '--store-sale': theme.colors.sale,

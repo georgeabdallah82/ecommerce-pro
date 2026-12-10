@@ -50,8 +50,9 @@ export async function POST() {
 
     for (const path of ['/', '/shop', '/collections', '/cart', '/blog', '/about']) revalidatePath(path)
     await audit(actor.id, 'theme.published', 'Theme', 'theme.config', { publishedAt: new Date().toISOString() })
-    // The maintenance page shows the brand, logo and colour from its copy (lib/maintenance-page-data.ts).
-    await clearEdgeCopies('page', runInBackground)
+    // Both copies: the maintenance page shows the brand, logo and colour from its copy (lib/maintenance-page-data.ts),
+    // and proxy.ts reads the Arabic store switch from the config copy (lib/edge-config.ts).
+    await clearEdgeCopies('all', runInBackground)
     return json({ ok: true, published: true }, { headers: { 'cache-control': 'no-store' } })
   } catch (e) { return routeError(e, 'Unable to publish theme', 400) }
 }

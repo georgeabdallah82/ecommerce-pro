@@ -64,10 +64,26 @@ describe('wiring', () => {
     assert.match(proxy, /arabicPath \? NextResponse\.rewrite\(pageUrl\(\), forward\)/)
     assert.match(proxy, /response\.cookies\.set\(LANG_COOKIE, 'ar'/)
   })
-  it('layout sends an Arabic address to English while Arabic is off, and adds hreflang links', () => {
-    const layout = read('app/layout.tsx')
-    assert.match(layout, /LANG_PATH_HEADER\) === 'ar' && lang !== 'ar'\) redirect\(/)
+  it('the proxy sends an Arabic address to English while Arabic is off (not the page, whose redirect looped), and the layout adds hreflang links', () => {
+    const proxy = read('proxy.ts'), layout = read('app/layout.tsx')
+    assert.match(proxy, /const arabicOn = preview \? true : edge \? edge\.arabic : await readArabicStoreSwitch\(\)\.catch\(\(\) => null\)/)
+    assert.match(proxy, /if \(arabicAddressGoesToEnglish\(\{ arabicOn, preview \}\)\) return applySecurityHeaders\(NextResponse\.redirect\(pageUrl\(\), 307\)\)/)
+    // Checked before the rewrite that serves Arabic addresses.
+    assert.ok(proxy.indexOf('if (arabicAddressGoesToEnglish(') < proxy.indexOf('arabicPath ? NextResponse.rewrite(pageUrl(), forward)'))
+    assert.doesNotMatch(layout, /redirect\(/)
     assert.match(layout, /alternates,\n/)
+  })
+  it('an Arabic address goes to English only when Arabic is known to be off, never in the owner\'s preview', async () => {
+    const { arabicAddressGoesToEnglish } = await import('@/lib/lang-path')
+    assert.equal(arabicAddressGoesToEnglish({ arabicOn: false, preview: false }), true)
+    assert.equal(arabicAddressGoesToEnglish({ arabicOn: true, preview: false }), false)
+    assert.equal(arabicAddressGoesToEnglish({ arabicOn: null, preview: false }), false, 'unknown: the page renders, no redirect')
+    assert.equal(arabicAddressGoesToEnglish({ arabicOn: false, preview: true }), false)
+  })
+  it('the copy reads the Arabic switch from the published theme', async () => {
+    const { arabicStoreOn } = await import('@/lib/edge-db')
+    assert.equal(arabicStoreOn(JSON.stringify({ languages: { arabic: true, defaultLang: 'en' } })), true)
+    for (const off of [JSON.stringify({ languages: { arabic: false } }), JSON.stringify({}), 'not json', '', null, undefined]) assert.equal(arabicStoreOn(off as any), false, String(off))
   })
   it('sitemap lists the Arabic addresses with their alternates', () => {
     const sitemap = read('app/sitemap.ts')

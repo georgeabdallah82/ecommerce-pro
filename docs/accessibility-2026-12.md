@@ -64,8 +64,6 @@ Admin dialogs (add customer, gift card, discount, staff, segment) already handle
 
 ## Found on the way (not fixed here)
 
-- **Arabic addresses while the Arabic store is off**: `/ar/...` should redirect to the English page, but the internal
-  rewrite follows that redirect with the Arabic marker still set, loops about 20 times and answers 500. Only when
-  Arabic is switched off. CI's starter store has Arabic off, so the CI accessibility list leaves `/ar` pages out until
-  this is fixed.
+- **Arabic addresses while the Arabic store is off** looped and answered 500: fixed in the next change
+  (docs/arabic-off-redirect-2026-12.md); the CI accessibility list includes `/ar` pages again.
 - **Product videos have no captions** (`<video>` without a captions track): captions depend on files the owner uploads.

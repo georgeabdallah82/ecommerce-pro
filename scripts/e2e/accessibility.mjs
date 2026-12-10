@@ -13,8 +13,8 @@ const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 const B = process.env.BASE || 'http://127.0.0.1:8787'
 const PRODUCT = process.env.PRODUCT || 'essential-starter-kit'
 const ADMIN_PAGES = (process.env.ADMIN_PAGES || '').split(',').filter(Boolean)
-// The Arabic pages (/ar/...) are left out while CI's starter store has Arabic switched off (docs/accessibility-2026-12.md).
-const STORE_PAGES = ['/', '/shop', '/shop?q=kit', '/collections', `/product/${PRODUCT}`, '/cart', '/checkout', '/account/login', '/account/register', '/account/forgot-password', '/orders/lookup', '/blog', '/stores', '/privacy-policy', '/no-such-page']
+// Arabic addresses are included: with the Arabic store off they show the English page (docs/arabic-off-redirect-2026-12.md).
+const STORE_PAGES = ['/', '/shop', '/shop?q=kit', '/collections', `/product/${PRODUCT}`, '/cart', '/checkout', '/account/login', '/account/register', '/account/forgot-password', '/orders/lookup', '/blog', '/stores', '/privacy-policy', '/no-such-page', '/ar', '/ar/shop', `/ar/product/${PRODUCT}`]
 const SIZES = [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phone', width: 390, height: 844, hasTouch: true }]
 
 let failures = 0
