@@ -106,9 +106,14 @@ export async function orderPaths({ B, step, api, shopPage, checkoutRequest, stam
   // An order the way the checkout page sends one (copied from the page's own request), for this product.
   const place = quantity => shopPage.evaluate(async ([body, productId, quantity]) => {
     const { expectedTotal: _total, couponCode: _code, ...rest } = body
-    const r = await fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json', 'x-idempotency-key': crypto.randomUUID() }, body: JSON.stringify({ ...rest, items: [{ productId, variantId: null, quantity }] }) })
-    const answer = await r.json().catch(() => ({}))
-    return { status: r.status, number: answer?.order?.orderNumber || '', error: answer?.error || '' }
+    // A checkout that has not answered in 30 s is a stall (docs/checkout-stall-2026-12.md): fail the step, not the run.
+    try {
+      const r = await fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json', 'x-idempotency-key': crypto.randomUUID() }, body: JSON.stringify({ ...rest, items: [{ productId, variantId: null, quantity }] }), signal: AbortSignal.timeout(30000) })
+      const answer = await r.json().catch(() => ({}))
+      return { status: r.status, number: answer?.order?.orderNumber || '', error: answer?.error || '' }
+    } catch (error) {
+      return { status: 0, number: '', error: error?.name === 'TimeoutError' ? 'no answer in 30 s (stalled)' : String(error?.name || error) }
+    }
   }, [checkoutRequest, productId, quantity])
   const move = async (number, status, body = {}) => {
     const row = await orderRow(number)

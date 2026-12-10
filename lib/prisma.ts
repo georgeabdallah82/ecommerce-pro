@@ -2836,6 +2836,44 @@ export class TransactionUnavailableError extends Error {
   }
 }
 
+// ---- One request's transactions at a time, per Worker isolate ----
+// Inside a transaction Prisma queues every query by transaction id, and all queues share ONE process.nextTick
+// dispatcher (its DataLoader: `batchBy: transaction-<id>`). When two requests' transactions queue queries in the
+// same tick, the dispatcher runs both in whichever request scheduled the tick, so one request's query runs on its
+// own connection but from the other request's context. Workers never deliver I/O across requests: that request
+// hangs (cancelled as hung in production) and its transaction stays open. Two shoppers checking out at the same
+// moment on one isolate triggered it (docs/checkout-stall-2026-12.md).
+// So on Workers only one request's transactions run at a time in an isolate. A request may run several (nested or
+// side by side): they all stay in its own context. Others wait by checking on a timer, never on a promise another
+// request settles (that would hang the same way). A holder that dies mid-transaction frees the lock after
+// TX_LOCK_STALE_MS (longer than any transaction may run).
+const TX_LOCK_STALE_MS = 20_000
+const TX_LOCK_POLL_MS = 5
+type TxLock = { owner: object; holders: number; since: number }
+const txLockState: { lock: TxLock | null } = ((globalThis as any).__yallahaulTxLock ??= { lock: null })
+function requestOwner(): object | null {
+  try { return (getCloudflareContext().ctx as object) || null } catch { return null }
+}
+export async function withRequestTransactionLock<T>(work: () => Promise<T>, owner: object | null = onWorkers ? requestOwner() : null): Promise<T> {
+  if (!owner) return work()
+  for (;;) {
+    const held = txLockState.lock
+    if (!held || held.owner === owner || Date.now() - held.since > TX_LOCK_STALE_MS) break
+    await new Promise(resolve => setTimeout(resolve, TX_LOCK_POLL_MS))
+  }
+  // No await between the check above and taking the lock: nothing else runs in between.
+  if (!txLockState.lock || txLockState.lock.owner !== owner) txLockState.lock = { owner, holders: 0, since: Date.now() }
+  const mine = txLockState.lock
+  mine.holders++
+  mine.since = Date.now()
+  try {
+    return await work()
+  } finally {
+    mine.holders--
+    if (mine.holders <= 0 && txLockState.lock === mine) txLockState.lock = null
+  }
+}
+
 export async function runInteractiveTransaction(client: any, fn: (tx: any) => Promise<any>, options?: any): Promise<any> {
   // Money that moves (wallet and coin balances) passes requireTransaction. Those steps then never run
   // one at a time: when the transaction cannot run, TransactionUnavailableError is thrown instead of
@@ -2847,12 +2885,12 @@ export async function runInteractiveTransaction(client: any, fn: (tx: any) => Pr
       let started = false
       let finished = false
       try {
-        return await client.$transaction(async (tx: any) => {
+        return await withRequestTransactionLock(() => client.$transaction(async (tx: any) => {
           started = true
           const result = await fn(tx)
           finished = true
           return result
-        }, { ...(customTimeoutRejected ? {} : TX_OPTIONS), ...prismaOptions })
+        }, { ...(customTimeoutRejected ? {} : TX_OPTIONS), ...prismaOptions }))
       } catch (error) {
         // Two transactions touched the same record: the loser was rolled back, so try again.
         if (errorCode(error) === 'P2034' && attempt < 2) continue
@@ -2911,7 +2949,7 @@ function createResilientPrismaClient(): any {
       if (prop === '$transaction') {
         return (arg: any, options?: any) => typeof arg === 'function'
           ? runInteractiveTransaction(getClient(), arg, options)
-          : (getClient() as any).$transaction(arg, options)
+          : withRequestTransactionLock(() => (getClient() as any).$transaction(arg, options))
       }
       if (prop.startsWith('$')) {
         const client: any = getClient()
