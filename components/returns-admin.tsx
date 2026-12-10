@@ -189,7 +189,7 @@ export default function ReturnsAdmin({ initial, canManage, canRefund }: { initia
     </div>
 
     <div className={ui.card}>
-      <div className={ui.tableWrap}>
+      <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Returns">
         <table className={ui.table}>
           <thead><tr><th>Return</th><th>Order</th><th>Status</th><th>Items</th><th>Refund</th><th>Restock</th><th>Created</th>{canManage && <th>Actions</th>}</tr></thead>
           <tbody>
@@ -250,7 +250,7 @@ export default function ReturnsAdmin({ initial, canManage, canRefund }: { initia
 
             {!['SHIPPED', 'DELIVERED'].includes(selectedOrder.status) && <div className={`${ui.alert} ${ui.alertDanger}`}>Only shipped or delivered orders can be returned.</div>}
 
-            <div className={ui.tableWrap}>
+            <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Items to return">
               <table className={styles.returnItemsTable}>
                 <thead><tr><th>Item</th><th>Purchased</th><th>Return qty</th></tr></thead>
                 <tbody>{(selectedOrder.items || []).map(item => <tr key={item.id}>
@@ -283,13 +283,13 @@ export default function ReturnsAdmin({ initial, canManage, canRefund }: { initia
       <div className={`${ui.card} ${styles.modal}`} onClick={e => e.stopPropagation()}>
         <div className={ui.modalHead}>
           <div><span className={`${ui.muted} ${ui.tiny}`}>RECEIVE RETURN</span><h2>Receive return {receiving.id.slice(0, 10)}…</h2><p className={ui.muted}>Confirm what came back for order {receiving.order ? `#${receiving.order.orderNumber}` : ''} and optionally issue a refund.</p></div>
-          <button className={ui.iconBtn} onClick={closeReceive}><X size={17} /></button>
+          <button type="button" className={ui.iconBtn} onClick={closeReceive} aria-label="Close"><X size={17} /></button>
         </div>
 
         <div className={styles.modalBody}>
           {receiveError && <div className={`${ui.alert} ${ui.alertDanger}`}>{receiveError}</div>}
 
-          <div className={ui.tableWrap}>
+          <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Items received">
             <table className={styles.returnItemsTable}>
               <thead><tr><th>Item</th><th>Requested qty</th><th>Condition</th></tr></thead>
               <tbody>{receiving.items.map(i => <tr key={i.id}>

@@ -59,7 +59,7 @@ export default function OrderEditsList({ initial, canManage }: { initial: OrderE
       </div>
 
       <div className={`${ui.card} ${styles.tableCard}`}>
-        <div className={ui.tableWrap}>
+        <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Order edits">
           <table className={`${ui.table} ${styles.resultsTable}`}>
             <thead>
               <tr>

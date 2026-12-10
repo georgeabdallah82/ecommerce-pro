@@ -311,7 +311,7 @@ export default function CouponsAdminPro({ initial }: { initial: Coupon[] }) {
 
     <div className={`${ui.card} productTableCard`}>
       <div className={styles.tableTopline}><span className={ui.muted}>{filtered.length} discount{filtered.length === 1 ? '' : 's'}</span><span className={ui.muted}>Codes are case-insensitive</span></div>
-      <div className={ui.tableWrap}><table className={`${ui.table} ${ui.cardTable} productTable`}><thead><tr><th>Discount</th><th>Type</th><th>Value</th><th>Applies to</th><th>Usage</th><th>Schedule</th><th>Status</th><th style={{ position: 'relative' }}><span className={ui.srOnly}>Actions</span></th></tr></thead><tbody>
+      <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Discount codes"><table className={`${ui.table} ${ui.cardTable} productTable`}><thead><tr><th>Discount</th><th>Type</th><th>Value</th><th>Applies to</th><th>Usage</th><th>Schedule</th><th>Status</th><th style={{ position: 'relative' }}><span className={ui.srOnly}>Actions</span></th></tr></thead><tbody>
         {filtered.map(c => <tr key={c.id}>
           <td data-cell="primary"><div className="inline"><div className={styles.discountIcon}><Tag size={18}/></div><div><strong>{c.code}</strong>{c.isAutomatic && <span className={ui.statusPill} style={{ marginLeft: 8 }}>Automatic</span>}{c.flashSale && <span className={`${ui.statusPill} ${ui.statusPillWarning}`} style={{ marginLeft: 6 }}>Flash sale</span>}<div className={ui.muted}>{c.firstOrderOnly ? 'First order only' : 'Available to all customers'}</div></div></div></td>
           <td data-label="Type">{label(c.type)}</td><td data-label="Value"><strong>{valueLabel(c)}</strong>{c.minSubtotal ? <div className={ui.muted}>Min {money(c.minSubtotal)}</div> : null}</td>

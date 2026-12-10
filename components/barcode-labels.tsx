@@ -88,7 +88,7 @@ export default function BarcodeLabels({ rows, currency }: { rows: LabelRow[]; cu
         <button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => setAll(r => r.stock)}>As many as in stock</button>
         <button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => setAll(() => 0)}>None</button>
       </div>
-      {!shown.length ? <p className={ui.muted}>No products match.</p> : <div className={ui.tableWrap}><table className={`${ui.table} ${ui.cardTable}`}>
+      {!shown.length ? <p className={ui.muted}>No products match.</p> : <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Labels to print"><table className={`${ui.table} ${ui.cardTable}`}>
         <thead><tr><th>Product</th><th>In stock</th><th>Stickers</th></tr></thead>
         <tbody>{shown.map(r => {
           const ok = canEncode(r.code)

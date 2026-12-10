@@ -269,7 +269,7 @@ export default function ActivityLogAdmin({ initial, total, entities, actions, ac
     </div>
 
     <div className={`${ui.card} ${styles.tableCard}`}>
-      <div className={ui.tableWrap}>
+      <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Activity">
         <table className={`${ui.table} ${styles.table}`}>
           <thead><tr><th>Time</th><th>Staff</th><th>Action</th><th>Record</th><th>Reference</th><th><span className={styles.srOnly}>Details</span></th></tr></thead>
           <tbody>

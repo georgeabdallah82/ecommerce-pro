@@ -63,14 +63,14 @@ export default function DraftOrdersAdmin({ initial, canManage }: { initial: Draf
 
     <div className={`${ui.card} ${styles.toolbar}`}>
       <div className={styles.search}><Search size={15} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search draft order number or email…" /></div>
-      <select className={`${ui.select} ${styles.statusSelect}`} value={status} onChange={e => setStatus(e.target.value)}>
+      <select className={`${ui.select} ${styles.statusSelect}`} aria-label="Filter by status" value={status} onChange={e => setStatus(e.target.value)}>
         <option value="">All statuses</option>
         {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
       </select>
     </div>
 
     <div className={ui.card}>
-      <div className={ui.tableWrap}>
+      <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Draft orders">
         <table className={ui.table}>
           <thead><tr><th>Draft</th><th>Email</th><th>Items</th><th>Total</th><th>Status</th><th>Updated</th></tr></thead>
           <tbody>

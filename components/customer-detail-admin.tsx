@@ -239,7 +239,7 @@ export default function CustomerDetailAdmin({ initial }: { initial: any }) {
         </Card>
 
         <Card title="Order history" sub="Every order linked to this customer." action={<Link className={`${ui.btn} ${ui.btnSecondary}`} href="/admin/orders">View all orders</Link>}>
-          {!orders.length ? <div className={s.emptyInline}>No orders yet.</div> : <div className={s.tableWrap}><table className={ui.table}><thead><tr><th>Order</th><th>Status</th><th>Payment</th><th>Total</th><th>Date</th></tr></thead><tbody>{orders.slice(0, 25).map((o: any) => <tr key={o.id}><td><Link className={s.link} href={`/admin/orders/${o.id}`}>#{o.orderNumber}</Link></td><td><span className={ui.pill}>{o.status}</span></td><td><span className={ui.pill}>{o.paymentStatus}</span></td><td><strong>{money(o.grandTotal, o.currency)}</strong></td><td>{new Date(o.createdAt).toLocaleDateString()}</td></tr>)}</tbody></table></div>}
+          {!orders.length ? <div className={s.emptyInline}>No orders yet.</div> : <div className={s.tableWrap} tabIndex={0} role="region" aria-label="Customer's orders"><table className={ui.table}><thead><tr><th>Order</th><th>Status</th><th>Payment</th><th>Total</th><th>Date</th></tr></thead><tbody>{orders.slice(0, 25).map((o: any) => <tr key={o.id}><td><Link className={s.link} href={`/admin/orders/${o.id}`}>#{o.orderNumber}</Link></td><td><span className={ui.pill}>{o.status}</span></td><td><span className={ui.pill}>{o.paymentStatus}</span></td><td><strong>{money(o.grandTotal, o.currency)}</strong></td><td>{new Date(o.createdAt).toLocaleDateString()}</td></tr>)}</tbody></table></div>}
         </Card>
 
         <Card title="Reviews" sub="Reviews written by this customer.">

@@ -65,7 +65,7 @@ export default function WholesaleInquiriesAdmin({ rows: initial, canManage }: { 
     </div>
     <section className={ui.card} style={{ padding: 0, overflow: 'auto' }}>
       {shown.length ? <table className={ui.table}>
-        <thead><tr><th>Received</th><th>Business</th><th>Contact</th><th>Interested in</th><th>Message</th><th>Status</th>{canManage ? <th /> : null}</tr></thead>
+        <thead><tr><th>Received</th><th>Business</th><th>Contact</th><th>Interested in</th><th>Message</th><th>Status</th>{canManage ? <th><span className={ui.srOnly}>Actions</span></th> : null}</tr></thead>
         <tbody>{shown.map(row => <tr key={row.id}>
           <td>{new Date(row.createdAt).toLocaleDateString('en-GB')}</td>
           <td><strong>{row.businessName}</strong>{row.city ? <div className={ui.muted}>{row.city}</div> : null}</td>

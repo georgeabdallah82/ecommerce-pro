@@ -18,6 +18,7 @@ import { loadStoreSettings } from '@/lib/store-settings-client'
 import { siteHeaderSections } from '@/lib/site-header'
 import { useFreeDeliveryAmount } from './shipping-note'
 import { syncFreeDeliveryAmount } from '@/lib/topbar-amount'
+import { useDialogFocus } from '@/components/use-dialog-focus'
 
 type NavItem = { id: string; label: string; url?: string | null; parentId?: string | null; group?: string | null; imageUrl?: string | null }
 type TreeItem = NavItem & { children: TreeItem[] }
@@ -323,6 +324,9 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
   const announcementEnabled = theme.announcement?.enabled !== false && announcementSection?.enabled !== false && announcementSection?.settings?.enabled !== false
   
   const { items, updateQty, removeItem, subtotal, count, isOpen: isCartOpen, openCart, closeCart, ready: cartReady } = useCart()
+  // Keyboard: focus into the cart, Tab stays there, back to the cart button on close (components/use-dialog-focus.ts).
+  const cartPanelRef = useRef<HTMLElement>(null)
+  useDialogFocus(isCartOpen, cartPanelRef)
   // The cart count pops when something is added (app/storefront-motion.css); not when the saved
   // cart loads, and not when something is removed. The new key restarts the animation.
   const shownCount = useRef<number | null>(null)
@@ -547,7 +551,7 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
 
     {/* ANIMATED SLIDE-OUT CART DRAWER */}
     {isCartOpen && <div className="focalCartOverlay" onClick={closeCart}>
-      <aside className="focalCartDrawer" onClick={e => e.stopPropagation()} role="dialog" aria-label={t('Your cart')}>
+      <aside ref={cartPanelRef} className="focalCartDrawer" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={t('Your cart')}>
         <div className="focalCartHead">
           <div className="focalCartHeadTitle">
             <strong>{t('Your cart')}</strong>

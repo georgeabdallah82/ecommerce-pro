@@ -28,7 +28,7 @@ export default function SearchReportTables({ top, empty }: { top: TopRow[]; empt
         ? <p className={styles.none}>Nobody has searched yet.</p>
         : topRows.length === 0
           ? <p className={styles.none}>No searches match &ldquo;{topQuery}&rdquo;.</p>
-          : <div className={styles.tableWrap}><table className={styles.table}>
+          : <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Searches"><table className={styles.table}>
               <thead><tr><th>Search</th><th className={styles.num}>Times</th><th className={styles.num}>Avg. results</th></tr></thead>
               <tbody>{topRows.map(row => (
                 <tr key={row.query}>
@@ -49,7 +49,7 @@ export default function SearchReportTables({ top, empty }: { top: TopRow[]; empt
         ? <p className={styles.none}>Every search found something.</p>
         : emptyRows.length === 0
           ? <p className={styles.none}>No searches match &ldquo;{emptyQuery}&rdquo;.</p>
-          : <div className={styles.tableWrap}><table className={styles.table}>
+          : <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Searches with no results"><table className={styles.table}>
               <thead><tr><th>Search</th><th className={styles.num}>Times</th><th><span className={styles.srOnly}>Actions</span></th></tr></thead>
               <tbody>{emptyRows.map(row => (
                 <tr key={row.query}>

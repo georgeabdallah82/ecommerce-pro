@@ -279,7 +279,7 @@ html body.mk .focalStorefront > *:has(.mkHead h2) ~ * .mkHead h2::before { displ
 /* Cart page (components/aliexpress-cart.tsx): one heading line, "Your cart" and its count. */
 html body.mk .cartPage .cartHeader.cartHeaderSlim { display: block; margin: 0 0 14px; padding-top: 16px; }
 html body.mk .cartPage .cartHeader.cartHeaderSlim h1 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0; font-size: clamp(26px, 4vw, 36px); line-height: 1.1; letter-spacing: -.02em; }
-html body.mk .cartPage .cartHeaderCount { font-size: 15px; font-weight: 600; letter-spacing: 0; color: #6b7280; }
+html body.mk .cartPage .cartHeaderCount { font-size: 15px; font-weight: 600; letter-spacing: 0; color: #646b78; }
 /* The free-delivery note: readable on both states (it was dark text on the theme's dark red). Not there yet:
    cream with ink text and a red truck. Free: delivery green. */
 html body.mk .aliShippingBanner { background: #fff1e6 !important; border: 1px solid #fde0c8 !important; color: #121212 !important; font-size: 14px; font-weight: 600; }
@@ -304,7 +304,7 @@ html body .focalCartHeadBadge { color: #121212 !important; background: #f1f1f1 !
   .aliSheetToggle { display: inline-flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid #ececec; border-radius: 999px; background: #fff; color: #121212; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
   .aliSheetToggle.active { border-color: #121212; }
   .aliSheetCount { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #d7261e; color: #fff; font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; }
-  html body.mk .aliShopPage .aliResultCount { margin: 0 0 10px !important; font-size: 14px; color: #6b7280; }
+  html body.mk .aliShopPage .aliResultCount { margin: 0 0 10px !important; font-size: 14px; color: #646b78; }
   .aliSheetOverlay { display: flex; position: fixed; inset: 0; z-index: 90; background: rgba(18, 18, 18, .45); align-items: flex-end; animation: aliSheetFade .18s ease both; }
   .aliFilterSheet { width: 100%; max-height: 85dvh; display: flex; flex-direction: column; background: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 -12px 40px rgba(18, 18, 18, .2); animation: aliSheetUp .26s cubic-bezier(.16, 1, .3, 1) both; padding-bottom: env(safe-area-inset-bottom, 0px); }
   .aliSheetHead { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 8px; font-size: 18px; }

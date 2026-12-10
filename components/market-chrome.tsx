@@ -12,6 +12,7 @@ import { parseDeliveryAreas } from '@/lib/storefront-market'
 import type { Shopper } from './use-shopper'
 import { InstallAppRow } from './install-app'
 import { LanguageSwitch, useI18n } from './lang-provider'
+import { useDialogFocus } from './use-dialog-focus'
 import { loadStoreSettings } from '@/lib/store-settings-client'
 import { realPhoto } from '@/lib/collection-photo'
 import { DepartmentGlyph } from './department-glyph'
@@ -213,6 +214,9 @@ export function MarketMenu({ open, onClose, navigation, brand, logo, logoWhite, 
   const panelRef = useRef<HTMLElement>(null)
   const [hasAssistant, setHasAssistant] = useState(false)
   useEffect(() => { if (open) setHasAssistant(!!document.querySelector('.assistantDock')) }, [open])
+  // Tab stays in the menu and focus returns to the menu button on close (components/use-dialog-focus.ts). Called
+  // before the effect below focuses the panel, so the button is what it remembers.
+  useDialogFocus(open, panelRef)
 
   useEffect(() => {
     if (!open) return

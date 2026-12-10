@@ -97,9 +97,9 @@ export default function OrderEditForm({ order, products }: { order: any; product
         <main className={s.main}>
           <section className={ui.card} style={{ padding: 20 }}>
             <div className={`${ui.sectionHead} ${ui.sectionHeadSmall}`}><h3>Line items</h3><span className={ui.muted}>Set quantity to 0 to remove an existing item</span></div>
-            <div className={ui.tableWrap}>
+            <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Order items">
               <table className={ui.table}>
-                <thead><tr><th>Item</th><th>SKU</th><th>Qty</th><th>Unit price</th><th>Total</th><th /></tr></thead>
+                <thead><tr><th>Item</th><th>SKU</th><th>Qty</th><th>Unit price</th><th>Total</th><th><span className={ui.srOnly}>Actions</span></th></tr></thead>
                 <tbody>
                   {lines.map((l, i) => (
                     <tr key={`${l.orderItemId || 'new'}:${l.productId}:${l.variantId || ''}:${i}`}>

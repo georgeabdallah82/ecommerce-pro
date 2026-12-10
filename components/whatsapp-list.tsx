@@ -40,8 +40,8 @@ export default function WhatsAppList({ initial, timezone, canManage }: { initial
     </div>
     {error && <div className={`${ui.alert} ${ui.alertDanger}`}>{error}</div>}
     {!rows.length ? <div className={`${ui.card} ${ui.empty}`}><MessageCircle size={28} /><h3>No numbers yet</h3><p className={ui.muted}>Turn on the welcome discount in Settings &gt; Selling tools. Numbers people leave there show up here.</p></div>
-      : <div className={`${ui.card}`}><div className={ui.tableWrap}><table className={ui.table}>
-        <thead><tr><th>Number</th><th>Name</th><th>Joined</th><th></th></tr></thead>
+      : <div className={`${ui.card}`}><div className={ui.tableWrap} tabIndex={0} role="region" aria-label="WhatsApp customers"><table className={ui.table}>
+        <thead><tr><th>Number</th><th>Name</th><th>Joined</th><th><span className={ui.srOnly}>Actions</span></th></tr></thead>
         <tbody>{rows.map(r => <tr key={r.id}>
           <td><a href={`https://wa.me/${r.phone}`} target="_blank" rel="noreferrer" dir="ltr">{displayPhone(r.phone)}</a></td>
           <td>{r.name || '—'}</td>

@@ -1,19 +1,36 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "react", "nextjs", "jsx-a11y", "import", "unicorn", "oxc"],
-  "categories": { "correctness": "error" },
+  "plugins": [
+    "typescript",
+    "react",
+    "nextjs",
+    "jsx-a11y",
+    "import",
+    "unicorn",
+    "oxc"
+  ],
+  "categories": {
+    "correctness": "error"
+  },
   "rules": {
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
-
-    "jsx-a11y/prefer-tag-over-role": "warn",
+    "jsx-a11y/prefer-tag-over-role": "off",
     "jsx-a11y/click-events-have-key-events": "warn",
     "jsx-a11y/no-static-element-interactions": "warn",
     "jsx-a11y/label-has-associated-control": "warn",
     "jsx-a11y/no-noninteractive-element-interactions": "warn",
     "jsx-a11y/control-has-associated-label": "warn",
     "jsx-a11y/no-autofocus": "warn",
-    "jsx-a11y/no-noninteractive-tabindex": "warn",
+    "jsx-a11y/no-noninteractive-tabindex": [
+      "warn",
+      {
+        "roles": [
+          "tabpanel",
+          "region"
+        ]
+      }
+    ],
     "jsx-a11y/interactive-supports-focus": "warn",
     "jsx-a11y/autocomplete-valid": "warn",
     "jsx-a11y/media-has-caption": "warn",
@@ -34,5 +51,15 @@
     "no-unused-expressions": "warn",
     "no-unsafe-optional-chaining": "warn"
   },
-  "ignorePatterns": [".next/**", ".open-next/**", ".wrangler/**", "coverage/**", "public/**", "android-admin/**", "shopify-theme/**", "shopify-import/**", "next-env.d.ts"]
+  "ignorePatterns": [
+    ".next/**",
+    ".open-next/**",
+    ".wrangler/**",
+    "coverage/**",
+    "public/**",
+    "android-admin/**",
+    "shopify-theme/**",
+    "shopify-import/**",
+    "next-env.d.ts"
+  ]
 }

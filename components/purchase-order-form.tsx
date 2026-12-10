@@ -105,7 +105,7 @@ export default function PurchaseOrderForm({ products, locations }: { products: P
               <label className={ui.fieldLabel} style={{ maxWidth: 140 }}>Qty<NumInput className={ui.input} value={qty} onValue={n => setQty(Number(n) || 1)} /></label>
               <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={addLine}><Plus size={15} /> Add item</button>
             </div>
-            <div className={ui.tableWrap} style={{ marginTop: 14 }}>
+            <div className={ui.tableWrap} style={{ marginTop: 14 }} tabIndex={0} role="region" aria-label="Items ordered">
               <table className={ui.table}>
                 <thead><tr><th>Item</th><th>SKU</th><th>Qty</th><th>Unit cost</th><th>Total</th><th style={{ position: 'relative' }}><span className={ui.srOnly}>Actions</span></th></tr></thead>
                 <tbody>

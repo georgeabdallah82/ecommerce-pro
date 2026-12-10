@@ -128,9 +128,9 @@ export default function DraftOrderForm({ products, customers }: { products: Prod
             <label className={ui.fieldLabel} style={{ maxWidth: 140 }}>Price<input className={ui.input} type="number" min="0" step="0.01" value={price} onChange={e => setPrice(e.target.value)} placeholder={(defaultUnitPrice / 100).toFixed(2)} /></label>
           </div>
           <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={addLine} disabled={!productId}>Add item</button>
-          <div className={ui.tableWrap}>
+          <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Draft order items">
             <table className={`${ui.table} ${styles.lineTable}`}>
-              <thead><tr><th>Item</th><th>SKU</th><th>Qty</th><th>Price</th><th></th></tr></thead>
+              <thead><tr><th>Item</th><th>SKU</th><th>Qty</th><th>Price</th><th><span className={ui.srOnly}>Actions</span></th></tr></thead>
               <tbody>{lines.map((l, i) => <tr key={`${l.productId}:${l.variantId || ''}`}>
                 <td><strong>{l.name}</strong></td>
                 <td>{l.sku}</td>

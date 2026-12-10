@@ -241,7 +241,7 @@ export default function BulkPrices({ currency }: { currency: string }) {
         </div>
         {belowCost > 0 && <p className={s.note}>Prices in red sell for less than they cost you. Check them before you confirm.</p>}
 
-        <div className={ui.tableWrap}>
+        <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Prices">
           <table className={`${ui.table} ${ui.cardTable}`}>
             <thead><tr><th>Product</th><th>Now</th><th>New</th><th>Change</th><th>Crossed-out price</th></tr></thead>
             <tbody>{rows.slice(0, 300).map(r => {

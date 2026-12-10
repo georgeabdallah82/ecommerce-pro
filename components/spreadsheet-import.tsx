@@ -204,7 +204,7 @@ export default function SpreadsheetImport({ kind }: { kind: Kind }) {
           {preview.ignored.length > 0 && <p className={styles.note}>These columns aren’t recognised and will be ignored: {preview.ignored.join(', ')}.</p>}
           {summary.error > 0 && <div className={`${ui.alert} ${ui.alertDanger}`}>{plural(summary.error, 'row has', 'rows have')} a problem. Fix {summary.error === 1 ? 'it' : 'them'} in your file and choose it again: nothing is imported until every row is fine.</div>}
 
-          <div className={styles.tableWrap}>
+          <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Import preview">
             <table className={styles.table}>
               <thead><tr><th>Row</th><th>{kind === 'products' ? 'Product' : 'Collection'}</th><th>What happens</th><th>Details</th></tr></thead>
               <tbody>

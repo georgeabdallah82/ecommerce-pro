@@ -484,7 +484,7 @@ export default function OrderDetailAdmin({ initial, canStartOrderEdit, storeTime
             <h2 className={s.panelTitle}>Items</h2>
             <span className={ui.muted}>{itemCount} item{itemCount === 1 ? '' : 's'}</span>
           </div>
-          <div className={s.tableWrap}>
+          <div className={s.tableWrap} tabIndex={0} role="region" aria-label="Order items">
             <table className={s.table}>
               <thead><tr><th>Item</th><th className={s.num}>Qty</th><th className={s.num}>Total</th></tr></thead>
               <tbody>{(o.items || []).map((x: any) => <tr key={x.id}>

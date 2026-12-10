@@ -70,7 +70,19 @@ export default function OrderReviewForm({ orderNumber, token, defaultName, produ
           ? <p className={s.rated}><CheckCircle2 size={16} /> {t('Already rated. Thank you!')}</p>
           : <>
             <div className={s.stars} role="radiogroup" aria-label={t('Rating for {name}', { name: p.name })}>
+              {/* A radio group: one Tab stop (the chosen star, or the first), arrow keys move the rating, in the reading
+                  direction (in Arabic, Left is the next star). */}
               {[1, 2, 3, 4, 5].map(n => <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={t('{n} out of 5 stars', { n })}
+                tabIndex={n === (rating || 1) ? 0 : -1}
+                onKeyDown={e => {
+                  const rtl = getComputedStyle(e.currentTarget).direction === 'rtl'
+                  const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1, ArrowUp: 1, ArrowDown: -1 }[e.key as 'ArrowRight']
+                  const next = step ? Math.min(5, Math.max(1, n + step)) : e.key === 'Home' ? 1 : e.key === 'End' ? 5 : 0
+                  if (!next) return
+                  e.preventDefault()
+                  setRatings(r => ({ ...r, [p.id]: next })); setError('')
+                  ;(e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next - 1])?.focus()
+                }}
                 className={`${s.star} ${n <= rating ? s.starOn : ''}`} onClick={() => { setRatings(r => ({ ...r, [p.id]: n })); setError('') }}><Star size={34} /></button>)}
               <span className={s.starWord} aria-hidden="true">{rating ? t(STAR_WORDS[rating - 1]) : ''}</span>
             </div>

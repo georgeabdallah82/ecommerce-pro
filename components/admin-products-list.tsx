@@ -236,7 +236,7 @@ export default function AdminProductsList({ initial }: { initial: any }) {
             </select>
           </label>
         </div>
-        <div className={ui.tableWrap}>
+        <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Products">
           <table className={`${styles.productTable} ${ui.cardTable}`}>
             <thead>
               <tr>
