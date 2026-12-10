@@ -12,14 +12,18 @@ import { POST as hourlyIdle } from '@/app/api/internal/hourly-idle/route'
 // don't need it.
 const read = (path: string) => readFileSync(path, 'utf8')
 const NOW = Date.UTC(2026, 10, 20, 9, 0)
-const copy = (over: Record<string, unknown> = {}) => ({ v: 1, at: NOW - 60_000, maintenance: true, redirects: { '/old': ['r1', '/new'] }, partial: false, ...over })
+const copy = (over: Record<string, unknown> = {}) => ({ v: 1, at: NOW - 60_000, maintenance: true, redirects: { '/old': ['r1', '/new'] }, partial: false, arabic: false, ...over })
 
 describe("the proxy's copy", () => {
   it('is used while it is readable and under 6 hours old', () => {
     assert.deepEqual(parseEdgeConfig(JSON.stringify(copy()), NOW), copy())
     assert.equal(parseEdgeConfig(copy({ at: NOW - EDGE_COPY_MAX_AGE_MS - 1 }), NOW), null)
     assert.equal(parseEdgeConfig(copy({ at: NOW + 5 * 60_000 }), NOW), null)
-    for (const bad of ['', 'not json', JSON.stringify(copy({ v: 2 })), JSON.stringify(copy({ maintenance: 'yes' })), JSON.stringify(copy({ redirects: [] }))]) assert.equal(parseEdgeConfig(bad, NOW), null, bad)
+    for (const bad of ['', 'not json', JSON.stringify(copy({ v: 2 })), JSON.stringify(copy({ maintenance: 'yes' })), JSON.stringify(copy({ redirects: [] })), JSON.stringify(copy({ arabic: undefined })), JSON.stringify(copy({ arabic: 'yes' }))]) assert.equal(parseEdgeConfig(bad, NOW), null, bad)
+    // A copy saved before it carried the Arabic switch counts as none, so it is rebuilt rather than trusted.
+    const { arabic: _arabic, ...older } = copy()
+    assert.equal(parseEdgeConfig(JSON.stringify(older), NOW), null)
+    assert.equal(parseEdgeConfig(copy({ arabic: true }), NOW)?.arabic, true)
   })
   it('answers redirects: found, none, or "ask the database" when it was cut short', () => {
     const config = parseEdgeConfig(copy(), NOW)!
@@ -40,7 +44,10 @@ describe("the proxy's copy", () => {
     assert.match(settings, /await clearEdgeCopies\('all',runInBackground\);return json\(\{setting:masked\(s\)\}\)/)
     assert.equal((read('app/api/admin/redirects/route.ts').match(/await clearEdgeCopies\('config', runInBackground\)/g) || []).length, 3)
     assert.equal((read('lib/redirect-moves.ts').match(/await clearEdgeCopies\('config', runInBackground\)/g) || []).length, 2)
-    for (const path of ['app/api/admin/theme/publish/route.ts', 'app/api/admin/theme/versions/[id]/restore/route.ts']) assert.match(read(path), /await clearEdgeCopies\('page', runInBackground\)/, path)
+    // Publishing changes the live theme: the brand (maintenance page) and the Arabic switch (config). A restore only
+    // writes the draft.
+    assert.match(read('app/api/admin/theme/publish/route.ts'), /await clearEdgeCopies\('all', runInBackground\)/)
+    assert.match(read('app/api/admin/theme/versions/[id]/restore/route.ts'), /await clearEdgeCopies\('page', runInBackground\)/)
     assert.match(read('lib/edge-config.ts'), /later\?\.\(new Promise\(resolve => setTimeout\(resolve, 5000\)\)\.then\(clear\)\)/)
   })
 })

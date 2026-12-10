@@ -7,7 +7,8 @@ import { loadEdgeConfigRows } from '@/lib/edge-db'
 // and scanners visiting the closed store around the clock used most of the month's hours.
 //
 // The copy is rebuilt from the database when it is missing or older than 6 hours, and cleared by the saves that change
-// it: Settings (the maintenance switch), Redirects, and a product's or collection's new address. Each Worker also keeps
+// it: Settings (the maintenance switch), Redirects, publishing the theme (the Arabic store switch), and a product's or
+// collection's new address. Each Worker also keeps
 // it in memory for a minute. Without a bucket (local development, CI), or when anything here fails, proxy.ts asks the
 // database as before. A change made straight in the database (not through the admin) shows within 6 hours.
 export const EDGE_CONFIG_KEY = 'ops/edge-config.json'
@@ -18,16 +19,18 @@ export const EDGE_COPY_MAX_AGE_MS = 6 * 60 * 60_000
 export const MAINTENANCE_GATE_HEADER = 'x-maintenance-gate'
 const MEMORY_MS = 60_000
 
-export type EdgeConfig = { v: 1; at: number; maintenance: boolean; redirects: Record<string, [string, string]>; partial: boolean }
+// arabic: whether the Arabic store is on, so an Arabic address (/ar/...) can be sent to the English page while it is
+// off, before the page is rendered (proxy.ts).
+export type EdgeConfig = { v: 1; at: number; maintenance: boolean; redirects: Record<string, [string, string]>; partial: boolean; arabic: boolean }
 
 // A copy as stored: anything unreadable, from the future or older than 6 hours counts as none.
 export function parseEdgeConfig(raw: unknown, now: number): EdgeConfig | null {
   let value: any = raw
   if (typeof raw === 'string') { try { value = JSON.parse(raw) } catch { return null } }
-  if (!value || value.v !== 1 || typeof value.maintenance !== 'boolean' || !value.redirects || typeof value.redirects !== 'object' || Array.isArray(value.redirects)) return null
+  if (!value || value.v !== 1 || typeof value.maintenance !== 'boolean' || typeof value.arabic !== 'boolean' || !value.redirects || typeof value.redirects !== 'object' || Array.isArray(value.redirects)) return null
   const at = Number(value.at)
   if (!Number.isFinite(at) || at > now + 60_000 || now - at > EDGE_COPY_MAX_AGE_MS) return null
-  return { v: 1, at, maintenance: value.maintenance, redirects: value.redirects, partial: value.partial === true }
+  return { v: 1, at, maintenance: value.maintenance, redirects: value.redirects, partial: value.partial === true, arabic: value.arabic }
 }
 
 // The redirect for an address: found, none (null), or unknown (undefined) when the copy was cut short (very many

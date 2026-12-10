@@ -34,16 +34,31 @@ export async function getSettingValue(key: string): Promise<string | null> {
 // Everything proxy.ts needs, read at once for the copy kept in the media bucket (lib/edge-config.ts): the maintenance
 // switch and every redirect. Null without a Neon database (local development, CI).
 export const EDGE_REDIRECT_LIMIT = 5000
-export async function loadEdgeConfigRows(): Promise<{ maintenance: boolean; redirects: Record<string, [string, string]>; partial: boolean } | null> {
+export async function loadEdgeConfigRows(): Promise<{ maintenance: boolean; redirects: Record<string, [string, string]>; partial: boolean; arabic: boolean } | null> {
   if (!sql) return null
-  const [setting, redirects] = await Promise.all([
+  const [setting, redirects, theme] = await Promise.all([
     sql`SELECT "value" FROM "Setting" WHERE "key" = 'maintenance.enabled' LIMIT 1`,
     sql`SELECT "id", "fromPath", "toPath" FROM "Redirect" ORDER BY "createdAt" ASC LIMIT ${EDGE_REDIRECT_LIMIT}`,
-  ]) as [{ value: string }[], { id: string; fromPath: string; toPath: string }[]]
+    sql`SELECT "value" FROM "Setting" WHERE "key" = 'theme.config' LIMIT 1`,
+  ]) as [{ value: string }[], { id: string; fromPath: string; toPath: string }[], { value: string }[]]
   const map: Record<string, [string, string]> = {}
   for (const row of redirects) map[row.fromPath] = [row.id, row.toPath]
   // Cut short: the copy says so, and an address not in it is looked up in the database (proxy.ts).
-  return { maintenance: setting[0]?.value === 'true', redirects: map, partial: redirects.length >= EDGE_REDIRECT_LIMIT }
+  return { maintenance: setting[0]?.value === 'true', redirects: map, partial: redirects.length >= EDGE_REDIRECT_LIMIT, arabic: arabicStoreOn(theme[0]?.value) }
+}
+
+// Whether the Arabic store is switched on (theme.config's languages.arabic, lib/i18n.ts), from the setting's text.
+export function arabicStoreOn(themeConfig: string | null | undefined) {
+  try { return JSON.parse(themeConfig || '{}')?.languages?.arabic === true } catch { return false }
+}
+
+// The same, read straight from the database when the copy is unavailable: null when it cannot be told (no Neon
+// database: local development and CI), false when the store has no published theme yet (the default theme has
+// Arabic off).
+export async function readArabicStoreSwitch(): Promise<boolean | null> {
+  if (!sql) return null
+  const rows = await sql`SELECT "value" FROM "Setting" WHERE "key" = 'theme.config' LIMIT 1` as { value: string }[]
+  return arabicStoreOn(rows[0]?.value)
 }
 
 export async function getStaffAccess(userId: string): Promise<{ isActive: boolean; role: string; sessionsRevokedAt: Date | null; totpEnabled: boolean } | null> {

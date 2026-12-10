@@ -4,6 +4,13 @@ import type { Lang } from '@/lib/i18n'
 // pages as the English ones, in Arabic (the x-lang-path header, lib/i18n-server.ts), so search engines can index both
 // languages. The admin, the API, Next's own files and plain files have no Arabic address.
 
+// What proxy.ts does with an Arabic address (/ar/...) before rendering: send it to the English page only when the
+// Arabic store is known to be off. Unknown (no copy and no database answer) renders the page, which then shows in
+// English if Arabic is off; the owner's theme preview always shows Arabic (lib/i18n.ts).
+export function arabicAddressGoesToEnglish(input: { arabicOn: boolean | null; preview: boolean }) {
+  return !input.preview && input.arabicOn === false
+}
+
 export const LANG_PATH_HEADER = 'x-lang-path'
 
 // "/ar/shop" -> "/shop"; "/ar" -> "/"; anything that is not an Arabic store address -> null.
