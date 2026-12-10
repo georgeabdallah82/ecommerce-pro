@@ -218,7 +218,7 @@ export default async function Admin() {
     <div className={v.row}>
       <section className={s.panel} aria-labelledby="recent-orders">
         <div className={s.panelHead}><h2 id="recent-orders">Recent orders</h2><Link href="/admin/orders">View all</Link></div>
-        {orders.length ? <div className={ui.tableWrap}><table className={`${ui.table} ${ui.cardTable} ${s.ordersTable}`}>
+        {orders.length ? <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Recent orders"><table className={`${ui.table} ${ui.cardTable} ${s.ordersTable}`}>
           <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Fulfillment</th><th>Next step</th></tr></thead>
           <tbody>{orders.map(o => <tr key={o.id}>
             <td data-cell="primary"><Link className={s.orderLink} href={`/admin/orders/${o.id}`}>#{o.orderNumber}</Link></td>

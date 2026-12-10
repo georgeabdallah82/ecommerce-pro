@@ -64,7 +64,7 @@ export default function PurchaseOrdersList({ initial, canManage }: { initial: PO
       </div>
 
       <div className={`${ui.card} ${styles.tableCard}`}>
-        <div className={ui.tableWrap}>
+        <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Purchase orders">
           <table className={`${ui.table} ${styles.resultsTable}`}>
             <thead>
               <tr>

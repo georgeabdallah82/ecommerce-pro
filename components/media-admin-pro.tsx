@@ -148,8 +148,8 @@ export default function MediaAdminPro({ initial, total: initialTotal }: { initia
       <div className={s.mediaSearch}><Search size={16} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search files…" /></div>
       <div className="inline">
         <span className={ui.muted}>{rows.length} of {total} files</span>
-        <button className={`${ui.iconBtn} ${view === 'grid' ? s.viewToggleActive : ''}`} onClick={() => setView('grid')}><Grid2X2 size={15} /></button>
-        <button className={`${ui.iconBtn} ${view === 'list' ? s.viewToggleActive : ''}`} onClick={() => setView('list')}><List size={15} /></button>
+        <button type="button" className={`${ui.iconBtn} ${view === 'grid' ? s.viewToggleActive : ''}`} aria-label="Grid view" aria-pressed={view === 'grid'} onClick={() => setView('grid')}><Grid2X2 size={15} /></button>
+        <button type="button" className={`${ui.iconBtn} ${view === 'list' ? s.viewToggleActive : ''}`} aria-label="List view" aria-pressed={view === 'list'} onClick={() => setView('list')}><List size={15} /></button>
       </div>
     </div>
 
@@ -160,7 +160,7 @@ export default function MediaAdminPro({ initial, total: initialTotal }: { initia
             <div className={`inline ${s.inline}`}><button className={ui.iconBtn} title="Copy URL" aria-label="Copy URL" onClick={() => copy(x.url)}><Copy size={14} /></button><a className={ui.iconBtn} href={x.url} target="_blank" rel="noreferrer">↗</a><button className={`${ui.iconBtn} ${ui.iconBtnDanger}`} title="Delete file" aria-label={`Delete ${x.name}`} disabled={deleting === x.id} onClick={() => remove(x)}><Trash2 size={14} /></button></div>
           </div>
         </article>)}</div>
-      : <div className={ui.card}><table className={ui.table}><thead><tr><th>Preview</th><th>Name</th><th>Alt text</th><th>Type</th><th>URL</th><th></th></tr></thead><tbody>
+      : <div className={ui.card}><table className={ui.table}><thead><tr><th>Preview</th><th>Name</th><th>Alt text</th><th>Type</th><th>URL</th><th><span className={ui.srOnly}>Actions</span></th></tr></thead><tbody>
           {rows.map(x => <tr key={x.id}><td><div className={s.mediaListThumb}><img src={x.url} alt={x.alt || ''} /></div></td><td><strong>{x.name}</strong></td><td>{x.alt || '—'}</td><td>{x.mimeType || 'Image'}</td><td><button className={ui.textButton} onClick={() => copy(x.url)}>Copy URL</button></td><td><button className={`${ui.iconBtn} ${ui.iconBtnDanger}`} title="Delete file" aria-label={`Delete ${x.name}`} disabled={deleting === x.id} onClick={() => remove(x)}><Trash2 size={14} /></button></td></tr>)}
         </tbody></table></div>}
     {!rows.length && !loading && <div className={`${ui.card} ${s.mediaEmpty}`}><ImageIcon size={26} /><strong>No files found</strong><span className={ui.muted}>Add a file or try a different search.</span></div>}

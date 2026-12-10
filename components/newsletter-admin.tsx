@@ -56,7 +56,7 @@ export default function NewsletterAdmin({ initial, canManage }: { initial: Subsc
     {visible.length === 0 ? (
       <div className={ui.empty}>{rows.length ? 'No subscribers match your search.' : 'No subscribers yet. They appear here as soon as someone signs up.'}</div>
     ) : (
-      <div className={ui.tableWrap}>
+      <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Subscribers">
         <table className={`${ui.table} ${ui.cardTable}`}>
           <thead><tr><th>Email</th><th>Subscribed</th><th>From</th>{canManage && <th aria-label="Actions" />}</tr></thead>
           <tbody>

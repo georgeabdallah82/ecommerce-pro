@@ -41,7 +41,7 @@ export default function ReorderAdmin({ rows, cover, storeName, currency, phones 
             <div><strong className={s.name}><ClipboardList size={16} style={{ verticalAlign: '-2px' }} /> {group.supplier}</strong><div className={s.meta}><span>{group.rows.length} product{group.rows.length === 1 ? '' : 's'}</span></div></div>
             <div className={s.amount}><strong>{units} to buy</strong><span>{cost ? `about ${money(cost, currency)}${missingCost ? ' + items without a cost' : ''}` : missingCost ? 'add product costs to see the total' : ''}</span></div>
           </div>
-          <div className={ui.tableWrap}><table className={`${ui.table} ${ui.cardTable}`}>
+          <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Products to reorder"><table className={`${ui.table} ${ui.cardTable}`}>
             <thead><tr><th>Product</th><th>In stock</th><th>Sold ({REORDER_SALES_DAYS} days)</th><th>Runs out</th><th>Buy</th></tr></thead>
             <tbody>{group.rows.map(r => <tr key={r.key}>
               <td data-cell="primary"><Link className={ui.textLink} href={`/admin/products/${r.productId}`}>{r.name}</Link>{r.variant && <div className={ui.muted}>{r.variant}</div>}<div className={ui.muted}>{r.sku}</div></td>

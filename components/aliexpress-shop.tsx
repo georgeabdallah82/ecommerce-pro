@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useDialogFocus } from '@/components/use-dialog-focus'
 import Link from 'next/link'
 import { useI18n } from '@/components/lang-provider'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
@@ -22,6 +23,8 @@ export default function AliExpressShop({ theme, products, collections, query, se
   // Phones: one "Filter · Sort" row; the filters open in a sheet from the bottom (the price chips, in stock,
   // on sale, brand and a price range), so the first products show on the first screen.
   const [sheetOpen, setSheetOpen] = useState(false)
+  const sheetRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(sheetOpen, sheetRef)
   useEffect(() => {
     if (!sheetOpen) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSheetOpen(false) }
@@ -183,7 +186,7 @@ export default function AliExpressShop({ theme, products, collections, query, se
 
       {sheetOpen && showFilters && (
         <div className="aliSheetOverlay" onClick={() => setSheetOpen(false)}>
-          <div className="aliFilterSheet" role="dialog" aria-modal="true" aria-label={t('Filter products')} onClick={e => e.stopPropagation()}>
+          <div ref={sheetRef} className="aliFilterSheet" role="dialog" aria-modal="true" aria-label={t('Filter products')} onClick={e => e.stopPropagation()}>
             <div className="aliSheetHead">
               <strong>{t('Filter products')}</strong>
               <button type="button" className="aliSheetClose" onClick={() => setSheetOpen(false)} aria-label={t('Close')}><X size={18} /></button>

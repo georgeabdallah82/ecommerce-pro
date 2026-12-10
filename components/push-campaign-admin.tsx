@@ -67,16 +67,16 @@ export default function PushCampaignAdmin() {
       <h2 className={s.panelTitle}>Compose</h2>
       <p className={s.panelText}>Keep it short: phones cut long titles and messages.</p>
       <div className={s.field}>
-        <label className={ui.fieldLabel}>Title <span className={s.counter}>{title.length}/120</span></label>
-        <input className={ui.input} value={title} onChange={e => { setTitle(e.target.value); setConfirming(false) }} placeholder="Weekend sale is live" maxLength={120} />
+        <label className={ui.fieldLabel} htmlFor="push-title">Title <span className={s.counter}>{title.length}/120</span></label>
+        <input id="push-title" className={ui.input} value={title} onChange={e => { setTitle(e.target.value); setConfirming(false) }} placeholder="Weekend sale is live" maxLength={120} />
       </div>
       <div className={s.field}>
-        <label className={ui.fieldLabel}>Message <span className={s.counter}>{body.length}/500</span></label>
-        <textarea className={ui.textarea} value={body} onChange={e => { setBody(e.target.value); setConfirming(false) }} placeholder="20% off everything through Sunday." maxLength={500} rows={5} />
+        <label className={ui.fieldLabel} htmlFor="push-body">Message <span className={s.counter}>{body.length}/500</span></label>
+        <textarea id="push-body" className={ui.textarea} value={body} onChange={e => { setBody(e.target.value); setConfirming(false) }} placeholder="20% off everything through Sunday." maxLength={500} rows={5} />
       </div>
       <div className={s.field}>
-        <label className={ui.fieldLabel}>Link (optional)</label>
-        <input className={ui.input} value={url} onChange={e => setUrl(e.target.value)} placeholder="/collections/sale" />
+        <label className={ui.fieldLabel} htmlFor="push-url">Link (optional)</label>
+        <input id="push-url" className={ui.input} value={url} onChange={e => setUrl(e.target.value)} placeholder="/collections/sale" />
         <span className={ui.fieldHelp}>Relative path opened when a customer taps the notification. Defaults to the homepage.</span>
       </div>
       {confirming ? (

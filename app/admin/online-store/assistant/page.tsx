@@ -94,7 +94,7 @@ async function Chats(filter: ChatFilter, page: number) {
       <div><h2>Conversations ({list.total.toLocaleString()})</h2><p>Kept 90 days. Emails, phone numbers and card numbers shoppers typed are hidden.</p></div>
       <nav className={styles.periods} aria-label="Filter">{CHAT_FILTERS.map(f => <Link key={f} href={href(f)} aria-current={filter === f ? 'page' : undefined} className={filter === f ? styles.periodOn : undefined}>{label[f]}</Link>)}</nav>
     </div>
-    {list.rows.length ? <div className={ui.tableWrap}><table className={ui.table}>
+    {list.rows.length ? <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Conversations"><table className={ui.table}>
       <thead><tr><th scope="col">Started with</th><th scope="col">Shopper</th><th scope="col">Language</th><th scope="col">Messages</th><th scope="col">Last message</th><th scope="col">AI cost</th></tr></thead>
       <tbody>{list.rows.map(c => <tr key={c.id}>
         <td><Link href={`/admin/online-store/assistant/${c.id}`} className={styles.chatLink} dir="auto">{c.firstMessage || '(no message)'}</Link>{c.unanswered ? <span className={`${ui.statusPill} ${ui.statusPillWarning}`}>Unanswered</span> : null}{c.escalated ? <span className={ui.statusPill}>Support</span> : null}</td>

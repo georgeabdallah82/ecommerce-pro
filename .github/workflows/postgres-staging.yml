@@ -99,7 +99,7 @@ jobs:
       # The seeded admin (prisma/seed.ts default) exists only in this throwaway database.
       - name: End-to-end test (browser)
         run: |
-          npm install --no-save --no-audit --no-fund playwright-core@1
+          npm install --no-save --no-audit --no-fund playwright-core@1 axe-core@4.10.3
           # The browser comes from Playwright's download host, not from apt.
           npx playwright-core install chromium
           # Its system libraries come from apt, whose mirrors the runner sometimes cannot reach; an
@@ -111,6 +111,16 @@ jobs:
             sleep 15
           done
           BASE=http://127.0.0.1:8787 ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='ChangeMe123!' node scripts/e2e/write-path.mjs
+
+      # Accessibility (scripts/e2e/accessibility.mjs): axe on storefront and admin pages at desktop and phone sizes,
+      # and the keyboard behaviour of the storefront pop-ups. The admin session is for the throwaway CI store only.
+      - name: Accessibility test (browser)
+        run: |
+          auth_secret="$(grep '^AUTH_SECRET=' .dev.vars | cut -d= -f2-)"
+          session="$(ADMIN_EMAIL=admin@example.com AUTH_SECRET="$auth_secret" npx tsx scripts/e2e/staff-session.ts)"
+          echo "::add-mask::$session"
+          admin_pages="$(find app/admin -name page.tsx | sed 's#^app##; s#/page.tsx$##' | grep -v '\[' | grep -v '^/admin/login$' | sort | paste -sd, -)"
+          BASE=http://127.0.0.1:8787 SESSION="$session" ADMIN_PAGES="$admin_pages" node scripts/e2e/accessibility.mjs
 
       # The launch clean-up (Actions > Launch clean-up) on this throwaway database: fake test
       # orders and customers are added, then preview, refusals, a clean keeping two orders and a

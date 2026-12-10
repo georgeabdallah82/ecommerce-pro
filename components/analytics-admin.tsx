@@ -208,7 +208,7 @@ export default function AnalyticsAdmin() {
               </div>
             </>}
           </div>
-          <select className={styles.compareSelect} value={compareMode} onChange={e => setCompareMode(e.target.value)}>
+          <select className={styles.compareSelect} aria-label="Compare with" value={compareMode} onChange={e => setCompareMode(e.target.value)}>
             {COMPARE_OPTIONS.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
           <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={tab === 'overview' ? load : tab === 'profit' ? () => setProfitReloadKey(k => k + 1) : () => setDiscountsReloadKey(k => k + 1)} disabled={loading || discountsLoading}>
@@ -392,7 +392,7 @@ export default function AnalyticsAdmin() {
             !discounts.rows.length ? (
               <div className={ui.empty}><Tag size={28} /><h3>No discounts used yet</h3><p className={ui.muted}>Discount performance for this period will show up here once customers start using codes.</p></div>
             ) : (
-              <div className={ui.tableWrap}>
+              <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Report table">
                 <table className={`${ui.table} productTable`}>
                   <thead><tr><th>Code</th><th>Type</th><th>Times used</th><th>Discount given</th><th>Revenue</th></tr></thead>
                   <tbody>

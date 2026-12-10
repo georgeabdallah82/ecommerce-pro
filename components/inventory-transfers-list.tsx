@@ -53,7 +53,7 @@ export default function InventoryTransfersList({ initial, canManage }: { initial
       </div>
 
       <div className={`${ui.card} ${styles.tableCard}`}>
-        <div className={ui.tableWrap}>
+        <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Inventory transfers">
           <table className={`${ui.table} ${styles.resultsTable}`}>
             <thead><tr><th>Reference</th><th>Route</th><th>Status</th><th>Items</th><th>Created</th></tr></thead>
             <tbody>
