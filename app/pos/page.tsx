@@ -5,6 +5,7 @@ import { hasPermission } from '@/lib/permissions'
 import { getStoreCurrency } from '@/lib/store-currency'
 import { getThemeState } from '@/lib/theme'
 import PosTill from '@/components/pos-till'
+import { discountLimitFor, getDiscountLimit } from '@/lib/pos'
 
 // The shop's till (docs/till-2026-12.md), served on its own address (lib/pos-host.ts). Staff sign in with the usual
 // staff sign-in (password and 2-step code); a cashier needs only the "Shop till" permission (Users & roles).
@@ -25,7 +26,7 @@ export default async function PosPage() {
       </main>
     )
   }
-  const [currency, themeState] = await Promise.all([getStoreCurrency(), getThemeState().catch(() => null)])
+  const [currency, themeState, limit] = await Promise.all([getStoreCurrency(), getThemeState().catch(() => null), getDiscountLimit()])
   const storeName = String((themeState?.theme as any)?.brandName || 'Shop').trim()
-  return <PosTill cashierName={user.name?.trim() || user.email} storeName={storeName} currency={currency} canDiscount={hasPermission(user, 'pos.discount')} />
+  return <PosTill cashierId={user.id} cashierName={user.name?.trim() || user.email} storeName={storeName} currency={currency} canDiscount={hasPermission(user, 'pos.discount')} discountLimit={discountLimitFor(user, limit)} />
 }

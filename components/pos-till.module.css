@@ -30,7 +30,6 @@
 .searchIcon { position: absolute; left: 14px; color: var(--muted); pointer-events: none; }
 .scanIcon { position: absolute; right: 14px; color: var(--muted); pointer-events: none; }
 .clearSearch { position: absolute; right: 6px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; border-radius: 10px; color: var(--muted); }
-.notice { min-height: 0; }
 .noticeError, .noticeInfo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; font-weight: 500; }
 .noticeError { background: var(--danger-soft); color: var(--danger); }
 .noticeInfo { background: var(--accent-soft); color: var(--accent); }
@@ -50,6 +49,22 @@
 .stock { color: var(--muted); font-size: 13px; }
 .stockLow { color: var(--warn); font-size: 13px; font-weight: 600; }
 .stockOut { color: var(--danger); font-size: 13px; font-weight: 600; }
+.tileActive { border-color: var(--accent); box-shadow: 0 0 0 3px #b7dccf; }
+.hint { margin: 0; color: var(--muted); font-size: 13px; }
+.review { position: relative; padding: 10px 40px 10px 12px; border-radius: 10px; background: #fff6e5; color: #5c3b00; }
+.review p, .review ul { margin: 0; }
+.review ul { padding-left: 18px; }
+.review > button { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: transparent; border-radius: 8px; color: inherit; }
+.inlineButton { margin-left: 8px; min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid currentColor; background: #fff; color: inherit; font-weight: 700; }
+.notice { display: flex; flex-direction: column; gap: 6px; }
+.lineBad { background: var(--danger-soft); }
+.lineIssue { color: var(--danger); font-size: 13px; font-weight: 600; }
+.limit { color: var(--muted); font-weight: 400; }
+.fieldError { margin: 4px 0 0; color: var(--danger); font-size: 13px; font-weight: 600; }
+.secondary, .danger { min-height: 48px; padding: 0 18px; border-radius: var(--radius); font-weight: 700; }
+.secondary { border: 1px solid var(--line); background: var(--surface); }
+.danger { border: 0; background: var(--danger); color: #fff; }
+.confirmRow { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 .empty { grid-column: 1 / -1; color: var(--muted); text-align: center; padding: 32px 0; }
 
 .cart { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-left: 1px solid var(--line); padding: 16px; gap: 12px; }
