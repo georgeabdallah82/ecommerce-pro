@@ -35,7 +35,7 @@ test('a category without a photo gets a department glyph from its name, not one 
   const sections = read('components/storefront-sections.tsx')
   assert.match(sections, /createElement\(GLYPH_ICONS\[categoryGlyph\(name\)\]/)
   assert.doesNotMatch(sections, /LayoutGrid/, 'the old placeholder is gone')
-  assert.match(sections, /<img src=\{photo\} alt="" /, 'the photo is decorative: the name is right beside it')
+  assert.match(sections, /<img src=\{photo\} \{\.\.\.responsiveImage\(photo,'icon'\)\} alt="" /, 'the photo is decorative: the name is right beside it')
 })
 
 test('the category strip: wide cards for up to four categories, rows of tiles on phones for more, a visible focus ring', () => {

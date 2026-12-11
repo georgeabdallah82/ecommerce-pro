@@ -8,6 +8,10 @@ import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import { ProductCard, StoreImage, img, money } from '@/components/storefront-sections'
+import { responsiveImage } from '@/lib/image-url'
+
+// A <source> for phones: right-sized copies when resizing is on (lib/image-url.ts), else the image itself.
+const sourceSet = (src: string) => { const r = responsiveImage(src, 'hero'); return r.srcSet ? { srcSet: r.srcSet, sizes: r.sizes } : { srcSet: src } }
 import { useCart } from '@/components/cart-provider'
 import { useI18n } from '@/components/lang-provider'
 import { useStoreWhatsapp } from '@/components/use-store-whatsapp'
@@ -143,8 +147,8 @@ export function HeroSlider({ section, preview, selected, click }: Pick<Common, '
             )
             const picture = t.imageUrl ? (
               <picture className="mkSlidePic">
-                {t.mobileImageUrl ? <source media="(max-width: 760px)" srcSet={img(t.mobileImageUrl)} /> : null}
-                <img src={img(t.imageUrl)} alt={t.imageAlt || ''} loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'auto'} decoding="async" />
+                {t.mobileImageUrl ? <source media="(max-width: 760px)" {...sourceSet(img(t.mobileImageUrl))} /> : null}
+                <img src={img(t.imageUrl)} {...responsiveImage(img(t.imageUrl), 'hero')} alt={t.imageAlt || ''} loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'auto'} decoding="async" />
               </picture>
             ) : <div className="mkSlidePic mkSlidePicEmpty" />
             return (
