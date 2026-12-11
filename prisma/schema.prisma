@@ -429,6 +429,8 @@ model Order {
   // change), and the till's own reference for the sale, so a retried or double-tapped sale is recorded once.
   channel             String?
   cashierId           String?
+  // The till (terminal) the sale was rung up on: a sale reference belongs to its cashier and till (lib/pos.ts).
+  terminalId          String?
   tendersJson         String?
   clientRef           String?              @unique
   createdAt           DateTime             @default(now())

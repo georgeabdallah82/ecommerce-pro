@@ -2,16 +2,19 @@ import { db } from '@/lib/prisma'
 import { requirePermission } from '@/lib/auth'
 import { routeError } from '@/lib/api-error'
 import { json } from '@/lib/utils'
-import { availableQuantity } from '@/lib/inventory'
+import { stockView } from '@/lib/pos-stock'
 
-// The till's product list (docs/till-2026-12.md): what can be sold at the counter, with its price and how many are on
-// the shelf. ?q= is typed text or a scanned barcode. A barcode or SKU that matches exactly comes back as `exact`, so a
-// scan goes straight into the cart; otherwise products whose name, SKU or barcode contain the text.
+// The till's product list (docs/till-2026-12.md): what can be sold at the counter, its price and how many are on the
+// shelf (lib/pos-stock.ts: options that share the product's stock share one count). ?q= is typed text or a scanned
+// code. Only a barcode or SKU that matches exactly comes back as `exact` (a scan goes straight into the cart); a code
+// that matches something not for sale comes back as `unavailable`, with the reason, instead of "nothing found".
 const NO_STORE = { 'Cache-Control': 'no-store' }
+const LIMIT = 40
+const SELLABLE = { status: 'ACTIVE' as const, giftCard: false }
 
 type Row = Awaited<ReturnType<typeof load>>[number]
 const load = (where: object, take: number) => db.product.findMany({
-  where: { status: 'ACTIVE', giftCard: false, ...where },
+  where: { ...SELLABLE, ...where },
   orderBy: [{ featured: 'desc' }, { name: 'asc' }],
   take,
   select: {
@@ -23,42 +26,48 @@ const load = (where: object, take: number) => db.product.findMany({
 })
 
 function shape(p: Row) {
-  const unlimited = !p.trackInventory || p.continueSellingWhenOutOfStock
-  const stockOf = (variantId: string | null) => {
-    if (unlimited) return null
-    const own = variantId ? p.inventory.filter(i => i.variantId === variantId) : []
-    const rows = own.length ? own : p.inventory.filter(i => !i.variantId)
-    return rows.reduce((sum, r) => sum + availableQuantity(r), 0)
-  }
+  const stock = stockView(p)
   return {
     id: p.id, name: p.name, sku: p.sku, barcode: p.barcode, price: p.basePrice, image: p.images[0]?.url ?? null,
-    stock: p.variants.length ? null : stockOf(null),
-    variants: p.variants.map(v => ({ id: v.id, name: v.name, sku: v.sku, barcode: v.barcode, price: v.price ?? p.basePrice, stock: stockOf(v.id) })),
+    stock: stock.total, pool: stock.productPool, pools: stock.pools,
+    variants: p.variants.map(v => { const pool = stock.unlimited ? null : stock.variantPools[v.id]; return { id: v.id, name: v.name, sku: v.sku, barcode: v.barcode, price: v.price ?? p.basePrice, pool, stock: pool ? stock.pools[pool] ?? 0 : null } }),
   }
+}
+
+// A code that matches a product or option exactly, sellable or not.
+async function exactMatch(code: string) {
+  const [variant, product] = await Promise.all([
+    db.productVariant.findFirst({ where: { OR: [{ barcode: code }, { sku: code }] }, select: { id: true, name: true, product: { select: { id: true, name: true, status: true, giftCard: true } } } }),
+    db.product.findFirst({ where: { OR: [{ barcode: code }, { sku: code }] }, select: { id: true, name: true, status: true, giftCard: true } }),
+  ])
+  const hit = variant ? { product: variant.product, variantId: variant.id, label: `${variant.product.name} — ${variant.name}` } : product ? { product, variantId: null, label: product.name } : null
+  if (!hit) return null
+  const reason = hit.product.status === 'DRAFT' ? 'is a draft, not for sale yet' : hit.product.status === 'ARCHIVED' ? 'is archived, no longer for sale' : hit.product.giftCard ? 'is a gift card: sell gift cards from the admin' : null
+  return { productId: hit.product.id, variantId: hit.variantId, label: hit.label, reason }
 }
 
 export async function GET(req: Request) {
   try {
     await requirePermission('pos.sell')
     const q = (new URL(req.url).searchParams.get('q') || '').trim().slice(0, 100)
-    if (!q) return json({ products: (await load({}, 60)).map(shape), exact: null }, { headers: NO_STORE })
+    if (!q) return json({ products: (await load({}, LIMIT)).map(shape), exact: null, unavailable: null }, { headers: NO_STORE })
 
-    // A scan: the product or option with exactly this barcode or SKU.
-    const [product, variant] = await Promise.all([
-      db.product.findFirst({ where: { status: 'ACTIVE', giftCard: false, OR: [{ barcode: q }, { sku: q }] }, select: { id: true } }),
-      db.productVariant.findFirst({ where: { OR: [{ barcode: q }, { sku: q }], product: { status: 'ACTIVE', giftCard: false } }, select: { id: true, productId: true } }),
-    ])
-    const exactProductId = variant?.productId ?? product?.id ?? null
-    if (exactProductId) {
-      const [row] = await load({ id: exactProductId }, 1)
-      if (row) return json({ products: [shape(row)], exact: { productId: row.id, variantId: variant?.id ?? null } }, { headers: NO_STORE })
+    const exact = await exactMatch(q)
+    if (exact?.reason) return json({ products: [], exact: null, unavailable: { label: exact.label, reason: exact.reason } }, { headers: NO_STORE })
+    if (exact) {
+      const [row] = await load({ id: exact.productId }, 1)
+      if (row) return json({ products: [shape(row)], exact: { productId: row.id, variantId: exact.variantId }, unavailable: null }, { headers: NO_STORE })
     }
-    const rows = await load({ OR: [
-      { name: { contains: q, mode: 'insensitive' } },
-      { sku: { contains: q, mode: 'insensitive' } },
-      { barcode: { contains: q } },
-      { variants: { some: { OR: [{ sku: { contains: q, mode: 'insensitive' } }, { barcode: { contains: q } }, { name: { contains: q, mode: 'insensitive' } }] } } },
-    ] }, 60)
-    return json({ products: rows.map(shape), exact: null }, { headers: NO_STORE })
+    // One character: names, SKUs and barcodes that start with it (anything containing it would be most of the shop).
+    const contains = q.length === 1
+      ? [{ name: { startsWith: q, mode: 'insensitive' } }, { sku: { startsWith: q, mode: 'insensitive' } }, { barcode: { startsWith: q } }]
+      : [
+        { name: { contains: q, mode: 'insensitive' } },
+        { sku: { contains: q, mode: 'insensitive' } },
+        { barcode: { contains: q } },
+        { variants: { some: { OR: [{ sku: { contains: q, mode: 'insensitive' } }, { barcode: { contains: q } }, { name: { contains: q, mode: 'insensitive' } }] } } },
+      ]
+    const rows = await load({ OR: contains }, LIMIT)
+    return json({ products: rows.map(shape), exact: null, unavailable: null }, { headers: NO_STORE })
   } catch (e) { return routeError(e, 'Unable to load products', 400, NO_STORE) }
 }

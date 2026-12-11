@@ -1,11 +1,12 @@
 import { db } from '@/lib/prisma'
-import { fulfillOrderStock, reserveStock, undoReservations } from '@/lib/inventory'
+import { fulfillOrderStock, reserveStock } from '@/lib/inventory'
 import { nextOrderNumber } from '@/lib/order-number'
 import { getStoreCurrency } from '@/lib/store-currency'
 import { dispatchWebhookEvent } from '@/lib/webhooks'
 import { runInBackground } from '@/lib/background'
 import { userError } from '@/lib/user-error'
 import { isUniqueConflict } from '@/lib/error-classify'
+import { stockView } from '@/lib/pos-stock'
 
 // The shop's till (docs/till-2026-12.md). A sale rung up at the counter becomes an ordinary order, so stock, reports,
 // returns and the customer's history all see it, marked channel "pos": paid, handed over and done on the spot.
@@ -15,54 +16,115 @@ export { POS_CHANNEL, TENDER_METHODS, TENDER_LABEL, MAX_LINES, MAX_QUANTITY, dis
 export type { TenderMethod, Tender, SaleLineInput, DiscountInput } from '@/lib/pos-math'
 import { POS_CHANNEL, TENDER_LABEL, MAX_LINES, MAX_QUANTITY, discountAmount, settleTenders, primaryMethod, validClientRef, type DiscountInput, type SaleLineInput } from '@/lib/pos-math'
 
-type Cashier = { id: string; name?: string | null; email: string }
-export type SaleInput = { clientRef: unknown; lines: unknown; discount?: DiscountInput; tenders: unknown; customer?: { name?: unknown; phone?: unknown; email?: unknown }; note?: unknown }
+type Cashier = { id: string; name?: string | null; email: string; role?: string }
+export type SaleInput = {
+  clientRef: unknown; terminalId: unknown; expectedTotal?: unknown; lines: unknown; discount?: DiscountInput; tenders: unknown
+  customer?: { name?: unknown; phone?: unknown; email?: unknown }; note?: unknown
+}
 
-export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { canDiscount: boolean }) {
-  const clientRef = validClientRef(input.clientRef)
-  if (!clientRef) throw userError('This sale has no reference. Start the sale again.')
-  // Already recorded (a retry after a dropped connection, or a double tap): the same order, not a second one.
-  const existing = await db.order.findUnique({ where: { clientRef } })
-  if (existing) return { order: existing, replay: true }
+// ---- Settings (Admin › Till) ----
+export const DISCOUNT_LIMIT_KEY = 'pos.discountLimitPercent'
+export const DEFAULT_DISCOUNT_LIMIT = 20
+export function parseDiscountLimit(raw: unknown): number {
+  const n = Math.round(Number(raw))
+  return raw === undefined || raw === null || raw === '' || !Number.isFinite(n) ? DEFAULT_DISCOUNT_LIMIT : Math.max(0, Math.min(100, n))
+}
+export async function getDiscountLimit(): Promise<number> {
+  const row = await db.setting.findUnique({ where: { key: DISCOUNT_LIMIT_KEY } }).catch(() => null)
+  return parseDiscountLimit(row?.value)
+}
+// The owner is not held to the till's discount limit; everyone else with the discount permission is.
+export function discountLimitFor(user: { role?: string }, limit: number): number | null {
+  return user.role === 'SUPER_ADMIN' ? null : limit
+}
 
-  const rawLines = Array.isArray(input.lines) ? input.lines as SaleLineInput[] : []
-  if (!rawLines.length) throw userError('The cart is empty.')
-  if (rawLines.length > MAX_LINES) throw userError(`A sale can have at most ${MAX_LINES} lines.`)
-  const merged = new Map<string, { productId: string; variantId: string | null; quantity: number }>()
-  for (const line of rawLines) {
+// The till's terminal: a random name the till's browser keeps (components/pos-till.tsx). Not a secret: it ties a sale
+// reference to the till that made it, so another till or cashier can never claim (or read) that sale.
+export function validTerminalId(id: unknown): string | null {
+  const value = String(id ?? '').trim()
+  return /^[A-Za-z0-9_-]{8,64}$/.test(value) ? value : null
+}
+
+// ---- Pricing a cart (the till's check before payment, and the sale itself) ----
+export type CartProblem = { key: string; productId: string; variantId: string | null; kind: 'gone' | 'not_for_sale' | 'gift_card' | 'choose_option' | 'no_option' | 'stock'; message: string; available?: number }
+export type PricedLine = { key: string; productId: string; variantId: string | null; name: string; sku: string; quantity: number; unitPrice: number; totalPrice: number; pool: string | null; available: number | null }
+
+function normalizeLines(raw: unknown) {
+  const list = Array.isArray(raw) ? raw as SaleLineInput[] : []
+  if (!list.length) throw userError('The cart is empty.')
+  if (list.length > MAX_LINES) throw userError(`A sale can have at most ${MAX_LINES} lines.`)
+  const merged = new Map<string, { key: string; productId: string; variantId: string | null; quantity: number }>()
+  for (const line of list) {
     const productId = String(line?.productId || '')
     const variantId = line?.variantId ? String(line.variantId) : null
     const quantity = Math.floor(Number(line?.quantity))
-    if (!productId) throw userError('A line in the cart has no product.')
+    if (!productId || productId.length > 64) throw userError('A line in the cart has no product.')
     if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) throw userError(`Quantity must be between 1 and ${MAX_QUANTITY}.`)
     const key = `${productId}:${variantId ?? ''}`
     const next = (merged.get(key)?.quantity ?? 0) + quantity
     if (next > MAX_QUANTITY) throw userError(`Quantity must be between 1 and ${MAX_QUANTITY}.`)
-    merged.set(key, { productId, variantId, quantity: next })
+    merged.set(key, { key, productId, variantId, quantity: next })
   }
+  return [...merged.values()]
+}
 
-  const productIds = [...new Set([...merged.values()].map(l => l.productId))]
-  const products = await db.product.findMany({ where: { id: { in: productIds }, status: 'ACTIVE' }, include: { variants: true, inventory: true } })
+export async function priceCart(rawLines: unknown, rawDiscount: DiscountInput, opts: { canDiscount: boolean; discountLimit: number | null }) {
+  const lines = normalizeLines(rawLines)
+  const products = await db.product.findMany({ where: { id: { in: [...new Set(lines.map(l => l.productId))] } }, include: { variants: true, inventory: true } })
   const byId = new Map(products.map(p => [p.id, p]))
-  let subtotal = 0
-  const items: { productId: string; variantId: string | null; name: string; sku: string; quantity: number; unitPrice: number; totalPrice: number }[] = []
-  for (const line of merged.values()) {
+  const problems: CartProblem[] = []
+  const priced: PricedLine[] = []
+  const demand: Record<string, number> = {}
+  for (const line of lines) {
     const product = byId.get(line.productId)
-    if (!product) throw userError('A product in the cart is no longer for sale. Remove it and try again.')
-    if (product.giftCard) throw userError(`${product.name} is a gift card: sell gift cards from the admin.`)
+    const base = { key: line.key, productId: line.productId, variantId: line.variantId }
+    if (!product) { problems.push({ ...base, kind: 'gone', message: 'A product in the cart no longer exists. Remove it.' }); continue }
+    if (product.status !== 'ACTIVE') { problems.push({ ...base, kind: 'not_for_sale', message: `${product.name} is not for sale right now (${product.status === 'DRAFT' ? 'draft' : 'archived'}). Remove it.` }); continue }
+    if (product.giftCard) { problems.push({ ...base, kind: 'gift_card', message: `${product.name} is a gift card: sell gift cards from the admin.` }); continue }
     const variant = line.variantId ? product.variants.find(v => v.id === line.variantId) : undefined
-    if (line.variantId && !variant) throw userError(`That option of ${product.name} no longer exists.`)
-    if (!line.variantId && product.variants.length > 0) throw userError(`Choose an option for ${product.name}.`)
+    if (line.variantId && !variant) { problems.push({ ...base, kind: 'no_option', message: `That option of ${product.name} no longer exists. Remove it and choose again.` }); continue }
+    if (!line.variantId && product.variants.length > 0) { problems.push({ ...base, kind: 'choose_option', message: `Choose an option for ${product.name}.` }); continue }
+    const stock = stockView(product)
+    const pool = stock.unlimited ? null : (variant ? stock.variantPools[variant.id] : stock.productPool) ?? null
     const unitPrice = variant?.price ?? product.basePrice
-    subtotal += unitPrice * line.quantity
-    items.push({ productId: product.id, variantId: variant?.id ?? null, name: product.name + (variant ? ` — ${variant.name}` : ''), sku: variant?.sku ?? product.sku, quantity: line.quantity, unitPrice, totalPrice: unitPrice * line.quantity })
+    priced.push({ ...base, name: product.name + (variant ? ` — ${variant.name}` : ''), sku: variant?.sku ?? product.sku, quantity: line.quantity, unitPrice, totalPrice: unitPrice * line.quantity, pool, available: pool ? stock.pools[pool] ?? 0 : null })
+    if (pool) demand[pool] = (demand[pool] ?? 0) + line.quantity
   }
+  // Options that share the product's stock are checked together: two lines may not each take the same units.
+  const reported = new Set<string>()
+  for (const line of priced) {
+    if (!line.pool || line.available === null || demand[line.pool] <= line.available || reported.has(line.pool)) continue
+    reported.add(line.pool)
+    const sharing = priced.filter(l => l.pool === line.pool).length > 1
+    problems.push({ key: line.key, productId: line.productId, variantId: line.variantId, kind: 'stock', available: line.available, message: line.available <= 0 ? `${line.name} is out of stock.` : `Only ${line.available} of ${sharing ? line.name.split(' — ')[0] : line.name} on the shelf${sharing ? ' (its options share them)' : ''}.` })
+  }
+  const subtotal = priced.reduce((sum, l) => sum + l.totalPrice, 0)
+  const wantsDiscount = !!rawDiscount && Number(rawDiscount.value) > 0
+  if (wantsDiscount && !opts.canDiscount) throw userError('You cannot give discounts at the till. Ask a manager.', 403, 'DISCOUNT_NOT_ALLOWED')
+  const discount = wantsDiscount ? discountAmount(subtotal, { type: rawDiscount!.type === 'percent' ? 'percent' : 'amount', value: Number(rawDiscount!.value) }) : 0
+  if (discount > 0 && opts.discountLimit !== null && subtotal > 0 && discount * 100 > subtotal * opts.discountLimit)
+    throw userError(`The most you can give at the till is ${opts.discountLimit}% (${(Math.floor(subtotal * opts.discountLimit / 100) / 100).toFixed(2)} on this sale). Ask the owner for more.`, 403, 'DISCOUNT_LIMIT')
+  return { lines: priced, problems, subtotal, discount, total: subtotal - discount }
+}
 
-  const wantsDiscount = !!input.discount && Number(input.discount.value) > 0
-  if (wantsDiscount && !opts.canDiscount) throw userError('You cannot give discounts at the till. Ask a manager.', 403)
-  const discount = wantsDiscount ? discountAmount(subtotal, { type: input.discount!.type === 'percent' ? 'percent' : 'amount', value: Number(input.discount!.value) }) : 0
-  const grandTotal = subtotal - discount
-  const { tenders, cashReceived, change } = settleTenders(grandTotal, input.tenders)
+// ---- Recording a sale ----
+export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { canDiscount: boolean; discountLimit: number | null }) {
+  const clientRef = validClientRef(input.clientRef)
+  if (!clientRef) throw userError('This sale has no reference. Start the sale again.')
+  const terminalId = validTerminalId(input.terminalId)
+  if (!terminalId) throw userError('This till has no name. Reload the till and try again.')
+  // Already recorded (a retry after a dropped connection, or a double tap): the same order, not a second one. A
+  // reference belongs to the cashier and till that made it: anyone else gets a refusal, not that sale's details.
+  const existing = await db.order.findUnique({ where: { clientRef } })
+  if (existing) return replayOf(existing, cashier.id, terminalId)
+
+  const priced = await priceCart(input.lines, input.discount, opts)
+  if (priced.problems.length) throw userError(priced.problems[0].message, 409, 'CART_CHANGED')
+  // What the cashier showed the customer must be what is charged: a price changed since the cart was checked is
+  // refused, and the till shows the new prices before taking payment again.
+  if (input.expectedTotal === undefined || Math.round(Number(input.expectedTotal)) !== priced.total)
+    throw userError(`The total is now ${(priced.total / 100).toFixed(2)}: prices changed since the cart was checked. Review the cart and charge again.`, 409, 'PRICE_CHANGED')
+  const { tenders, cashReceived, change } = settleTenders(priced.total, input.tenders)
 
   const name = String(input.customer?.name ?? '').trim().slice(0, 120)
   const phone = String(input.customer?.phone ?? '').trim().slice(0, 80) || null
@@ -76,50 +138,61 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
   const cashierName = cashier.name?.trim() || cashier.email
   const paid = tenders.map(t => `${TENDER_LABEL[t.method]} ${(t.amount / 100).toFixed(2)}`).join(', ')
   const address = { firstName: name || 'Walk-in customer', lastName: '', line1: 'Sold in the shop', line2: '', city: '', region: '', postalCode: '', country: '', phone: phone ?? '' }
+  const productIds = [...new Set(priced.lines.map(l => l.productId))]
 
-  let order: Awaited<ReturnType<typeof db.order.create>>
+  let order: any
   try {
+    // ONE all-or-nothing database transaction (requireTransaction, lib/prisma.ts): stock is held, the order and its
+    // payments are written, and the stock comes off the shelf. If any step fails, none of it is kept, and the till is
+    // told the sale did not go through. It is never run step by step: if a transaction cannot run, the till is asked
+    // to try again, and the same reference makes that retry safe.
     order = await db.$transaction(async (tx: any) => {
-      // The database client runs these steps one by one rather than all-or-nothing (lib/prisma.ts): if any step
-      // fails, hand back the stock this sale already took before giving up.
-      const taken: { inventoryId: string; quantity: number }[] = []
-      try {
-        for (const item of items) taken.push(...await reserveStock(tx, byId.get(item.productId)!, item.variantId, item.quantity, orderNumber))
-        const created = await tx.order.create({ data: {
-          orderNumber, userId: customer?.id ?? null, email, phone,
-          subtotal, discountTotal: discount, shippingTotal: 0, taxTotal: 0, grandTotal, currency,
-          status: 'DELIVERED', paymentStatus: 'PAID', fulfillmentStatus: 'FULFILLED', paymentMethod: primaryMethod(tenders),
-          shippingAddressJson: JSON.stringify(address), billingAddressJson: null, shippingMethod: 'In the shop', notes: note,
-          channel: POS_CHANNEL, cashierId: cashier.id, clientRef,
-          tendersJson: JSON.stringify({ tenders, cashReceived, change }),
-          items: { create: items },
-          events: { create: [{ status: 'DELIVERED', message: `Sold in the shop by ${cashierName}. Paid: ${paid}${change > 0 ? `; change ${(change / 100).toFixed(2)}` : ''}.` }] },
-          paymentTransactions: { create: tenders.map(t => ({ provider: 'pos', externalId: null, status: 'paid', amount: t.amount, currency })) },
-        } })
-        return created
-      } catch (error) {
-        await undoReservations(tx, taken, orderNumber, 'Till sale not completed').catch(() => undefined)
-        throw error
-      }
+      // Stock read inside the transaction: a count read before it may already be out of date when another sale has
+      // just taken the same units.
+      const byId = new Map<string, any>((await tx.product.findMany({ where: { id: { in: productIds } }, include: { inventory: true } })).map((p: any) => [p.id, p]))
+      for (const line of priced.lines) await reserveStock(tx, byId.get(line.productId)!, line.variantId, line.quantity, orderNumber)
+      const created = await tx.order.create({ data: {
+        orderNumber, userId: customer?.id ?? null, email, phone,
+        subtotal: priced.subtotal, discountTotal: priced.discount, shippingTotal: 0, taxTotal: 0, grandTotal: priced.total, currency,
+        status: 'DELIVERED', paymentStatus: 'PAID', fulfillmentStatus: 'FULFILLED', paymentMethod: primaryMethod(tenders),
+        shippingAddressJson: JSON.stringify(address), billingAddressJson: null, shippingMethod: 'In the shop', notes: note,
+        channel: POS_CHANNEL, cashierId: cashier.id, terminalId, clientRef,
+        tendersJson: JSON.stringify({ tenders, cashReceived, change }),
+        items: { create: priced.lines.map(l => ({ productId: l.productId, variantId: l.variantId, name: l.name, sku: l.sku, quantity: l.quantity, unitPrice: l.unitPrice, totalPrice: l.totalPrice })) },
+        events: { create: [{ status: 'DELIVERED', message: `Sold in the shop by ${cashierName}. Paid: ${paid}${change > 0 ? `; change ${(change / 100).toFixed(2)}` : ''}.` }] },
+        paymentTransactions: { create: tenders.map(t => ({ provider: 'pos', externalId: null, status: 'paid', amount: t.amount, currency })) },
+      } })
+      await fulfillOrderStock(tx, created.id)
+      return created
     }, { requireTransaction: true } as any)
-    // The goods leave with the customer: what was held for the sale comes off the shelf. The sale is paid and recorded
-    // either way; if this step fails the stock stays held for the order and the order says so, for staff to adjust.
-    try {
-      const orderId = order.id
-      await db.$transaction(async (tx: any) => { await fulfillOrderStock(tx, orderId) }, { requireTransaction: true } as any)
-    } catch (error) {
-      console.error('[pos] stock for a till sale was not taken off the shelf', order.orderNumber, error)
-      await db.orderEvent.create({ data: { orderId: order.id, status: 'DELIVERED', message: 'Stock for this sale is still held, not taken off the shelf. Adjust it in Inventory.' } }).catch(() => undefined)
-    }
   } catch (error) {
-    // Two tries of the same sale at the same moment: the first one recorded it.
+    // The same sale sent twice at the same moment: the first one recorded it.
     if (isUniqueConflict(error)) {
       const again = await db.order.findUnique({ where: { clientRef } })
-      if (again) return { order: again, replay: true }
+      if (again) return replayOf(again, cashier.id, terminalId)
     }
+    // Another sale took the last units between this sale's check and its shelf step: nothing was kept (one
+    // transaction), and the cashier is told plainly, not with a generic error.
+    const shelf = error instanceof Error ? /^Unable to fulfill stock for (.+)$/.exec(error.message) : null
+    if (shelf) throw userError(`Not enough stock for ${shelf[1]}: another sale just took it. Check the cart.`, 409, 'CART_CHANGED')
     throw error
   }
 
   runInBackground(dispatchWebhookEvent('order.created', { id: order.id, orderNumber: order.orderNumber, email: order.email, grandTotal: order.grandTotal, currency: order.currency, status: order.status, paymentStatus: order.paymentStatus }).catch(e => console.error('[webhook] order.created dispatch failed', e)))
   return { order, replay: false }
+}
+
+function replayOf(order: any, cashierId: string, terminalId: string) {
+  if (order.cashierId !== cashierId || order.terminalId !== terminalId) throw userError('This sale reference belongs to another till or cashier. Start the sale again.', 409, 'REF_TAKEN')
+  return { order, replay: true }
+}
+
+// Did a sale go through? For a till that lost the answer (connection dropped after "Complete sale"). Only the cashier
+// and till that made the reference learn anything about it.
+export async function saleStatus(cashierId: string, rawRef: unknown, rawTerminal: unknown) {
+  const clientRef = validClientRef(rawRef), terminalId = validTerminalId(rawTerminal)
+  if (!clientRef || !terminalId) throw userError('Unknown sale.')
+  const order = await db.order.findUnique({ where: { clientRef }, select: { id: true, orderNumber: true, grandTotal: true, currency: true, cashierId: true, terminalId: true, tendersJson: true } })
+  if (!order || order.cashierId !== cashierId || order.terminalId !== terminalId) return { recorded: false as const }
+  return { recorded: true as const, order: { id: order.id, orderNumber: order.orderNumber, grandTotal: order.grandTotal, currency: order.currency, ...(order.tendersJson ? JSON.parse(order.tendersJson) : {}) } }
 }

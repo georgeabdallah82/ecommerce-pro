@@ -10,17 +10,29 @@ import s from './pos-till.module.css'
 // press Enter); the cart is kept in this browser until the sale is done, so a reload or a dropped connection loses
 // nothing; the sale is sent with its own reference, so sending it again never records it twice.
 
-type Variant = { id: string; name: string; sku: string; barcode: string | null; price: number; stock: number | null }
-type Product = { id: string; name: string; sku: string; barcode: string | null; price: number; image: string | null; stock: number | null; variants: Variant[] }
-type Line = { key: string; productId: string; variantId: string | null; name: string; price: number; quantity: number; stock: number | null }
+type Variant = { id: string; name: string; sku: string; barcode: string | null; price: number; pool: string | null; stock: number | null }
+type Product = { id: string; name: string; sku: string; barcode: string | null; price: number; image: string | null; stock: number | null; pool: string | null; pools: Record<string, number>; variants: Variant[] }
+type Line = { key: string; productId: string; variantId: string | null; name: string; price: number; quantity: number; pool: string | null; available: number | null }
 type TenderRow = { id: string; method: TenderMethod; amount: string }
 type Done = { orderNumber: string; total: number; change: number; cashReceived: number; tenders: { method: TenderMethod; amount: number }[] }
+type Confirm = { title: string; body: string; confirm: string; onConfirm: () => void }
+type Problem = { key: string; message: string }
 
-const CART_KEY = 'pos.cart.v1'
+// What this browser keeps between reloads: the cart's lines, discount and sale reference, per cashier (another cashier
+// signing in on the same till never sees it), for at most a working day. Customer details and notes are never saved.
+const cartKey = (cashierId: string) => `pos.cart.v2:${cashierId}`
+const TERMINAL_KEY = 'pos.terminal'
+const CART_MAX_AGE_MS = 16 * 60 * 60 * 1000
 const newRef = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '')
 const METHOD_ICON = { CASH: Banknote, CARD: CreditCard, BANK_TRANSFER: Landmark } as const
 const toCents = (text: string) => { const n = Number(String(text).replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? Math.round(n * 100) : 0 }
 const fromCents = (cents: number) => (cents / 100).toFixed(2)
+const isEditable = (el: EventTarget | null) => el instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)
+const storage = {
+  get(key: string) { try { return localStorage.getItem(key) } catch { return null } },
+  set(key: string, value: string) { try { localStorage.setItem(key, value) } catch {} },
+  remove(key: string) { try { localStorage.removeItem(key) } catch {} },
+}
 
 // The typed quantity is kept as typed until the box is left or Enter is pressed: clearing it to type a new number must
 // not empty the line on the way. An empty or invalid entry goes back to the quantity it had.
@@ -30,70 +42,133 @@ function QtyInput({ quantity, label, onCommit }: { quantity: number; label: stri
   return <input type="text" inputMode="numeric" pattern="[0-9]*" value={draft ?? String(quantity)} onChange={e => setDraft(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit() } }} onFocus={e => e.target.select()} aria-label={label}/>
 }
 
-export default function PosTill({ cashierName, storeName, currency, canDiscount }: { cashierName: string; storeName: string; currency: string; canDiscount: boolean }) {
+export default function PosTill({ cashierId, cashierName, storeName, currency, canDiscount, discountLimit }: { cashierId: string; cashierName: string; storeName: string; currency: string; canDiscount: boolean; discountLimit: number | null }) {
   const money = useCallback((cents: number) => { try { return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100) } catch { return `${currency} ${fromCents(cents)}` } }, [currency])
   const [query, setQuery] = useState('')
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
+  const [active, setActive] = useState(-1)
   const [notice, setNotice] = useState<{ tone: 'error' | 'info'; text: string } | null>(null)
+  const [review, setReview] = useState<string[]>([])
+  const [problems, setProblems] = useState<Problem[]>([])
   const [lines, setLines] = useState<Line[]>([])
   const [discount, setDiscount] = useState<{ type: 'amount' | 'percent'; value: string }>({ type: 'amount', value: '' })
   const [customer, setCustomer] = useState({ name: '', phone: '', email: '' })
   const [showCustomer, setShowCustomer] = useState(false)
   const [note, setNote] = useState('')
   const [saleRef, setSaleRef] = useState('')
+  const [terminalId, setTerminalId] = useState('')
   const [picker, setPicker] = useState<Product | null>(null)
   const [paying, setPaying] = useState(false)
+  const [checking, setChecking] = useState(false)
   const [tenders, setTenders] = useState<TenderRow[]>([])
   const [submitting, setSubmitting] = useState(false)
   const [payError, setPayError] = useState('')
+  const [unsure, setUnsure] = useState(false)
   const [done, setDone] = useState<Done | null>(null)
+  const [confirm, setConfirm] = useState<Confirm | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const pickerRef = useRef<HTMLDivElement>(null)
   const payRef = useRef<HTMLDivElement>(null)
   const doneRef = useRef<HTMLDivElement>(null)
+  const confirmRef = useRef<HTMLDivElement>(null)
   const restored = useRef(false)
-  const searchSeq = useRef(0)
+  const searchAbort = useRef<AbortController | null>(null)
+  const scanQueue = useRef<string[]>([])
+  const scanning = useRef(false)
+  const lastScan = useRef({ code: '', at: 0 })
+  const keyBuffer = useRef({ text: '', at: 0 })
+  // The cart as of the last change, for checks made between two quick changes (two scans before a re-render).
+  const linesRef = useRef<Line[]>([])
+  const updateLines = useCallback((change: Line[] | ((current: Line[]) => Line[])) => {
+    const next = typeof change === 'function' ? change(linesRef.current) : change
+    linesRef.current = next
+    setLines(next)
+  }, [])
+  const checkCartRef = useRef<((current: Line[], why: 'restore' | 'pay') => Promise<string>) | null>(null)
   useDialogFocus(!!picker, pickerRef)
   useDialogFocus(paying, payRef)
   useDialogFocus(!!done, doneRef)
-  const finishDone = () => { setDone(null); setTimeout(() => searchRef.current?.focus(), 0) }
-
-  // The cart survives a reload (this browser only).
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(CART_KEY) || 'null')
-      if (saved && Array.isArray(saved.lines)) {
-        setLines(saved.lines); setSaleRef(saved.saleRef || newRef())
-        if (saved.discount) setDiscount(saved.discount)
-        if (saved.customer) setCustomer(saved.customer)
-        if (typeof saved.note === 'string') setNote(saved.note)
-      } else setSaleRef(newRef())
-    } catch { setSaleRef(newRef()) }
-    restored.current = true
-  }, [])
-  useEffect(() => {
-    if (!restored.current) return
-    try { localStorage.setItem(CART_KEY, JSON.stringify({ lines, saleRef, discount, customer, note })) } catch {}
-  }, [lines, saleRef, discount, customer, note])
+  useDialogFocus(!!confirm, confirmRef)
+  const focusSearch = () => setTimeout(() => searchRef.current?.focus(), 0)
+  const finishDone = () => { setDone(null); focusSearch() }
 
   const subtotal = useMemo(() => lines.reduce((sum, l) => sum + l.price * l.quantity, 0), [lines])
   const discountValue = canDiscount ? discountAmount(subtotal, { type: discount.type, value: discount.type === 'percent' ? Number(discount.value) || 0 : toCents(discount.value) }) : 0
+  const overLimit = discountLimit !== null && subtotal > 0 && discountValue * 100 > subtotal * discountLimit
   const total = subtotal - discountValue
   const itemCount = lines.reduce((sum, l) => sum + l.quantity, 0)
+  const lineProblem = (key: string) => problems.find(p => p.key === key)?.message
 
+  // ---- The cart against the server: today's prices, what is still for sale, what is on the shelf ----
+  const checkCart = useCallback(async (current: Line[], why: 'restore' | 'pay'): Promise<'ok' | 'changed' | 'blocked' | 'error'> => {
+    if (!current.length) return 'ok'
+    try {
+      const res = await fetch('/api/pos/cart', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lines: current.map(l => ({ productId: l.productId, variantId: l.variantId, quantity: l.quantity })), discount: canDiscount && discountValue > 0 ? { type: discount.type, value: discount.type === 'percent' ? Number(discount.value) : toCents(discount.value) } : null }) })
+      const data = await res.json().catch(() => ({}))
+      if (res.status === 401) { location.assign('/admin/login'); return 'error' }
+      if (!res.ok) { setNotice({ tone: 'error', text: data.error || 'Could not check the cart.' }); return 'error' }
+      const fresh = new Map<string, any>((data.lines || []).map((l: any) => [l.key, l]))
+      const changes: string[] = []
+      const next = current.map(l => {
+        const f = fresh.get(l.key)
+        if (!f) return l
+        if (f.unitPrice !== l.price) changes.push(`${f.name}: ${money(l.price)} → ${money(f.unitPrice)}`)
+        return { ...l, name: f.name, price: f.unitPrice, pool: f.pool, available: f.available }
+      })
+      updateLines(next)
+      setProblems((data.problems || []).map((p: any) => ({ key: p.key, message: p.message })))
+      if (changes.length) setReview([why === 'restore' ? 'Prices changed since this cart was saved:' : 'Prices changed. Check the total, then charge again:', ...changes])
+      if ((data.problems || []).length) return 'blocked'
+      return changes.length ? 'changed' : 'ok'
+    } catch {
+      setNotice({ tone: 'error', text: 'No connection. Check the internet and try again.' })
+      return 'error'
+    }
+  }, [canDiscount, discount, discountValue, money, updateLines])
+  useEffect(() => { checkCartRef.current = checkCart }, [checkCart])
+
+  // This till's name, and this cashier's cart, back after a reload. A cart older than a working day is dropped; the
+  // round-1 cart (not tied to a cashier, and holding customer details) is removed.
+  useEffect(() => {
+    let terminal = storage.get(TERMINAL_KEY)
+    if (!terminal || !/^[A-Za-z0-9_-]{8,64}$/.test(terminal)) { terminal = newRef(); storage.set(TERMINAL_KEY, terminal) }
+    setTerminalId(terminal)
+    storage.remove('pos.cart.v1')
+    let saved: any = null
+    try { saved = JSON.parse(storage.get(cartKey(cashierId)) || 'null') } catch {}
+    if (saved && Array.isArray(saved.lines) && Date.now() - Number(saved.savedAt || 0) < CART_MAX_AGE_MS) {
+      updateLines(saved.lines); setSaleRef(saved.saleRef || newRef())
+      if (saved.discount) setDiscount(saved.discount)
+      if (saved.unsure) setUnsure(true)
+      if (saved.lines.length) setTimeout(() => checkCartRef.current?.(saved.lines, 'restore'), 0)
+    } else { storage.remove(cartKey(cashierId)); setSaleRef(newRef()) }
+    restored.current = true
+    // Once per cashier, on opening (checkCart changes with every discount keystroke and is not wanted here).
+  }, [cashierId, updateLines])
+  useEffect(() => {
+    if (!restored.current) return
+    if (!lines.length && !unsure) { storage.remove(cartKey(cashierId)); return }
+    storage.set(cartKey(cashierId), JSON.stringify({ lines, saleRef, discount, unsure, savedAt: Date.now() }))
+  }, [lines, saleRef, discount, unsure, cashierId])
+
+  // ---- Adding to the cart (stock counted per pool: options that share the product's stock share one count) ----
   const addLine = useCallback((product: Product, variant: Variant | null) => {
     const key = `${product.id}:${variant?.id ?? ''}`
-    const stock = variant ? variant.stock : product.stock
-    setLines(current => {
-      const existing = current.find(l => l.key === key)
-      const nextQty = (existing?.quantity ?? 0) + 1
-      if (stock !== null && nextQty > stock) { setNotice({ tone: 'error', text: stock <= 0 ? `${product.name} is out of stock.` : `Only ${stock} of ${product.name} on the shelf.` }); return current }
-      setNotice(null)
-      if (existing) return current.map(l => l.key === key ? { ...l, quantity: nextQty } : l)
-      return [...current, { key, productId: product.id, variantId: variant?.id ?? null, name: product.name + (variant ? ` — ${variant.name}` : ''), price: variant ? variant.price : product.price, quantity: 1, stock }]
+    const pool = variant ? variant.pool : product.pool
+    const available = pool ? (product.pools[pool] ?? 0) : null
+    const current = linesRef.current
+    const inPool = pool ? current.filter(l => l.pool === pool).reduce((sum, l) => sum + l.quantity, 0) : 0
+    if (available !== null && inPool + 1 > available) { setNotice({ tone: 'error', text: available <= 0 ? `${product.name} is out of stock.` : `Only ${available} of ${product.name} on the shelf.` }); return false }
+    setNotice(null)
+    updateLines(list => {
+      const existing = list.find(l => l.key === key)
+      if (existing) return list.map(l => l.key === key ? { ...l, quantity: l.quantity + 1, available } : l)
+      return [...list, { key, productId: product.id, variantId: variant?.id ?? null, name: product.name + (variant ? ` — ${variant.name}` : ''), price: variant ? variant.price : product.price, quantity: 1, pool, available }]
     })
-  }, [])
+    setProblems(list => list.filter(p => p.key !== key))
+    return true
+  }, [updateLines])
 
   const choose = useCallback((product: Product) => {
     if (product.variants.length === 1) addLine(product, product.variants[0])
@@ -101,69 +176,151 @@ export default function PosTill({ cashierName, storeName, currency, canDiscount 
     else addLine(product, null)
   }, [addLine])
 
-  const load = useCallback(async (text: string, fromEnter = false) => {
-    const seq = ++searchSeq.current
+  // ---- Search (typed) ----
+  const search = useCallback(async (text: string) => {
+    searchAbort.current?.abort()
+    const controller = new AbortController()
+    searchAbort.current = controller
     setLoading(true)
     try {
-      const res = await fetch(`/api/pos/products?q=${encodeURIComponent(text)}`, { cache: 'no-store' })
+      const res = await fetch(`/api/pos/products?q=${encodeURIComponent(text)}`, { cache: 'no-store', signal: controller.signal })
       const data = await res.json().catch(() => ({}))
-      if (seq !== searchSeq.current) return
       if (res.status === 401) { location.assign('/admin/login'); return }
       if (!res.ok) { setNotice({ tone: 'error', text: data.error || 'Could not load products.' }); return }
-      setProducts(data.products || [])
-      if (fromEnter) {
-        // A scan or an exact code: straight into the cart, box cleared for the next item.
-        const exact = data.exact as { productId: string; variantId: string | null } | null
-        const list: Product[] = data.products || []
-        const match = exact ? list.find(p => p.id === exact.productId) : list.length === 1 ? list[0] : null
-        if (match) {
-          const variant = exact?.variantId ? match.variants.find(v => v.id === exact.variantId) ?? null : null
-          if (variant) addLine(match, variant); else choose(match)
-          // Clearing the box reloads the full list (the search effect below).
-          setQuery('')
-        } else if (!list.length) setNotice({ tone: 'error', text: `Nothing matches “${text}”.` })
-      }
-    } catch {
-      if (seq === searchSeq.current) setNotice({ tone: 'error', text: 'No connection. Check the internet and try again.' })
-    } finally { if (seq === searchSeq.current) setLoading(false) }
-  }, [addLine, choose])
-
-  // The search box drives the list, the full list included when it is empty (on opening and after each scan).
+      setProducts(data.products || []); setActive(-1)
+    } catch (e) {
+      if ((e as Error)?.name !== 'AbortError') setNotice({ tone: 'error', text: 'No connection. Check the internet and try again.' })
+    } finally { if (searchAbort.current === controller) setLoading(false) }
+  }, [])
   useEffect(() => {
-    const id = setTimeout(() => { if (query.trim().length !== 1) load(query.trim()) }, 250)
+    const id = setTimeout(() => search(query.trim()), 200)
     return () => clearTimeout(id)
-  }, [query, load])
+  }, [query, search])
+  useEffect(() => { focusSearch() }, [])
 
-  // The search box is ready for the scanner when the till opens.
-  useEffect(() => { searchRef.current?.focus() }, [])
+  // ---- Scans: only an exact barcode or SKU goes straight into the cart. Scans are handled one after another in the
+  // order they came, so a fast run of scans is never lost or doubled; the same code twice within a scanner's bounce
+  // (under 150 ms) counts once. ----
+  const runScans = useCallback(async () => {
+    if (scanning.current) return
+    scanning.current = true
+    try {
+      while (scanQueue.current.length) {
+        const code = scanQueue.current.shift()!
+        try {
+          const res = await fetch(`/api/pos/products?q=${encodeURIComponent(code)}`, { cache: 'no-store' })
+          const data = await res.json().catch(() => ({}))
+          if (res.status === 401) { location.assign('/admin/login'); return }
+          if (!res.ok) { setNotice({ tone: 'error', text: data.error || 'Could not look that code up.' }); continue }
+          if (data.unavailable) { setNotice({ tone: 'error', text: `${data.unavailable.label} ${data.unavailable.reason}.` }); continue }
+          const exact = data.exact as { productId: string; variantId: string | null } | null
+          const match: Product | undefined = exact ? (data.products || []).find((p: Product) => p.id === exact.productId) : undefined
+          if (!exact || !match) { setNotice({ tone: 'error', text: `No product has the code “${code}”. To find it by name, type the name and choose it with ↓ and Enter.` }); continue }
+          const variant = exact.variantId ? match.variants.find(v => v.id === exact.variantId) ?? null : null
+          if (variant) addLine(match, variant); else choose(match)
+        } catch { setNotice({ tone: 'error', text: `No connection: “${code}” was not added. Scan it again when the internet is back.` }) }
+      }
+    } finally { scanning.current = false }
+  }, [addLine, choose])
+  const enqueueScan = useCallback((code: string) => {
+    const now = Date.now()
+    if (code === lastScan.current.code && now - lastScan.current.at < 150) return
+    lastScan.current = { code, at: now }
+    scanQueue.current.push(code)
+    runScans()
+  }, [runScans])
 
-  // Keys: "/" or F2 goes back to the search box from anywhere (unless typing in another field); Escape closes the
-  // open panel; Enter on the "sale complete" panel starts the next sale.
+  const onSearchSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    const text = query.trim()
+    if (!text) return
+    // A product chosen in the list with ↓/↑: that one. Otherwise the text is treated as a code.
+    if (active >= 0 && products[active]) { choose(products[active]); setQuery(''); setActive(-1); return }
+    setQuery('')
+    enqueueScan(text)
+  }
+  const onSearchKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown' && products.length) { e.preventDefault(); setActive(i => Math.min(products.length - 1, i + 1)) }
+    else if (e.key === 'ArrowUp' && products.length) { e.preventDefault(); setActive(i => Math.max(-1, i - 1)) }
+  }
+
+  // Keys anywhere on the till: "/" or F2 back to the search box; Escape closes the open panel; Enter on "sale
+  // complete" starts the next sale; and a scanner's code typed while no box has focus still counts as a scan.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const typing = e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)
+      if (confirm) { if (e.key === 'Escape') { e.preventDefault(); setConfirm(null) } return }
       if (done && (e.key === 'Escape' || (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)))) { e.preventDefault(); finishDone(); return }
       if (e.key === 'Escape') { if (picker) { e.preventDefault(); setPicker(null) } else if (paying && !submitting) { e.preventDefault(); setPaying(false) } return }
-      if ((e.key === '/' && !typing) || e.key === 'F2') { if (!picker && !paying && !done) { e.preventDefault(); searchRef.current?.focus() } }
+      if (picker || paying || done) return
+      if ((e.key === '/' && !isEditable(e.target)) || e.key === 'F2') { e.preventDefault(); searchRef.current?.focus(); return }
+      if (isEditable(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
+      const now = Date.now(), buffer = keyBuffer.current
+      if (e.key === 'Enter') {
+        if (buffer.text.length >= 3 && now - buffer.at < 100) { e.preventDefault(); enqueueScan(buffer.text) }
+        keyBuffer.current = { text: '', at: 0 }
+      } else if (e.key.length === 1) {
+        keyBuffer.current = { text: now - buffer.at < 60 ? buffer.text + e.key : e.key, at: now }
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const onSearchSubmit = (e: FormEvent) => { e.preventDefault(); const text = query.trim(); if (text) load(text, true) }
-  const setQty = (key: string, quantity: number) => setLines(current => current.flatMap(l => {
-    if (l.key !== key) return [l]
-    if (quantity <= 0) return []
-    if (l.stock !== null && quantity > l.stock) { setNotice({ tone: 'error', text: `Only ${l.stock} of ${l.name} on the shelf.` }); return [{ ...l, quantity: l.stock }] }
-    return [{ ...l, quantity: Math.min(999, quantity) }]
-  }))
-  const clearSale = () => {
-    setLines([]); setDiscount({ type: 'amount', value: '' }); setCustomer({ name: '', phone: '', email: '' }); setNote(''); setShowCustomer(false)
-    setSaleRef(newRef()); setNotice(null); setTenders([]); setPayError('')
-    setTimeout(() => searchRef.current?.focus(), 0)
+  const setQty = (key: string, quantity: number) => {
+    const line = linesRef.current.find(l => l.key === key)
+    if (!line) return
+    let next = Math.max(0, Math.min(999, quantity))
+    if (line.pool && line.available !== null) {
+      const others = linesRef.current.filter(l => l.pool === line.pool && l.key !== key).reduce((sum, l) => sum + l.quantity, 0)
+      const room = Math.max(0, line.available - others)
+      if (next > room) { setNotice({ tone: 'error', text: `Only ${line.available} of ${line.name.split(' — ')[0]} on the shelf${others ? ' (its options share them)' : ''}.` }); next = Math.max(room, Math.min(next, line.quantity)) }
+    }
+    updateLines(list => list.flatMap(l => l.key !== key ? [l] : next <= 0 ? [] : [{ ...l, quantity: next }]))
+    if (next <= 0) setProblems(list => list.filter(p => p.key !== key))
   }
 
-  const openPay = () => { if (!lines.length || total <= 0) return; setTenders([{ id: newRef(), method: 'CASH', amount: fromCents(total) }]); setPayError(''); setPaying(true) }
+  // ---- Clearing and signing out ----
+  const resetSale = () => {
+    updateLines([]); setDiscount({ type: 'amount', value: '' }); setCustomer({ name: '', phone: '', email: '' }); setNote(''); setShowCustomer(false)
+    setSaleRef(newRef()); setNotice(null); setReview([]); setProblems([]); setTenders([]); setPayError(''); setUnsure(false)
+    storage.remove(cartKey(cashierId))
+    focusSearch()
+  }
+  // A sale whose answer was lost may have gone through: find out before throwing its cart away.
+  const checkUnsure = async (): Promise<boolean> => {
+    try {
+      const res = await fetch(`/api/pos/sale?ref=${encodeURIComponent(saleRef)}&terminal=${encodeURIComponent(terminalId)}`, { cache: 'no-store' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) { setPayError(data.error || 'Could not check the sale.'); return false }
+      if (data.recorded) { showDone(data.order); return true }
+      setUnsure(false); setPayError('The sale did NOT go through. Nothing was charged in the system: take payment again.')
+      return true
+    } catch { setPayError('Still no connection. The cart is kept: check again when the internet is back.'); return false }
+  }
+  const askClear = () => {
+    if (unsure) { setNotice({ tone: 'info', text: 'Checking whether the last sale went through first…' }); checkUnsure(); return }
+    setConfirm({ title: 'Clear this sale?', body: 'The cart and customer details are removed. Nothing has been charged.', confirm: 'Clear sale', onConfirm: resetSale })
+  }
+  const signOut = async () => {
+    storage.remove(cartKey(cashierId))
+    try { await fetch('/api/auth/logout', { method: 'POST' }) } catch {}
+    location.assign('/admin/login')
+  }
+  const askSignOut = () => {
+    if (unsure) { setNotice({ tone: 'info', text: 'Checking whether the last sale went through before signing out…' }); checkUnsure(); return }
+    if (!lines.length) { signOut(); return }
+    setConfirm({ title: 'Sign out?', body: 'The current sale is cleared, with its customer details. Nothing has been charged.', confirm: 'Clear and sign out', onConfirm: signOut })
+  }
+
+  // ---- Payment ----
+  const openPay = async () => {
+    if (!lines.length || total <= 0 || overLimit || checking) return
+    setChecking(true); setReview([])
+    const result = await checkCart(lines, 'pay')
+    setChecking(false)
+    if (result !== 'ok') return
+    setTenders([{ id: newRef(), method: 'CASH', amount: fromCents(total) }]); setPayError(''); setPaying(true)
+  }
   const tendered = tenders.reduce((sum, t) => sum + toCents(t.amount), 0)
   const nonCash = tenders.filter(t => t.method !== 'CASH').reduce((sum, t) => sum + toCents(t.amount), 0)
   const cashIn = tenders.filter(t => t.method === 'CASH').reduce((sum, t) => sum + toCents(t.amount), 0)
@@ -186,6 +343,13 @@ export default function PosTill({ cashierName, storeName, currency, canDiscount 
     return [...list, { id: newRef(), method, amount: fromCents(Math.max(0, total - list.reduce((sum, t) => sum + toCents(t.amount), 0))) }]
   })
 
+  const showDone = (o: any) => {
+    setDone({ orderNumber: o.orderNumber, total: o.grandTotal, change: o.change ?? 0, cashReceived: o.cashReceived ?? 0, tenders: o.tenders ?? [] })
+    setPaying(false)
+    resetSale()
+    search(query.trim())
+  }
+
   const completeSale = async () => {
     if (submitting || payProblem) return
     setSubmitting(true); setPayError('')
@@ -193,7 +357,7 @@ export default function PosTill({ cashierName, storeName, currency, canDiscount 
       const res = await fetch('/api/pos/sale', {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          clientRef: saleRef,
+          clientRef: saleRef, terminalId, expectedTotal: total,
           lines: lines.map(l => ({ productId: l.productId, variantId: l.variantId, quantity: l.quantity })),
           discount: canDiscount && discountValue > 0 ? { type: discount.type, value: discount.type === 'percent' ? Number(discount.value) : toCents(discount.value) } : null,
           tenders: tenders.map(t => ({ method: t.method, amount: toCents(t.amount) })).filter(t => t.amount > 0),
@@ -202,19 +366,17 @@ export default function PosTill({ cashierName, storeName, currency, canDiscount 
       })
       const data = await res.json().catch(() => ({}))
       if (res.status === 401) { setPayError('You were signed out. Sign in again: the cart is kept.'); return }
-      if (!res.ok) { setPayError(data.error || 'The sale could not be recorded. Try again.'); return }
-      const o = data.order
-      setDone({ orderNumber: o.orderNumber, total: o.grandTotal, change: o.change ?? 0, cashReceived: o.cashReceived ?? 0, tenders: o.tenders ?? [] })
-      setPaying(false); setNotice(null)
-      setLines([]); setDiscount({ type: 'amount', value: '' }); setCustomer({ name: '', phone: '', email: '' }); setNote(''); setShowCustomer(false); setSaleRef(newRef())
-      load(query.trim())
+      if (data.code === 'PRICE_CHANGED' || data.code === 'CART_CHANGED') { setPaying(false); await checkCart(lines, 'pay'); setNotice({ tone: 'error', text: data.error }); return }
+      if (data.code === 'REF_TAKEN') { setSaleRef(newRef()); setPayError('This sale needed a new reference. Nothing was charged: press Complete sale again.'); return }
+      if (!res.ok) { setPayError(`Not recorded: ${data.error || 'the sale could not be recorded'}. Nothing was charged in the system; try again.`); return }
+      showDone(data.order)
     } catch {
-      // Not known whether it arrived: the same reference is sent again on the next try, so it is recorded once.
-      setPayError('No connection. Nothing is lost: press Complete sale again when the internet is back.')
+      // The answer was lost: the sale may or may not have been recorded. The same reference is kept, so a retry can
+      // never record it twice, and "Check" asks the server what happened.
+      setUnsure(true)
+      setPayError('No answer from the server: this sale MAY have gone through. Press “Check” before taking payment again.')
     } finally { setSubmitting(false) }
   }
-
-  const signOut = async () => { try { await fetch('/api/auth/logout', { method: 'POST' }) } catch {} location.assign('/admin/login') }
 
   return (
     <div className={s.till}>
@@ -222,7 +384,7 @@ export default function PosTill({ cashierName, storeName, currency, canDiscount 
         <div className={s.brand}><strong>{storeName}</strong><span>Till</span></div>
         <div className={s.barRight}>
           <span className={s.cashier}><UserRound size={16} aria-hidden="true"/> {cashierName}</span>
-          <button type="button" className={s.ghost} onClick={signOut}><LogOut size={16} aria-hidden="true"/> Sign out</button>
+          <button type="button" className={s.ghost} onClick={askSignOut}><LogOut size={16} aria-hidden="true"/> Sign out</button>
         </div>
       </header>
 
@@ -231,38 +393,44 @@ export default function PosTill({ cashierName, storeName, currency, canDiscount 
           <form className={s.searchRow} onSubmit={onSearchSubmit} role="search">
             <label htmlFor="pos-search" className={s.srOnly}>Search or scan a barcode</label>
             <Search size={20} className={s.searchIcon} aria-hidden="true"/>
-            <input id="pos-search" ref={searchRef} className={s.search} value={query} onChange={e => setQuery(e.target.value)} placeholder="Search or scan a barcode" autoComplete="off" inputMode="search" enterKeyHint="search"/>
+            <input id="pos-search" ref={searchRef} className={s.search} value={query} onChange={e => setQuery(e.target.value)} onKeyDown={onSearchKey} placeholder="Scan, or type a name and pick with ↓" aria-describedby="pos-search-hint" autoComplete="off" inputMode="search" enterKeyHint="search"/>
             {query ? <button type="button" className={s.clearSearch} onClick={() => { setQuery(''); searchRef.current?.focus() }} aria-label="Clear search"><X size={18}/></button> : <ScanLine size={20} className={s.scanIcon} aria-hidden="true"/>}
           </form>
-          <div className={s.notice} role="status" aria-live="polite">{notice ? <p className={notice.tone === 'error' ? s.noticeError : s.noticeInfo}>{notice.text}<button type="button" onClick={() => setNotice(null)} aria-label="Dismiss"><X size={16}/></button></p> : null}</div>
+          <p id="pos-search-hint" className={s.hint}>Barcodes and SKUs are added straight away. For a name, choose with ↓ ↑ and press Enter.{active >= 0 && products[active] ? <strong> Selected: {products[active].name}.</strong> : null}</p>
+          <div className={s.notice} role="status" aria-live="polite">
+            {unsure && !paying ? <p className={s.noticeError}>The last sale may have gone through. <button type="button" className={s.inlineButton} onClick={checkUnsure}>Check</button></p> : null}
+            {notice ? <p className={notice.tone === 'error' ? s.noticeError : s.noticeInfo}>{notice.text}<button type="button" onClick={() => setNotice(null)} aria-label="Dismiss"><X size={16}/></button></p> : null}
+            {review.length ? <div className={s.review}><p><strong>{review[0]}</strong></p><ul>{review.slice(1).map(r => <li key={r}>{r}</li>)}</ul><button type="button" onClick={() => setReview([])} aria-label="Dismiss price changes"><X size={16}/></button></div> : null}
+          </div>
           <div className={s.grid} aria-busy={loading}>
-            {products.map(p => {
-              const stock = p.variants.length ? (p.variants.every(v => v.stock !== null) ? p.variants.reduce((sum, v) => sum + (v.stock ?? 0), 0) : null) : p.stock
+            {products.map((p, index) => {
+              const stock = p.stock
               const out = stock !== null && stock <= 0
               const prices = p.variants.length ? p.variants.map(v => v.price) : [p.price]
               const low = Math.min(...prices), high = Math.max(...prices)
               return (
-                <button key={p.id} type="button" className={s.tile} onClick={() => choose(p)} disabled={out} aria-label={`${p.name}, ${low === high ? money(low) : `from ${money(low)}`}${out ? ', out of stock' : stock !== null ? `, ${stock} on the shelf` : ''}`}>
+                <button key={p.id} id={`pos-product-${index}`} type="button" className={`${s.tile} ${index === active ? s.tileActive : ''}`} onClick={() => { choose(p); focusSearch() }} disabled={out} aria-label={`${p.name}, ${low === high ? money(low) : `from ${money(low)}`}${out ? ', out of stock' : stock !== null ? `, ${stock} on the shelf` : ''}`}>
                   <span className={s.tileImage}>{p.image ? <img src={p.image} alt="" loading="lazy" decoding="async"/> : <span className={s.tileInitial} aria-hidden="true">{p.name.slice(0, 1)}</span>}</span>
                   <span className={s.tileName}>{p.name}</span>
                   <span className={s.tileMeta}><strong>{low === high ? money(low) : `from ${money(low)}`}</strong><span className={out ? s.stockOut : stock !== null && stock <= 3 ? s.stockLow : s.stock}>{out ? 'Out of stock' : stock === null ? '' : `${stock} left`}</span></span>
                 </button>
               )
             })}
-            {!loading && !products.length ? <p className={s.empty}>No products found.</p> : null}
+            {loading && !products.length ? <p className={s.empty}>Loading products…</p> : null}
+            {!loading && !products.length ? <p className={s.empty}>{query.trim() ? `No products match “${query.trim()}”.` : 'No products for sale yet.'}</p> : null}
           </div>
         </section>
 
         <aside className={s.cart} aria-label="Current sale">
           <div className={s.cartHead}>
             <h1>Current sale</h1>
-            {lines.length ? <button type="button" className={s.textButton} onClick={clearSale}>Clear</button> : null}
+            {lines.length ? <button type="button" className={s.textButton} onClick={askClear}>Clear</button> : null}
           </div>
           {lines.length ? (
             <ul className={s.lines}>
               {lines.map(l => (
-                <li key={l.key} className={s.line}>
-                  <div className={s.lineText}><span className={s.lineName}>{l.name}</span><span className={s.linePrice}>{money(l.price)} each</span></div>
+                <li key={l.key} className={`${s.line} ${lineProblem(l.key) ? s.lineBad : ''}`}>
+                  <div className={s.lineText}><span className={s.lineName}>{l.name}</span><span className={s.linePrice}>{money(l.price)} each</span>{lineProblem(l.key) ? <span className={s.lineIssue} role="alert">{lineProblem(l.key)}</span> : null}</div>
                   <div className={s.qty}>
                     <button type="button" onClick={() => setQty(l.key, l.quantity - 1)} aria-label={`One less ${l.name}`}><Minus size={16}/></button>
                     <QtyInput quantity={l.quantity} label={`Quantity of ${l.name}`} onCommit={q => setQty(l.key, q)}/>
@@ -278,7 +446,7 @@ export default function PosTill({ cashierName, storeName, currency, canDiscount 
           <div className={s.extras}>
             {canDiscount ? (
               <div className={s.discount}>
-                <label htmlFor="pos-discount">Discount</label>
+                <label htmlFor="pos-discount">Discount{discountLimit !== null ? <span className={s.limit}> · up to {discountLimit}%</span> : null}</label>
                 <div className={s.discountRow}>
                   <input id="pos-discount" inputMode="decimal" value={discount.value} onChange={e => setDiscount(d => ({ ...d, value: e.target.value.replace(/[^0-9.]/g, '') }))} placeholder="0"/>
                   <div className={s.segment} role="group" aria-label="Discount type">
@@ -286,6 +454,7 @@ export default function PosTill({ cashierName, storeName, currency, canDiscount 
                     <button type="button" aria-pressed={discount.type === 'percent'} onClick={() => setDiscount(d => ({ ...d, type: 'percent' }))}>%</button>
                   </div>
                 </div>
+                {overLimit ? <p className={s.fieldError} role="alert">More than {discountLimit}% is not allowed at the till. Ask the owner.</p> : null}
               </div>
             ) : null}
             <button type="button" className={s.textButton} aria-expanded={showCustomer} aria-controls="pos-customer" onClick={() => setShowCustomer(v => !v)}>{showCustomer ? 'Hide customer details' : customer.name || customer.phone || customer.email ? `Customer: ${customer.name || customer.phone || customer.email}` : 'Add customer (optional)'}</button>
@@ -305,7 +474,7 @@ export default function PosTill({ cashierName, storeName, currency, canDiscount 
             {discountValue > 0 ? <div><dt>Discount</dt><dd>−{money(discountValue)}</dd></div> : null}
             <div className={s.grand}><dt>Total</dt><dd>{money(total)}</dd></div>
           </dl>
-          <button type="button" className={s.charge} onClick={openPay} disabled={!lines.length || total <= 0}>Charge {money(total)}</button>
+          <button type="button" className={s.charge} onClick={openPay} disabled={!lines.length || total <= 0 || overLimit || checking || problems.length > 0}>{checking ? 'Checking prices and stock…' : problems.length ? 'Fix the cart to charge' : `Charge ${money(total)}`}</button>
         </aside>
       </main>
 
@@ -316,7 +485,7 @@ export default function PosTill({ cashierName, storeName, currency, canDiscount 
             <div className={s.options}>
               {picker.variants.map(v => {
                 const out = v.stock !== null && v.stock <= 0
-                return <button key={v.id} type="button" className={s.option} disabled={out} onClick={() => { addLine(picker, v); setPicker(null); searchRef.current?.focus() }}><span>{v.name}</span><span><strong>{money(v.price)}</strong><small className={out ? s.stockOut : s.stock}>{out ? 'Out of stock' : v.stock === null ? '' : `${v.stock} left`}</small></span></button>
+                return <button key={v.id} type="button" className={s.option} disabled={out} onClick={() => { addLine(picker, v); setPicker(null); focusSearch() }}><span>{v.name}</span><span><strong>{money(v.price)}</strong><small className={out ? s.stockOut : s.stock}>{out ? 'Out of stock' : v.stock === null ? '' : `${v.stock} left`}</small></span></button>
               })}
             </div>
           </div>
@@ -353,7 +522,21 @@ export default function PosTill({ cashierName, storeName, currency, canDiscount 
               <div className={s.changeDue}><dt>Change</dt><dd>{money(change)}</dd></div>
             </dl>
             <p className={s.payError} role="alert">{payError || payProblem}</p>
-            <button type="button" className={s.charge} onClick={completeSale} disabled={submitting || !!payProblem}>{submitting ? 'Recording…' : 'Complete sale'}</button>
+            {unsure ? <button type="button" className={s.secondary} onClick={checkUnsure}>Check whether it went through</button> : null}
+            <button type="button" className={s.charge} onClick={completeSale} disabled={submitting || !!payProblem || unsure}>{submitting ? 'Recording…' : 'Complete sale'}</button>
+          </div>
+        </div>
+      ) : null}
+
+      {confirm ? (
+        <div className={s.backdrop} role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setConfirm(null) }}>
+          <div ref={confirmRef} className={s.dialog} role="alertdialog" aria-modal="true" aria-labelledby="pos-confirm-title" aria-describedby="pos-confirm-body" tabIndex={-1}>
+            <h2 id="pos-confirm-title">{confirm.title}</h2>
+            <p id="pos-confirm-body" className={s.doneDetail}>{confirm.body}</p>
+            <div className={s.confirmRow}>
+              <button type="button" className={s.secondary} onClick={() => setConfirm(null)}>Keep the sale</button>
+              <button type="button" className={s.danger} onClick={() => { const run = confirm.onConfirm; setConfirm(null); run() }}>{confirm.confirm}</button>
+            </div>
           </div>
         </div>
       ) : null}

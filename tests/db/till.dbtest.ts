@@ -33,12 +33,14 @@ after(async () => {
   await db.$disconnect?.()
 })
 
-const sale = (ref: string) => ({ clientRef: `${stamp}-${ref}`, lines: [{ productId, quantity: 1 }], tenders: [{ method: 'CASH', amount: 2000 }] })
+const TERMINAL = 'till-test-terminal-1'
+const sale = (ref: string, extra: object = {}) => ({ clientRef: `${stamp}-${ref}`, terminalId: TERMINAL, expectedTotal: 1250, lines: [{ productId, quantity: 1 }], tenders: [{ method: 'CASH', amount: 2000 }], ...extra })
+const LIMITS = { canDiscount: false, discountLimit: 20 }
 const stock = async () => db.inventoryItem.findFirst({ where: { productId }, select: { quantity: true, reserved: true } })
 
 describe('the till on a real database', () => {
   it('a sale sent five times at once is recorded once, and its stock leaves the shelf once', async () => {
-    const results = await Promise.allSettled(Array.from({ length: 5 }, () => pos.createPosSale(cashier, sale('same'), { canDiscount: false })))
+    const results = await Promise.allSettled(Array.from({ length: 5 }, () => pos.createPosSale(cashier, sale('same'), LIMITS)))
     const numbers = new Set(results.filter(r => r.status === 'fulfilled').map(r => (r as PromiseFulfilledResult<any>).value.order.orderNumber))
     assert.equal(numbers.size, 1, JSON.stringify(results.map(r => r.status === 'rejected' ? String(r.reason) : r.value.order.orderNumber)))
     assert.equal(await db.order.count({ where: { clientRef: `${stamp}-same` } }), 1)
@@ -49,12 +51,68 @@ describe('the till on a real database', () => {
   })
 
   it('three different sales for the last two on the shelf: two go through, one is refused, nothing is left held', async () => {
-    const results = await Promise.allSettled(['a', 'b', 'c'].map(ref => pos.createPosSale(cashier, sale(ref), { canDiscount: false })))
+    const results = await Promise.allSettled(['a', 'b', 'c'].map(ref => pos.createPosSale(cashier, sale(ref), LIMITS)))
     const ok = results.filter(r => r.status === 'fulfilled')
     const refused = results.filter(r => r.status === 'rejected') as PromiseRejectedResult[]
     assert.equal(ok.length, 2, JSON.stringify(results.map(r => r.status === 'rejected' ? String(r.reason) : 'ok')))
     assert.equal(refused.length, 1)
     assert.match(String(refused[0].reason?.message), /Not enough stock/)
+    assert.equal(refused[0].reason?.name, 'UserError', 'the cashier gets a plain message, not a generic error')
     assert.deepEqual(await stock(), { quantity: 0, reserved: 0 })
+  })
+
+  it("a reference is the cashier's and till's own: another cashier or till is refused and learns nothing", async () => {
+    const other = { ...cashier, id: `${cashier.id}-other` }
+    await assert.rejects(pos.createPosSale(other, sale('same'), LIMITS), /belongs to another till or cashier/)
+    await assert.rejects(pos.createPosSale(cashier, sale('same', { terminalId: 'another-terminal-9' }), LIMITS), /belongs to another till or cashier/)
+    assert.deepEqual(await pos.saleStatus(other.id, `${stamp}-same`, TERMINAL), { recorded: false })
+    assert.equal((await pos.saleStatus(cashier.id, `${stamp}-same`, TERMINAL)).recorded, true)
+    assert.deepEqual(await pos.saleStatus(cashier.id, `${stamp}-never`, TERMINAL), { recorded: false })
+  })
+
+  it('a total that is not what the server works out is refused before anything is written', async () => {
+    await db.inventoryItem.updateMany({ where: { productId }, data: { quantity: 5 } })
+    await assert.rejects(pos.createPosSale(cashier, sale('price', { expectedTotal: 999 }), LIMITS), /prices changed/)
+    assert.equal(await db.order.count({ where: { clientRef: `${stamp}-price` } }), 0)
+    assert.deepEqual(await stock(), { quantity: 5, reserved: 0 })
+  })
+
+  it('all or nothing: when the second line cannot be sold, the first line keeps its stock and no order exists', async () => {
+    const other = await db.product.create({ data: { name: `${stamp} spoon`, slug: `${stamp.toLowerCase()}-spoon`, sku: `${stamp}-SP`, basePrice: 300, status: 'ACTIVE', inventory: { create: { quantity: 1 } } } })
+    try {
+      // Sold out between the cart check and the sale: the order is refused as one.
+      await db.inventoryItem.updateMany({ where: { productId: other.id }, data: { reserved: 1 } })
+      const lines = [{ productId, quantity: 2 }, { productId: other.id, quantity: 1 }]
+      await assert.rejects(pos.createPosSale(cashier, sale('atomic', { lines, expectedTotal: 2800, tenders: [{ method: 'CASH', amount: 2800 }] }), LIMITS))
+      assert.equal(await db.order.count({ where: { clientRef: `${stamp}-atomic` } }), 0)
+      assert.deepEqual(await stock(), { quantity: 5, reserved: 0 })
+    } finally {
+      await db.inventoryItem.deleteMany({ where: { productId: other.id } }); await db.product.deleteMany({ where: { id: other.id } })
+    }
+  })
+
+  it('two options sharing the product stock cannot together sell more than it holds', async () => {
+    const shared = await db.product.create({ data: { name: `${stamp} shirt`, slug: `${stamp.toLowerCase()}-shirt`, sku: `${stamp}-SH`, basePrice: 1000, status: 'ACTIVE', inventory: { create: { quantity: 3 } }, variants: { create: [{ name: 'S', sku: `${stamp}-SH-S`, optionJson: '{}' }, { name: 'M', sku: `${stamp}-SH-M`, optionJson: '{}' }] } }, include: { variants: true } })
+    try {
+      const priced = await pos.priceCart([{ productId: shared.id, variantId: shared.variants[0].id, quantity: 2 }, { productId: shared.id, variantId: shared.variants[1].id, quantity: 2 }], null, LIMITS)
+      assert.equal(priced.problems.length, 1); assert.match(priced.problems[0].message, /Only 3 of .* shirt on the shelf \(its options share them\)/)
+      const results = await Promise.allSettled(shared.variants.map((v: any, i: number) => pos.createPosSale(cashier, { clientRef: `${stamp}-shirt-${i}`, terminalId: TERMINAL, expectedTotal: 2000, lines: [{ productId: shared.id, variantId: v.id, quantity: 2 }], tenders: [{ method: 'CARD', amount: 2000 }] }, LIMITS)))
+      assert.equal(results.filter(r => r.status === 'fulfilled').length, 1)
+      const left = await db.inventoryItem.findFirst({ where: { productId: shared.id }, select: { quantity: true, reserved: true } })
+      assert.deepEqual(left, { quantity: 1, reserved: 0 })
+    } finally {
+      const orders = await db.order.findMany({ where: { clientRef: { startsWith: `${stamp}-shirt` } }, select: { id: true } })
+      await db.inventoryMovement.deleteMany({ where: { inventory: { productId: shared.id } } })
+      for (const o of orders) { await db.orderEvent.deleteMany({ where: { orderId: o.id } }); await db.paymentTransaction.deleteMany({ where: { orderId: o.id } }); await db.orderItem.deleteMany({ where: { orderId: o.id } }) }
+      await db.order.deleteMany({ where: { id: { in: orders.map((o: any) => o.id) } } })
+      await db.inventoryItem.deleteMany({ where: { productId: shared.id } }); await db.productVariant.deleteMany({ where: { productId: shared.id } }); await db.product.deleteMany({ where: { id: shared.id } })
+    }
+  })
+
+  it('a discount above the limit is refused; the owner (no limit) may give it', async () => {
+    const big = { type: 'percent' as const, value: 50 }
+    await assert.rejects(pos.createPosSale(cashier, sale('disc', { discount: big, expectedTotal: 625, tenders: [{ method: 'CASH', amount: 625 }] }), { canDiscount: true, discountLimit: 20 }), /most you can give at the till is 20%/)
+    const ok = await pos.createPosSale(cashier, sale('disc-owner', { discount: big, expectedTotal: 625, tenders: [{ method: 'CASH', amount: 625 }] }), { canDiscount: true, discountLimit: null })
+    assert.equal(ok.order.discountTotal, 625)
   })
 })

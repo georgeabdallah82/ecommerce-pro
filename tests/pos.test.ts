@@ -6,6 +6,8 @@ import { isPosHost, isTillPath, servedOnPosHost, storeHostOfPos } from '@/lib/po
 import { ALL_PERMISSIONS, ROLE_PERMISSIONS, hasPermission } from '@/lib/permissions'
 import { PERMISSION_SECTIONS } from '@/lib/permission-groups'
 import { isTrackedPath } from '@/lib/visitor-tracking'
+import { demandByPool, stockView } from '@/lib/pos-stock'
+import { discountLimitFor, parseDiscountLimit, validTerminalId } from '@/lib/pos'
 
 const read = (path: string) => readFileSync(path, 'utf8')
 
@@ -93,5 +95,62 @@ describe('till: who can sell', () => {
   })
   it('cash at the till is never a way to pay at the online checkout', () => {
     assert.match(read('app/api/checkout/route.ts'), /CASH: false,/)
+  })
+})
+
+describe('till hardening (phase 1)', () => {
+  const row = (variantId: string | null, quantity: number, reserved = 0) => ({ variantId, quantity, reserved })
+  it('options that share the product stock share ONE count (round 1 added them up)', () => {
+    const v = stockView({ id: 'p', trackInventory: true, continueSellingWhenOutOfStock: false, inventory: [row(null, 5, 1)], variants: [{ id: 'a' }, { id: 'b' }] })
+    assert.deepEqual(v.pools, { 'p:shared': 4 })
+    assert.equal(v.variantPools.a, 'p:shared'); assert.equal(v.variantPools.b, 'p:shared')
+    assert.equal(v.total, 4)
+  })
+  it('options with their own stock rows count apart; a product without options uses its shared rows', () => {
+    const v = stockView({ id: 'p', trackInventory: true, continueSellingWhenOutOfStock: false, inventory: [row('a', 2), row('a', 1, 1), row('b', 0), row(null, 9)], variants: [{ id: 'a' }, { id: 'b' }] })
+    assert.deepEqual(v.pools, { 'p:v:a': 2, 'p:v:b': 0 })
+    assert.equal(v.total, 2)
+    const mixed = stockView({ id: 'm', trackInventory: true, continueSellingWhenOutOfStock: false, inventory: [row('a', 3), row(null, 4)], variants: [{ id: 'a' }, { id: 'b' }] })
+    assert.deepEqual(mixed.pools, { 'm:v:a': 3, 'm:shared': 4 }); assert.equal(mixed.total, 7)
+    const plain = stockView({ id: 'q', trackInventory: true, continueSellingWhenOutOfStock: false, inventory: [row(null, 3), row(null, 2, 2)], variants: [] })
+    assert.equal(plain.productPool, 'q:shared'); assert.equal(plain.total, 3)
+  })
+  it('untracked or keep-selling products have no limit', () => {
+    assert.equal(stockView({ id: 'u', trackInventory: false, continueSellingWhenOutOfStock: false, inventory: [], variants: [] }).total, null)
+    assert.equal(stockView({ id: 'u', trackInventory: true, continueSellingWhenOutOfStock: true, inventory: [], variants: [] }).unlimited, true)
+    assert.deepEqual(demandByPool([{ pool: 'p:shared', quantity: 2 }, { pool: 'p:shared', quantity: 1 }, { pool: null, quantity: 5 }]), { 'p:shared': 3 })
+  })
+  it('the discount limit: 20% unless the owner sets another, never above 100; the owner is not limited', () => {
+    assert.equal(parseDiscountLimit(undefined), 20); assert.equal(parseDiscountLimit(''), 20); assert.equal(parseDiscountLimit('35'), 35)
+    assert.equal(parseDiscountLimit('250'), 100); assert.equal(parseDiscountLimit('-3'), 0); assert.equal(parseDiscountLimit('abc'), 20)
+    assert.equal(discountLimitFor({ role: 'SUPER_ADMIN' }, 20), null); assert.equal(discountLimitFor({ role: 'MANAGER' }, 20), 20)
+  })
+  it("a till's name is a plain token", () => {
+    assert.equal(validTerminalId('0f3a9c1d2b'), '0f3a9c1d2b')
+    for (const bad of ['', 'short', 'with space', '<x>', null]) assert.equal(validTerminalId(bad), null, String(bad))
+  })
+  it('a sale is ONE all-or-nothing transaction: stock held, order and payments written, stock off the shelf', () => {
+    const pos = read('lib/pos.ts')
+    assert.match(pos, /order = await db\.\$transaction\(async \(tx: any\) => \{[\s\S]*?await tx\.product\.findMany\([\s\S]*?for \(const line of priced\.lines\) await reserveStock\(tx,[\s\S]*?await fulfillOrderStock\(tx, created\.id\)\s+return created\s+\}, \{ requireTransaction: true \} as any\)/)
+    assert.doesNotMatch(pos, /undoReservations|still held, not taken off the shelf/)
+  })
+  it('the server checks the total the cashier showed, and a reference belongs to its cashier and till', () => {
+    const pos = read('lib/pos.ts')
+    assert.match(pos, /Math\.round\(Number\(input\.expectedTotal\)\) !== priced\.total/)
+    assert.match(pos, /if \(order\.cashierId !== cashierId \|\| order\.terminalId !== terminalId\) throw userError\('This sale reference belongs to another till or cashier/)
+    assert.match(pos, /if \(!order \|\| order\.cashierId !== cashierId \|\| order\.terminalId !== terminalId\) return \{ recorded: false as const \}/)
+  })
+  it("the till's browser keeps the cart per cashier, for a working day, without customer details", () => {
+    const till = read('components/pos-till.tsx')
+    assert.match(till, /const cartKey = \(cashierId: string\) => `pos\.cart\.v2:\$\{cashierId\}`/)
+    assert.match(till, /storage\.set\(cartKey\(cashierId\), JSON\.stringify\(\{ lines, saleRef, discount, unsure, savedAt: Date\.now\(\) \}\)\)/)
+    assert.match(till, /storage\.remove\('pos\.cart\.v1'\)/)
+    assert.match(till, /const signOut = async \(\) => \{\s+storage\.remove\(cartKey\(cashierId\)\)/)
+  })
+  it('only an exact barcode or SKU is added straight away; a name needs a deliberate choice', () => {
+    const till = read('components/pos-till.tsx')
+    assert.match(till, /if \(!exact \|\| !match\) \{ setNotice/)
+    assert.doesNotMatch(till, /list\.length === 1 \? list\[0\]/)
+    assert.match(till, /if \(active >= 0 && products\[active\]\) \{ choose\(products\[active\]\)/)
   })
 })
