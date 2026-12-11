@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     cashierId = cashier.id
     const body = await req.json()
     clientRef = body?.clientRef
-    const { order, replay } = await createPosSale(cashier, body, { canDiscount: hasPermission(cashier, 'pos.discount'), discountLimit: discountLimitFor(cashier, await getDiscountLimit()) })
+    const { order, replay } = await createPosSale(cashier, body, { canDiscount: hasPermission(cashier, 'pos.discount'), discountLimit: discountLimitFor(cashier, await getDiscountLimit()), canApprove: hasPermission(cashier, 'pos.approve') })
     if (!replay) await audit(cashier.id, 'pos.sale', 'Order', order.id, { orderNumber: order.orderNumber, total: order.grandTotal, discount: order.discountTotal, paymentMethod: order.paymentMethod, terminalId: order.terminalId })
     const tenders = order.tendersJson ? JSON.parse(order.tendersJson) : null
     return json({ order: { id: order.id, orderNumber: order.orderNumber, grandTotal: order.grandTotal, currency: order.currency, ...tenders }, replay }, { status: replay ? 200 : 201, headers: NO_STORE })

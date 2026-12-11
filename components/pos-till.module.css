@@ -1,16 +1,19 @@
 /* The shop's till (components/pos-till.tsx). Its own look, apart from the store's theme: calm, high-contrast, large
    touch targets for a counter tablet, and a layout that also works on a phone. */
-.till {
+.till, .tillVars {
   --bg: #f3f4f6; --surface: #fff; --text: #111318; --muted: #525a68; --line: #dfe2e8; --accent: #0f5f4a; --accent-text: #fff;
   --accent-soft: #e5f2ee; --danger: #b42318; --danger-soft: #fdecea; --warn: #8a4b00; --focus: #2563eb; --radius: 12px;
+  color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+.till {
   min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--text);
   font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.4;
 }
-.till *, .till *::before, .till *::after { box-sizing: border-box; }
-.till :where(button, input, select) { font: inherit; color: inherit; }
-.till :where(button) { cursor: pointer; touch-action: manipulation; }
-.till button:disabled { cursor: not-allowed; }
-.till :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.till *, .till *::before, .till *::after, .tillVars *, .tillVars *::before, .tillVars *::after { box-sizing: border-box; }
+:is(.till, .tillVars) :where(button, input, select) { font: inherit; color: inherit; }
+:is(.till, .tillVars) :where(button) { cursor: pointer; touch-action: manipulation; }
+:is(.till, .tillVars) button:disabled { cursor: not-allowed; }
+:is(.till, .tillVars) :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: #15181e; color: #f5f6f8; }
@@ -152,3 +155,46 @@
   .customer { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile:active:not(:disabled) { transform: none; } }
+
+/* ---- Registers (components/pos-register.tsx) ---- */
+.gate { flex: 1; display: grid; place-items: center; padding: 24px 16px; }
+.gateCard { width: min(480px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 8px 30px rgb(0 0 0 / .06); text-align: left; }
+.gateCard h1 { margin: 0; font-size: 22px; }
+.form { display: flex; flex-direction: column; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.field input, .field select { min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.twoFields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.registerChoice { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.registerChoice legend { font-size: 13px; font-weight: 600; color: var(--muted); padding: 0 4px; }
+.radioRow { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
+.radioRow input { width: 20px; height: 20px; accent-color: var(--accent); }
+.primarySmall { min-height: 48px; padding: 0 20px; border: 0; border-radius: var(--radius); background: var(--accent); color: var(--accent-text); font-weight: 700; }
+.primarySmall:disabled { background: #9db3ac; }
+.secondary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.amountWrap { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 10px; padding-left: 10px; background: var(--surface); }
+.amountWrap > span { color: var(--muted); font-weight: 600; font-size: 13px; }
+.amountWrap input { flex: 1; min-width: 0; border: 0 !important; }
+.wideDialog { width: min(720px, 100%); }
+.report h3 { margin: 16px 0 6px; font-size: 15px; }
+.reportGrid { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 4px 16px; }
+.reportGrid div { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.reportGrid dt { color: var(--muted); }
+.reportGrid dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.moveList { list-style: none; padding: 0; margin: 0; }
+.moveList li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.drawerTable { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.drawerTable th, .drawerTable td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; }
+.drawerTable th[scope=row] { text-align: left; font-weight: 500; color: var(--muted); }
+.diffRow th, .diffRow td { font-weight: 700; }
+.diffSummary { margin: 10px 0 0; font-weight: 700; }
+.ok { color: var(--accent); }
+.over { color: #8a4b00; }
+.short { color: var(--danger); }
+@media (max-width: 520px) { .twoFields { grid-template-columns: 1fr; } }
+/* Printing a report (till or admin): only the report is printed, whatever page it is opened on. */
+@media print {
+  :global(body):has(.printOnly) { visibility: hidden; }
+  .printOnly, .printOnly * { visibility: visible; }
+  .printOnly { position: absolute; inset: 0 auto auto 0; width: 100%; max-height: none; overflow: visible; box-shadow: none; border-radius: 0; padding: 0; }
+  .printOnly button, .printOnly .confirmRow { display: none !important; }
+}

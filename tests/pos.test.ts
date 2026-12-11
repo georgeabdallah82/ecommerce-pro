@@ -22,10 +22,13 @@ describe('till: money', () => {
     assert.equal(discountAmount(3900, null), 0)
   })
   it('cash may be more than owed, and the difference is the change', () => {
-    assert.deepEqual(settleTenders(16200, [{ method: 'CASH', amount: 20000 }]), { tenders: [{ method: 'CASH', amount: 16200 }], cashReceived: 20000, change: 3800 })
+    const r = settleTenders(16200, [{ method: 'CASH', amount: 20000 }])
+    assert.deepEqual({ tenders: r.tenders, cashReceived: r.cashReceived, change: r.change, changeCurrency: r.changeCurrency }, { tenders: [{ method: 'CASH', amount: 16200 }], cashReceived: 20000, change: 3800, changeCurrency: 'USD' })
+    assert.deepEqual(r.drawer, { usdIn: 20000, usdOut: 3800, lbpIn: 0, lbpOut: 0 })
   })
   it('a split: card first, cash for the rest with change', () => {
-    assert.deepEqual(settleTenders(7900, [{ method: 'CARD', amount: 5000 }, { method: 'CASH', amount: 3000 }]), { tenders: [{ method: 'CASH', amount: 2900 }, { method: 'CARD', amount: 5000 }], cashReceived: 3000, change: 100 })
+    const r = settleTenders(7900, [{ method: 'CARD', amount: 5000 }, { method: 'CASH', amount: 3000 }])
+    assert.deepEqual({ tenders: r.tenders, cashReceived: r.cashReceived, change: r.change }, { tenders: [{ method: 'CASH', amount: 2900 }, { method: 'CARD', amount: 5000 }], cashReceived: 3000, change: 100 })
   })
   it('refuses a short payment, card or transfer above the total, unknown methods and empty payments', () => {
     assert.throws(() => settleTenders(7900, [{ method: 'CARD', amount: 5000 }]), /29\.00 short/)
@@ -86,7 +89,7 @@ describe('till: who can sell', () => {
   it('a Cashier role can be made in Users & roles: the till, with discounts as a separate box', () => {
     const area = PERMISSION_SECTIONS.flatMap(s => s.areas).find(a => a.key === 'pos')
     assert.equal(area?.manage, 'pos.sell')
-    assert.deepEqual(area?.extra?.map(e => e.permission), ['pos.discount'])
+    assert.deepEqual(area?.extra?.map(e => e.permission), ['pos.discount', 'pos.approve', 'pos.rates'])
   })
   it('the sale API needs the till permission, and the discount one for a discount', () => {
     assert.match(read('app/api/pos/sale/route.ts'), /requirePermission\('pos\.sell'\)[\s\S]*canDiscount: hasPermission\(cashier, 'pos\.discount'\)/)

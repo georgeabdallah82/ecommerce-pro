@@ -10,14 +10,18 @@ process.env.NEON_DATABASE_URL = url
 process.env.AUTH_SECRET ||= 'db-test-auth-secret-0123456789abcdef'
 
 const stamp = `TILL-${Date.now()}`
+const TERMINAL = 'till-test-terminal-1'
 let db: any, pos: typeof import('@/lib/pos')
-let productId = '', cashier: { id: string; name: string; email: string }
+let productId = '', cashier: { id: string; name: string; email: string; role: any }, registerId = ''
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
   pos = await import('@/lib/pos')
   productId = (await db.product.create({ data: { name: `${stamp} mug`, slug: stamp.toLowerCase(), sku: stamp, basePrice: 1250, status: 'ACTIVE', inventory: { create: { quantity: 3 } } } })).id
-  cashier = await db.user.create({ data: { email: `${stamp.toLowerCase()}@example.com`, name: 'Till test', role: 'SUPPORT', passwordHash: 'x' }, select: { id: true, name: true, email: true } })
+  cashier = await db.user.create({ data: { email: `${stamp.toLowerCase()}@example.com`, name: 'Till test', role: 'SUPPORT', passwordHash: 'x' }, select: { id: true, name: true, email: true, role: true } })
+  // Every sale belongs to the cashier's open register (lib/pos-shift.ts).
+  registerId = (await db.posRegister.create({ data: { name: `${stamp} register` } })).id
+  await (await import('@/lib/pos-shift')).openShift(cashier.id, { registerId, terminalId: TERMINAL, openingUsd: 0, openingLbp: 0 })
 })
 
 after(async () => {
@@ -29,11 +33,13 @@ after(async () => {
   await db.order.deleteMany({ where: { id: { in: orders.map((o: any) => o.id) } } })
   await db.inventoryItem.deleteMany({ where: { productId } })
   await db.product.deleteMany({ where: { id: productId } })
+  await db.posCashMovement.deleteMany({ where: { shift: { registerId } } })
+  await db.posShift.deleteMany({ where: { registerId } })
+  await db.posRegister.deleteMany({ where: { id: registerId } })
   await db.user.deleteMany({ where: { id: cashier.id } })
   await db.$disconnect?.()
 })
 
-const TERMINAL = 'till-test-terminal-1'
 const sale = (ref: string, extra: object = {}) => ({ clientRef: `${stamp}-${ref}`, terminalId: TERMINAL, expectedTotal: 1250, lines: [{ productId, quantity: 1 }], tenders: [{ method: 'CASH', amount: 2000 }], ...extra })
 const LIMITS = { canDiscount: false, discountLimit: 20 }
 const stock = async () => db.inventoryItem.findFirst({ where: { productId }, select: { quantity: true, reserved: true } })
@@ -46,7 +52,10 @@ describe('the till on a real database', () => {
     assert.equal(await db.order.count({ where: { clientRef: `${stamp}-same` } }), 1)
     const order = await db.order.findFirst({ where: { clientRef: `${stamp}-same` } })
     assert.equal(order.channel, 'pos'); assert.equal(order.status, 'DELIVERED'); assert.equal(order.paymentStatus, 'PAID'); assert.equal(order.paymentMethod, 'CASH')
-    assert.deepEqual(JSON.parse(order.tendersJson), { tenders: [{ method: 'CASH', amount: 1250 }], cashReceived: 2000, change: 750 })
+    const paid = JSON.parse(order.tendersJson)
+    assert.deepEqual({ tenders: paid.tenders, cashReceived: paid.cashReceived, change: paid.change, changeCurrency: paid.changeCurrency }, { tenders: [{ method: 'CASH', amount: 1250 }], cashReceived: 2000, change: 750, changeCurrency: 'USD' })
+    assert.deepEqual(paid.drawer, { usdIn: 2000, usdOut: 750, lbpIn: 0, lbpOut: 0 })
+    assert.ok(order.posShiftId, 'the sale belongs to the open register')
     assert.deepEqual(await stock(), { quantity: 2, reserved: 0 })
   })
 

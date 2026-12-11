@@ -49,7 +49,7 @@ update.
 
 | Phase | Scope | Depends on the owner |
 |---|---|---|
-| 2 + 5 | Registers and shifts (open, close, float, counted vs expected), cash movements with manager approval, **USD and LBP** from the start: exchange rates with history, the rate locked on each sale, per-currency drawer balances | the LBP rate policy |
+| 2 + 5 | **Done**, see docs/pos-registers-2026-12.md: registers and shifts (open, close, float, counted vs expected), cash movements with manager PINs, **USD and LBP**: rates with history, the rate locked on each sale, per-currency drawer balances | done (one rate the owner sets; manager PINs) |
 | 3 | Receipts: 80 mm, 58 mm, A4, reprint (never a new sale), email, WhatsApp, PDF, lookup, template in Admin › Till | what a receipt must show by law in Lebanon |
 | 4 | Returns, exchanges, refunds at the till, built on the existing returns. Damaged items never go back on sale. Manager approval above set amounts | refund policy |
 | 6 | Barcodes: generate, assign, check unique, building on Barcode stickers | label printer model |

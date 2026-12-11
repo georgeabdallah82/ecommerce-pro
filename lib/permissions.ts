@@ -38,6 +38,8 @@ export type Permission =
   | 'settings.view' | 'settings.manage'
   // The shop's till (lib/pos.ts, the till's own address): ring up sales, and give a discount there.
   | 'pos.sell' | 'pos.discount'
+  // Approve at the till with a PIN (cash out, a larger discount, a drawer that does not match); set the LBP rate.
+  | 'pos.approve' | 'pos.rates'
 
 export const ALL_PERMISSIONS: Permission[] = [
   'dashboard.view',
@@ -75,7 +77,7 @@ export const ALL_PERMISSIONS: Permission[] = [
   'analytics.view',
   'reports.view',
   'settings.view', 'settings.manage',
-  'pos.sell', 'pos.discount'
+  'pos.sell', 'pos.discount', 'pos.approve', 'pos.rates'
 ]
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
@@ -83,11 +85,12 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   // ADMIN can see who has access (users.view) but can't create/promote/deactivate
   // accounts (users.manage) or touch settings.manage - those stay SUPER_ADMIN-only
   // so a compromised or careless ADMIN account can't escalate its own privileges.
-  ADMIN: ALL_PERMISSIONS.filter(p => !['settings.manage', 'users.manage'].includes(p)),
+  // The LBP rate is the owner's (pos.rates): a custom role can be given it.
+  ADMIN: ALL_PERMISSIONS.filter(p => !['settings.manage', 'users.manage', 'pos.rates'].includes(p)),
   MANAGER: ALL_PERMISSIONS.filter(p => ![
     'settings.manage', 'users.view', 'users.manage', 'activity.view',
     'media.manage', 'content.manage', 'themes.manage', 'navigation.manage',
-    'apiCredentials.manage', 'assistant.manage'
+    'apiCredentials.manage', 'assistant.manage', 'pos.rates'
   ].includes(p)),
   SUPPORT: [
     'dashboard.view',

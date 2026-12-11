@@ -7,6 +7,9 @@ import { runInBackground } from '@/lib/background'
 import { userError } from '@/lib/user-error'
 import { isUniqueConflict } from '@/lib/error-classify'
 import { stockView } from '@/lib/pos-stock'
+import { currentRate, getLbpStep } from '@/lib/pos-fx'
+import { lockOpenShift } from '@/lib/pos-shift'
+import { approverFor, type Approval } from '@/lib/pos-approval'
 
 // The shop's till (docs/till-2026-12.md). A sale rung up at the counter becomes an ordinary order, so stock, reports,
 // returns and the customer's history all see it, marked channel "pos": paid, handed over and done on the spot.
@@ -16,10 +19,13 @@ export { POS_CHANNEL, TENDER_METHODS, TENDER_LABEL, MAX_LINES, MAX_QUANTITY, dis
 export type { TenderMethod, Tender, SaleLineInput, DiscountInput } from '@/lib/pos-math'
 import { POS_CHANNEL, TENDER_LABEL, MAX_LINES, MAX_QUANTITY, discountAmount, settleTenders, primaryMethod, validClientRef, type DiscountInput, type SaleLineInput } from '@/lib/pos-math'
 
-type Cashier = { id: string; name?: string | null; email: string; role?: string }
+type Cashier = { id: string; name?: string | null; email: string; role: any; permissions?: any }
 export type SaleInput = {
   clientRef: unknown; terminalId: unknown; expectedTotal?: unknown; lines: unknown; discount?: DiscountInput; tenders: unknown
   customer?: { name?: unknown; phone?: unknown; email?: unknown }; note?: unknown
+  // The LBP rate the till showed (required when pounds are taken or given), the change currency, and a manager's
+  // approval for a discount above the till's limit.
+  rate?: unknown; changeCurrency?: unknown; approval?: Approval
 }
 
 // ---- Settings (Admin › Till) ----
@@ -108,7 +114,7 @@ export async function priceCart(rawLines: unknown, rawDiscount: DiscountInput, o
 }
 
 // ---- Recording a sale ----
-export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { canDiscount: boolean; discountLimit: number | null }) {
+export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { canDiscount: boolean; discountLimit: number | null; canApprove?: boolean }) {
   const clientRef = validClientRef(input.clientRef)
   if (!clientRef) throw userError('This sale has no reference. Start the sale again.')
   const terminalId = validTerminalId(input.terminalId)
@@ -118,13 +124,28 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
   const existing = await db.order.findUnique({ where: { clientRef } })
   if (existing) return replayOf(existing, cashier.id, terminalId)
 
-  const priced = await priceCart(input.lines, input.discount, opts)
+  // A discount above the limit goes through only with a manager's PIN (or for staff who may approve).
+  let discountApprovedBy: { id: string; name: string; self: boolean } | null = null
+  let priced
+  try { priced = await priceCart(input.lines, input.discount, opts) }
+  catch (error: any) {
+    if (error?.code !== 'DISCOUNT_LIMIT' || (!input.approval && !opts.canApprove)) throw error
+    discountApprovedBy = await approverFor(cashier, input.approval)
+    priced = await priceCart(input.lines, input.discount, { ...opts, discountLimit: null })
+  }
   if (priced.problems.length) throw userError(priced.problems[0].message, 409, 'CART_CHANGED')
   // What the cashier showed the customer must be what is charged: a price changed since the cart was checked is
   // refused, and the till shows the new prices before taking payment again.
   if (input.expectedTotal === undefined || Math.round(Number(input.expectedTotal)) !== priced.total)
     throw userError(`The total is now ${(priced.total / 100).toFixed(2)}: prices changed since the cart was checked. Review the cart and charge again.`, 409, 'PRICE_CHANGED')
-  const { tenders, cashReceived, change } = settleTenders(priced.total, input.tenders)
+  // Pounds count at the rate in force now, which must be the one the till showed the customer.
+  const [rate, lbpStep] = await Promise.all([currentRate(), getLbpStep()])
+  const changeCurrency = input.changeCurrency === 'LBP' ? 'LBP' : 'USD'
+  const usesLbp = changeCurrency === 'LBP' || (Array.isArray(input.tenders) && input.tenders.some((t: any) => t?.method === 'CASH_LBP'))
+  if (usesLbp && (!rate || Math.round(Number(input.rate)) !== rate.lbpPerUsd))
+    throw userError(rate ? `The exchange rate is now ${rate.lbpPerUsd.toLocaleString('en-US')} LBP per dollar. Check the amounts in pounds and charge again.` : 'No exchange rate is set: pounds cannot be taken.', 409, 'RATE_CHANGED')
+  const settlement = settleTenders(priced.total, input.tenders, { rate: rate?.lbpPerUsd ?? null, lbpStep, changeCurrency })
+  const { tenders, cashReceived, change } = settlement
 
   const name = String(input.customer?.name ?? '').trim().slice(0, 120)
   const phone = String(input.customer?.phone ?? '').trim().slice(0, 80) || null
@@ -136,7 +157,10 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
   const currency = await getStoreCurrency()
   const orderNumber = await nextOrderNumber()
   const cashierName = cashier.name?.trim() || cashier.email
-  const paid = tenders.map(t => `${TENDER_LABEL[t.method]} ${(t.amount / 100).toFixed(2)}`).join(', ')
+  const paid = tenders.map(t => t.method === 'CASH_LBP' ? `${TENDER_LABEL[t.method]} ${(t.lbp ?? 0).toLocaleString('en-US')} (${(t.amount / 100).toFixed(2)})` : `${TENDER_LABEL[t.method]} ${(t.amount / 100).toFixed(2)}`).join(', ')
+  const changeText = change > 0 ? `; change ${settlement.changeCurrency === 'LBP' ? `${settlement.changeLbp.toLocaleString('en-US')} LBP` : (change / 100).toFixed(2)}` : ''
+  const rateText = settlement.drawer.lbpIn || settlement.changeLbp ? ` Rate ${rate!.lbpPerUsd.toLocaleString('en-US')} LBP/USD.` : ''
+  const discountText = discountApprovedBy && !discountApprovedBy.self ? ` Discount approved by ${discountApprovedBy.name}.` : ''
   const address = { firstName: name || 'Walk-in customer', lastName: '', line1: 'Sold in the shop', line2: '', city: '', region: '', postalCode: '', country: '', phone: phone ?? '' }
   const productIds = [...new Set(priced.lines.map(l => l.productId))]
 
@@ -147,6 +171,9 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
     // told the sale did not go through. It is never run step by step: if a transaction cannot run, the till is asked
     // to try again, and the same reference makes that retry safe.
     order = await db.$transaction(async (tx: any) => {
+      // The cashier's own open register on this till, locked for the length of the sale: a closed or suspended
+      // register takes no sale, and a close starting now waits for this sale and counts it.
+      const shift = await lockOpenShift(tx, cashier.id, terminalId)
       // Stock read inside the transaction: a count read before it may already be out of date when another sale has
       // just taken the same units.
       const byId = new Map<string, any>((await tx.product.findMany({ where: { id: { in: productIds } }, include: { inventory: true } })).map((p: any) => [p.id, p]))
@@ -156,10 +183,10 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
         subtotal: priced.subtotal, discountTotal: priced.discount, shippingTotal: 0, taxTotal: 0, grandTotal: priced.total, currency,
         status: 'DELIVERED', paymentStatus: 'PAID', fulfillmentStatus: 'FULFILLED', paymentMethod: primaryMethod(tenders),
         shippingAddressJson: JSON.stringify(address), billingAddressJson: null, shippingMethod: 'In the shop', notes: note,
-        channel: POS_CHANNEL, cashierId: cashier.id, terminalId, clientRef,
-        tendersJson: JSON.stringify({ tenders, cashReceived, change }),
+        channel: POS_CHANNEL, cashierId: cashier.id, terminalId, clientRef, posShiftId: shift.id, lbpRate: rate?.lbpPerUsd ?? null,
+        tendersJson: JSON.stringify({ tenders, cashReceived, change, changeCurrency: settlement.changeCurrency, changeLbp: settlement.changeLbp, drawer: settlement.drawer, rate: settlement.rate, discountApprovedById: discountApprovedBy?.id ?? null }),
         items: { create: priced.lines.map(l => ({ productId: l.productId, variantId: l.variantId, name: l.name, sku: l.sku, quantity: l.quantity, unitPrice: l.unitPrice, totalPrice: l.totalPrice })) },
-        events: { create: [{ status: 'DELIVERED', message: `Sold in the shop by ${cashierName}. Paid: ${paid}${change > 0 ? `; change ${(change / 100).toFixed(2)}` : ''}.` }] },
+        events: { create: [{ status: 'DELIVERED', message: `Sold in the shop by ${cashierName}. Paid: ${paid}${changeText}.${rateText}${discountText}` }] },
         paymentTransactions: { create: tenders.map(t => ({ provider: 'pos', externalId: null, status: 'paid', amount: t.amount, currency })) },
       } })
       await fulfillOrderStock(tx, created.id)

@@ -3,6 +3,7 @@ import { hasPermission } from '@/lib/permissions'
 import { routeError } from '@/lib/api-error'
 import { json } from '@/lib/utils'
 import { discountLimitFor, getDiscountLimit, priceCart } from '@/lib/pos'
+import { approverFor } from '@/lib/pos-approval'
 
 // The till checks its cart here before taking payment, and when it brings back a cart saved in its browser: today's
 // prices and names, what is still for sale, what is on the shelf, and the totals, all worked out on the server.
@@ -13,7 +14,13 @@ export async function POST(req: Request) {
   try {
     const cashier = await requirePermission('pos.sell')
     const body = await req.json()
-    const priced = await priceCart(body?.lines, body?.discount, { canDiscount: hasPermission(cashier, 'pos.discount'), discountLimit: discountLimitFor(cashier, await getDiscountLimit()) })
+    const opts = { canDiscount: hasPermission(cashier, 'pos.discount'), discountLimit: discountLimitFor(cashier, await getDiscountLimit()) }
+    // A discount above the limit is priced only with a manager's approval (checked again when the sale is recorded).
+    const priced = await priceCart(body?.lines, body?.discount, opts).catch(async (error: any) => {
+      if (error?.code !== 'DISCOUNT_LIMIT' || (!body?.approval && !hasPermission(cashier, 'pos.approve'))) throw error
+      await approverFor(cashier, body.approval)
+      return priceCart(body?.lines, body?.discount, { ...opts, discountLimit: null })
+    })
     return json(priced, { headers: NO_STORE })
   } catch (e) { return routeError(e, 'Unable to check the cart', 400, NO_STORE) }
 }
