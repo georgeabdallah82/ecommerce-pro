@@ -34,7 +34,7 @@ type LiveMessage = { id: string; role: 'user' | 'assistant' | 'agent'; text: str
 const STORAGE_KEY = 'assistant.chat'
 const MAX_LENGTH = 500
 // Pages where the chat stays out of the way: checkout, staff pages and the theme editor's preview.
-const HIDDEN = [/^\/checkout/, /^\/admin/, /^\/driver\//, /^\/theme-editor-preview/, /^\/(ar\/)?order\//]
+const HIDDEN = [/^\/checkout/, /^\/admin/, /^\/driver\//, /^\/pos(\/|$)/, /^\/theme-editor-preview/, /^\/(ar\/)?order\//]
 
 const uid = () => Math.random().toString(36).slice(2, 10)
 // The AI steps in when nobody from the store has replied after this long (lib/live-chat/server.ts).

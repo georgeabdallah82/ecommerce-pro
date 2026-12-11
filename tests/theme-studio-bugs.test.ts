@@ -11,7 +11,7 @@ test('the homepage add list does not offer a second footer', () => {
 })
 
 test('the cookie notice is not shown inside the theme editor preview', () => {
-  assert.match(read('components/cookie-consent.tsx'), /if \(!open \|\| pathname\.startsWith\('\/admin'\) \|\| pathname === '\/theme-editor-preview'\) return null/)
+  assert.match(read('components/cookie-consent.tsx'), /if \(!open \|\| pathname\.startsWith\('\/admin'\) \|\| isTillPath\(pathname\) \|\| pathname === '\/theme-editor-preview'\) return null/)
 })
 
 test('a logo list with no logos is a note in the editor and nothing on the shop', () => {

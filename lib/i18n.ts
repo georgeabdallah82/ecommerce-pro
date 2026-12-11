@@ -41,7 +41,7 @@ export const ORDER_STATUS_LABELS: Record<string, string> = {
   PENDING: markT('Pending'), CONFIRMED: markT('Confirmed'), PROCESSING: markT('Processing'), SHIPPED: markT('Shipped'),
   DELIVERED: markT('Delivered'), CANCELLED: markT('Cancelled'), REFUNDED: markT('Refunded'),
   UNPAID: markT('Unpaid'), PAID: markT('Paid'), FAILED: markT('Failed'), PARTIALLY_REFUNDED: markT('Partly refunded'),
-  COD: markT('Cash on delivery'), CARD: markT('Card'), BANK_TRANSFER: markT('Bank transfer'), WALLET: markT('Store wallet'),
+  COD: markT('Cash on delivery'), CARD: markT('Card'), BANK_TRANSFER: markT('Bank transfer'), WALLET: markT('Store wallet'), CASH: markT('Cash'),
 }
 export const statusLabel = (t: T, value: string | null | undefined) => t(ORDER_STATUS_LABELS[String(value || '')] || String(value || ''))
 
@@ -69,7 +69,7 @@ export function countOf(lang: Lang, n: number, noun: Noun) {
 // An Arabic address (/ar/..., lib/lang-path.ts) is always Arabic, whatever the cookie says.
 export function resolveLang(input: { path?: string | null; cookie?: string | null; preview?: boolean; settings?: LanguageSettings | null; urlLang?: string | null }): Lang {
   const path = input.path || '/'
-  if (path.startsWith('/admin') || path.startsWith('/api/admin')) return 'en'
+  if (path.startsWith('/admin') || path.startsWith('/api/admin') || /^\/(api\/)?pos(\/|$)/.test(path)) return 'en'
   const enabled = input.settings?.arabic === true || input.preview === true
   if (!enabled) return 'en'
   if (input.urlLang === 'ar') return 'ar'

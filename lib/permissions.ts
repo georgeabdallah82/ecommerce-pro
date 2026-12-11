@@ -36,6 +36,8 @@ export type Permission =
   | 'analytics.view'
   | 'reports.view'
   | 'settings.view' | 'settings.manage'
+  // The shop's till (lib/pos.ts, the till's own address): ring up sales, and give a discount there.
+  | 'pos.sell' | 'pos.discount'
 
 export const ALL_PERMISSIONS: Permission[] = [
   'dashboard.view',
@@ -72,7 +74,8 @@ export const ALL_PERMISSIONS: Permission[] = [
   'notices.manage',
   'analytics.view',
   'reports.view',
-  'settings.view', 'settings.manage'
+  'settings.view', 'settings.manage',
+  'pos.sell', 'pos.discount'
 ]
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {

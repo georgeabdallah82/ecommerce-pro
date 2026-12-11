@@ -150,6 +150,7 @@ export const AR: Record<string, string> = {
   "Payment method": "طريقة الدفع",
   "No payment methods are currently enabled. Please contact the store.": "لا توجد طرق دفع متاحة حالياً. يرجى التواصل مع المتجر.",
   "Store wallet": "محفظة المتجر",
+  "Cash": "نقداً",
   "{amount} available for this order.": "{amount} متاح لهذا الطلب.",
   "Use loyalty coins": "استخدم نقاط الولاء",
   "1 coin = 0.01 in store currency.": "النقطة الواحدة = 0.01 من عملة المتجر.",

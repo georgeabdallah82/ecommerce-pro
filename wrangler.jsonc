@@ -43,6 +43,9 @@
     "EMAIL_FROM": "Yalla Haul <orders@yallahaul.com>",
     // The admin's own address (lib/admin-host.ts, docs/admin-subdomain-2026-12.md): yallahaul.com/admin is then
     // "page not found", and alerts and owner emails link here. Remove this line to bring yallahaul.com/admin back.
-    "ADMIN_HOST": "admin.yallahaul.com"
+    "ADMIN_HOST": "admin.yallahaul.com",
+    // The shop's till on its own address (lib/pos-host.ts, docs/till-2026-12.md): /pos answers only there, and is
+    // "page not found" on yallahaul.com and admin.yallahaul.com. Remove this line to let any pos.<domain> serve it.
+    "POS_HOST": "pos.yallahaul.com"
   }
 }

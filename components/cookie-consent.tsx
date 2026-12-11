@@ -1,5 +1,6 @@
 'use client'
 
+import { isTillPath } from '@/lib/pos-host'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useStorePathname } from '@/components/use-store-pathname'
@@ -93,7 +94,7 @@ export function CookieBanner({ googleBeforeChoice = false }: { googleBeforeChoic
 
   // Not in the admin, nor in the theme editor's preview: there it covered the bottom of the page being designed,
   // and a click on it would have saved the owner's own choice.
-  if (!open || pathname.startsWith('/admin') || pathname === '/theme-editor-preview') return null
+  if (!open || pathname.startsWith('/admin') || isTillPath(pathname) || pathname === '/theme-editor-preview') return null
 
   const answer = (choice: Choice) => {
     const before = readChoice()

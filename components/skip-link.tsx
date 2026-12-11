@@ -1,5 +1,6 @@
 'use client'
 
+import { isTillPath } from '@/lib/pos-host'
 import { useStorePathname } from '@/components/use-store-pathname'
 import { useI18n } from '@/components/lang-provider'
 
@@ -9,7 +10,7 @@ import { useI18n } from '@/components/lang-provider'
 export default function SkipLink() {
   const pathname = useStorePathname() || ''
   const { t } = useI18n()
-  if (pathname.startsWith('/admin') || pathname.startsWith('/theme-editor-preview')) return null
+  if (pathname.startsWith('/admin') || isTillPath(pathname) || pathname.startsWith('/theme-editor-preview')) return null
   return <a className="skipLink" href="#main-content" onClick={event => {
     const main = document.querySelector('main')
     if (!main) return
