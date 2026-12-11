@@ -16,7 +16,7 @@ function shippingAddress(raw: string | null | undefined) {
   try { return raw ? JSON.parse(raw) : {} } catch { return {} }
 }
 
-const PAYMENT_LABEL: Record<string, string> = { COD: 'cash on delivery', CARD: 'paid by card', BANK_TRANSFER: 'bank transfer', WALLET: 'store wallet' }
+const PAYMENT_LABEL: Record<string, string> = { COD: 'cash on delivery', CARD: 'paid by card', BANK_TRANSFER: 'bank transfer', WALLET: 'store wallet', CASH: 'paid in cash' }
 
 // The message the store sends a customer to confirm their order before shipping it -- mostly for
 // cash-on-delivery orders, so a fake or forgotten order is caught before a wasted delivery.

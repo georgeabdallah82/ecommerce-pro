@@ -52,7 +52,7 @@ describe('wiring', () => {
     const proxy = read('proxy.ts')
     assert.match(proxy, /if \(requestPath === '\/robots\.txt'\) return .*Disallow: \//)
     assert.match(proxy, /if \(!servedOnAdminHost\(requestPath\)\) return NextResponse\.redirect\(toStore\(\), 307\)/)
-    assert.match(proxy, /else if \(configuredAdminHost\(\) && hiddenOnStoreHost\(requestPath\)\)/)
+    assert.match(proxy, /else if \(\(configuredAdminHost\(\) && !onAdminHost && hiddenOnStoreHost\(requestPath\)\)/)
     assert.match(proxy, /await validAdminMark\(request\.headers\.get\('x-nonce'\), request\.headers\.get\(ADMIN_MARK_HEADER\)\)/)
     assert.match(proxy, /headers\.delete\(ADMIN_PASS_HEADER\); headers\.delete\(ADMIN_MARK_HEADER\)/)
     assert.match(proxy, /response\.headers\.set\('X-Robots-Tag', 'noindex, nofollow'\)/)

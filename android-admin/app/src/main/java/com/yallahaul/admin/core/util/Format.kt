@@ -133,6 +133,7 @@ object Labels {
         "CARD" -> "Card"
         "BANK_TRANSFER" -> "Bank transfer"
         "WALLET" -> "Wallet"
+        "CASH" -> "Cash"
         else -> method
     }
 

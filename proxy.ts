@@ -13,6 +13,7 @@ import { isBlockedDuringMaintenance, skipsMaintenanceCheck } from '@/lib/mainten
 import { LANG_PATH_HEADER, arabicAddressGoesToEnglish, arabicInnerPath } from '@/lib/lang-path'
 import { LANG_COOKIE, PREVIEW_COOKIE } from '@/lib/i18n'
 import { STAFF_VIEW_COOKIE, configuredAdminHost, hiddenOnStoreHost, isAdminHost, servedOnAdminHost } from '@/lib/admin-host'
+import { configuredPosHost, isPosHost, isTillPath, servedOnPosHost, storeHostOfPos } from '@/lib/pos-host'
 
 // /theme-editor-preview is a staff-only technical surface (the theme editor's iframe target,
 // see app/theme-editor-preview/page.tsx), reloaded on every draft edit -- exempting it here
@@ -21,18 +22,21 @@ const REDIRECT_BYPASS_PREFIXES = ['/admin', '/api', '/_next', '/theme-editor-pre
 
 const ADMIN_PASS_HEADER = 'x-admin-pass'
 const ADMIN_MARK_HEADER = 'x-admin-mark'
+// The same marker for the till's own address (lib/pos-host.ts): its sign-in is rewritten too.
+const POS_PASS_HEADER = 'x-pos-pass'
+const POS_MARK_HEADER = 'x-pos-mark'
 
-async function signAdminMark(nonce: string): Promise<string | null> {
+async function signAdminMark(nonce: string, kind: 'admin-host' | 'pos-host' = 'admin-host'): Promise<string | null> {
   const secret = process.env.AUTH_SECRET
   if (!secret) return null
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`admin-host:${nonce}`)))
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${kind}:${nonce}`)))
   return btoa(String.fromCharCode(...mac))
 }
 
-async function validAdminMark(nonce: string | null, mark: string | null) {
+async function validAdminMark(nonce: string | null, mark: string | null, kind: 'admin-host' | 'pos-host' = 'admin-host') {
   if (!nonce || !mark) return false
-  const expected = await signAdminMark(nonce)
+  const expected = await signAdminMark(nonce, kind)
   if (!expected || expected.length !== mark.length) return false
   let diff = 0
   for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ mark.charCodeAt(i)
@@ -124,12 +128,23 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     if (requestPath === '/robots.txt') return applySecurityHeaders(new NextResponse('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' } }))
     if (requestPath === '/') return NextResponse.redirect(request.nextUrl.searchParams.get('view') === 'store' ? toStore() : `${new URL(request.url).protocol}//${host}/admin`, 307)
     if (!servedOnAdminHost(requestPath)) return NextResponse.redirect(toStore(), 307)
-  } else if (configuredAdminHost() && hiddenOnStoreHost(requestPath)) {
+  }
+  // The till's own address (lib/pos-host.ts): the till and its sign-in. The address itself, and /admin (where the
+  // sign-in form goes once signed in), open the till; anything else goes to the store's address. Elsewhere, once
+  // POS_HOST is set, the till is "page not found".
+  const onPosHost = !onAdminHost && (isPosHost(host) || (request.headers.get(POS_PASS_HEADER) === '1' && await validAdminMark(request.headers.get('x-nonce'), request.headers.get(POS_MARK_HEADER), 'pos-host')))
+  if (onPosHost) {
+    const protocol = new URL(request.url).protocol
+    if (requestPath === '/robots.txt') return applySecurityHeaders(new NextResponse('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' } }))
+    if (requestPath === '/' || (/^\/admin(\/|$)/.test(requestPath) && requestPath !== '/admin/login')) return NextResponse.redirect(`${protocol}//${host}/pos`, 307)
+    if (!servedOnPosHost(requestPath)) { const url = new URL(request.url); return NextResponse.redirect(`${protocol}//${storeHostOfPos(host)}${url.pathname}${url.search}`, 307) }
+  } else if ((configuredAdminHost() && !onAdminHost && hiddenOnStoreHost(requestPath)) || (configuredPosHost() && isTillPath(requestPath))) {
     return applySecurityHeaders(NextResponse.rewrite(new URL('/not-found-page', request.url)))
   }
-  const noIndexOnAdminHost = <R extends Response>(response: R) => { if (onAdminHost) response.headers.set('X-Robots-Tag', 'noindex, nofollow'); return response }
+  const noIndexOnAdminHost = <R extends Response>(response: R) => { if (onAdminHost || onPosHost) response.headers.set('X-Robots-Tag', 'noindex, nofollow'); return response }
   const nonce = btoa(crypto.randomUUID())
   const adminMark = onAdminHost ? await signAdminMark(nonce) : null
+  const posMark = onPosHost ? await signAdminMark(nonce, 'pos-host') : null
   const isThemePreview = pathname === '/theme-editor-preview'
   // The theme editor's live preview (components/theme-preview-frame.tsx) embeds this one route
   // in a same-origin <iframe>; every other route refuses to be framed.
@@ -137,8 +152,9 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // x-pathname: the storefront's language is decided per page (admin pages stay English, lib/i18n-server.ts).
   const withNonce = (headers: Headers) => {
     headers.set('x-nonce', nonce); headers.set('Content-Security-Policy', csp); headers.set('x-pathname', pathname)
-    headers.delete(ADMIN_PASS_HEADER); headers.delete(ADMIN_MARK_HEADER)
+    headers.delete(ADMIN_PASS_HEADER); headers.delete(ADMIN_MARK_HEADER); headers.delete(POS_PASS_HEADER); headers.delete(POS_MARK_HEADER)
     if (adminMark) { headers.set(ADMIN_PASS_HEADER, '1'); headers.set(ADMIN_MARK_HEADER, adminMark) }
+    if (posMark) { headers.set(POS_PASS_HEADER, '1'); headers.set(POS_MARK_HEADER, posMark) }
     // Next runs this proxy again on the rewritten request (/shop), which then already carries the header: keep it.
     // Anything but "ar" is dropped; a visitor who sends "ar" themselves only gets the Arabic page, as with the cookie.
     if (arabicPath || headers.get(LANG_PATH_HEADER) === 'ar') headers.set(LANG_PATH_HEADER, 'ar')

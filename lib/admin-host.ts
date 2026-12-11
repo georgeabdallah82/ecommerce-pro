@@ -7,7 +7,7 @@
 
 export const STAFF_VIEW_COOKIE = 'staff_view'
 
-const hostnameOf = (host: string | null | undefined) => String(host || '').trim().toLowerCase().replace(/:\d+$/, '')
+export const hostnameOf = (host: string | null | undefined) => String(host || '').trim().toLowerCase().replace(/:\d+$/, '')
 
 export function configuredAdminHost(): string {
   return hostnameOf(process.env.ADMIN_HOST)

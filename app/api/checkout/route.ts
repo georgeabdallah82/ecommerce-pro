@@ -195,6 +195,8 @@ export async function POST(req: Request) {
       CARD: settings['payment.card'] === 'true' && paymentProvider.name !== 'manual',
       BANK_TRANSFER: settings['payment.bank'] === 'true',
       WALLET: settings['payment.wallet'] === 'true' && Boolean(user?.id),
+      // Cash at the shop's till (lib/pos.ts): never a way to pay at the online checkout.
+      CASH: false,
     }
     if (!user?.id && !guestCheckoutEnabled) return json({ error: 'Guest checkout is disabled. Please sign in to continue.' }, { status: 403 })
     if (paymentMethod === PaymentMethod.WALLET && !user?.id) return json({ error: 'Wallet checkout requires a customer account.' }, { status: 400 })

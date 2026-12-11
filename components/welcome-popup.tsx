@@ -1,5 +1,6 @@
 'use client'
 
+import { isTillPath } from '@/lib/pos-host'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useStorePathname } from '@/components/use-store-pathname'
 import { Check, Copy, Gift, X } from 'lucide-react'
@@ -27,7 +28,7 @@ export default function WelcomePopup() {
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    if (!welcome?.enabled || SKIP.some(p => pathname.startsWith(p))) return
+    if (!welcome?.enabled || SKIP.some(p => pathname.startsWith(p)) || isTillPath(pathname)) return
     // A friend's invite link already gave a first-order code (components/invite-landing.tsx).
     const invited = () => { try { return !!localStorage.getItem(INVITE_STORAGE_KEY) } catch { return false } }
     try { if (localStorage.getItem(KEY) || invited() || new URLSearchParams(window.location.search).has('invite')) return } catch { return }

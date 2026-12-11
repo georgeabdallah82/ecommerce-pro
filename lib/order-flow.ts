@@ -38,7 +38,7 @@ const STATUS: Record<string, { label: string; hint: string; tone: 'warning' | 'i
 }
 export const statusInfo = (status: string) => STATUS[status] || { label: status, hint: '', tone: 'neutral' as const }
 
-const METHOD: Record<string, string> = { COD: 'Cash on delivery', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', WALLET: 'Store wallet' }
+const METHOD: Record<string, string> = { COD: 'Cash on delivery', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', WALLET: 'Store wallet', CASH: 'Cash' }
 export const paymentMethodLabel = (method: string | null | undefined) => METHOD[String(method || '')] || String(method || '—')
 
 // "Cash on delivery · collect $104.50" says what the driver must bring back; otherwise the state.

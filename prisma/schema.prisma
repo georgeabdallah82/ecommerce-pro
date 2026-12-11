@@ -68,6 +68,8 @@ enum PaymentMethod {
   CARD
   BANK_TRANSFER
   WALLET
+  // Paid in cash at the shop's till (lib/pos.ts). Cash on delivery stays COD.
+  CASH
 }
 
 enum InventoryMovementType {
@@ -422,6 +424,13 @@ model Order {
   cashSettledAt       DateTime?
   trackingNumber      String?
   shippingMethod      String?
+  // Where the order was taken: "pos" for a sale at the shop's till (lib/pos.ts); empty for the online store and
+  // orders typed in by staff. The cashier who rang it up, how it was paid (cash/card/transfer split, cash received,
+  // change), and the till's own reference for the sale, so a retried or double-tapped sale is recorded once.
+  channel             String?
+  cashierId           String?
+  tendersJson         String?
+  clientRef           String?              @unique
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
   user                User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -437,6 +446,7 @@ model Order {
   @@index([driverId])
   @@index([status])
   @@index([userId])
+  @@index([channel, createdAt])
 }
 
 model OrderItem {

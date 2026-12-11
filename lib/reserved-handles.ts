@@ -5,6 +5,6 @@
 // page they can never actually visit.
 export const RESERVED_HANDLES = new Set([
   'account', 'admin', 'admin-login', 'api', 'app', 'blog', 'cart', 'checkout',
-  'collections', 'driver', 'feeds', 'invoice', 'maintenance', 'order', 'orders', 'pay-invoice', 'privacy-policy',
+  'collections', 'driver', 'feeds', 'invoice', 'maintenance', 'order', 'orders', 'pay-invoice', 'pos', 'privacy-policy',
   'product', 'refill', 'refund-policy', 'review', 'shop', 'stores', 'terms-of-service', 'theme-editor-preview', 'track', 'unsubscribe', 'wishlist', 'wholesale',
 ])

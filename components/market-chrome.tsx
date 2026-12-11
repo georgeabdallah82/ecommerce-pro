@@ -3,6 +3,7 @@
 // Site-wide pieces of the "market" storefront that sit around every page: the delivery bar and
 // category tabs under the header, and the floating WhatsApp button. All three are edited in the
 // theme studio (Theme settings › Delivery bar / WhatsApp button; the tabs follow Navigation).
+import { isTillPath } from '@/lib/pos-host'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStorePathname } from '@/components/use-store-pathname'
@@ -444,7 +445,7 @@ export function WhatsAppFloat({ theme }: { theme: any }) {
   }, [enabled, store, pathname])
   if (!enabled || !store) return null
   // Never over the checkout form or inside the admin.
-  if (pathname.startsWith('/admin') || pathname.startsWith('/checkout') || pathname.startsWith('/driver/')) return null
+  if (pathname.startsWith('/admin') || pathname.startsWith('/checkout') || pathname.startsWith('/driver/') || isTillPath(pathname)) return null
   // The order confirmation has its own "Send my order on WhatsApp" button; the floating one only covered its text.
   if (pathname.startsWith('/order/success')) return null
   if (pathname === '/theme-editor-preview' && !theme.__preview) return null
