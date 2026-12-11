@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { responsiveImage, type ImageKind } from '@/lib/image-url'
 import {ArrowRight,Award,Check,ChevronDown,ChevronRight,Heart,Headphones,Lock,Minus,Play,Plus,RotateCcw,Search,ShieldCheck,ShoppingBag,Star,Truck,X,Zap} from 'lucide-react'
 import {GLYPH_ICONS} from '@/components/department-glyph'
 import {createElement,useContext,useEffect,useId,useMemo,useRef,useState} from 'react'
@@ -33,13 +34,15 @@ export function money(v:any,currency='USD'){return formatMoney(Number(v||0),curr
 // Descriptions may hold HTML (CSV imports); short previews show the words, not the tags.
 const plainText=(v:any)=>String(v||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim()
 export {img}
-export function StoreImage({src,alt,className,eager=false,width,height}:{src:any;alt:string;className?:string;eager?:boolean;width?:number;height?:number}){const [failed,setFailed]=useState(false);const fallback='/placeholder-product.svg';const source=failed?fallback:(img(src)||fallback);return <img className={className} src={source} alt={alt} width={width} height={height} loading={eager?'eager':'lazy'} decoding="async" onError={()=>setFailed(true)}/>}
+// kind: how the image is used, for right-sized copies when resizing is on (lib/image-url.ts). priority: the page's
+// main image (the first product photo, the product page's photo): fetched first, never lazily.
+export function StoreImage({src,alt,className,eager=false,priority=false,kind='card',width,height}:{src:any;alt:string;className?:string;eager?:boolean;priority?:boolean;kind?:ImageKind;width?:number;height?:number}){const [failed,setFailed]=useState(false);const fallback='/placeholder-product.svg';const source=failed?fallback:(img(src)||fallback);const [plain,setPlain]=useState(false);const responsive=failed||plain?{}:responsiveImage(source,kind);return <img className={className} src={source} srcSet={responsive.srcSet} sizes={responsive.sizes} alt={alt} width={width} height={height} loading={eager||priority?'eager':'lazy'} fetchPriority={priority?'high':undefined} decoding="async" onError={()=>{if(responsive.srcSet)setPlain(true);else setFailed(true)}}/>}
 // Category circle: the photo, or a neutral tile with an icon until it has one (never a letter, never a blank disc).
 // A category without a photo shows a department glyph picked from its name (lib/category-glyph.ts): one set of
 // line icons, so the strip reads as departments rather than repeated placeholders.
 // The photo is decorative: the category's name is right beside it, so it would otherwise be read twice. A product
 // photo (contain) sits on white with room around it; a collection photo the merchant chose (cover) fills the tile.
-export function CategoryIcon({name,src,contain=false}:{name:string;src?:any;contain?:boolean}){const [failed,setFailed]=useState(false);const photo=img(src);const real=photo&&!photo.includes('placeholder-product')&&!failed;return <span className={`aliCategoryIcon ${real?(contain?'isProductPhoto':'isPhoto'):'isGlyph'}`}>{real?<img src={photo} alt="" loading="lazy" decoding="async" onError={()=>setFailed(true)}/>:createElement(GLYPH_ICONS[categoryGlyph(name)],{size:32,strokeWidth:1.6,'aria-hidden':true})}</span>}
+export function CategoryIcon({name,src,contain=false}:{name:string;src?:any;contain?:boolean}){const [failed,setFailed]=useState(false);const photo=img(src);const real=photo&&!photo.includes('placeholder-product')&&!failed;return <span className={`aliCategoryIcon ${real?(contain?'isProductPhoto':'isPhoto'):'isGlyph'}`}>{real?<img src={photo} {...responsiveImage(photo,'icon')} alt="" loading="lazy" decoding="async" onError={()=>setFailed(true)}/>:createElement(GLYPH_ICONS[categoryGlyph(name)],{size:32,strokeWidth:1.6,'aria-hidden':true})}</span>}
 // On mobile, a merchant who never uploaded a dedicated mobile crop gets the
 // desktop banner reused verbatim -- but the mobile hero box is a different
 // (narrower, often taller) shape than a wide desktop banner, so `cover`
@@ -50,6 +53,8 @@ export function CategoryIcon({name,src,contain=false}:{name:string;src?:any;cont
 // no dead flat-color space either. A dedicated mobile image is assumed to
 // already be cropped on purpose, so it keeps the merchant's normal fit/focal
 // settings instead.
+// A hero <source>: right-sized copies when resizing is on (lib/image-url.ts), else the image itself.
+const heroSource=(src:string)=>{const r=responsiveImage(src,'hero');return r.srcSet?{srcSet:r.srcSet,sizes:r.sizes}:{srcSet:src}}
 function HeroMedia({desktop,mobile,alt,fit,focalX,focalY,hasMobileImage}:{desktop:string;mobile:string;alt:string;fit:string;focalX:number;focalY:number;hasMobileImage:boolean}){
   const [failed,setFailed]=useState(false)
   if(failed)return <div className="focalHeroPlaceholder"/>
@@ -69,16 +74,16 @@ function HeroMedia({desktop,mobile,alt,fit,focalX,focalY,hasMobileImage}:{deskto
   const picClass=desktopOnly?'focalHeroPic focalHeroDesktopOnly':'focalHeroPic'
   return <div className="focalHeroMedia">
     {contain&&<picture className={picClass}>
-      <source media="(max-width:749px)" srcSet={mobile||desktop}/>
-      <img className="focalHeroBackdrop" src={desktop} alt="" aria-hidden="true" loading="eager"/>
+      <source media="(max-width:749px)" {...heroSource(mobile||desktop)}/>
+      <img className="focalHeroBackdrop" src={desktop} {...responsiveImage(desktop,'hero')} alt="" aria-hidden="true" loading="eager"/>
     </picture>}
     <picture className={picClass}>
-      <source media="(max-width:749px)" srcSet={mobile||desktop}/>
-      <img className={contain?'focalHeroImage focalHeroContain':'focalHeroImage'} style={contain?{objectPosition}:{objectFit:fit as any,objectPosition}} src={desktop} alt={alt} loading="eager" decoding="async" onError={()=>setFailed(true)}/>
+      <source media="(max-width:749px)" {...heroSource(mobile||desktop)}/>
+      <img className={contain?'focalHeroImage focalHeroContain':'focalHeroImage'} style={contain?{objectPosition}:{objectFit:fit as any,objectPosition}} src={desktop} {...responsiveImage(desktop,'hero')} alt={alt} loading="eager" fetchPriority="high" decoding="async" onError={()=>setFailed(true)}/>
     </picture>
     {desktopOnly&&<div className="focalHeroMobileFallback">
-      <img className="focalHeroBackdrop" src={desktop} alt="" aria-hidden="true" loading="eager"/>
-      <img className="focalHeroImage focalHeroContain" src={desktop} alt={alt} loading="eager" decoding="async" onError={()=>setFailed(true)}/>
+      <img className="focalHeroBackdrop" src={desktop} {...responsiveImage(desktop,'hero')} alt="" aria-hidden="true" loading="eager"/>
+      <img className="focalHeroImage focalHeroContain" src={desktop} {...responsiveImage(desktop,'hero')} alt={alt} loading="eager" decoding="async" onError={()=>setFailed(true)}/>
     </div>}
   </div>
 }
@@ -146,7 +151,7 @@ function SlideshowSection({section,commonClass,commonStyle,preview,click}:{secti
   return <section className={commonClass} style={commonStyle} onClick={e=>click(section.id,e)}>
     <div className="focalSlideshow">
       <div className="focalSlide" style={{minHeight:Number(s.minHeight||560)}}>
-        {slide.imageUrl&&<StoreImage src={slide.imageUrl} alt={slide.imageAlt||slide.heading||''} eager/>}
+        {slide.imageUrl&&<StoreImage src={slide.imageUrl} alt={slide.imageAlt||slide.heading||''} kind="hero" eager/>}
         <div className="focalSlideShade"/>
         <div className="focalSlideCopy">
           <span className="focalPill">{slide.eyebrow||t('FEATURED')}</span>
@@ -168,7 +173,8 @@ export function formatSold(n:number){
   if(n>=1000)return `${(n/1000).toFixed(n%1000===0?0:1)}k+ sold`;
   return `${n}+ sold`;
 }
-export function ProductCard({p,theme,onQuickView,preview,onSelect,wishlist,toggleWish}:{p:AnyMap;theme:AnyMap;onQuickView:(p:AnyMap)=>void;preview?:boolean;onSelect?:()=>void;wishlist?:Record<string,boolean>;toggleWish?:(id:string)=>void}){
+// eager / priority: for the first cards of a grid, which are on screen when the page opens (see aliexpress-shop.tsx).
+export function ProductCard({p,theme,onQuickView,preview,onSelect,wishlist,toggleWish,eager=false,priority=false}:{p:AnyMap;theme:AnyMap;onQuickView:(p:AnyMap)=>void;preview?:boolean;onSelect?:()=>void;wishlist?:Record<string,boolean>;toggleWish?:(id:string)=>void;eager?:boolean;priority?:boolean}){
   const {addItem}=useCart();
   const {t}=useI18n();
   const [added,setAdded]=useState(false);
@@ -211,7 +217,7 @@ export function ProductCard({p,theme,onQuickView,preview,onSelect,wishlist,toggl
     return (
       <div className="mkCard" onPointerEnter={secondaryImage&&!peek?e=>{if(e.pointerType==='mouse')setPeek(true)}:undefined}>
         <div className="mkCardMedia">
-          <StoreImage src={primaryImage} alt={photoAlt}/>
+          <StoreImage src={primaryImage} alt={photoAlt} eager={eager} priority={priority}/>
           {peek&&secondaryImage&&<img className={`mkCardAlt${peekReady?' isReady':''}`} src={img(secondaryImage)} alt="" decoding="async" onLoad={()=>setPeekReady(true)}/>}
           {discountPct>0&&<span className="mkCardBadge">-{discountPct}%</span>}
           {toggleWish&&<button type="button" className={`mkCardWish ${wished?'active':''}`} onClick={wish} aria-label={wished?t('Remove from wishlist'):t('Add to wishlist')} aria-describedby={nameId}><Heart size={15} fill={wished?'currentColor':'none'}/></button>}
@@ -232,7 +238,7 @@ export function ProductCard({p,theme,onQuickView,preview,onSelect,wishlist,toggl
   return (
     <Link href={`/product/${p.slug}`} onClick={preview?e=>{e.preventDefault();e.stopPropagation();onSelect?.()}:undefined} className="focalProductCard">
       <div className={`focalProductMedia ${secondaryImage?'hasHoverImage':''}`}>
-        <StoreImage className="focalProductImagePrimary" src={primaryImage} alt={p.images?.[0]?.alt||p.name}/>
+        <StoreImage className="focalProductImagePrimary" src={primaryImage} alt={p.images?.[0]?.alt||p.name} eager={eager} priority={priority}/>
         {secondaryImage&&<StoreImage className="focalProductImageSecondary" src={secondaryImage} alt={p.images?.[1]?.alt||p.name}/>}
         {discountPct>0?<span className="focalBadge">-{discountPct}%</span>:p.featured&&<span className="focalBadge">{t('Featured')}</span>}
         {toggleWish&&<button type="button" className={`focalWishlist cardWishlist ${wished?'active':''}`} onClick={wish} aria-label={wished?t('Remove from wishlist'):t('Add to wishlist')}><Heart size={15} fill={wished?'currentColor':'none'}/></button>}
@@ -288,7 +294,7 @@ export function QuickView({product,theme,onClose}:{product:AnyMap;theme:AnyMap;o
     <div ref={dialogRef} className="focalModal" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onClick={onClose}>
       <div className="focalQuickView" onClick={e=>e.stopPropagation()}>
         <button type="button" className="focalQuickClose" onClick={onClose} aria-label={t('Close quick view')}><X size={18}/></button>
-        <div className="focalQuickImage"><StoreImage src={image} alt={product.name} eager/></div>
+        <div className="focalQuickImage"><StoreImage src={image} alt={product.name} kind="gallery" eager/></div>
         <div className="focalQuickInfo">
           <span className="focalEyebrow">{product.vendor||t('PRODUCT')}</span>
           <h2 id={titleId}>{product.name}</h2>
@@ -357,7 +363,7 @@ function MainProductSection({section,theme,product,preview,selected,onSelect,wis
       <div className="focalContainer focalProductDetail">
         <div className="focalProductGalleryWrapper">
           <div className="focalProductMainImage">
-            <StoreImage src={activeImage} alt={gallery[activeImgIndex]?.alt||product.name} eager/>
+            <StoreImage src={activeImage} alt={gallery[activeImgIndex]?.alt||product.name} kind="gallery" priority/>
           </div>
           {gallery.length>1&&(
             <div className="focalProductThumbStrip" role="tablist" aria-label={t('Product image thumbnails')}>
@@ -371,7 +377,7 @@ function MainProductSection({section,theme,product,preview,selected,onSelect,wis
                   onClick={()=>setActiveImgIndex(i)}
                   aria-label={`View image ${i+1}`}
                 >
-                  <StoreImage src={im.url} alt={im.alt||product.name}/>
+                  <StoreImage src={im.url} alt={im.alt||product.name} kind="thumb"/>
                 </button>
               ))}
             </div>

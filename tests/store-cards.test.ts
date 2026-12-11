@@ -31,7 +31,7 @@ test('no button sits inside the card\'s link', () => {
 
 test('the photo is read only when it has a description of its own', () => {
   assert.match(marketCard, /const photoAlt=p\.images\?\.\[0\]\?\.alt&&p\.images\[0\]\.alt!==p\.name\?p\.images\[0\]\.alt:'';/)
-  assert.match(marketCard, /<StoreImage src=\{primaryImage\} alt=\{photoAlt\}\/>/)
+  assert.match(marketCard, /<StoreImage src=\{primaryImage\} alt=\{photoAlt\} eager=\{eager\} priority=\{priority\}\/>/)
 })
 
 test('the link covers the card, and the photo\'s heart and "Add to cart" stay clickable above it', () => {

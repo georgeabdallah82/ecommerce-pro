@@ -271,7 +271,7 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
       <div className="aliContainer aliProductLayout">
         <div className="aliProductGallery">
           <div className={`aliProductMainImage${photoTurned ? ' isTurned' : ''}`} onTouchStart={e => { swipeStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }} onTouchEnd={onSwipeEnd}>
-            <StoreImage key={activeImage} src={activeImage} alt={gallery[activeImgIndex]?.alt || product.name} eager />
+            <StoreImage key={activeImage} src={activeImage} alt={gallery[activeImgIndex]?.alt || product.name} kind="gallery" priority />
             {discountPct > 0 && <span className="focalBadge aliProductDiscountBadge">-{discountPct}%</span>}
             {gallery.length > 0 && <button type="button" className="pdpZoomOpen" onClick={() => setZoomOpen(true)} aria-label={t('Zoom photo')}><ZoomIn size={18} /></button>}
             {/* Phones: which photo this is, so a swipe for the next one is expected (the thumbnails say the same to screen readers). */}
@@ -281,7 +281,7 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
             <div className="aliProductThumbs">
               {gallery.map((im: AnyMap, i: number) => (
                 <button key={im.id || i} type="button" className={activeImgIndex === i ? 'active' : ''} onClick={() => setActiveImgIndex(i)} aria-label={t('View image {n}', { n: i + 1 })}>
-                  <StoreImage src={im.url} alt={im.alt || product.name} />
+                  <StoreImage src={im.url} alt={im.alt || product.name} kind="thumb" />
                 </button>
               ))}
             </div>

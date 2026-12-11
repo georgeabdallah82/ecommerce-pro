@@ -143,8 +143,8 @@ export default function AliExpressShop({ theme, products, collections, query, se
 
           {sorted.length > 0 ? (
             <div className="aliDenseGrid aliShopGrid">
-              {sorted.map(p => (
-                <ProductCard key={p.id} p={p} theme={theme} onQuickView={setQuickProduct} wishlist={wishlist} toggleWish={toggleWish} />
+              {sorted.map((p, index) => (
+                <ProductCard key={p.id} p={p} theme={theme} onQuickView={setQuickProduct} wishlist={wishlist} toggleWish={toggleWish} eager={index < 4} priority={index === 0} />
               ))}
             </div>
           ) : (

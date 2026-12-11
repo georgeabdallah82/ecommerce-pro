@@ -117,9 +117,9 @@ export function Footer({ theme }: { theme?: any }) {
       <div className="focalContainer footerGrid marketplace" style={{ gridTemplateColumns: `1.5fr repeat(${visibleGroups.length}, 1fr)${showNewsletter ? ' 1.5fr' : ''}` }}>
         <div>
           {theme?.logoUrlDark ? (
-            <img className="footerLogo" src={theme.logoUrlDark} alt={brand} />
+            <img className="footerLogo" src={theme.logoUrlDark} alt={brand} loading="lazy" decoding="async" />
           ) : theme?.logoUrl ? (
-            <img className="footerLogoCard" src={theme.logoUrl} alt={brand} />
+            <img className="footerLogoCard" src={theme.logoUrl} alt={brand} loading="lazy" decoding="async" />
           ) : (
             <div className="logo">{brand}</div>
           )}
