@@ -5,9 +5,10 @@ import { IMAGE_KINDS, IMAGE_RESIZING_ENABLED, RESIZE_FALLBACK_SCRIPT, isResizabl
 
 // Right-sized storefront images (docs/speed-images-2026-12.md).
 describe('right-sized images', () => {
-  it('stays off until Cloudflare Image Transformations is switched on: images keep their plain address', () => {
-    assert.equal(IMAGE_RESIZING_ENABLED, false)
-    assert.deepEqual(responsiveImage('/api/media/123-abc.jpg', 'card'), {})
+  it('is on now that Cloudflare Image Transformations is switched on; switched off, images keep their plain address', () => {
+    assert.equal(IMAGE_RESIZING_ENABLED, true)
+    assert.ok(responsiveImage('/api/media/123-abc.jpg', 'card').srcSet)
+    assert.deepEqual(responsiveImage('/api/media/123-abc.jpg', 'card', false), {})
   })
   it('only resizes the store\'s own photos', () => {
     for (const ok of ['/api/media/1788990274617-r2eksv.png', '/api/media/1-a.webp', '/api/media/x.AVIF', '/stock/hero-kitchen.jpg']) assert.equal(isResizable(ok), true, ok)

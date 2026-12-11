@@ -35,7 +35,7 @@ The product page was slowest because its main photo is a 599 KB, 1080 px PNG sho
 - Hero banners keep loading straight away at high priority, as before.
 - Footer logos wait until they are near the screen.
 
-## Part B: right-sized photos (ready, switched off until Cloudflare is)
+## Part B: right-sized photos (on since Image Transformations was enabled)
 
 Photos are stored once, up to 1600 px wide. With Part B each photo also lists smaller copies made by Cloudflare
 Image Transformations (`/cdn-cgi/image/width=…,quality=80,format=auto,fit=scale-down/<photo>`), and the phone
@@ -60,7 +60,7 @@ side-scrolling rails load when scrolled to, as they should).
    The free allowance is 5,000 different resized copies a month; each photo makes at most four or five.
 2. Check that it works — this should answer 200 with an image:
    `https://yallahaul.com/cdn-cgi/image/width=200,format=auto/api/media/1788990274617-r2eksv.png`
-   (today it answers 404).
+   (done: it answers 200 with a 7 KB AVIF; the 480px copy of the 599 KB product photo is 16.5 KB).
 3. Set `IMAGE_RESIZING_ENABLED = true` in `lib/image-url.ts` (one-line PR; the test in
    `tests/image-url.test.ts` that expects it off changes with it).
 

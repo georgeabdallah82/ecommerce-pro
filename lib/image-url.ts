@@ -6,9 +6,10 @@
 // still sharp from `srcset` + `sizes`, and `format=auto` sends AVIF or WebP to browsers that take them.
 //
 // Image Transformations must be switched on for the domain (Cloudflare dashboard: Images > Transformations > enable
-// for yallahaul.com). Until it is, /cdn-cgi/image answers 404, so this stays OFF and every image keeps its plain
-// address, exactly as before. Turn it on here once the dashboard switch is on (the docs say how to check).
-export const IMAGE_RESIZING_ENABLED = false
+// for yallahaul.com). It was switched on in December 2026 and checked live (/cdn-cgi/image answered 200 with AVIF).
+// If it is ever switched off, /cdn-cgi/image answers 404 and RESIZE_FALLBACK_SCRIPT loads each original photo instead;
+// set this to false to stop asking for resized copies at all.
+export const IMAGE_RESIZING_ENABLED = true
 
 // Only the store's own photos: uploads served from the media bucket and the bundled stock photos. Not SVGs (already
 // small, and not resized), not other websites' images (those go through /api/image-proxy), not data: or blob: URLs.
