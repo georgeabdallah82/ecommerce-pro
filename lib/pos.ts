@@ -207,7 +207,9 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
         shippingAddressJson: JSON.stringify(address), billingAddressJson: null, shippingMethod: 'In the shop', notes: note,
         channel: POS_CHANNEL, cashierId: cashier.id, terminalId, clientRef, posShiftId: shift.id, lbpRate: rate?.lbpPerUsd ?? null,
         tendersJson: JSON.stringify({ tenders, cashReceived, change, changeCurrency: settlement.changeCurrency, changeLbp: settlement.changeLbp, drawer: settlement.drawer, rate: settlement.rate, discountApprovedById: discountApprovedBy?.id ?? null, ...(exchange ? { exchange: { fromOrderNumber: exchange.orderNumber, returnId: returned!.returnRequest.id, credit, back: back?.part ?? null } } : {}) }),
-        items: { create: priced.lines.map(l => ({ productId: l.productId, variantId: l.variantId, name: l.name, sku: l.sku, quantity: l.quantity, unitPrice: l.unitPrice, totalPrice: l.totalPrice })) },
+        // Each unit's cost as it is now (read in this transaction), kept with the sale for the till reports. Never sent to
+        // the till's screen.
+        items: { create: priced.lines.map(l => ({ productId: l.productId, variantId: l.variantId, name: l.name, sku: l.sku, quantity: l.quantity, unitPrice: l.unitPrice, totalPrice: l.totalPrice, unitCost: byId.get(l.productId)?.costPrice ?? null })) },
         events: { create: [{ status: 'DELIVERED', message: `Sold in the shop by ${cashierName}. Paid: ${paid}${changeText}.${exchangeText}${rateText}${discountText}` }] },
         paymentTransactions: { create: settlement.tenders.map(t => ({ provider: 'pos', externalId: null, status: 'paid', amount: t.amount, currency })).concat(exchange ? [{ provider: 'pos_exchange', externalId: returned!.returnRequest.id, status: 'paid', amount: Math.min(credit, priced.total), currency }] : []) },
       } })
