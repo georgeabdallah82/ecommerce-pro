@@ -11,7 +11,7 @@ const sample = (over: Partial<ReceiptData> = {}): ReceiptData => ({
   subtotal: 2000, discount: 0, total: 2000, currency: 'USD',
   payments: [{ label: 'Cash USD', amount: 1000, lbp: null }, { label: 'Cash LBP', amount: 1000, lbp: 900_000 }],
   received: { usd: 1000, lbp: 900_000 }, change: { currency: 'USD', cents: 0, lbp: 0 }, rate: 90_000, lbpTotal: 1_800_000,
-  customer: null, refunded: false, link: 'https://yallahaul.com/receipt/o1?t=abc', returns: [], exchangeFrom: null, ...over,
+  customer: null, refunded: false, link: 'https://yallahaul.com/receipt/o1?t=abc', returns: [], exchangeFrom: null, giftCards: [], ...over,
 })
 
 // Till receipts (docs/pos-receipts-2026-12.md).

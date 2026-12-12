@@ -10,6 +10,7 @@ import { currentRate, getLbpStep } from '@/lib/pos-fx'
 import { lockOpenShift, summarize } from '@/lib/pos-shift'
 import { approverFor, type Approval } from '@/lib/pos-approval'
 import { maskPhone } from '@/lib/pos-receipt'
+import { creditGiftCard, creditStoreCredit } from '@/lib/pos-balances'
 import { MAX_RETURN_LINES, MONEY_LABEL, RETURN_CONDITIONS, lineNetValues, refundPart, unitsRefund, type RefundPart, type ReturnCondition } from '@/lib/pos-returns-shared'
 
 // Returns and exchanges at the shop's till (docs/pos-returns-2026-12.md). Built on the store's returns (lib/returns.ts,
@@ -44,6 +45,8 @@ async function saleView(order: any) {
   return {
     id: order.id, number: order.orderNumber, createdAt: order.createdAt, total: order.grandTotal, currency: order.currency,
     paymentStatus: order.paymentStatus, refundable: remainingRefundable(order as ReturnableOrder),
+    // Store credit can only go to a sale made for a customer account.
+    hasAccount: Boolean(order.userId),
     phone: maskPhone(internationalPhone(order.phone) ? `+${internationalPhone(order.phone)}` : order.phone),
     paidBy: (parseJson(order.tendersJson)?.tenders ?? []).map((t: any) => ({ method: t.method, label: MONEY_LABEL[t.method] ?? t.method, amount: t.amount })),
     lines: order.items.map((i: any) => ({ orderItemId: i.id, name: i.name, sku: i.sku, quantity: i.quantity, unitPrice: i.unitPrice, lineNet: net.get(i.id) ?? i.totalPrice, returned: Math.min(i.quantity, already.get(i.id) ?? 0) })),
@@ -111,8 +114,11 @@ export async function prepareReturn(actor: Actor, input: ReturnInput, approval: 
   const { reason, note } = readReason(input)
   const order = await db.order.findFirst({ where: { orderNumber: cleanNumber(input.orderNumber), channel: POS_CHANNEL }, include: SALE_INCLUDE })
   checkSale(order)
-  const { value } = await returnValue(db, order, lines)
+  const { value, normalized } = await returnValue(db, order, lines)
   if (value <= 0) throw userError('Nothing is left to refund on this sale.', 409)
+  // A gift card sold here is money on a card: it is not returned at the till (its balance may already be spent).
+  const giftProducts = await db.product.count({ where: { id: { in: normalized.map(n => n.item.productId) }, giftCard: true } })
+  if (giftProducts) throw userError('A gift card cannot be returned at the till. The owner can stop the card in Admin › Gift cards.', 409)
   if (input.expectedValue === undefined || Math.round(Number(input.expectedValue)) !== value)
     throw userError(`This return is worth ${(value / 100).toFixed(2)} now. Check the items and try again.`, 409, 'RETURN_CHANGED')
   const limit = await getReturnApproval()
@@ -126,7 +132,8 @@ export type PreparedReturn = Awaited<ReturnType<typeof prepareReturn>>
 async function checkRefundRoute(client: any, order: any, parts: RefundPart[]) {
   const paid = parseJson(order.tendersJson)?.tenders ?? []
   const earlier = await client.returnRequest.findMany({ where: { orderId: order.id, refundJson: { not: null } }, select: { refundJson: true } })
-  for (const method of ['CARD', 'BANK_TRANSFER'] as const) {
+  if (parts.some(p => p.method === 'STORE_CREDIT') && !order.userId) throw userError('This sale has no customer account, so store credit cannot be given. Refund another way.', 409)
+  for (const method of ['CARD', 'BANK_TRANSFER', 'GIFT_CARD'] as const) {
     const now = parts.filter(p => p.method === method).reduce((sum, p) => sum + p.amount, 0)
     if (!now) continue
     const took = paid.filter((t: any) => t.method === method).reduce((sum: number, t: any) => sum + t.amount, 0)
@@ -181,6 +188,15 @@ export async function writeReturn(tx: any, args: { actor: Actor; shiftId: string
     await tx.inventoryItem.update({ where: { id: rows[0].id }, data: { quantity: { increment: e.sellable } } })
     await tx.inventoryMovement.create({ data: { inventoryId: rows[0].id, type: 'RETURN', quantity: e.sellable, reason: `Till return ${returnRequest.id} (${item.name}): ${prepared.reason}`.slice(0, 1000), referenceId: order.orderNumber } })
     restocked.add(rows[0].id)
+  }
+  // Store credit goes to the customer's account; a gift card refund goes back onto the card that paid.
+  for (const part of args.parts) {
+    if (part.method === 'STORE_CREDIT') await creditStoreCredit(tx, { userId: order.userId, amount: part.amount, currency: order.currency, returnId: returnRequest.id, orderNumber: order.orderNumber })
+    if (part.method === 'GIFT_CARD') {
+      const card = (parseJson(order.tendersJson)?.tenders ?? []).find((t: any) => t.method === 'GIFT_CARD' && t.giftCardId)
+      if (!card) throw userError('This sale was not paid by gift card. Refund another way.', 409)
+      await creditGiftCard(tx, { giftCardId: card.giftCardId, amount: part.amount })
+    }
   }
   const refundedBefore = order.grandTotal - remainingRefundable(order as ReturnableOrder)
   await tx.paymentTransaction.create({ data: { orderId: order.id, provider: 'pos', externalId: null, status: 'refunded', amount: value, currency: order.currency, rawJson: JSON.stringify({ returnId: returnRequest.id, parts: args.parts, cashierId: actor.id }) } })

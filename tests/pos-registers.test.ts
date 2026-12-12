@@ -77,7 +77,7 @@ describe('registers and approvals', () => {
   })
   it('a sale locks the cashier\'s open shift inside its one transaction, and pounds need the rate the till showed', () => {
     const pos = read('lib/pos.ts')
-    assert.match(pos, /\(\{ created: order, returned \} = await db\.\$transaction\(async \(tx: any\) => \{[\s\S]*?const shift = await lockOpenShift\(tx, cashier\.id, terminalId\)[\s\S]*?posShiftId: shift\.id, lbpRate:/)
+    assert.match(pos, /\(\{ created: order, returned, issued \} = await db\.\$transaction\(async \(tx: any\) => \{[\s\S]*?const shift = await lockOpenShift\(tx, cashier\.id, terminalId\)[\s\S]*?posShiftId: shift\.id, lbpRate:/)
     assert.match(pos, /if \(usesLbp && \(!rate \|\| Math\.round\(Number\(input\.rate\)\) !== rate\.lbpPerUsd\)\)/)
     const shift = read('lib/pos-shift.ts')
     assert.match(shift, /tx\.posShift\.updateMany\(\{ where: \{ id: shift\.id, status: 'OPEN', cashierId, terminalId \}/)

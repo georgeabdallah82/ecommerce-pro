@@ -165,6 +165,8 @@ export function ShiftReport({ report, onDone }: { report: any; onDone: () => voi
           <div><dt>Cash (LBP, in $)</dt><dd>{usdText(r.sales.byMethod.CASH_LBP)} · {lbpText(r.sales.lbpReceived)} taken</dd></div>
           <div><dt>Card</dt><dd>{usdText(r.sales.byMethod.CARD)}</dd></div>
           <div><dt>Bank transfer</dt><dd>{usdText(r.sales.byMethod.BANK_TRANSFER)}</dd></div>
+          {r.sales.byMethod.GIFT_CARD ? <div><dt>Gift card</dt><dd>{usdText(r.sales.byMethod.GIFT_CARD)}</dd></div> : null}
+          {r.sales.byMethod.STORE_CREDIT ? <div><dt>Store credit</dt><dd>{usdText(r.sales.byMethod.STORE_CREDIT)}</dd></div> : null}
           {r.sales.byMethod.EXCHANGE ? <div><dt>Paid by exchange credit</dt><dd>{usdText(r.sales.byMethod.EXCHANGE)}</dd></div> : null}
           <div><dt>Refunds{r.sales.refundCount ? ` (${r.sales.refundCount})` : ''}</dt><dd>{r.sales.refunds ? `−${usdText(r.sales.refunds)}` : usdText(0)}</dd></div>
           {Object.entries(r.sales.refundsByMethod ?? {}).map(([m, v]) => <div key={m}><dt>Refunded · {MONEY_LABEL[m] ?? m}</dt><dd>{usdText(v as number)}</dd></div>)}

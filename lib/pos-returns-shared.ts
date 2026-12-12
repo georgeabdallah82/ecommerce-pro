@@ -8,7 +8,7 @@ export const RETURN_CONDITIONS = ['SELLABLE', 'DAMAGED'] as const
 export type ReturnCondition = typeof RETURN_CONDITIONS[number]
 export const CONDITION_LABEL: Record<ReturnCondition, string> = { SELLABLE: 'Back on the shelf', DAMAGED: 'Damaged (not restocked)' }
 export const RETURN_REASONS = ['Changed mind', 'Wrong size', 'Wrong item', 'Damaged or faulty', 'Not as described', 'Other'] as const
-export const REFUND_METHODS = ['CASH', 'CASH_LBP', 'CARD', 'BANK_TRANSFER'] as const satisfies readonly TenderMethod[]
+export const REFUND_METHODS = ['CASH', 'CASH_LBP', 'CARD', 'BANK_TRANSFER', 'STORE_CREDIT', 'GIFT_CARD'] as const satisfies readonly TenderMethod[]
 export type RefundMethod = typeof REFUND_METHODS[number]
 // How money went back (or was paid) in a till return or exchange: the tender labels, plus the exchange credit.
 export const MONEY_LABEL: Record<string, string> = { ...TENDER_LABEL, EXCHANGE: 'Exchange credit' }
@@ -38,6 +38,7 @@ export function unitsRefund(lineNet: number, quantity: number, already: number, 
 
 // Money going back to the customer in one way: dollars as they are; pounds at the rate in force, rounded DOWN to the
 // note step (as change is). Card and transfer go back on the bank's machine or by transfer; the till records them.
+// Store credit goes to the customer's account, a gift card refund back onto the card that paid (lib/pos-returns.ts).
 export type RefundPart = { method: RefundMethod | 'EXCHANGE'; amount: number; lbp?: number }
 export function refundPart(method: unknown, cents: number, opts: { rate: number | null; lbpStep: number }): { part: RefundPart; usdOut: number; lbpOut: number } {
   const m = String(method) as RefundMethod

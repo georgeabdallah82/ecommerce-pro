@@ -216,3 +216,13 @@
 .methods button:disabled { opacity: .45; cursor: not-allowed; }
 .credit { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft, #eef4ff); font-weight: 600; }
 @media (max-width: 560px) { .returnLine { grid-template-columns: minmax(0, 1fr) auto; } .returnLine select { grid-column: 1 / -1; } }
+
+/* Held sales, customer account, gift card (docs/pos-retail-2026-12.md) */
+.headActions { display: inline-flex; align-items: center; gap: 12px; }
+.headActions button { display: inline-flex; align-items: center; gap: 4px; }
+.heldRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+.tenderRow { flex-wrap: wrap; }
+.giftRow { flex-basis: 100%; display: flex; gap: 8px; }
+.giftRow input { flex: 1; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; font-family: ui-monospace, monospace; letter-spacing: .04em; }
+.customer .inlineForm input { flex: 1; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; }
+.customer .inlineForm .secondary { min-height: 44px; }

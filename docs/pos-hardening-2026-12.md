@@ -54,7 +54,8 @@ update.
 | 4 | **Done**, see docs/pos-returns-2026-12.md: returns, exchanges and refunds at the till, built on the existing returns. Damaged items are recorded, never restocked. A manager's PIN from a set amount ($25 by default). Refunds in the shift report and drawer | the owner sets the approval amount; the written returns policy goes on the receipt |
 | 6 | **Done**, see docs/pos-barcodes-2026-12.md: shop barcodes (EAN-13, in-store range) given in one step, one code per item across products and options, typing-mistake warnings, more label printer sizes | label printer model |
 | 7 | **Done**, see docs/pos-reports-2026-12.md: Reports › Till: net sales, profit from costs kept with each sale, till vs online, payment methods, cashiers, registers, days, busy hours, products; Excel and CSV | — |
-| 8–9 | Parked sales, customer lookup by phone, loyalty, gift cards, store credit, manager overrides, dark mode | — |
+| 8 | **Done**, see docs/pos-retail-2026-12.md: held sales, customer accounts by phone or email, gift cards (pay, sell, refund) and store credit (pay, refund) at the till | loyalty earning rules |
+| 9 | Manager overrides, dark mode | — |
 | 10 | Security, database and full regression testing before calling the POS production-ready | — |
 
 ## Database (Phase 1)
