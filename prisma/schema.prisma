@@ -465,6 +465,9 @@ model OrderItem {
   quantity   Int
   unitPrice  Int
   totalPrice Int
+  // What one unit cost the shop when it was sold (the product's cost then), so profit reports stay right when the
+  // cost changes later. Recorded on till sales (lib/pos.ts); empty on older orders and online orders.
+  unitCost   Int?
   order      Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product    Product          @relation(fields: [productId], references: [id])
   variant    ProductVariant?  @relation(fields: [variantId], references: [id])
