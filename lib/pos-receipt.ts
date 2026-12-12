@@ -11,7 +11,7 @@ import { RECEIPT_DEFAULT_FOOTER, RECEIPT_KEYS, RECEIPT_PAPERS, type ReceiptData,
 export { RECEIPT_DEFAULT_FOOTER, RECEIPT_KEYS, RECEIPT_PAPERS }
 export type { ReceiptData, ReceiptPaper, ReceiptSettings }
 
-// Receipts for sales at the till (docs/pos-receipts-2026-12.md). One receipt, built from the order as it was recorded
+// Receipts for sales at the POS (docs/pos-receipts-2026-12.md). One receipt, built from the order as it was recorded
 // (prices, payments, the rate it used), printed on 80 mm or 58 mm thermal paper or A4, shown on the customer's link,
 // emailed, or sent on WhatsApp. Reading or printing a receipt never writes a sale.
 
@@ -38,7 +38,7 @@ export function maskPhone(phone: string | null | undefined) {
   return `${String(phone).trim().startsWith('+') ? '+' : ''}${digits.slice(0, digits.length > 8 ? 3 : 0)}${digits.length > 8 ? ' ' : ''}•• ••• ${digits.slice(-3)}`.trim()
 }
 
-// The receipt of a till sale, or null when the order is not one (online orders have invoices, not till receipts).
+// The receipt of a POS sale, or null when the order is not one (online orders have invoices, not till receipts).
 export async function buildReceipt(where: { id?: string; orderNumber?: string }): Promise<ReceiptData | null> {
   const order = await db.order.findFirst({ where: { ...(where.id ? { id: where.id } : { orderNumber: String(where.orderNumber ?? '') }), channel: 'pos' }, include: { items: true } })
   if (!order) return null

@@ -13,7 +13,7 @@ export const PERMISSION_SECTIONS: PermissionSection[] = [
     { key: 'returns', label: 'Returns', view: 'returns.view', manage: 'returns.manage' },
     { key: 'orderEdits', label: 'Order edits', view: 'orderEdits.view', manage: 'orderEdits.manage' },
     { key: 'abandoned', label: 'Abandoned checkouts', view: 'abandonedCheckouts.view', manage: 'abandonedCheckouts.manage' },
-    { key: 'pos', label: 'Shop till', hint: 'Sell at the counter on the till\'s own address; a cashier needs only this', manage: 'pos.sell', extra: [{ permission: 'pos.discount', label: 'Give discounts at the till' }, { permission: 'pos.approve', label: 'Approve at the till with a PIN (manager)' }, { permission: 'pos.rates', label: 'Set the LBP exchange rate' }] },
+    { key: 'pos', label: 'POS (point of sale)', hint: 'Sell at the counter on the POS\'s own address; a cashier needs only this', manage: 'pos.sell', extra: [{ permission: 'pos.discount', label: 'Give discounts at the POS' }, { permission: 'pos.approve', label: 'Approve at the POS with a PIN (manager)' }, { permission: 'pos.rates', label: 'Set the LBP exchange rate' }] },
   ] },
   { title: 'Products & stock', areas: [
     { key: 'products', label: 'Products', view: 'products.view', manage: 'products.manage' },

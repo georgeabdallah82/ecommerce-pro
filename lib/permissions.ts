@@ -36,9 +36,9 @@ export type Permission =
   | 'analytics.view'
   | 'reports.view'
   | 'settings.view' | 'settings.manage'
-  // The shop's till (lib/pos.ts, the till's own address): ring up sales, and give a discount there.
+  // The shop's till (lib/pos.ts, the POS's own address): ring up sales, and give a discount there.
   | 'pos.sell' | 'pos.discount'
-  // Approve at the till with a PIN (cash out, a larger discount, a drawer that does not match); set the LBP rate.
+  // Approve at the POS with a PIN (cash out, a larger discount, a drawer that does not match); set the LBP rate.
   | 'pos.approve' | 'pos.rates'
 
 export const ALL_PERMISSIONS: Permission[] = [

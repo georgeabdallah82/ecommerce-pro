@@ -8,9 +8,9 @@ import PosTill from '@/components/pos-till'
 import { discountLimitFor, getDiscountLimit } from '@/lib/pos'
 
 // The shop's till (docs/till-2026-12.md), served on its own address (lib/pos-host.ts). Staff sign in with the usual
-// staff sign-in (password and 2-step code); a cashier needs only the "Shop till" permission (Users & roles).
+// staff sign-in (password and 2-step code); a cashier needs only the "POS (point of sale)" permission (Users & roles).
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = { title: 'Till', robots: { index: false, follow: false } }
+export const metadata: Metadata = { title: 'POS', robots: { index: false, follow: false } }
 
 export default async function PosPage() {
   const user = await getCurrentUser()
@@ -19,8 +19,8 @@ export default async function PosPage() {
     return (
       <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 24, fontFamily: 'system-ui, sans-serif', background: '#f4f5f7', color: '#14161a' }}>
         <div style={{ maxWidth: 420, textAlign: 'center' }}>
-          <h1 style={{ fontSize: 22, margin: '0 0 8px' }}>No access to the till</h1>
-          <p style={{ color: '#4a5160', margin: '0 0 20px' }}>Your account cannot sell at the till. Ask the owner to give your role the “Shop till” permission in Users &amp; roles.</p>
+          <h1 style={{ fontSize: 22, margin: '0 0 8px' }}>No access to the POS</h1>
+          <p style={{ color: '#4a5160', margin: '0 0 20px' }}>Your account cannot sell at the POS. Ask the owner to give your role the “POS (point of sale)” permission in Users &amp; roles.</p>
           <form action="/api/auth/logout" method="post"><button type="submit" style={{ minHeight: 44, padding: '0 20px', borderRadius: 10, border: '1px solid #c9ced8', background: '#fff', fontSize: 15, cursor: 'pointer' }}>Sign out</button></form>
         </div>
       </main>

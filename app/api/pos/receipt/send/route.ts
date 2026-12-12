@@ -8,7 +8,7 @@ import { sendEmail } from '@/lib/email'
 import { buildReceipt, receiptEmail } from '@/lib/pos-receipt'
 
 // Emails a till receipt to the address the customer gives at the counter (lib/pos-receipt.ts). At most 30 receipts an
-// hour per cashier, so the till cannot be used to send mail in bulk.
+// hour per cashier, so the POS cannot be used to send mail in bulk.
 export async function POST(req: Request) {
   try {
     const cashier = await requirePermission('pos.sell')
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw userError('That email address does not look right.')
     const number = String(body?.number ?? '').trim().replace(/^#/, '')
     const receipt = /^[A-Za-z0-9-]{1,40}$/.test(number) ? await buildReceipt({ orderNumber: number }) : null
-    if (!receipt) return json({ error: 'No till sale has that receipt number.' }, { status: 404 })
+    if (!receipt) return json({ error: 'No POS sale has that receipt number.' }, { status: 404 })
     const limit = await consumeDurableRateLimit(`pos-receipt-email:${cashier.id}`, 30, 60 * 60 * 1000, { failClosed: true })
     if (!limit.allowed) throw userError('Too many receipts emailed in the last hour. Try again later.', 429)
     const mail = receiptEmail(receipt)

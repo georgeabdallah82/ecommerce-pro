@@ -6,7 +6,7 @@ import { parseReturnApproval, DEFAULT_RETURN_APPROVAL } from '@/lib/pos-returns'
 
 const read = (path: string) => readFileSync(path, 'utf8')
 
-describe('till returns: the arithmetic', () => {
+describe('POS returns: the arithmetic', () => {
   it('shares a sale discount across its lines, adding up to the discount exactly', () => {
     const net = lineNetValues([{ id: 'a', totalPrice: 1000 }, { id: 'b', totalPrice: 2000 }, { id: 'c', totalPrice: 333 }], 3333, 1000)
     assert.equal([...net.values()].reduce((x, y) => x + y, 0), 2333)
@@ -41,14 +41,14 @@ describe('till returns: the arithmetic', () => {
   })
 })
 
-describe('till returns: how they are recorded', () => {
+describe('POS returns: how they are recorded', () => {
   const lib = read('lib/pos-returns.ts')
   it('builds on the store\'s returns: same over-return check, same refundable limit, a ReturnRequest per return', () => {
     assert.match(lib, /import \{ alreadyReturnedQuantities, normalizeReturnItems, remainingRefundable/)
     assert.match(lib, /const returnRequest = await tx\.returnRequest\.create\(/)
     assert.match(lib, /return \{ value: Math\.min\(value, remainingRefundable\(order as ReturnableOrder\)\), normalized \}/)
   })
-  it('only till sales: an online order is returned from Admin › Returns', () => {
+  it('only POS sales: an online order is returned from Admin › Returns', () => {
     assert.match(lib, /if \(order\.channel !== POS_CHANNEL\) throw userError\('That is an online order/)
     assert.match(lib, /where: \{ orderNumber: cleanNumber\(rawNumber\), channel: POS_CHANNEL \}/)
   })
@@ -60,7 +60,7 @@ describe('till returns: how they are recorded', () => {
   })
   it('damaged items are never restocked, and till restocks do not look like the old return movements', () => {
     assert.match(lib, /if \(!e\.sellable\) continue/)
-    assert.match(lib, /reason: `Till return \$\{returnRequest\.id\}/)
+    assert.match(lib, /reason: `POS return \$\{returnRequest\.id\}/)
     assert.doesNotMatch(lib, /restockReturnEntries/)
   })
   it('the manager approves at or above the limit; a reference belongs to its cashier', () => {
@@ -78,13 +78,13 @@ describe('till returns: how they are recorded', () => {
     assert.match(shift, /expectedUsd: shift\.openingUsd \+ usdNet \+ moves\.usd - refundUsdOut/)
     assert.match(shift, /expectedLbp: shift\.openingLbp \+ lbpNet \+ moves\.lbp - refundLbpOut/)
   })
-  it('the till never keeps a manager\'s PIN in the browser, and the returns screen reads no server code', () => {
+  it('the POS never keeps a manager\'s PIN in the browser, and the returns screen reads no server code', () => {
     assert.match(read('components/pos-till.tsx'), /exchange: exchange \? \{ \.\.\.exchange, approval: null \} : null/)
     const screen = read('components/pos-returns.tsx')
     assert.match(screen, /^'use client'/)
     assert.doesNotMatch(screen, /from '@\/lib\/(prisma|pos-returns'|pos'|pos-shift|pos-receipt')/)
   })
-  it('the routes need the till permission and are never cached', () => {
+  it('the routes need the POS permission and are never cached', () => {
     const route = read('app/api/pos/returns/route.ts')
     assert.equal((route.match(/await requirePermission\('pos\.sell'\)/g) || []).length, 2)
     assert.match(route, /'Cache-Control': 'no-store'/)

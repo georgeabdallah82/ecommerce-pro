@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     const cashier = await requirePermission('pos.sell')
     const body = await req.json()
     const terminalId = validTerminalId(body?.terminalId)
-    if (!terminalId) throw userError('This till has no name. Reload the till and try again.')
+    if (!terminalId) throw userError('This POS has no name. Reload the POS and try again.')
     const action = String(body?.action || '')
     if (action === 'open') {
       const shift = await openShift(cashier.id, { registerId: body.registerId, terminalId, openingUsd: body.openingUsd, openingLbp: body.openingLbp })

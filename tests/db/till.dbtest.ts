@@ -44,7 +44,7 @@ const sale = (ref: string, extra: object = {}) => ({ clientRef: `${stamp}-${ref}
 const LIMITS = { canDiscount: false, discountLimit: 20 }
 const stock = async () => db.inventoryItem.findFirst({ where: { productId }, select: { quantity: true, reserved: true } })
 
-describe('the till on a real database', () => {
+describe('the POS on a real database', () => {
   it('a sale sent five times at once is recorded once, and its stock leaves the shelf once', async () => {
     const results = await Promise.allSettled(Array.from({ length: 5 }, () => pos.createPosSale(cashier, sale('same'), LIMITS)))
     const numbers = new Set(results.filter(r => r.status === 'fulfilled').map(r => (r as PromiseFulfilledResult<any>).value.order.orderNumber))
@@ -72,8 +72,8 @@ describe('the till on a real database', () => {
 
   it("a reference is the cashier's and till's own: another cashier or till is refused and learns nothing", async () => {
     const other = { ...cashier, id: `${cashier.id}-other` }
-    await assert.rejects(pos.createPosSale(other, sale('same'), LIMITS), /belongs to another till or cashier/)
-    await assert.rejects(pos.createPosSale(cashier, sale('same', { terminalId: 'another-terminal-9' }), LIMITS), /belongs to another till or cashier/)
+    await assert.rejects(pos.createPosSale(other, sale('same'), LIMITS), /belongs to another POS or cashier/)
+    await assert.rejects(pos.createPosSale(cashier, sale('same', { terminalId: 'another-terminal-9' }), LIMITS), /belongs to another POS or cashier/)
     assert.deepEqual(await pos.saleStatus(other.id, `${stamp}-same`, TERMINAL), { recorded: false })
     assert.equal((await pos.saleStatus(cashier.id, `${stamp}-same`, TERMINAL)).recorded, true)
     assert.deepEqual(await pos.saleStatus(cashier.id, `${stamp}-never`, TERMINAL), { recorded: false })
@@ -120,7 +120,7 @@ describe('the till on a real database', () => {
 
   it('a discount above the limit is refused; the owner (no limit) may give it', async () => {
     const big = { type: 'percent' as const, value: 50 }
-    await assert.rejects(pos.createPosSale(cashier, sale('disc', { discount: big, expectedTotal: 625, tenders: [{ method: 'CASH', amount: 625 }] }), { canDiscount: true, discountLimit: 20 }), /most you can give at the till is 20%/)
+    await assert.rejects(pos.createPosSale(cashier, sale('disc', { discount: big, expectedTotal: 625, tenders: [{ method: 'CASH', amount: 625 }] }), { canDiscount: true, discountLimit: 20 }), /most you can give at the POS is 20%/)
     const ok = await pos.createPosSale(cashier, sale('disc-owner', { discount: big, expectedTotal: 625, tenders: [{ method: 'CASH', amount: 625 }] }), { canDiscount: true, discountLimit: null })
     assert.equal(ok.order.discountTotal, 625)
   })

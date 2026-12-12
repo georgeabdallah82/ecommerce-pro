@@ -45,7 +45,7 @@ describe('till: where the checks are made', () => {
     assert.match(b, /tx\.giftCard\.updateMany\(\{ where: \{ id: card\.id, status: 'ACTIVE', balance: \{ gte: p\.amount \} \}/)
     assert.match(b, /await lockCustomer\(tx, p\.userId\)\s+const balance = await storeCredit\(tx/)
   })
-  it('customer and gift card lookups need the till permission, are limited per cashier and refused when unsure', () => {
+  it('customer and gift card lookups need the POS permission, are limited per cashier and refused when unsure', () => {
     for (const path of ['app/api/pos/customers/route.ts', 'app/api/pos/gift-cards/route.ts']) {
       const r = read(path)
       assert.match(r, /requirePermission\('pos\.sell'\)/)

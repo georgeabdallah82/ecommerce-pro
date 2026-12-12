@@ -6,7 +6,7 @@ import { consumeDurableRateLimit } from '@/lib/rate-limit'
 import { getStoreCurrency } from '@/lib/store-currency'
 import { giftCardInfo } from '@/lib/pos-balances'
 
-// A gift card's balance at the till, before it pays (lib/pos-balances.ts). The code is never sent back, only its last
+// A gift card's balance at the POS, before it pays (lib/pos-balances.ts). The code is never sent back, only its last
 // four characters. Limited per cashier, refused when unsure, so codes cannot be tried one after another.
 export async function GET(req: Request) {
   try {

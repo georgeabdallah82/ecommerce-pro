@@ -60,7 +60,7 @@ describe('registers and shifts on a real database', () => {
     await shifts.openShift(cashier.id, { registerId: regA, terminalId: T1, openingUsd: 5000, openingLbp: 1_000_000 })
     await assert.rejects(shifts.openShift(cashier2.id, { registerId: regA, terminalId: T2, openingUsd: 0, openingLbp: 0 }), /already open/)
     await assert.rejects(shifts.openShift(cashier.id, { registerId: regB, terminalId: T1, openingUsd: 0, openingLbp: 0 }), /already have a register open/)
-    await assert.rejects(sale(cashier, T2, { lines: [{ productId, quantity: 1 }] }), /open on another till/)
+    await assert.rejects(sale(cashier, T2, { lines: [{ productId, quantity: 1 }] }), /open on another POS/)
   })
 
   it("the owner's example: $20 paid with $10 and 900,000 LBP at 90,000, the rate locked on the sale", async () => {
@@ -73,7 +73,7 @@ describe('registers and shifts on a real database', () => {
     assert.equal(order.paymentMethod, 'CASH')
   })
 
-  it('a rate changed since the till showed it is refused; past sales keep their rate', async () => {
+  it('a rate changed since the POS showed it is refused; past sales keep their rate', async () => {
     const before = await db.order.findFirst({ where: { clientRef: { startsWith: stamp }, lbpRate: 90_000 } })
     await setRate(89_500)
     await assert.rejects(sale(cashier, T1, { lines: [{ productId, quantity: 1 }], rate: 90_000, tenders: [{ method: 'CASH_LBP', amount: 1_800_000 }] }), /exchange rate is now 89,500/)

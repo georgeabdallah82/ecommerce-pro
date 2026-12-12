@@ -1,7 +1,7 @@
 import { userError } from '@/lib/user-error'
 
-// The till's arithmetic (lib/pos.ts, components/pos-till.tsx): the same on the counter screen and on the server, so
-// what the cashier sees is what gets recorded. No database here: the till's screen uses it too.
+// The POS's arithmetic (lib/pos.ts, components/pos-till.tsx): the same on the counter screen and on the server, so
+// what the cashier sees is what gets recorded. No database here: the POS's screen uses it too.
 
 export const POS_CHANNEL = 'pos'
 // GIFT_CARD and STORE_CREDIT (docs/pos-retail-2026-12.md) pay from a balance the store holds: a gift card's, or the
@@ -11,7 +11,10 @@ export const EXACT_METHODS = ['CARD', 'BANK_TRANSFER', 'GIFT_CARD', 'STORE_CREDI
 export type TenderMethod = typeof TENDER_METHODS[number]
 // amount: what the tender paid toward the total, in USD cents. lbp: for CASH_LBP, the pounds handed over toward it.
 export type Tender = { method: TenderMethod; amount: number; lbp?: number }
-export type SaleLineInput = { productId: string; variantId?: string | null; quantity: number }
+// price and reason: a price changed at the POS for this line (Phase 9), lower than the product's own; a manager
+// approves it (lib/pos.ts).
+export type SaleLineInput = { productId: string; variantId?: string | null; quantity: number; price?: number | null; reason?: string | null }
+export const OVERRIDE_REASONS = ['Damaged box', 'Price match', 'Last one / display item', 'Manager decision', 'Other'] as const
 export type DiscountInput = { type: 'amount' | 'percent'; value: number } | null | undefined
 export type ChangeCurrency = 'USD' | 'LBP'
 // What one sale did to the drawer, per currency: cash taken in and change given back.
@@ -19,7 +22,7 @@ export type DrawerEffect = { usdIn: number; usdOut: number; lbpIn: number; lbpOu
 
 export const MAX_LINES = 100
 export const MAX_QUANTITY = 999
-// The largest single amount in pounds the till takes (a value the database stores safely).
+// The largest single amount in pounds the POS takes (a value the database stores safely).
 export const MAX_LBP = 2_000_000_000
 
 export const TENDER_LABEL: Record<TenderMethod, string> = { CASH: 'Cash USD', CASH_LBP: 'Cash LBP', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', GIFT_CARD: 'Gift card', STORE_CREDIT: 'Store credit' }
@@ -107,7 +110,7 @@ export function primaryMethod(tenders: Tender[]): PrimaryMethod {
   return [...byKind.entries()].sort((a, b) => b[1] - a[1] || (a[0] === 'CASH' ? -1 : b[0] === 'CASH' ? 1 : 0))[0]?.[0] ?? 'CASH'
 }
 
-// The till's own reference for a sale: made once when the sale starts, sent again on a retry.
+// The POS's own reference for a sale: made once when the sale starts, sent again on a retry.
 export function validClientRef(ref: unknown): string | null {
   const value = String(ref ?? '').trim()
   return /^[A-Za-z0-9_-]{8,64}$/.test(value) ? value : null

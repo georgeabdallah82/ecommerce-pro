@@ -39,7 +39,7 @@ describe('till receipts', () => {
     assert.match(route, /await audit\(cashier\.id, 'pos\.receipt_printed', 'Order', order\.id, \{ orderNumber: order\.orderNumber, copy: before > 0/)
     assert.doesNotMatch(read('lib/pos-receipt.ts'), /\.(update|create|upsert|delete)(Many)?\(/)
   })
-  it('only till sales have till receipts; a receipt shows a name and a masked phone, never an email', () => {
+  it('only POS sales have till receipts; a receipt shows a name and a masked phone, never an email', () => {
     const lib = read('lib/pos-receipt.ts')
     assert.match(lib, /db\.order\.findFirst\(\{ where: \{ \.\.\.\(where\.id \? \{ id: where\.id \} : \{ orderNumber: String\(where\.orderNumber \?\? ''\) \}\), channel: 'pos' \}/)
     assert.match(lib, /customer: named \|\| order\.phone \? \{ name: named \? customerName : '', phone: maskPhone\(/)

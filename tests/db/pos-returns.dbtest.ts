@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 
-// Returns and exchanges at the till on a real PostgreSQL (docs/pos-returns-2026-12.md):
+// Returns and exchanges at the POS on a real PostgreSQL (docs/pos-returns-2026-12.md):
 //   NEON_DATABASE_URL=postgresql://… npx tsx --test "tests/db/*.dbtest.ts"
 // Everything here makes its own rows (RET-<stamp>) and removes them afterwards.
 const url = process.env.NEON_DATABASE_URL || process.env.DATABASE_URL || ''
@@ -56,7 +56,7 @@ const stock = async (id = productId) => (await db.inventoryItem.findFirst({ wher
 const lineOf = async (order: any) => (await db.orderItem.findFirst({ where: { orderId: order.id } })).id
 const giveBack = (order: any, itemId: string, quantity: number, value: number, extra: object = {}) => returns.createPosReturn(cashier, { clientRef: ref(), terminalId: T, orderNumber: order.orderNumber, items: [{ orderItemId: itemId, quantity, condition: 'SELLABLE' }], reason: 'Changed mind', expectedValue: value, refundMethod: 'CASH', ...extra } as any, T)
 
-describe('till returns on a real database', () => {
+describe('POS returns on a real database', () => {
   let saleA: any, itemA = ''
   it('a return gives back what the units were paid, after the discount, and puts sellable items back on the shelf', async () => {
     saleA = await sell(3, { expectedTotal: 5400, discount: { type: 'amount', value: 600 }, tenders: [{ method: 'CASH', amount: 5400 }] })
@@ -70,11 +70,11 @@ describe('till returns on a real database', () => {
     assert.equal(await stock(), before + 1)
     const move = await db.inventoryMovement.findFirst({ where: { referenceId: saleA.orderNumber, type: 'RETURN' } })
     assert.equal(move.quantity, 1)
-    assert.match(move.reason, /^Till return /)
+    assert.match(move.reason, /^POS return /)
     const order = await db.order.findUnique({ where: { id: saleA.id }, include: { paymentTransactions: true, events: true } })
     assert.equal(order.paymentStatus, 'PARTIALLY_REFUNDED')
     assert.ok(order.paymentTransactions.some((t: any) => t.status === 'refunded' && t.amount === 1800))
-    assert.ok(order.events.some((e: any) => /Returned at the till by cashier test/.test(e.message)))
+    assert.ok(order.events.some((e: any) => /Returned at the POS by cashier test/.test(e.message)))
   })
 
   it('a damaged item is recorded but never restocked', async () => {
@@ -86,7 +86,7 @@ describe('till returns on a real database', () => {
     assert.equal(returnRequest.restock, false)
   })
 
-  it('never more than was bought, and the value the till showed must be right', async () => {
+  it('never more than was bought, and the value the POS showed must be right', async () => {
     await assert.rejects(giveBack(saleA, itemA, 2, 3600), /exceeds the quantity purchased/)
     await assert.rejects(giveBack(saleA, itemA, 1, 1700), (e: any) => e.code === 'RETURN_CHANGED')
     // The last unit gives back the rest exactly: 1,800 x 3 = the 5,400 paid. The sale is then refunded in full.

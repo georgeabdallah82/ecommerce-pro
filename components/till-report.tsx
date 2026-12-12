@@ -11,7 +11,7 @@ import { fetchRead } from '@/lib/retry-fetch'
 import ui from './admin-ui.module.css'
 import s from './admin-profit.module.css'
 
-// Reports › Till (lib/pos-report.ts): the shop's sales at the counter over the chosen dates, with refunds, profit,
+// Reports › POS (lib/pos-report.ts): the shop's sales at the counter over the chosen dates, with refunds, profit,
 // payment methods, cashiers, registers, busy hours and products, and the online store to compare. Downloads: an Excel
 // workbook with every table, or one table as CSV.
 type Data = { range: { since: string; until: string; days: number }; report: Report & { currency: string; timezone: string } }
@@ -34,8 +34,8 @@ export default function TillReport({ query, reloadKey }: { query: string; reload
     let live = true
     setLoading(true); setError('')
     fetchRead(`/api/admin/reports/till?${query}`, { cache: 'no-store' })
-      .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Unable to load the till report'); if (live) setData(d) })
-      .catch(e => { if (live) setError(e instanceof Error ? e.message : 'Unable to load the till report') })
+      .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Unable to load the POS report'); if (live) setData(d) })
+      .catch(e => { if (live) setError(e instanceof Error ? e.message : 'Unable to load the POS report') })
       .finally(() => { if (live) setLoading(false) })
     return () => { live = false }
   }, [query, reloadKey])
@@ -49,19 +49,19 @@ export default function TillReport({ query, reloadKey }: { query: string; reload
   const sheets = tillReportSheets(r, { from, to, currency: r.currency })
   const sheet = (name: string) => sheets.find(x => x.name === name)!.rows
   const stamp = data.range.since.slice(0, 10) + '_' + new Date(new Date(data.range.until).getTime() - 86400000).toISOString().slice(0, 10)
-  const csvButton = (name: string, file: string) => <button type="button" className={ui.iconBtn} title={`Download ${name} as CSV`} aria-label={`Download ${name} as CSV`} onClick={() => save(`till-${file}-${stamp}.csv`, csvOf(sheet(name)), 'text/csv;charset=utf-8')}><Download size={15} /></button>
+  const csvButton = (name: string, file: string) => <button type="button" className={ui.iconBtn} title={`Download ${name} as CSV`} aria-label={`Download ${name} as CSV`} onClick={() => save(`pos-${file}-${stamp}.csv`, csvOf(sheet(name)), 'text/csv;charset=utf-8')}><Download size={15} /></button>
   const head = (title: string, name: string, file: string) => <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}><h3>{title}</h3>{csvButton(name, file)}</div>
 
   return <div className={s.wrap}>
     <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
       <p className={ui.muted} style={{ margin: 0 }}>{from} to {to} · amounts in {r.currency} · hours and days in {r.timezone} · sales on the day made, refunds on the day given</p>
-      <button type="button" className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} onClick={() => save(`till-report-${stamp}.xlsx`, buildXlsx(sheets) as BlobPart, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}><FileSpreadsheet size={14} /> Download Excel</button>
+      <button type="button" className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} onClick={() => save(`pos-report-${stamp}.xlsx`, buildXlsx(sheets) as BlobPart, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}><FileSpreadsheet size={14} /> Download Excel</button>
     </div>
-    {sum.sales === 0 && sum.refundCount === 0 ? <div className={ui.alert}>No till sales in these dates.</div> : null}
+    {sum.sales === 0 && sum.refundCount === 0 ? <div className={ui.alert}>No POS sales in these dates.</div> : null}
     {sum.costMissingUnits > 0 && <div className={s.estimate}><AlertTriangle size={16} /><div><strong>Profit is an estimate, probably too high.</strong> {sum.costMissingUnits} unit{sum.costMissingUnits === 1 ? '' : 's'} sold with no cost entered on the product.</div></div>}
 
     <div className={s.big}>
-      <div className={`${ui.card} ${s.bigCard}`}><span className={ui.muted}>Net sales at the till</span><strong>{m(sum.net)}</strong><small className={ui.muted}>{sum.sales} sale{sum.sales === 1 ? '' : 's'} · average {m(sum.average)}</small></div>
+      <div className={`${ui.card} ${s.bigCard}`}><span className={ui.muted}>Net sales at the POS</span><strong>{m(sum.net)}</strong><small className={ui.muted}>{sum.sales} sale{sum.sales === 1 ? '' : 's'} · average {m(sum.average)}</small></div>
       <div className={`${ui.card} ${s.bigCard}`}><span className={ui.muted}>Gross profit</span><strong className={sum.profit < 0 ? s.negative : ''}>{m(sum.profit)}</strong><small className={ui.muted}>{sum.margin === null ? 'No sales' : `${sum.margin}% of net sales`}, before running costs</small></div>
     </div>
 
@@ -83,10 +83,10 @@ export default function TillReport({ query, reloadKey }: { query: string; reload
       <div className={ui.tableWrap}><table className={ui.table}><caption className={ui.srOnly}>Till and online compared</caption>
         <thead><tr><th scope="col">Channel</th><th scope="col">Orders</th><th scope="col">Net sales</th><th scope="col">Net per order</th></tr></thead>
         <tbody>
-          <tr><td data-cell="primary"><strong>Till (shop)</strong></td><td>{r.channels.till.orders}</td><td>{m(r.channels.till.net)}</td><td>{m(r.channels.till.average)}</td></tr>
+          <tr><td data-cell="primary"><strong>POS (shop)</strong></td><td>{r.channels.till.orders}</td><td>{m(r.channels.till.net)}</td><td>{m(r.channels.till.average)}</td></tr>
           <tr><td data-cell="primary"><strong>Online</strong></td><td>{r.channels.online.orders}</td><td>{m(r.channels.online.net)}</td><td>{m(r.channels.online.average)}</td></tr>
         </tbody></table></div>
-      {r.channels.tillShare !== null && <p className={ui.muted}>The till made {r.channels.tillShare}% of net sales. Online: orders placed and not cancelled, less refunds.</p>}
+      {r.channels.tillShare !== null && <p className={ui.muted}>The POS made {r.channels.tillShare}% of net sales. Online: orders placed and not cancelled, less refunds.</p>}
     </section>
 
     <section className={`${ui.card} ${s.card}`}>
@@ -125,7 +125,7 @@ export default function TillReport({ query, reloadKey }: { query: string; reload
 
     <section className={`${ui.card} ${s.card}`}>
       {head('Products', 'Products', 'products')}
-      <div className={ui.tableWrap}><table className={ui.table}><caption className={ui.srOnly}>Products sold at the till</caption>
+      <div className={ui.tableWrap}><table className={ui.table}><caption className={ui.srOnly}>Products sold at the POS</caption>
         <thead><tr><th scope="col">Product</th><th scope="col">Sold</th><th scope="col">Returned</th><th scope="col">Net sales</th><th scope="col">Profit</th></tr></thead>
         <tbody>{r.products.slice(0, 50).map(x => <tr key={x.productId}><td data-cell="primary"><strong>{x.name}</strong></td><td>{x.units}</td><td>{x.returned || ''}</td><td>{m(x.net)}</td><td>{x.profit === null ? <span className={s.notEntered}>Cost not entered</span> : <span className={x.profit < 0 ? s.negative : ''}>{m(x.profit)}</span>}</td></tr>)}</tbody></table></div>
       {r.products.length > 50 && <p className={ui.muted}>The top 50 by net sales; the Excel and CSV downloads have all {r.products.length}.</p>}

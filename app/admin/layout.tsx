@@ -32,7 +32,7 @@ const groups: AdminSidebarGroup[] = [
     { href: '/admin/orders/drivers', label: 'Drivers', permission: 'orders.view', icon: 'drivers' },
     { href: '/admin/returns', label: 'Returns', permission: 'returns.view', icon: 'returns' },
     { href: '/admin/draft-orders', label: 'Draft orders', permission: 'draftOrders.view', icon: 'draftOrders', more: true },
-    { href: '/admin/pos', label: 'Till', permission: 'settings.view', icon: 'draftOrders', more: true },
+    { href: '/admin/pos', label: 'POS', permission: 'settings.view', icon: 'draftOrders', more: true },
     { href: '/admin/order-edits', label: 'Order edits', permission: 'orderEdits.view', icon: 'orderEdits', more: true },
   ]},
   { id: 'products', label: 'Products', moreLabel: 'Stock tools', items: [
