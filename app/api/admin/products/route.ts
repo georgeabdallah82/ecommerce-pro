@@ -7,7 +7,7 @@ import { json, slugify } from '@/lib/utils'
 import { productInputError } from '@/lib/product-input'
 import { setProductCollections } from '@/lib/product-collections'
 import { deleteProductCascade } from '@/lib/product-delete'
-import { cleanBarcode, freeProductSlug, productConflict, uniqueConflictMessage, variantConflict } from '@/lib/product-uniqueness'
+import { barcodeElsewhere, cleanBarcode, freeProductSlug, productConflict, uniqueConflictMessage, variantConflict } from '@/lib/product-uniqueness'
 import { cleanVideoUrl } from '@/lib/product-video'
 import { PRODUCT_VIEWS, productViewCounts, withChannelOptOuts, type ProductView } from '@/lib/product-editor'
 
@@ -93,6 +93,7 @@ export async function POST(req: Request) {
     }
     const barcode = cleanBarcode(b.barcode)
     const conflict = await productConflict(db, { sku, barcode }) || await variantConflict(db, variants.map((v: any) => ({ sku: String(v.sku || '').trim().slice(0, 120), barcode: cleanBarcode(v.barcode) })))
+      || await barcodeElsewhere(db, [barcode, ...variants.map((v: any) => cleanBarcode(v.barcode))])
     if (conflict) return json({ error: conflict }, { status: 409 })
     // Two products can share a name; give the second one "name-2" rather than failing.
     const slug = await freeProductSlug(db, (slugify(String(b.slug || '')) || slugify(String(name))).slice(0, 200).replace(/-$/, '') || `product-${Date.now().toString(36)}`)

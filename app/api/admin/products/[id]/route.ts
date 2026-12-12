@@ -10,7 +10,7 @@ import { runInBackground } from '@/lib/background'
 import { sendBackInStockAlerts } from '@/lib/back-in-stock'
 import { productInputError } from '@/lib/product-input'
 import { setProductCollections } from '@/lib/product-collections'
-import { cleanBarcode, productConflict, uniqueConflictMessage, variantConflict } from '@/lib/product-uniqueness'
+import { barcodeElsewhere, cleanBarcode, productConflict, uniqueConflictMessage, variantConflict } from '@/lib/product-uniqueness'
 import { cleanVideoUrl } from '@/lib/product-video'
 import { deleteProductCascade } from '@/lib/product-delete'
 
@@ -69,6 +69,8 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
     if(b.barcode!==undefined)data.barcode=cleanBarcode(b.barcode)
     const conflict=await productConflict(db,{sku:data.sku!==existing.sku?data.sku:undefined,barcode:data.barcode!==existing.barcode?data.barcode:undefined,slug:data.slug!==existing.slug?data.slug:undefined},id)
       ||(Array.isArray(b.variants)?await variantConflict(db,b.variants.map((v:any)=>({id:v.id?String(v.id):null,sku:String(v.sku||'').trim(),barcode:cleanBarcode(v.barcode)})),existing.variants.map(v=>v.id)):null)
+      // Only codes this save changes or adds are checked against other products: an old clash never blocks an unrelated edit.
+      ||await barcodeElsewhere(db,[data.barcode!==existing.barcode?data.barcode:null,...(Array.isArray(b.variants)?b.variants.map((v:any)=>cleanBarcode(v.barcode)).filter((code:string|null)=>code&&!existing.variants.some(x=>x.barcode===code)):[])],id)
     if(conflict)return json({error:conflict},{status:409})
 
     const product=await db.$transaction(async tx=>{

@@ -1,4 +1,5 @@
 import { requirePermission } from '@/lib/auth'
+import { hasPermission } from '@/lib/permissions'
 import { db } from '@/lib/prisma'
 import { getStoreCurrency } from '@/lib/store-currency'
 import BarcodeLabels, { type LabelRow } from '@/components/barcode-labels'
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic'
 // stock. The sticker's code is the one Stock count looks up for that stock: the barcode on the
 // box if there is one, otherwise the SKU.
 export default async function BarcodeLabelsPage() {
-  await requirePermission('inventory.view')
+  const user = await requirePermission('inventory.view')
   const [products, currency] = await Promise.all([
     db.product.findMany({
       where: { status: { not: 'ARCHIVED' } },
@@ -37,5 +38,5 @@ export default async function BarcodeLabelsPage() {
       rows.push({ key: `${p.id}:`, productId: p.id, name: p.name, variant: '', code: p.barcode || p.sku, fromBox: Boolean(p.barcode), price: p.basePrice, stock: Math.max(0, stock.get('') || 0), draft: p.status === 'DRAFT' })
     }
   }
-  return <BarcodeLabels rows={rows} currency={currency} />
+  return <BarcodeLabels rows={rows} currency={currency} canAssign={hasPermission(user, 'products.manage')} />
 }

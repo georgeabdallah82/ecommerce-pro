@@ -42,6 +42,24 @@ export async function variantConflict(client: Client, variants: { id?: string | 
   return null
 }
 
+/**
+ * A barcode must point at one thing only. The till and Stock count look a scanned code up among products AND options,
+ * by barcode or SKU (options first), so a barcode equal to another product's barcode or SKU, or to an option's barcode
+ * or SKU on another product, would ring up the wrong item without a word. `productId` is the product being saved: its
+ * own codes never count as clashes. Returns a message, or null when every code is free.
+ */
+export async function barcodeElsewhere(client: Client, codes: (string | null | undefined)[], productId?: string): Promise<string | null> {
+  const list = [...new Set(codes.filter((c): c is string => Boolean(c)))]
+  if (!list.length) return null
+  const notSelf = productId ? { NOT: { id: productId } } : {}
+  const notOwnVariant = productId ? { NOT: { productId } } : {}
+  const product = await client.product.findFirst({ where: { OR: [{ barcode: { in: list } }, { sku: { in: list } }], ...notSelf }, select: { name: true, sku: true, barcode: true } })
+  if (product) { const code = list.find(c => c === product.barcode || c === product.sku)!; return `Barcode "${code}" is already the ${code === product.barcode ? 'barcode' : 'SKU'} of ${product.name}. A scan would find that product instead.` }
+  const variant = await client.productVariant.findFirst({ where: { OR: [{ barcode: { in: list } }, { sku: { in: list } }], ...notOwnVariant }, select: { name: true, sku: true, barcode: true, product: { select: { name: true } } } })
+  if (variant) { const code = list.find(c => c === variant.barcode || c === variant.sku)!; return `Barcode "${code}" is already the ${code === variant.barcode ? 'barcode' : 'SKU'} of ${variant.product.name} (${variant.name}). A scan would find that option instead.` }
+  return null
+}
+
 /** Picks a free URL handle for a new product: "red-mug", then "red-mug-2", "red-mug-3"... */
 export async function freeProductSlug(client: Client, base: string): Promise<string> {
   for (let n = 1; n <= 20; n += 1) {
