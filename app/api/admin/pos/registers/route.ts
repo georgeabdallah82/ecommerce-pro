@@ -38,7 +38,7 @@ export async function PATCH(req: Request) {
     if (body.name !== undefined) data.name = cleanName(body.name)
     if (body.status !== undefined) {
       if (!['ACTIVE', 'RETIRED'].includes(body.status)) throw userError('Unknown register status.')
-      if (body.status === 'RETIRED' && register.shifts.length) throw userError('This register is open. Close it at the till first.', 409)
+      if (body.status === 'RETIRED' && register.shifts.length) throw userError('This register is open. Close it at the POS first.', 409)
       data.status = body.status
     }
     const updated = await db.posRegister.update({ where: { id: register.id }, data }).catch((e: any) => { if (e?.code === 'P2002') throw userError('A register with that name already exists.', 409); throw e })

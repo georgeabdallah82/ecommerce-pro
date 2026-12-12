@@ -1,5 +1,5 @@
-// The till receipt's settings keys and shapes (lib/pos-receipt.ts), with no server code: the admin's receipt form and
-// the till's receipt panel use them in the browser.
+// The POS receipt's settings keys and shapes (lib/pos-receipt.ts), with no server code: the admin's receipt form and
+// the POS's receipt panel use them in the browser.
 
 export const RECEIPT_PAPERS = ['80', '58', 'A4'] as const
 export type ReceiptPaper = typeof RECEIPT_PAPERS[number]

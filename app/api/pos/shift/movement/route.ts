@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     const cashier = await requirePermission('pos.sell')
     const body = await req.json()
     const terminalId = validTerminalId(body?.terminalId)
-    if (!terminalId) throw userError('This till has no name. Reload the till and try again.')
+    if (!terminalId) throw userError('This POS has no name. Reload the POS and try again.')
     const type = String(body?.type) as MovementType
     if (!(type in MOVEMENT_TYPES)) throw userError('Choose what kind of cash movement this is.')
     const needsApproval = type !== 'CASH_IN'

@@ -6,7 +6,7 @@ import { useDialogFocus } from '@/components/use-dialog-focus'
 import { MONEY_LABEL } from '@/lib/pos-returns-shared'
 import s from './pos-till.module.css'
 
-// The till's register screens (docs/pos-registers-2026-12.md): open a register with a counted float, cash in and out,
+// The POS's register screens (docs/pos-registers-2026-12.md): open a register with a counted float, cash in and out,
 // the blind close, a manager's PIN, and the shift report. Money: USD in cents, LBP in whole pounds.
 
 export type Approver = { id: string; name: string }
@@ -43,7 +43,7 @@ export function ApprovalDialog({ reason, approvers, error, busy, onSubmit, onCan
         {approvers.length ? (<>
           <label className={s.field}>Manager<select value={managerId} onChange={e => setManagerId(e.target.value)}>{approvers.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
           <label className={s.field}>PIN<input type="password" inputMode="numeric" autoComplete="off" maxLength={8} value={pin} onChange={e => setPin(e.target.value.replace(/[^0-9]/g, ''))}/></label>
-        </>) : <p className={s.payError}>No manager has set a PIN yet. A manager sets one in Admin › Till.</p>}
+        </>) : <p className={s.payError}>No manager has set a PIN yet. A manager sets one in Admin › POS.</p>}
         <p className={s.payError} role="alert">{error}</p>
         <div className={s.confirmRow}>
           <button type="button" className={s.secondary} onClick={onCancel} disabled={busy}>Cancel</button>
@@ -71,7 +71,7 @@ export function OpenRegister({ registers, cashierName, onOpen, busy, error, onSi
             <legend>Register</legend>
             {registers.map(r => <label key={r.id} className={s.radioRow}><input type="radio" name="register" value={r.id} checked={registerId === r.id} disabled={r.busy} onChange={() => setRegisterId(r.id)}/>{r.name}{r.busy ? <span className={s.stock}> · in use</span> : null}</label>)}
           </fieldset>
-        ) : <p className={s.payError}>No register is set up yet. The owner adds one in Admin › Till.</p>}
+        ) : <p className={s.payError}>No register is set up yet. The owner adds one in Admin › POS.</p>}
         <div className={s.twoFields}>
           <label className={s.field}>Dollars in the drawer<input inputMode="decimal" placeholder="0.00" value={usd} onChange={e => setUsd(e.target.value.replace(/[^0-9.]/g, ''))}/></label>
           <label className={s.field}>Pounds in the drawer<input inputMode="numeric" placeholder="0" value={lbp} onChange={e => setLbp(lbpInput(e.target.value))}/></label>

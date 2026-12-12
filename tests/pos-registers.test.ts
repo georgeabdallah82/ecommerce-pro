@@ -10,7 +10,7 @@ import { PERMISSION_SECTIONS } from '@/lib/permission-groups'
 
 const read = (path: string) => readFileSync(path, 'utf8')
 
-// Registers, shifts and Lebanese pounds at the till (docs/pos-registers-2026-12.md).
+// Registers, shifts and Lebanese pounds at the POS (docs/pos-registers-2026-12.md).
 describe('pounds and dollars', () => {
   it('the owner\'s example: $20 paid with $10 cash and 900,000 LBP at 90,000 is exact', () => {
     const r = settleTenders(2000, [{ method: 'CASH', amount: 1000 }, { method: 'CASH_LBP', amount: 900_000 }], { rate: 90_000, lbpStep: 1000 })
@@ -75,7 +75,7 @@ describe('registers and approvals', () => {
     const area = PERMISSION_SECTIONS.flatMap(s => s.areas).find(a => a.key === 'pos')
     assert.deepEqual(area?.extra?.map(e => e.permission), ['pos.discount', 'pos.approve', 'pos.rates'])
   })
-  it('a sale locks the cashier\'s open shift inside its one transaction, and pounds need the rate the till showed', () => {
+  it('a sale locks the cashier\'s open shift inside its one transaction, and pounds need the rate the POS showed', () => {
     const pos = read('lib/pos.ts')
     assert.match(pos, /\(\{ created: order, returned, issued \} = await db\.\$transaction\(async \(tx: any\) => \{[\s\S]*?const shift = await lockOpenShift\(tx, cashier\.id, terminalId\)[\s\S]*?posShiftId: shift\.id, lbpRate:/)
     assert.match(pos, /if \(usesLbp && \(!rate \|\| Math\.round\(Number\(input\.rate\)\) !== rate\.lbpPerUsd\)\)/)

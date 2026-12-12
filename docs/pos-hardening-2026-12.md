@@ -55,7 +55,7 @@ update.
 | 6 | **Done**, see docs/pos-barcodes-2026-12.md: shop barcodes (EAN-13, in-store range) given in one step, one code per item across products and options, typing-mistake warnings, more label printer sizes | label printer model |
 | 7 | **Done**, see docs/pos-reports-2026-12.md: Reports › Till: net sales, profit from costs kept with each sale, till vs online, payment methods, cashiers, registers, days, busy hours, products; Excel and CSV | — |
 | 8 | **Done**, see docs/pos-retail-2026-12.md: held sales, customer accounts by phone or email, gift cards (pay, sell, refund) and store credit (pay, refund) at the till | loyalty earning rules |
-| 9 | Manager overrides, dark mode | — |
+| 9 | **Done**, see docs/pos-retail-2026-12.md: price changes approved by a manager's PIN, dark mode, named POS, Admin › POS page spacing | — |
 | 10 | Security, database and full regression testing before calling the POS production-ready | — |
 
 ## Database (Phase 1)

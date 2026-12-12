@@ -223,7 +223,7 @@ export default function AnalyticsAdmin() {
         <button className={`${styles.tab} ${tab === 'overview' ? styles.tabActive : ''}`} onClick={() => setTab('overview')}>Overview</button>
         <button className={`${styles.tab} ${tab === 'discounts' ? styles.tabActive : ''}`} onClick={() => setTab('discounts')}>Discounts</button>
         <button className={`${styles.tab} ${tab === 'profit' ? styles.tabActive : ''}`} onClick={() => setTab('profit')}>Profit</button>
-        <button className={`${styles.tab} ${tab === 'till' ? styles.tabActive : ''}`} onClick={() => setTab('till')}>Till</button>
+        <button className={`${styles.tab} ${tab === 'till' ? styles.tabActive : ''}`} onClick={() => setTab('till')}>POS</button>
       </div>
 
       {tab === 'profit' && <ProfitReport query={rangeParams().toString()} reloadKey={profitReloadKey} />}

@@ -14,7 +14,7 @@ import { creditGiftCard, creditStoreCredit } from '@/lib/pos-balances'
 import { MAX_RETURN_LINES, MONEY_LABEL, RETURN_CONDITIONS, lineNetValues, refundPart, unitsRefund, type RefundPart, type ReturnCondition } from '@/lib/pos-returns-shared'
 
 // Returns and exchanges at the shop's till (docs/pos-returns-2026-12.md). Built on the store's returns (lib/returns.ts,
-// the ReturnRequest table): a till return is a ReturnRequest on a till sale, recorded with the register shift, the
+// the ReturnRequest table): a POS return is a ReturnRequest on a POS sale, recorded with the register shift, the
 // cashier, the manager who approved it, and how the money went back. Never more than was bought comes back; the money
 // is worked out here from what the customer paid; sellable items go back on the shelf (with a stock movement) and
 // damaged ones are recorded but never restocked. Online orders are returned from Admin › Returns, as before.
@@ -35,7 +35,7 @@ const SALE_INCLUDE = { items: true, paymentTransactions: true } as const
 const cleanNumber = (raw: unknown) => { const n = String(raw ?? '').trim().replace(/^#/, ''); if (!/^[A-Za-z0-9-]{1,40}$/.test(n)) throw userError('Type the receipt number, e.g. 1042.'); return n }
 const parseJson = (raw: string | null | undefined) => { try { return raw ? JSON.parse(raw) : null } catch { return null } }
 
-// What a till sale looks like to the returns screen: each line with what was bought, what came back already, and what
+// What a POS sale looks like to the returns screen: each line with what was bought, what came back already, and what
 // it was really paid (after the sale's discount). The customer shows only as a masked phone.
 async function saleView(order: any) {
   const already = await alreadyReturnedQuantities(db, order.id, order.orderNumber)
@@ -59,7 +59,7 @@ export async function findSaleForReturn(rawNumber: unknown) {
   return order ? saleView(order) : null
 }
 
-// Till sales bought with this phone number in the last 180 days (the cashier types the whole number; only masked
+// POS sales bought with this phone number in the last 180 days (the cashier types the whole number; only masked
 // numbers come back), newest first.
 export async function findSalesByPhone(rawPhone: unknown) {
   const typed = String(rawPhone ?? '').trim().slice(0, 40)
@@ -102,12 +102,12 @@ export async function returnValue(client: any, order: any, lines: ReturnType<typ
 }
 
 function checkSale(order: any) {
-  if (!order) throw userError('No till sale has that receipt number.', 404)
+  if (!order) throw userError('No POS sale has that receipt number.', 404)
   if (order.channel !== POS_CHANNEL) throw userError('That is an online order: return it from Admin › Returns.')
   if (!['PAID', 'PARTIALLY_REFUNDED'].includes(order.paymentStatus)) throw userError(order.paymentStatus === 'REFUNDED' ? 'This sale was already refunded in full.' : 'This sale was not paid, so nothing can be refunded.', 409)
 }
 
-// Checked before the transaction: the sale, the lines, the value the till showed, and the manager's approval when the
+// Checked before the transaction: the sale, the lines, the value the POS showed, and the manager's approval when the
 // value is at or above the shop's limit. The same value is worked out again inside the transaction.
 export async function prepareReturn(actor: Actor, input: ReturnInput, approval: Approval) {
   const lines = readLines(input.items)
@@ -116,9 +116,9 @@ export async function prepareReturn(actor: Actor, input: ReturnInput, approval: 
   checkSale(order)
   const { value, normalized } = await returnValue(db, order, lines)
   if (value <= 0) throw userError('Nothing is left to refund on this sale.', 409)
-  // A gift card sold here is money on a card: it is not returned at the till (its balance may already be spent).
+  // A gift card sold here is money on a card: it is not returned at the POS (its balance may already be spent).
   const giftProducts = await db.product.count({ where: { id: { in: normalized.map(n => n.item.productId) }, giftCard: true } })
-  if (giftProducts) throw userError('A gift card cannot be returned at the till. The owner can stop the card in Admin › Gift cards.', 409)
+  if (giftProducts) throw userError('A gift card cannot be returned at the POS. The owner can stop the card in Admin › Gift cards.', 409)
   if (input.expectedValue === undefined || Math.round(Number(input.expectedValue)) !== value)
     throw userError(`This return is worth ${(value / 100).toFixed(2)} now. Check the items and try again.`, 409, 'RETURN_CHANGED')
   const limit = await getReturnApproval()
@@ -148,7 +148,7 @@ export async function writeReturn(tx: any, args: { actor: Actor; shiftId: string
   const { actor, prepared } = args
   const order = await tx.order.findFirst({ where: { orderNumber: prepared.orderNumber, channel: POS_CHANNEL }, include: SALE_INCLUDE })
   checkSale(order)
-  // Worked out again on the order as it stands now: a return made a moment ago on another till counts.
+  // Worked out again on the order as it stands now: a return made a moment ago on another POS counts.
   const { value, normalized } = await returnValue(tx, order, prepared.lines)
   if (value !== prepared.value) throw userError(`This return is worth ${(value / 100).toFixed(2)} now: another return was just made on this sale. Check it and try again.`, 409, 'RETURN_CHANGED')
   if (args.parts.reduce((sum, p) => sum + p.amount, 0) !== value) throw new Error('Refund parts do not add up to the return value')
@@ -186,7 +186,7 @@ export async function writeReturn(tx: any, args: { actor: Actor; shiftId: string
     const rows = dedicated.length ? dedicated : item.variantId ? await tx.inventoryItem.findMany({ where: { productId: item.productId, variantId: null }, orderBy: { id: 'asc' } }) : []
     if (!rows.length) continue // A product without stock tracking: nothing to put back.
     await tx.inventoryItem.update({ where: { id: rows[0].id }, data: { quantity: { increment: e.sellable } } })
-    await tx.inventoryMovement.create({ data: { inventoryId: rows[0].id, type: 'RETURN', quantity: e.sellable, reason: `Till return ${returnRequest.id} (${item.name}): ${prepared.reason}`.slice(0, 1000), referenceId: order.orderNumber } })
+    await tx.inventoryMovement.create({ data: { inventoryId: rows[0].id, type: 'RETURN', quantity: e.sellable, reason: `POS return ${returnRequest.id} (${item.name}): ${prepared.reason}`.slice(0, 1000), referenceId: order.orderNumber } })
     restocked.add(rows[0].id)
   }
   // Store credit goes to the customer's account; a gift card refund goes back onto the card that paid.
@@ -203,7 +203,7 @@ export async function writeReturn(tx: any, args: { actor: Actor; shiftId: string
   const paymentStatus = refundedBefore + value >= order.grandTotal ? 'REFUNDED' : 'PARTIALLY_REFUNDED'
   const how = args.parts.map(p => p.method === 'CASH_LBP' ? `${MONEY_LABEL[p.method]} ${(p.lbp ?? 0).toLocaleString('en-US')}` : `${MONEY_LABEL[p.method]} ${(p.amount / 100).toFixed(2)}`).join(', ')
   const what = normalized.map(n => { const e = byItem.get(n.orderItemId)!; return `${n.item.name} × ${n.quantity}${e.damaged ? ` (${e.damaged} damaged)` : ''}` }).join(', ')
-  await tx.order.update({ where: { id: order.id }, data: { paymentStatus, status: paymentStatus === 'REFUNDED' ? 'REFUNDED' : order.status, events: { create: { status: paymentStatus, message: `Returned at the till by ${cashierName}: ${what}. ${args.exchangeOrderNumber ? `Exchanged on sale #${args.exchangeOrderNumber}. ` : ''}Refunded ${(value / 100).toFixed(2)} ${order.currency}: ${how}.${prepared.approvedBy && !prepared.approvedBy.self ? ` Approved by ${prepared.approvedBy.name}.` : ''}` } } } })
+  await tx.order.update({ where: { id: order.id }, data: { paymentStatus, status: paymentStatus === 'REFUNDED' ? 'REFUNDED' : order.status, events: { create: { status: paymentStatus, message: `Returned at the POS by ${cashierName}: ${what}. ${args.exchangeOrderNumber ? `Exchanged on sale #${args.exchangeOrderNumber}. ` : ''}Refunded ${(value / 100).toFixed(2)} ${order.currency}: ${how}.${prepared.approvedBy && !prepared.approvedBy.self ? ` Approved by ${prepared.approvedBy.name}.` : ''}` } } } })
   return { returnRequest, value, restocked: [...restocked], orderId: order.id }
 }
 

@@ -8,8 +8,8 @@ import { currentRate, getLbpStep } from '@/lib/pos-fx'
 import { listApprovers } from '@/lib/pos-approval'
 import { validTerminalId } from '@/lib/pos'
 
-// What the till needs to start (docs/pos-registers-2026-12.md): the cashier's open register (if any, and whether it is
-// on this till), the registers that can be opened, the LBP rate, the pounds note step, and the managers who can approve.
+// What the POS needs to start (docs/pos-registers-2026-12.md): the cashier's open register (if any, and whether it is
+// on this POS), the registers that can be opened, the LBP rate, the pounds note step, and the managers who can approve.
 const NO_STORE = { 'Cache-Control': 'no-store' }
 
 export async function GET(req: Request) {
@@ -27,5 +27,5 @@ export async function GET(req: Request) {
       rate: rate ? { lbpPerUsd: rate.lbpPerUsd, effectiveAt: rate.effectiveAt } : null,
       lbpStep, approvers, returnApprovalCents,
     }, { headers: NO_STORE })
-  } catch (e) { return routeError(e, 'Unable to load the till', 400, NO_STORE) }
+  } catch (e) { return routeError(e, 'Unable to load the POS', 400, NO_STORE) }
 }

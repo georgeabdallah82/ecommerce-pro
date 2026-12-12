@@ -58,3 +58,45 @@ stored in the database: every payment and refund is written to the same records 
 - Browser walkthrough on the built Worker (18 checks): hold and recall with swap, account found and masked, store
   credit payment, gift card check and payment, gift card sold with its code on the panel and receipt, refund to store
   credit, the right refund choices for a walk-in gift card sale.
+
+# Phase 9: price changes approved by a manager, dark mode, and the POS name
+
+## Changing a price at the POS (manager override)
+
+- Staff who may give discounts see **Change price** under each line. The new price must be **lower** than the
+  product's own, with a reason (Damaged box, Price match, Last one / display item, Manager decision, or their own
+  words). The line shows the old price struck through, the new one, and why.
+- When charging, a **manager approves with their PIN** (one approval covers changed prices and a discount above the
+  limit on the same sale). Staff who may approve (owner, admins, managers) approve their own. A wrong PIN is refused
+  before payment, and the PIN lock (5 tries, 15 minutes) applies.
+- The server decides: a higher price, no reason, or a cashier without the discount permission is refused
+  (`OVERRIDE_NOT_ALLOWED`); the price recorded is checked again when the sale is saved.
+- Recorded on the sale: each item's new price (the order line), and in the sale's record `overrides` (product, old
+  price, new price, quantity, reason) and `overrideApprovedById`; the order history says "Price changed: … approved
+  by …". Reports count the price actually charged.
+
+## Dark mode
+
+- The POS follows the device (light or dark) until the cashier picks one with the sun / moon button in the bar; the
+  choice is kept on that till. Every colour on the screen comes from one set of colours, with a dark set; receipts
+  stay white paper. Checked with axe (WCAG 2.1 AA) in both modes: open register, selling, change price, sale complete.
+- Fixed on the way: while products loaded, the "Loading products…" text was faded with the grid below the readable
+  contrast; now only the product tiles fade.
+
+## Named POS
+
+"Till" is now **POS** everywhere staff read it: the admin menu and page (Admin › POS), the POS bar and tab title,
+Reports › POS, the role permission ("POS (point of sale)"), messages and help. Addresses and code names are unchanged
+(`/admin/pos`, `pos.yallahaul.com`).
+
+## Admin › POS page
+
+The page now uses the admin's own spacing: padded cards, normal-size headings, a centred column (980 px at most),
+short boxes for numbers, and the same buttons as the rest of the admin. It works the same at phone width.
+
+## Tests (Phase 9)
+
+- `tests/db/pos-overrides.dbtest.ts` (real PostgreSQL): approval required, wrong PIN refused, recorded with reason
+  and manager; self-approval for managers; higher price, no reason, no permission refused; same price is no change.
+- Browser walkthrough (17 checks): named POS, follows the device's dark mode, change price with a wrong then right
+  PIN, sale records it, switch to light kept after reload, axe in dark and light.

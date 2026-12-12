@@ -17,7 +17,7 @@ import { issueGiftCardsForOrder } from '@/lib/gift-cards'
 
 // The shop's till (docs/till-2026-12.md). A sale rung up at the counter becomes an ordinary order, so stock, reports,
 // returns and the customer's history all see it, marked channel "pos": paid, handed over and done on the spot.
-// Prices always come from the products here, never from the till's screen; the till only says what and how many.
+// Prices always come from the products here, never from the POS's screen; the POS only says what and how many.
 
 export { POS_CHANNEL, TENDER_METHODS, TENDER_LABEL, MAX_LINES, MAX_QUANTITY, discountAmount, settleTenders, primaryMethod, validClientRef } from '@/lib/pos-math'
 export type { TenderMethod, Tender, SaleLineInput, DiscountInput } from '@/lib/pos-math'
@@ -26,20 +26,20 @@ import { POS_CHANNEL, MAX_LINES, MAX_QUANTITY, discountAmount, settleTenders, pr
 type Cashier = { id: string; name?: string | null; email: string; role: any; permissions?: any }
 export type SaleInput = {
   clientRef: unknown; terminalId: unknown; expectedTotal?: unknown; lines: unknown; discount?: DiscountInput; tenders: unknown
-  // accountId: a customer account found at the till (lib/pos-balances.ts findCustomers): the sale goes to their history,
+  // accountId: a customer account found at the POS (lib/pos-balances.ts findCustomers): the sale goes to their history,
   // and their store credit can pay. giftCard: the code of a gift card paying part of the sale.
   customer?: { name?: unknown; phone?: unknown; email?: unknown; accountId?: unknown }; note?: unknown; giftCard?: { code?: unknown } | null
-  // The LBP rate the till showed (required when pounds are taken or given), the change currency, and a manager's
-  // approval for a discount above the till's limit.
+  // The LBP rate the POS showed (required when pounds are taken or given), the change currency, and a manager's
+  // approval for a discount above the POS's limit.
   rate?: unknown; changeCurrency?: unknown; approval?: Approval
-  // An exchange (docs/pos-returns-2026-12.md): items brought back from an earlier till sale, whose value pays toward
+  // An exchange (docs/pos-returns-2026-12.md): items brought back from an earlier POS sale, whose value pays toward
   // this sale. When they are worth more than this sale, the rest goes back to the customer by refundMethod.
   exchange?: ReturnInput & { refundMethod?: unknown; approval?: Approval } | null
 }
-// A payment recorded on a sale: the till's tenders, plus the credit of an exchange.
+// A payment recorded on a sale: the POS's tenders, plus the credit of an exchange.
 type RecordedTender = { method: string; amount: number; lbp?: number }
 
-// ---- Settings (Admin › Till) ----
+// ---- Settings (Admin › POS) ----
 export const DISCOUNT_LIMIT_KEY = 'pos.discountLimitPercent'
 export const DEFAULT_DISCOUNT_LIMIT = 20
 export function parseDiscountLimit(raw: unknown): number {
@@ -50,27 +50,28 @@ export async function getDiscountLimit(): Promise<number> {
   const row = await db.setting.findUnique({ where: { key: DISCOUNT_LIMIT_KEY } }).catch(() => null)
   return parseDiscountLimit(row?.value)
 }
-// The owner is not held to the till's discount limit; everyone else with the discount permission is.
+// The owner is not held to the POS's discount limit; everyone else with the discount permission is.
 export function discountLimitFor(user: { role?: string }, limit: number): number | null {
   return user.role === 'SUPER_ADMIN' ? null : limit
 }
 
-// The till's terminal: a random name the till's browser keeps (components/pos-till.tsx). Not a secret: it ties a sale
-// reference to the till that made it, so another till or cashier can never claim (or read) that sale.
+// The POS's terminal: a random name the POS's browser keeps (components/pos-till.tsx). Not a secret: it ties a sale
+// reference to the POS that made it, so another POS or cashier can never claim (or read) that sale.
 export function validTerminalId(id: unknown): string | null {
   const value = String(id ?? '').trim()
   return /^[A-Za-z0-9_-]{8,64}$/.test(value) ? value : null
 }
 
-// ---- Pricing a cart (the till's check before payment, and the sale itself) ----
+// ---- Pricing a cart (the POS's check before payment, and the sale itself) ----
 export type CartProblem = { key: string; productId: string; variantId: string | null; kind: 'gone' | 'not_for_sale' | 'gift_card' | 'choose_option' | 'no_option' | 'stock'; message: string; available?: number }
-export type PricedLine = { key: string; productId: string; variantId: string | null; name: string; sku: string; quantity: number; unitPrice: number; totalPrice: number; pool: string | null; available: number | null; giftCard: boolean }
+// listPrice: the product's own price; unitPrice is lower when the price was changed at the POS (override).
+export type PricedLine = { key: string; productId: string; variantId: string | null; name: string; sku: string; quantity: number; unitPrice: number; listPrice: number; totalPrice: number; pool: string | null; available: number | null; giftCard: boolean; override: { reason: string } | null }
 
 function normalizeLines(raw: unknown) {
   const list = Array.isArray(raw) ? raw as SaleLineInput[] : []
   if (!list.length) throw userError('The cart is empty.')
   if (list.length > MAX_LINES) throw userError(`A sale can have at most ${MAX_LINES} lines.`)
-  const merged = new Map<string, { key: string; productId: string; variantId: string | null; quantity: number }>()
+  const merged = new Map<string, { key: string; productId: string; variantId: string | null; quantity: number; price: number | null; reason: string }>()
   for (const line of list) {
     const productId = String(line?.productId || '')
     const variantId = line?.variantId ? String(line.variantId) : null
@@ -80,12 +81,16 @@ function normalizeLines(raw: unknown) {
     const key = `${productId}:${variantId ?? ''}`
     const next = (merged.get(key)?.quantity ?? 0) + quantity
     if (next > MAX_QUANTITY) throw userError(`Quantity must be between 1 and ${MAX_QUANTITY}.`)
-    merged.set(key, { key, productId, variantId, quantity: next })
+    const raw = line?.price
+    const price = raw === undefined || raw === null || raw === '' as any ? null : Math.round(Number(raw))
+    if (price !== null && (!Number.isSafeInteger(price) || price < 0)) throw userError('A changed price must be 0 or more.')
+    merged.set(key, { key, productId, variantId, quantity: next, price: price ?? merged.get(key)?.price ?? null, reason: String(line?.reason ?? merged.get(key)?.reason ?? '').trim().slice(0, 200) })
   }
   return [...merged.values()]
 }
 
 export async function priceCart(rawLines: unknown, rawDiscount: DiscountInput, opts: { canDiscount: boolean; discountLimit: number | null }) {
+  // Changing a price needs the discount permission; a manager approves it when the sale is recorded (createPosSale).
   const lines = normalizeLines(rawLines)
   const products = await db.product.findMany({ where: { id: { in: [...new Set(lines.map(l => l.productId))] } }, include: { variants: true, inventory: true } })
   const byId = new Map(products.map(p => [p.id, p]))
@@ -102,8 +107,16 @@ export async function priceCart(rawLines: unknown, rawDiscount: DiscountInput, o
     if (!line.variantId && product.variants.length > 0) { problems.push({ ...base, kind: 'choose_option', message: `Choose an option for ${product.name}.` }); continue }
     const stock = stockView(product)
     const pool = stock.unlimited ? null : (variant ? stock.variantPools[variant.id] : stock.productPool) ?? null
-    const unitPrice = variant?.price ?? product.basePrice
-    priced.push({ ...base, name: product.name + (variant ? ` — ${variant.name}` : ''), sku: variant?.sku ?? product.sku, quantity: line.quantity, unitPrice, totalPrice: unitPrice * line.quantity, pool, available: pool ? stock.pools[pool] ?? 0 : null, giftCard: product.giftCard })
+    const listPrice = variant?.price ?? product.basePrice
+    // A price changed at the POS: only lower than the product's own, with a reason, by staff who may give discounts.
+    let unitPrice = listPrice, override: { reason: string } | null = null
+    if (line.price !== null && line.price !== listPrice) {
+      if (!opts.canDiscount) throw userError('You cannot change prices at the POS. Ask a manager.', 403, 'OVERRIDE_NOT_ALLOWED')
+      if (line.price > listPrice) throw userError(`${product.name}: a changed price must be lower than ${(listPrice / 100).toFixed(2)}.`)
+      if (line.reason.length < 3) throw userError(`${product.name}: say why the price was changed.`)
+      unitPrice = line.price; override = { reason: line.reason }
+    }
+    priced.push({ ...base, name: product.name + (variant ? ` — ${variant.name}` : ''), sku: variant?.sku ?? product.sku, quantity: line.quantity, unitPrice, listPrice, override, totalPrice: unitPrice * line.quantity, pool, available: pool ? stock.pools[pool] ?? 0 : null, giftCard: product.giftCard })
     if (pool) demand[pool] = (demand[pool] ?? 0) + line.quantity
   }
   // Options that share the product's stock are checked together: two lines may not each take the same units.
@@ -116,11 +129,12 @@ export async function priceCart(rawLines: unknown, rawDiscount: DiscountInput, o
   }
   const subtotal = priced.reduce((sum, l) => sum + l.totalPrice, 0)
   const wantsDiscount = !!rawDiscount && Number(rawDiscount.value) > 0
-  if (wantsDiscount && !opts.canDiscount) throw userError('You cannot give discounts at the till. Ask a manager.', 403, 'DISCOUNT_NOT_ALLOWED')
+  if (wantsDiscount && !opts.canDiscount) throw userError('You cannot give discounts at the POS. Ask a manager.', 403, 'DISCOUNT_NOT_ALLOWED')
   const discount = wantsDiscount ? discountAmount(subtotal, { type: rawDiscount!.type === 'percent' ? 'percent' : 'amount', value: Number(rawDiscount!.value) }) : 0
   if (discount > 0 && opts.discountLimit !== null && subtotal > 0 && discount * 100 > subtotal * opts.discountLimit)
-    throw userError(`The most you can give at the till is ${opts.discountLimit}% (${(Math.floor(subtotal * opts.discountLimit / 100) / 100).toFixed(2)} on this sale). Ask the owner for more.`, 403, 'DISCOUNT_LIMIT')
-  return { lines: priced, problems, subtotal, discount, total: subtotal - discount }
+    throw userError(`The most you can give at the POS is ${opts.discountLimit}% (${(Math.floor(subtotal * opts.discountLimit / 100) / 100).toFixed(2)} on this sale). Ask the owner for more.`, 403, 'DISCOUNT_LIMIT')
+  const overrides = priced.filter(l => l.override).map(l => ({ key: l.key, name: l.name, from: l.listPrice, to: l.unitPrice, quantity: l.quantity, reason: l.override!.reason }))
+  return { lines: priced, problems, subtotal, discount, total: subtotal - discount, overrides }
 }
 
 // ---- Recording a sale ----
@@ -128,7 +142,7 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
   const clientRef = validClientRef(input.clientRef)
   if (!clientRef) throw userError('This sale has no reference. Start the sale again.')
   const terminalId = validTerminalId(input.terminalId)
-  if (!terminalId) throw userError('This till has no name. Reload the till and try again.')
+  if (!terminalId) throw userError('This POS has no name. Reload the POS and try again.')
   // Already recorded (a retry after a dropped connection, or a double tap): the same order, not a second one. A
   // reference belongs to the cashier and till that made it: anyone else gets a refusal, not that sale's details.
   const existing = await db.order.findUnique({ where: { clientRef } })
@@ -144,8 +158,11 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
     priced = await priceCart(input.lines, input.discount, { ...opts, discountLimit: null })
   }
   if (priced.problems.length) throw userError(priced.problems[0].message, 409, 'CART_CHANGED')
+  // Prices changed at the POS: a manager approves (staff who may approve do it themselves). One approval covers a
+  // discount above the limit and the changed prices on the same sale.
+  const overrideApprovedBy = priced.overrides.length ? discountApprovedBy ?? await approverFor(cashier, input.approval) : null
   // What the cashier showed the customer must be what is charged: a price changed since the cart was checked is
-  // refused, and the till shows the new prices before taking payment again.
+  // refused, and the POS shows the new prices before taking payment again.
   if (input.expectedTotal === undefined || Math.round(Number(input.expectedTotal)) !== priced.total)
     throw userError(`The total is now ${(priced.total / 100).toFixed(2)}: prices changed since the cart was checked. Review the cart and charge again.`, 409, 'PRICE_CHANGED')
   // An exchange: the items coming back are checked (and approved when worth enough) before anything is written; their
@@ -153,7 +170,7 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
   const exchange = input.exchange ? await prepareReturn(cashier, input.exchange, input.exchange.approval) : null
   const credit = exchange?.value ?? 0
   const due = priced.total - credit
-  // Pounds count at the rate in force now, which must be the one the till showed the customer.
+  // Pounds count at the rate in force now, which must be the one the POS showed the customer.
   const [rate, lbpStep] = await Promise.all([currentRate(), getLbpStep()])
   const changeCurrency = input.changeCurrency === 'LBP' ? 'LBP' : 'USD'
   const usesLbp = due > 0 ? changeCurrency === 'LBP' || (Array.isArray(input.tenders) && input.tenders.some((t: any) => t?.method === 'CASH_LBP')) : due < 0 && input.exchange?.refundMethod === 'CASH_LBP'
@@ -172,7 +189,7 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
   const phone = String(input.customer?.phone ?? '').trim().slice(0, 80) || null
   const email = String(input.customer?.email ?? '').trim().toLowerCase().slice(0, 320)
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw userError('That email address does not look right. Leave it empty if the customer has none.')
-  // The customer found at the till, or the account with the email typed (as before).
+  // The customer found at the POS, or the account with the email typed (as before).
   const account = await saleCustomer(input.customer?.accountId)
   const customer = account ?? (email ? await db.user.findUnique({ where: { email }, select: { id: true } }) : null)
   // Balances the store holds: a gift card (its code), or the customer's store credit (their account).
@@ -191,17 +208,18 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
   const exchangeText = exchange ? ` Exchange for items returned from sale #${exchange.orderNumber} (credit ${(credit / 100).toFixed(2)}${back ? `; ${(back.part.amount / 100).toFixed(2)} given back by ${MONEY_LABEL[back.part.method]}` : ''}).` : ''
   const rateText = settlement.drawer.lbpIn || settlement.changeLbp || back?.lbpOut ? ` Rate ${rate!.lbpPerUsd.toLocaleString('en-US')} LBP/USD.` : ''
   const discountText = discountApprovedBy && !discountApprovedBy.self ? ` Discount approved by ${discountApprovedBy.name}.` : ''
+  const overrideText = priced.overrides.length ? ` Price changed: ${priced.overrides.map(o => `${o.name} ${(o.from / 100).toFixed(2)} → ${(o.to / 100).toFixed(2)} (${o.reason})`).join('; ')}${overrideApprovedBy && !overrideApprovedBy.self ? `, approved by ${overrideApprovedBy.name}` : ''}.` : ''
   const address = { firstName: name || 'Walk-in customer', lastName: '', line1: 'Sold in the shop', line2: '', city: '', region: '', postalCode: '', country: '', phone: phone ?? '' }
   const productIds = [...new Set(priced.lines.map(l => l.productId))]
 
   let order: any, returned: any = null, issued: any[] = []
   try {
     // ONE all-or-nothing database transaction (requireTransaction, lib/prisma.ts): stock is held, the order and its
-    // payments are written, and the stock comes off the shelf. If any step fails, none of it is kept, and the till is
-    // told the sale did not go through. It is never run step by step: if a transaction cannot run, the till is asked
+    // payments are written, and the stock comes off the shelf. If any step fails, none of it is kept, and the POS is
+    // told the sale did not go through. It is never run step by step: if a transaction cannot run, the POS is asked
     // to try again, and the same reference makes that retry safe.
     ;({ created: order, returned, issued } = await db.$transaction(async (tx: any) => {
-      // The cashier's own open register on this till, locked for the length of the sale: a closed or suspended
+      // The cashier's own open register on this POS, locked for the length of the sale: a closed or suspended
       // register takes no sale, and a close starting now waits for this sale and counts it.
       const shift = await lockOpenShift(tx, cashier.id, terminalId)
       // The exchange's return first: its sellable items are back on the shelf before this sale takes stock (a size
@@ -221,11 +239,11 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
         status: 'DELIVERED', paymentStatus: 'PAID', fulfillmentStatus: 'FULFILLED', paymentMethod: settlement.tenders.length ? primaryMethod(settlement.tenders) : (['CASH', 'CARD', 'BANK_TRANSFER'].includes(exchange?.paymentMethod ?? '') ? exchange!.paymentMethod as any : 'CASH'),
         shippingAddressJson: JSON.stringify(address), billingAddressJson: null, shippingMethod: 'In the shop', notes: note,
         channel: POS_CHANNEL, cashierId: cashier.id, terminalId, clientRef, posShiftId: shift.id, lbpRate: rate?.lbpPerUsd ?? null,
-        tendersJson: JSON.stringify({ tenders: recorded, cashReceived, change, changeCurrency: settlement.changeCurrency, changeLbp: settlement.changeLbp, drawer: settlement.drawer, rate: settlement.rate, discountApprovedById: discountApprovedBy?.id ?? null, ...(exchange ? { exchange: { fromOrderNumber: exchange.orderNumber, returnId: returned!.returnRequest.id, credit, back: back?.part ?? null } } : {}) }),
-        // Each unit's cost as it is now (read in this transaction), kept with the sale for the till reports. Never sent to
-        // the till's screen.
+        tendersJson: JSON.stringify({ tenders: recorded, cashReceived, change, changeCurrency: settlement.changeCurrency, changeLbp: settlement.changeLbp, drawer: settlement.drawer, rate: settlement.rate, discountApprovedById: discountApprovedBy?.id ?? null, ...(priced.overrides.length ? { overrides: priced.overrides.map(({ key, ...o }) => o), overrideApprovedById: overrideApprovedBy?.id ?? null } : {}), ...(exchange ? { exchange: { fromOrderNumber: exchange.orderNumber, returnId: returned!.returnRequest.id, credit, back: back?.part ?? null } } : {}) }),
+        // Each unit's cost as it is now (read in this transaction), kept with the sale for the POS reports. Never sent to
+        // the POS's screen.
         items: { create: priced.lines.map(l => ({ productId: l.productId, variantId: l.variantId, name: l.name, sku: l.sku, quantity: l.quantity, unitPrice: l.unitPrice, totalPrice: l.totalPrice, unitCost: byId.get(l.productId)?.costPrice ?? null })) },
-        events: { create: [{ status: 'DELIVERED', message: `Sold in the shop by ${cashierName}. Paid: ${paid}${changeText}.${exchangeText}${rateText}${discountText}` }] },
+        events: { create: [{ status: 'DELIVERED', message: `Sold in the shop by ${cashierName}. Paid: ${paid}${changeText}.${exchangeText}${rateText}${discountText}${overrideText}` }] },
         paymentTransactions: { create: settlement.tenders.map(t => ({ provider: 'pos', externalId: null, status: 'paid', amount: t.amount, currency })).concat(exchange ? [{ provider: 'pos_exchange', externalId: returned!.returnRequest.id, status: 'paid', amount: Math.min(credit, priced.total), currency }] : []) },
       } })
       await fulfillOrderStock(tx, created.id)
@@ -253,7 +271,7 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
 }
 
 function replayOf(order: any, cashierId: string, terminalId: string) {
-  if (order.cashierId !== cashierId || order.terminalId !== terminalId) throw userError('This sale reference belongs to another till or cashier. Start the sale again.', 409, 'REF_TAKEN')
+  if (order.cashierId !== cashierId || order.terminalId !== terminalId) throw userError('This sale reference belongs to another POS or cashier. Start the sale again.', 409, 'REF_TAKEN')
   return { order, replay: true }
 }
 

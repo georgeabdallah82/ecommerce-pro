@@ -79,7 +79,7 @@ describe('till report: downloads', () => {
     const text = new TextDecoder().decode(file)
     for (const part of ['[Content_Types].xml', 'xl/workbook.xml', 'xl/worksheets/sheet1.xml', 'xl/styles.xml']) assert.ok(text.includes(part), part)
   })
-  it('the report needs reports.view; till sales keep their cost, never sent to the till', () => {
+  it('the report needs reports.view; POS sales keep their cost, never sent to the POS', () => {
     assert.match(read('app/api/admin/reports/till/route.ts'), /requirePermission\('reports\.view'\)/)
     assert.match(read('lib/pos.ts'), /unitCost: byId\.get\(l\.productId\)\?\.costPrice \?\? null/)
     assert.doesNotMatch(read('lib/pos.ts').split('export async function priceCart')[1].split('// ---- Recording a sale')[0], /costPrice/)

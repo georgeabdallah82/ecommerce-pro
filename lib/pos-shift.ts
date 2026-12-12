@@ -3,7 +3,7 @@ import { userError } from '@/lib/user-error'
 import { MAX_LBP, centsToLbp, lbpToCents } from '@/lib/pos-math'
 import { currentRate } from '@/lib/pos-fx'
 
-// Registers and shifts at the till (docs/pos-registers-2026-12.md). A cashier opens a register with a counted float in
+// Registers and shifts at the POS (docs/pos-registers-2026-12.md). A cashier opens a register with a counted float in
 // dollars and pounds, sells, puts cash in or takes it out (a manager approves money going out), may suspend the
 // register while away, and closes it with a counted drawer: what the drawer should hold, in each currency, is worked
 // out from the float, the sales and the movements; the difference is recorded. A closed register takes no sale.
@@ -61,13 +61,13 @@ export async function activeShift(cashierId: string) {
   return db.posShift.findUnique({ where: { cashierOpenKey: cashierId }, include: { register: { select: { id: true, name: true } } } })
 }
 
-// The shift a sale or movement goes to: the cashier's own open shift on this till. Inside a transaction, the row is
+// The shift a sale or movement goes to: the cashier's own open shift on this POS. Inside a transaction, the row is
 // touched with a conditional update, which locks it until the transaction ends: a close that starts at the same moment
 // waits, and then counts this sale.
 export async function lockOpenShift(tx: any, cashierId: string, terminalId: string) {
   const shift = await tx.posShift.findUnique({ where: { cashierOpenKey: cashierId } })
   if (!shift) throw userError('Open a register before selling.', 409, 'NO_SHIFT')
-  if (shift.terminalId !== terminalId) throw userError('Your register is open on another till. Use that till, or close the register there.', 409, 'OTHER_TILL')
+  if (shift.terminalId !== terminalId) throw userError('Your register is open on another POS. Use that till, or close the register there.', 409, 'OTHER_TILL')
   const touched = await tx.posShift.updateMany({ where: { id: shift.id, status: 'OPEN', cashierId, terminalId }, data: { lastActivityAt: new Date() } })
   if (touched.count !== 1) throw userError(shift.status === 'SUSPENDED' ? 'The register is suspended. Resume it to sell.' : 'The register is closed.', 409, 'SHIFT_NOT_OPEN')
   return shift
@@ -75,7 +75,7 @@ export async function lockOpenShift(tx: any, cashierId: string, terminalId: stri
 
 export async function setSuspended(cashierId: string, terminalId: string, suspended: boolean) {
   const shift = await activeShift(cashierId)
-  if (!shift || shift.terminalId !== terminalId) throw userError('No register is open on this till.', 409)
+  if (!shift || shift.terminalId !== terminalId) throw userError('No register is open on this POS.', 409)
   const res = await db.posShift.updateMany({ where: { id: shift.id, status: suspended ? 'OPEN' : 'SUSPENDED' }, data: { status: suspended ? 'SUSPENDED' : 'OPEN', lastActivityAt: new Date() } })
   if (res.count !== 1) throw userError(suspended ? 'The register is not open.' : 'The register is not suspended.', 409)
   return { ...shift, status: suspended ? 'SUSPENDED' : 'OPEN' }
@@ -151,7 +151,7 @@ export function differenceCents(diffUsd: number, diffLbp: number, rate: number |
 // ---- Closing (counted blind: the cashier counts first, then sees what was expected) ----
 export async function closeShift(cashierId: string, terminalId: string, input: { countedUsd: unknown; countedLbp: unknown; note?: unknown }, approve: (diffCents: number) => Promise<string | null>) {
   const shift = await activeShift(cashierId)
-  if (!shift || shift.terminalId !== terminalId) throw userError('No register is open on this till.', 409)
+  if (!shift || shift.terminalId !== terminalId) throw userError('No register is open on this POS.', 409)
   const countedUsd = validAmount('USD', input.countedUsd), countedLbp = validAmount('LBP', input.countedLbp)
   const rate = (await currentRate())?.lbpPerUsd ?? null
   const before = await summarize(db, shift)

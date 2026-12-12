@@ -1,9 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Banknote, Check, Coins, Gift, PauseCircle, PiggyBank, Receipt as ReceiptIcon, CreditCard, Landmark, Lock, LogOut, Wallet, Minus, Plus, ScanLine, Search, Trash2, Undo2, UserRound, X } from 'lucide-react'
+import { Banknote, Check, Coins, Gift, Moon, PauseCircle, PiggyBank, Sun, Receipt as ReceiptIcon, CreditCard, Landmark, Lock, LogOut, Wallet, Minus, Plus, ScanLine, Search, Trash2, Undo2, UserRound, X } from 'lucide-react'
 import { useDialogFocus } from '@/components/use-dialog-focus'
-import { TENDER_LABEL, TENDER_METHODS, centsToLbp, discountAmount, lbpDue, settleTenders, type ChangeCurrency, type TenderMethod } from '@/lib/pos-math'
+import { OVERRIDE_REASONS, TENDER_LABEL, TENDER_METHODS, centsToLbp, discountAmount, lbpDue, settleTenders, type ChangeCurrency, type TenderMethod } from '@/lib/pos-math'
 import { MONEY_LABEL, REFUND_METHODS, type RefundMethod } from '@/lib/pos-returns-shared'
 import ReturnDialog, { type ExchangeCredit } from '@/components/pos-returns'
 import ReceiptDialog from '@/components/pos-receipt-dialog'
@@ -16,7 +16,10 @@ import s from './pos-till.module.css'
 
 type Variant = { id: string; name: string; sku: string; barcode: string | null; price: number; pool: string | null; stock: number | null }
 type Product = { id: string; name: string; sku: string; barcode: string | null; price: number; image: string | null; stock: number | null; pool: string | null; pools: Record<string, number>; variants: Variant[] }
-type Line = { key: string; productId: string; variantId: string | null; name: string; price: number; quantity: number; pool: string | null; available: number | null }
+// override: a price changed at the POS for this line (lower than the product's own, with a reason; a manager approves).
+type Line = { key: string; productId: string; variantId: string | null; name: string; price: number; quantity: number; pool: string | null; available: number | null; override?: { price: number; reason: string } | null }
+const paid = (l: Line) => l.override?.price ?? l.price
+const wire = (l: Line) => ({ productId: l.productId, variantId: l.variantId, quantity: l.quantity, ...(l.override ? { price: l.override.price, reason: l.override.reason } : {}) })
 type TenderRow = { id: string; method: TenderMethod; amount: string }
 type Done = { email: string; phone: string; orderNumber: string; total: number; change: number; changeCurrency: ChangeCurrency; changeLbp: number; cashReceived: number; tenders: { method: string; amount: number; lbp?: number }[]; credit: number; back: { method: string; amount: number; lbp?: number } | null; giftCards: { code: string; balance: number }[] }
 type Session = { shift: { id: string; status: string; register: { id: string; name: string }; openedAt: string; here: boolean } | null; registers: { id: string; name: string; busy: boolean }[]; rate: { lbpPerUsd: number; effectiveAt: string } | null; lbpStep: number; approvers: Approver[]; returnApprovalCents: number }
@@ -34,6 +37,7 @@ const METHOD_ICON = { CASH: Banknote, CASH_LBP: Coins, CARD: CreditCard, BANK_TR
 // Sales put on hold (docs/pos-retail-2026-12.md): kept in this browser, per cashier, for a working day, at most 10.
 // Lines and discount only, never customer details.
 const heldKey = (cashierId: string) => `pos.held.v1:${cashierId}`
+const THEME_KEY = 'pos.theme'
 const MAX_HELD = 10
 type Held = { id: string; label: string; lines: Line[]; discount: { type: 'amount' | 'percent'; value: string }; savedAt: number }
 type Account = { id: string; name: string; email: string; phone: string; storeCredit: number }
@@ -102,7 +106,7 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
   const [returnsOpen, setReturnsOpen] = useState(false)
   const [exchange, setExchange] = useState<ExchangeCredit | null>(null)
   const [backMethod, setBackMethod] = useState<RefundMethod>('CASH')
-  // A customer account found at the till (by whole phone or email): the sale goes to their history, and their store
+  // A customer account found at the POS (by whole phone or email): the sale goes to their history, and their store
   // credit can pay. A gift card paying part of the sale: its code and checked balance.
   const [account, setAccount] = useState<Account | null>(null)
   const [accountQuery, setAccountQuery] = useState('')
@@ -112,9 +116,16 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
   const [giftInfo, setGiftInfo] = useState<{ last4: string; balance: number; problem: string | null } | null>(null)
   const [giftError, setGiftError] = useState('')
   const [held, setHeld] = useState<Held[]>([])
+  // Light or dark (Phase 9): the device's choice until the cashier picks one on this till.
+  const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [heldOpen, setHeldOpen] = useState(false)
   const [holdOpen, setHoldOpen] = useState(false)
   const [holdLabel, setHoldLabel] = useState('')
+  // Changing a line's price (Phase 9): the line, the new price typed, and why.
+  const [priceFor, setPriceFor] = useState<Line | null>(null)
+  const [priceDraft, setPriceDraft] = useState('')
+  const [priceReason, setPriceReason] = useState<string>(OVERRIDE_REASONS[0])
+  const [priceOther, setPriceOther] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const pickerRef = useRef<HTMLDivElement>(null)
   const payRef = useRef<HTMLDivElement>(null)
@@ -141,10 +152,12 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
   const focusSearch = () => setTimeout(() => searchRef.current?.focus(), 0)
   const finishDone = () => { setDone(null); focusSearch() }
 
-  const subtotal = useMemo(() => lines.reduce((sum, l) => sum + l.price * l.quantity, 0), [lines])
+  const subtotal = useMemo(() => lines.reduce((sum, l) => sum + paid(l) * l.quantity, 0), [lines])
   const discountValue = canDiscount ? discountAmount(subtotal, { type: discount.type, value: discount.type === 'percent' ? Number(discount.value) || 0 : toCents(discount.value) }) : 0
   const overLimit = discountLimit !== null && subtotal > 0 && discountValue * 100 > subtotal * discountLimit
-  const needsDiscountApproval = overLimit && !discountApproval && !canApprove
+  // A manager approves a discount above the limit and any changed price (one approval for the sale).
+  const hasOverrides = lines.some(l => l.override)
+  const needsDiscountApproval = (overLimit || hasOverrides) && !discountApproval && !canApprove
   const total = subtotal - discountValue
   // An exchange's credit pays toward the new items; what is left is paid, or (when negative) given back.
   const credit = exchange?.value ?? 0
@@ -158,7 +171,7 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
   const checkCart = useCallback(async (current: Line[], why: 'restore' | 'pay', approvalNow?: Approval | null): Promise<'ok' | 'changed' | 'blocked' | 'error'> => {
     if (!current.length) return 'ok'
     try {
-      const res = await fetch('/api/pos/cart', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lines: current.map(l => ({ productId: l.productId, variantId: l.variantId, quantity: l.quantity })), discount: canDiscount && discountValue > 0 ? { type: discount.type, value: discount.type === 'percent' ? Number(discount.value) : toCents(discount.value) } : null, approval: approvalNow ?? discountApproval }) })
+      const res = await fetch('/api/pos/cart', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lines: current.map(wire), discount: canDiscount && discountValue > 0 ? { type: discount.type, value: discount.type === 'percent' ? Number(discount.value) : toCents(discount.value) } : null, approval: approvalNow ?? discountApproval }) })
       const data = await res.json().catch(() => ({}))
       if (res.status === 401) { location.assign('/admin/login'); return 'error' }
       if (data.code === 'DISCOUNT_LIMIT' || String(data.code || '').startsWith('APPROVAL')) { setDiscountApproval(null); setNotice({ tone: 'error', text: data.error }); return 'blocked' }
@@ -168,8 +181,9 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
       const next = current.map(l => {
         const f = fresh.get(l.key)
         if (!f) return l
-        if (f.unitPrice !== l.price) changes.push(`${f.name}: ${money(l.price)} → ${money(f.unitPrice)}`)
-        return { ...l, name: f.name, price: f.unitPrice, pool: f.pool, available: f.available }
+        const list = f.listPrice ?? f.unitPrice
+        if (list !== l.price) changes.push(`${f.name}: ${money(l.price)} → ${money(list)}`)
+        return { ...l, name: f.name, price: list, pool: f.pool, available: f.available }
       })
       updateLines(next)
       setProblems((data.problems || []).map((p: any) => ({ key: p.key, message: p.message })))
@@ -183,7 +197,7 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
   }, [canDiscount, discount, discountValue, money, updateLines, discountApproval])
   useEffect(() => { checkCartRef.current = checkCart }, [checkCart])
 
-  // This till's name, and this cashier's cart, back after a reload. A cart older than a working day is dropped; the
+  // This POS's name, and this cashier's cart, back after a reload. A cart older than a working day is dropped; the
   // round-1 cart (not tied to a cashier, and holding customer details) is removed.
   useEffect(() => {
     let terminal = storage.get(TERMINAL_KEY)
@@ -301,12 +315,13 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
     else if (e.key === 'ArrowUp' && products.length) { e.preventDefault(); setActive(i => Math.max(-1, i - 1)) }
   }
 
-  // Keys anywhere on the till: "/" or F2 back to the search box; Escape closes the open panel; Enter on "sale
+  // Keys anywhere on the POS: "/" or F2 back to the search box; Escape closes the open panel; Enter on "sale
   // complete" starts the next sale; and a scanner's code typed while no box has focus still counts as a scan.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (confirm) { if (e.key === 'Escape') { e.preventDefault(); setConfirm(null) } return }
       if (approval) { if (e.key === 'Escape' && !approval.busy) { e.preventDefault(); approval.cancel() } return }
+      if (priceFor) { if (e.key === 'Escape') { e.preventDefault(); setPriceFor(null) } return }
       if (holdOpen || heldOpen) { if (e.key === 'Escape') { e.preventDefault(); setHoldOpen(false); setHeldOpen(false) } return }
       if (returnsOpen && !receiptFor) { if (e.key === 'Escape') { e.preventDefault(); setReturnsOpen(false); focusSearch() } return }
       if (receiptFor || lookupOpen) { if (e.key === 'Escape') { e.preventDefault(); setReceiptFor(null); setLookupOpen(false); focusSearch() } return }
@@ -373,7 +388,7 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
       const res = await fetch(`/api/pos/session?terminal=${encodeURIComponent(terminal)}`, { cache: 'no-store' })
       const data = await res.json().catch(() => ({}))
       if (res.status === 401) { location.assign('/admin/login'); return }
-      if (!res.ok) { setSessionError(data.error || 'Could not load the till.'); return }
+      if (!res.ok) { setSessionError(data.error || 'Could not load the POS.'); return }
       setSession(data); setSessionError('')
     } catch { setSessionError('No connection. Check the internet, then reload.') }
   }, [])
@@ -420,6 +435,16 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
   useEffect(() => {
     try { const list = JSON.parse(storage.get(heldKey(cashierId)) || '[]'); setHeld(Array.isArray(list) ? list.filter((h: Held) => Date.now() - h.savedAt < CART_MAX_AGE_MS).slice(0, MAX_HELD) : []) } catch { setHeld([]) }
   }, [cashierId])
+  useEffect(() => {
+    const saved = storage.get(THEME_KEY)
+    const media = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
+    const pick = () => setTheme(saved === 'light' || saved === 'dark' ? saved : media?.matches ? 'dark' : 'light')
+    pick()
+    if (saved !== 'light' && saved !== 'dark' && media) { media.addEventListener('change', pick); return () => media.removeEventListener('change', pick) }
+  }, [])
+  const toggleTheme = () => setTheme(t => { const next = t === 'dark' ? 'light' : 'dark'; storage.set(THEME_KEY, next); return next })
+  const openPrice = (l: Line) => { setPriceFor(l); setPriceDraft(l.override ? fromCents(l.override.price) : ''); setPriceReason(OVERRIDE_REASONS.includes(l.override?.reason as any) ? l.override!.reason : l.override ? 'Other' : OVERRIDE_REASONS[0]); setPriceOther(l.override && !OVERRIDE_REASONS.includes(l.override.reason as any) ? l.override.reason : '') }
+  const setPriceOverride = (l: Line, override: Line['override']) => { updateLines(list => list.map(x => x.key === l.key ? { ...x, override } : x)); setDiscountApproval(null); setPriceFor(null); focusSearch() }
   const saveHeld = (list: Held[]) => { setHeld(list); if (list.length) storage.set(heldKey(cashierId), JSON.stringify(list)); else storage.remove(heldKey(cashierId)) }
   const holdSale = (label: string) => {
     if (!lines.length || exchange) return
@@ -506,8 +531,8 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
   const openPay = async (approvalNow?: Approval) => {
     if (!lines.length || total <= 0 || checking) return
     if (needsDiscountApproval && !approvalNow) {
-      setApproval({ reason: `A discount of ${money(discountValue)} is above the ${discountLimit}% a cashier may give.`, error: '', busy: false, cancel: () => setApproval(null), run: async a => {
-        const { data } = await post('/api/pos/cart', { lines: lines.map(l => ({ productId: l.productId, variantId: l.variantId, quantity: l.quantity })), discount: { type: discount.type, value: discount.type === 'percent' ? Number(discount.value) : toCents(discount.value) }, approval: a })
+      setApproval({ reason: [overLimit ? `A discount of ${money(discountValue)} is above the ${discountLimit}% a cashier may give.` : '', hasOverrides ? `Changed price${lines.filter(l => l.override).length === 1 ? '' : 's'}: ${lines.filter(l => l.override).map(l => `${l.name} ${money(l.price)} → ${money(paid(l))} (${l.override!.reason})`).join('; ')}.` : ''].filter(Boolean).join(' '), error: '', busy: false, cancel: () => setApproval(null), run: async a => {
+        const { data } = await post('/api/pos/cart', { lines: lines.map(wire), discount: canDiscount && discountValue > 0 ? { type: discount.type, value: discount.type === 'percent' ? Number(discount.value) : toCents(discount.value) } : null, approval: a })
         if (data.code) return data.error || 'Not approved.'
         // Approved: straight on to payment.
         setDiscountApproval(a); setApproval(null); openPay(a); return null
@@ -575,7 +600,7 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           clientRef: saleRef, terminalId, expectedTotal: total, rate, changeCurrency, approval: discountApproval,
-          lines: lines.map(l => ({ productId: l.productId, variantId: l.variantId, quantity: l.quantity })),
+          lines: lines.map(wire),
           discount: canDiscount && discountValue > 0 ? { type: discount.type, value: discount.type === 'percent' ? Number(discount.value) : toCents(discount.value) } : null,
           tenders: due > 0 ? tenderInput : [],
           exchange: exchange ? { orderNumber: exchange.orderNumber, items: exchange.items, reason: exchange.reason, note: exchange.note, expectedValue: exchange.value, refundMethod: backMethod, approval: exchange.approval } : null,
@@ -603,9 +628,9 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
   }
 
   return (
-    <div className={s.till}>
+    <div className={s.till} data-theme={theme}>
       <header className={s.bar}>
-        <div className={s.brand}><strong>{storeName}</strong><span>Till</span></div>
+        <div className={s.brand}><strong>{storeName}</strong><span>POS</span></div>
         <div className={s.barRight}>
           {session?.shift?.here ? <span className={s.cashier}><Wallet size={16} aria-hidden="true"/> {session.shift.register.name}</span> : null}
           {rate ? <span className={s.cashier} title="Exchange rate used for pounds">1 $ = {rate.toLocaleString('en-US')} LBP</span> : null}
@@ -613,13 +638,14 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
           {session?.shift?.here && session.shift.status === 'OPEN' ? <button type="button" className={s.ghost} onClick={() => { setLookupNumber(''); setLookupOpen(true) }}><ReceiptIcon size={16} aria-hidden="true"/> Receipts</button> : null}
           {session?.shift?.here && session.shift.status === 'OPEN' ? <button type="button" className={s.ghost} onClick={() => setReturnsOpen(true)}><Undo2 size={16} aria-hidden="true"/> Returns</button> : null}
           {session?.shift?.here && session.shift.status === 'OPEN' ? <button type="button" className={s.ghost} onClick={() => setDrawerOpen(true)}><Wallet size={16} aria-hidden="true"/> Drawer</button> : null}
+          <button type="button" className={s.ghost} onClick={toggleTheme} aria-pressed={theme === 'dark'} aria-label="Dark mode" title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>{theme === 'dark' ? <Sun size={16} aria-hidden="true"/> : <Moon size={16} aria-hidden="true"/>}</button>
           <button type="button" className={s.ghost} onClick={askSignOut}><LogOut size={16} aria-hidden="true"/> Sign out</button>
         </div>
       </header>
 
-      {!session ? <main className={s.gate}><p className={s.doneDetail} role="status">{sessionError || 'Loading the till…'}</p></main>
+      {!session ? <main className={s.gate}><p className={s.doneDetail} role="status">{sessionError || 'Loading the POS…'}</p></main>
       : !session.shift ? <OpenRegister registers={session.registers} cashierName={cashierName} onOpen={openRegister} busy={registerBusy} error={registerError} onSignOut={askSignOut}/>
-      : !session.shift.here ? <main className={s.gate}><div className={s.gateCard}><h1>Your register is open on another till</h1><p className={s.doneDetail}>{session.shift.register.name} was opened on another till. Sell or close it there, so its cash is counted in one place.</p><button type="button" className={s.textButton} onClick={askSignOut}>Sign out</button></div></main>
+      : !session.shift.here ? <main className={s.gate}><div className={s.gateCard}><h1>Your register is open on another POS</h1><p className={s.doneDetail}>{session.shift.register.name} was opened on another POS. Sell or close it there, so its cash is counted in one place.</p><button type="button" className={s.textButton} onClick={askSignOut}>Sign out</button></div></main>
       : session.shift.status === 'SUSPENDED' ? <main className={s.gate}><div className={s.gateCard}><Lock size={36} aria-hidden="true"/><h1>{session.shift.register.name} is suspended</h1><p className={s.doneDetail}>No sale can be made until it is resumed.</p><button type="button" className={s.charge} onClick={() => suspend(false)}>Resume</button><button type="button" className={s.textButton} onClick={askSignOut}>Sign out</button></div></main>
       : <main className={s.work}>
         <section className={s.catalog} aria-label="Products">
@@ -667,13 +693,13 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
             <ul className={s.lines}>
               {lines.map(l => (
                 <li key={l.key} className={`${s.line} ${lineProblem(l.key) ? s.lineBad : ''}`}>
-                  <div className={s.lineText}><span className={s.lineName}>{l.name}</span><span className={s.linePrice}>{money(l.price)} each</span>{lineProblem(l.key) ? <span className={s.lineIssue} role="alert">{lineProblem(l.key)}</span> : null}</div>
+                  <div className={s.lineText}><span className={s.lineName}>{l.name}</span><span className={s.linePrice}>{l.override ? <><s>{money(l.price)}</s> {money(paid(l))} each · {l.override.reason}</> : <>{money(l.price)} each</>}</span>{canDiscount ? <button type="button" className={s.priceLink} onClick={() => openPrice(l)} aria-label={`Change the price of ${l.name}`}>{l.override ? 'Edit price' : 'Change price'}</button> : null}{lineProblem(l.key) ? <span className={s.lineIssue} role="alert">{lineProblem(l.key)}</span> : null}</div>
                   <div className={s.qty}>
                     <button type="button" onClick={() => setQty(l.key, l.quantity - 1)} aria-label={`One less ${l.name}`}><Minus size={16}/></button>
                     <QtyInput quantity={l.quantity} label={`Quantity of ${l.name}`} onCommit={q => setQty(l.key, q)}/>
                     <button type="button" onClick={() => setQty(l.key, l.quantity + 1)} aria-label={`One more ${l.name}`}><Plus size={16}/></button>
                   </div>
-                  <strong className={s.lineTotal}>{money(l.price * l.quantity)}</strong>
+                  <strong className={s.lineTotal}>{money(paid(l) * l.quantity)}</strong>
                   <button type="button" className={s.remove} onClick={() => setQty(l.key, 0)} aria-label={`Remove ${l.name}`}><Trash2 size={16}/></button>
                 </li>
               ))}
@@ -725,7 +751,7 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
             {credit ? <div><dt>Exchange credit</dt><dd>−{money(credit)}</dd></div> : null}
             <div className={s.grand}><dt>{credit ? (due >= 0 ? 'To pay' : 'To give back') : 'Total'}</dt><dd>{money(credit ? Math.abs(due) : total)}</dd></div>
           </dl>
-          <button type="button" className={s.charge} onClick={() => openPay()} disabled={!lines.length || total <= 0 || checking || problems.length > 0}>{checking ? 'Checking prices and stock…' : problems.length ? 'Fix the cart to charge' : needsDiscountApproval ? `${chargeLabel} · manager approves the discount` : chargeLabel}</button>
+          <button type="button" className={s.charge} onClick={() => openPay()} disabled={!lines.length || total <= 0 || checking || problems.length > 0}>{checking ? 'Checking prices and stock…' : problems.length ? 'Fix the cart to charge' : needsDiscountApproval ? `${chargeLabel} · ${overLimit && hasOverrides ? 'manager approves the discount and prices' : hasOverrides ? 'manager approves the new price' : 'manager approves the discount'}` : chargeLabel}</button>
         </aside>
       </main>}
 
@@ -837,11 +863,30 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
       {movementOpen ? <MovementDialog onSubmit={recordMovement} onClose={() => setMovementOpen(false)} busy={registerBusy} error={registerError} canApprove={canApprove}/> : null}
       {closeOpen ? <CloseDialog onSubmit={closeRegister} onClose={() => setCloseOpen(false)} busy={registerBusy} error={registerError}/> : null}
       {report ? <ShiftReport report={report} onDone={() => { setReport(null); loadSession(terminalId) }}/> : null}
+      {priceFor ? (() => {
+        const cents = toCents(priceDraft), why = priceReason === 'Other' ? priceOther.trim() : priceReason
+        const bad = priceDraft.trim() === '' ? '' : cents >= priceFor.price ? `Lower than ${money(priceFor.price)}.` : ''
+        return (
+          <Modal title={`Change the price of ${priceFor.name}`} onClose={() => setPriceFor(null)}>
+            <form className={s.form} onSubmit={e => { e.preventDefault(); if (!bad && priceDraft.trim() && why.length >= 3) setPriceOverride(priceFor, { price: cents, reason: why }) }}>
+              <p className={s.hint}>Its price is {money(priceFor.price)}. {canApprove ? 'You may approve this yourself.' : 'A manager approves the new price with their PIN when you charge.'}</p>
+              <label className={s.field}>New price, each ($)<input inputMode="decimal" value={priceDraft} onChange={e => setPriceDraft(e.target.value.replace(/[^0-9.]/g, ''))} autoFocus/></label>
+              {bad ? <p className={s.fieldError} role="alert">{bad}</p> : null}
+              <label className={s.field}>Why<select value={priceReason} onChange={e => setPriceReason(e.target.value)}>{OVERRIDE_REASONS.map(r => <option key={r}>{r}</option>)}</select></label>
+              {priceReason === 'Other' ? <label className={s.field}>Write the reason<input value={priceOther} maxLength={200} onChange={e => setPriceOther(e.target.value)}/></label> : null}
+              <div className={s.confirmRow}>
+                {priceFor.override ? <button type="button" className={s.secondary} onClick={() => setPriceOverride(priceFor, null)}>Back to {money(priceFor.price)}</button> : null}
+                <button type="submit" className={s.primarySmall} disabled={!!bad || !priceDraft.trim() || why.length < 3}>Use this price</button>
+              </div>
+            </form>
+          </Modal>
+        )
+      })() : null}
       {holdOpen ? (
         <Modal title="Hold this sale" onClose={() => setHoldOpen(false)}>
           <form className={s.form} onSubmit={e => { e.preventDefault(); holdSale(holdLabel) }}>
             <label className={s.field}>Name or note (optional)<input value={holdLabel} maxLength={60} onChange={e => setHoldLabel(e.target.value)} placeholder="e.g. lady in the blue coat" autoComplete="off"/></label>
-            <p className={s.hint}>The items and discount are kept on this till for today. Customer details are not kept.</p>
+            <p className={s.hint}>The items and discount are kept on this POS for today. Customer details are not kept.</p>
             <button type="submit" className={s.charge}>Hold the sale</button>
           </form>
         </Modal>
@@ -851,7 +896,7 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
           <div className={s.options}>
             {held.map(h => (
               <div key={h.id} className={s.heldRow}>
-                <button type="button" className={s.option} onClick={() => recallSale(h)}><span>{h.label}</span><span><strong>{money(h.lines.reduce((sum, l) => sum + l.price * l.quantity, 0))}</strong><small className={s.stock}>{h.lines.reduce((n, l) => n + l.quantity, 0)} items · {new Date(h.savedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</small></span></button>
+                <button type="button" className={s.option} onClick={() => recallSale(h)}><span>{h.label}</span><span><strong>{money(h.lines.reduce((sum, l) => sum + paid(l) * l.quantity, 0))}</strong><small className={s.stock}>{h.lines.reduce((n, l) => n + l.quantity, 0)} items · {new Date(h.savedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</small></span></button>
                 <button type="button" className={s.remove} onClick={() => saveHeld(held.filter(x => x.id !== h.id))} aria-label={`Delete held sale ${h.label}`}><Trash2 size={16}/></button>
               </div>
             ))}
