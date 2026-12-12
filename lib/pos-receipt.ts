@@ -3,7 +3,8 @@ import { getInvoiceStore } from '@/lib/invoice'
 import { getStoreTimezone } from '@/lib/store-timezone'
 import { orderViewToken } from '@/lib/order-access'
 import { siteUrl } from '@/lib/seo'
-import { lbpDue, TENDER_LABEL, type TenderMethod } from '@/lib/pos-math'
+import { lbpDue } from '@/lib/pos-math'
+import { MONEY_LABEL } from '@/lib/pos-returns-shared'
 import { getLbpStep } from '@/lib/pos-fx'
 import { internationalPhone } from '@/lib/phone'
 import { RECEIPT_DEFAULT_FOOTER, RECEIPT_KEYS, RECEIPT_PAPERS, type ReceiptData, type ReceiptPaper, type ReceiptSettings } from '@/lib/pos-receipt-shared'
@@ -41,6 +42,7 @@ export function maskPhone(phone: string | null | undefined) {
 export async function buildReceipt(where: { id?: string; orderNumber?: string }): Promise<ReceiptData | null> {
   const order = await db.order.findFirst({ where: { ...(where.id ? { id: where.id } : { orderNumber: String(where.orderNumber ?? '') }), channel: 'pos' }, include: { items: true } })
   if (!order) return null
+  const returnRows = await db.returnRequest.findMany({ where: { orderId: order.id, status: { notIn: ['REJECTED', 'CANCELLED'] } }, orderBy: { createdAt: 'asc' }, include: { items: true } })
   const [settings, timezone, step, cashier, shift] = await Promise.all([
     getReceiptSettings(), getStoreTimezone(), getLbpStep(),
     order.cashierId ? db.user.findUnique({ where: { id: order.cashierId }, select: { name: true, email: true } }) : null,
@@ -59,13 +61,20 @@ export async function buildReceipt(where: { id?: string; orderNumber?: string })
     store, paper,
     items: order.items.map(i => ({ name: i.name, sku: i.sku, quantity: i.quantity, unitPrice: i.unitPrice, total: i.totalPrice })),
     subtotal: order.subtotal, discount: order.discountTotal, total: order.grandTotal, currency: order.currency,
-    payments: (paid.tenders ?? []).map((t: { method: TenderMethod; amount: number; lbp?: number }) => ({ label: TENDER_LABEL[t.method] ?? t.method, amount: t.amount, lbp: t.method === 'CASH_LBP' ? t.lbp ?? null : null })),
+    payments: (paid.tenders ?? []).map((t: { method: string; amount: number; lbp?: number }) => ({ label: MONEY_LABEL[t.method] ?? t.method, amount: t.amount, lbp: t.method === 'CASH_LBP' ? t.lbp ?? null : null })),
     received: { usd: drawer.usdIn, lbp: drawer.lbpIn },
     change: { currency: paid.changeCurrency === 'LBP' ? 'LBP' : 'USD', cents: paid.change ?? 0, lbp: paid.changeLbp ?? 0 },
     rate: order.lbpRate ?? null,
     lbpTotal: order.lbpRate && settings.showLbpTotal ? lbpDue(order.grandTotal, order.lbpRate, step) : null,
     customer: named || order.phone ? { name: named ? customerName : '', phone: maskPhone(internationalPhone(order.phone) ? `+${internationalPhone(order.phone)}` : order.phone) } : null,
     refunded: ['REFUNDED', 'PARTIALLY_REFUNDED'].includes(order.paymentStatus),
+    // Returns made on this sale (docs/pos-returns-2026-12.md): what came back, and how the money went back.
+    returns: returnRows.map(r => {
+      const j = r.refundJson ? JSON.parse(r.refundJson) : null
+      const names = new Map(order.items.map(i => [i.id, i.name]))
+      return { at: r.createdAt.toISOString(), amount: r.refundAmount, items: r.items.map(x => ({ name: names.get(x.orderItemId) ?? 'Item', quantity: x.quantity })), parts: (j?.parts ?? []).map((p: any) => ({ label: MONEY_LABEL[p.method] ?? p.method, amount: p.amount, lbp: p.method === 'CASH_LBP' ? p.lbp ?? null : null })), exchangeNumber: j?.exchangeOrderNumber ?? null }
+    }),
+    exchangeFrom: paid.exchange?.fromOrderNumber ?? null,
     link: receiptLink(order.id, order.orderNumber),
   }
 }
@@ -87,6 +96,8 @@ export function receiptText(r: ReceiptData): string {
     ...(r.lbpTotal ? [`(${r.lbpTotal.toLocaleString('en-US')} LBP at ${r.rate!.toLocaleString('en-US')})`] : []),
     ...r.payments.map(p => `${p.label}  ${p.lbp ? `${p.lbp.toLocaleString('en-US')} LBP` : money(p.amount)}`),
     ...(r.change.cents > 0 ? [`Change  ${r.change.currency === 'LBP' ? `${r.change.lbp.toLocaleString('en-US')} LBP` : money(r.change.cents)}`] : []),
+    ...(r.exchangeFrom ? [`Exchange for items from receipt #${r.exchangeFrom}`] : []),
+    ...r.returns.flatMap(x => ['', `Returned ${new Date(x.at).toLocaleDateString('en-GB', { timeZone: r.timezone })}: ${x.items.map(i => `${i.quantity} x ${i.name}`).join(', ')}`, `Refunded  -${money(x.amount)}`]),
     '', r.store.footer, r.link,
   ]
   return lines.filter((l, i, all) => !(l === '' && all[i - 1] === '')).join('\n')

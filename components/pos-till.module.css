@@ -207,3 +207,12 @@
 .inlineForm .secondary { min-height: 48px; text-decoration: none; color: var(--text); }
 .disabledLink { opacity: .5; pointer-events: none; }
 @media (max-width: 700px) { .receiptPanel { grid-template-columns: 1fr; } }
+
+/* Returns and exchanges (components/pos-returns.tsx) */
+.returnLine { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(150px, auto); align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.returnLine select { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 8px; background: var(--surface); }
+.returnLine select:disabled { opacity: .55; }
+.qtyOut { width: 46px; text-align: center; font-weight: 600; }
+.methods button:disabled { opacity: .45; cursor: not-allowed; }
+.credit { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft, #eef4ff); font-weight: 600; }
+@media (max-width: 560px) { .returnLine { grid-template-columns: minmax(0, 1fr) auto; } .returnLine select { grid-column: 1 / -1; } }

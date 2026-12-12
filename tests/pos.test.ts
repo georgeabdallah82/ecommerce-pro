@@ -134,7 +134,7 @@ describe('till hardening (phase 1)', () => {
   })
   it('a sale is ONE all-or-nothing transaction: stock held, order and payments written, stock off the shelf', () => {
     const pos = read('lib/pos.ts')
-    assert.match(pos, /order = await db\.\$transaction\(async \(tx: any\) => \{[\s\S]*?await tx\.product\.findMany\([\s\S]*?for \(const line of priced\.lines\) await reserveStock\(tx,[\s\S]*?await fulfillOrderStock\(tx, created\.id\)\s+return created\s+\}, \{ requireTransaction: true \} as any\)/)
+    assert.match(pos, /\(\{ created: order, returned \} = await db\.\$transaction\(async \(tx: any\) => \{[\s\S]*?await tx\.product\.findMany\([\s\S]*?for \(const line of priced\.lines\) await reserveStock\(tx,[\s\S]*?await fulfillOrderStock\(tx, created\.id\)[\s\S]*?return \{ created, returned \}\s+\}, \{ requireTransaction: true \} as any\)\)/)
     assert.doesNotMatch(pos, /undoReservations|still held, not taken off the shelf/)
   })
   it('the server checks the total the cashier showed, and a reference belongs to its cashier and till', () => {
@@ -146,7 +146,8 @@ describe('till hardening (phase 1)', () => {
   it("the till's browser keeps the cart per cashier, for a working day, without customer details", () => {
     const till = read('components/pos-till.tsx')
     assert.match(till, /const cartKey = \(cashierId: string\) => `pos\.cart\.v2:\$\{cashierId\}`/)
-    assert.match(till, /storage\.set\(cartKey\(cashierId\), JSON\.stringify\(\{ lines, saleRef, discount, unsure, savedAt: Date\.now\(\) \}\)\)/)
+    // An exchange waiting in the cart is kept too, but never a manager's PIN.
+    assert.match(till, /storage\.set\(cartKey\(cashierId\), JSON\.stringify\(\{ lines, saleRef, discount, unsure, exchange: exchange \? \{ \.\.\.exchange, approval: null \} : null, savedAt: Date\.now\(\) \}\)\)/)
     assert.match(till, /storage\.remove\('pos\.cart\.v1'\)/)
     assert.match(till, /const signOut = async \(\) => \{\s+storage\.remove\(cartKey\(cashierId\)\)/)
   })

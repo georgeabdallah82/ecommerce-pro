@@ -4,6 +4,7 @@ import { db } from '@/lib/prisma'
 import { getDiscountLimit } from '@/lib/pos'
 import { currentRate, getLbpStep, rateHistory } from '@/lib/pos-fx'
 import { getCloseTolerance } from '@/lib/pos-shift'
+import { getReturnApproval } from '@/lib/pos-returns'
 import { configuredPosHost } from '@/lib/pos-host'
 import { RECEIPT_KEYS, getReceiptSettings } from '@/lib/pos-receipt'
 import { getInvoiceStore } from '@/lib/invoice'
@@ -23,8 +24,8 @@ export default async function TillAdminPage() {
     getReceiptSettings(), getInvoiceStore(),
   ])
   const receiptRaw = Object.fromEntries(receiptRows.map(r => [r.key, r.value]))
-  const [limit, step, tolerance, rate, history, registers, pin, shifts] = await Promise.all([
-    getDiscountLimit(), getLbpStep(), getCloseTolerance(), currentRate(), rateHistory(20),
+  const [limit, step, tolerance, returnApproval, rate, history, registers, pin, shifts] = await Promise.all([
+    getDiscountLimit(), getLbpStep(), getCloseTolerance(), getReturnApproval(), currentRate(), rateHistory(20),
     db.posRegister.findMany({ orderBy: [{ status: 'asc' }, { name: 'asc' }], select: { id: true, name: true, status: true, shifts: { where: { status: { not: 'CLOSED' } }, select: { status: true }, take: 1 } } }),
     db.posManagerPin.findUnique({ where: { userId: user.id }, select: { updatedAt: true } }),
     db.posShift.findMany({ orderBy: { openedAt: 'desc' }, take: 30, include: { register: { select: { name: true } } } }),
@@ -37,7 +38,7 @@ export default async function TillAdminPage() {
       </div>
       <TillSettings
         can={{ settings: hasPermission(user, 'settings.manage'), rates: hasPermission(user, 'pos.rates'), approve: hasPermission(user, 'pos.approve'), reports: hasPermission(user, 'reports.view') || hasPermission(user, 'pos.approve') }}
-        settings={{ discountLimit: limit, lbpStep: step, closeTolerance: tolerance }}
+        settings={{ discountLimit: limit, lbpStep: step, closeTolerance: tolerance, returnApproval }}
         rate={rate ? { lbpPerUsd: rate.lbpPerUsd, effectiveAt: rate.effectiveAt.toISOString() } : null}
         history={history.map(h => ({ id: h.id, lbpPerUsd: h.lbpPerUsd, effectiveAt: h.effectiveAt.toISOString(), by: people.get(h.setById) ?? 'Unknown', note: h.note }))}
         registers={registers.map(r => ({ id: r.id, name: r.name, status: r.status, open: r.shifts[0]?.status ?? null }))}

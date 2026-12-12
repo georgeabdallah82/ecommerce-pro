@@ -23,7 +23,7 @@ export default function Receipt({ data, paper, printable, copy }: { data: Receip
           {data.store.header ? <span className={s.note}>{data.store.header}</span> : null}
         </header>
         {copy ? <p className={s.copy}>COPY · reprinted receipt</p> : null}
-        {data.refunded ? <p className={s.copy}>REFUNDED</p> : null}
+        {data.refunded ? <p className={s.copy}>{data.returns.reduce((sum, r) => sum + r.amount, 0) >= data.total ? 'REFUNDED' : 'PARTLY REFUNDED'}</p> : null}
         <dl className={s.meta}>
           <div><dt>Receipt</dt><dd>#{data.number}</dd></div>
           <div><dt>Date</dt><dd>{when}</dd></div>
@@ -58,6 +58,14 @@ export default function Receipt({ data, paper, printable, copy }: { data: Receip
           {data.change.cents > 0 ? <div><dt>Change</dt><dd>{data.change.currency === 'LBP' ? lbp(data.change.lbp) : money(data.change.cents)}</dd></div> : null}
           {data.rate && (data.received.lbp || data.change.currency === 'LBP' || data.lbpTotal) ? <div><dt>Rate</dt><dd>1 $ = {lbp(data.rate)}</dd></div> : null}
         </dl>
+        {data.exchangeFrom ? <p className={s.note}>Exchange for items returned from receipt #{data.exchangeFrom}</p> : null}
+        {data.returns.map((r, n) => (
+          <dl key={n} className={s.totals}>
+            <div><dt>Returned {new Date(r.at).toLocaleDateString('en-GB', { timeZone: data.timezone })}</dt><dd>{r.items.map(i => `${i.quantity} × ${i.name}`).join(', ')}</dd></div>
+            {r.parts.map((p, k) => <div key={k}><dt>Refunded · {p.label}</dt><dd>{p.lbp ? lbp(p.lbp) : `−${money(p.amount)}`}</dd></div>)}
+            {r.exchangeNumber ? <div><dt>Exchanged on</dt><dd>#{r.exchangeNumber}</dd></div> : null}
+          </dl>
+        ))}
         <footer className={s.foot}>
           {data.store.policy ? <p>{data.store.policy}</p> : null}
           {data.store.footer ? <p className={s.thanks}>{data.store.footer}</p> : null}

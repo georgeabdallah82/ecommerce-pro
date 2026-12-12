@@ -51,7 +51,7 @@ update.
 |---|---|---|
 | 2 + 5 | **Done**, see docs/pos-registers-2026-12.md: registers and shifts (open, close, float, counted vs expected), cash movements with manager PINs, **USD and LBP**: rates with history, the rate locked on each sale, per-currency drawer balances | done (one rate the owner sets; manager PINs) |
 | 3 | **Done**, see docs/pos-receipts-2026-12.md: receipts on 80 mm, 58 mm and A4, reprints marked COPY (never a new sale), email, WhatsApp, the customer link and PDF, lookup, the template in Admin › Till | the accountant confirms the legal details (they are settings) |
-| 4 | Returns, exchanges, refunds at the till, built on the existing returns. Damaged items never go back on sale. Manager approval above set amounts | refund policy |
+| 4 | **Done**, see docs/pos-returns-2026-12.md: returns, exchanges and refunds at the till, built on the existing returns. Damaged items are recorded, never restocked. A manager's PIN from a set amount ($25 by default). Refunds in the shift report and drawer | the owner sets the approval amount; the written returns policy goes on the receipt |
 | 6 | Barcodes: generate, assign, check unique, building on Barcode stickers | label printer model |
 | 7 | Till reports: sales, profit from cost snapshots, channel comparison, cashiers, CSV and Excel | — |
 | 8–9 | Parked sales, customer lookup by phone, loyalty, gift cards, store credit, manager overrides, dark mode | — |
