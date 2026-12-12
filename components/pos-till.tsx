@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Banknote, Check, Coins, Receipt as ReceiptIcon, CreditCard, Landmark, Lock, LogOut, Wallet, Minus, Plus, ScanLine, Search, Trash2, Undo2, UserRound, X } from 'lucide-react'
+import { Banknote, Check, Coins, Gift, PauseCircle, PiggyBank, Receipt as ReceiptIcon, CreditCard, Landmark, Lock, LogOut, Wallet, Minus, Plus, ScanLine, Search, Trash2, Undo2, UserRound, X } from 'lucide-react'
 import { useDialogFocus } from '@/components/use-dialog-focus'
 import { TENDER_LABEL, TENDER_METHODS, centsToLbp, discountAmount, lbpDue, settleTenders, type ChangeCurrency, type TenderMethod } from '@/lib/pos-math'
 import { MONEY_LABEL, REFUND_METHODS, type RefundMethod } from '@/lib/pos-returns-shared'
@@ -18,7 +18,7 @@ type Variant = { id: string; name: string; sku: string; barcode: string | null; 
 type Product = { id: string; name: string; sku: string; barcode: string | null; price: number; image: string | null; stock: number | null; pool: string | null; pools: Record<string, number>; variants: Variant[] }
 type Line = { key: string; productId: string; variantId: string | null; name: string; price: number; quantity: number; pool: string | null; available: number | null }
 type TenderRow = { id: string; method: TenderMethod; amount: string }
-type Done = { email: string; phone: string; orderNumber: string; total: number; change: number; changeCurrency: ChangeCurrency; changeLbp: number; cashReceived: number; tenders: { method: string; amount: number; lbp?: number }[]; credit: number; back: { method: string; amount: number; lbp?: number } | null }
+type Done = { email: string; phone: string; orderNumber: string; total: number; change: number; changeCurrency: ChangeCurrency; changeLbp: number; cashReceived: number; tenders: { method: string; amount: number; lbp?: number }[]; credit: number; back: { method: string; amount: number; lbp?: number } | null; giftCards: { code: string; balance: number }[] }
 type Session = { shift: { id: string; status: string; register: { id: string; name: string }; openedAt: string; here: boolean } | null; registers: { id: string; name: string; busy: boolean }[]; rate: { lbpPerUsd: number; effectiveAt: string } | null; lbpStep: number; approvers: Approver[]; returnApprovalCents: number }
 type ApprovalRequest = { reason: string; error: string; busy: boolean; run: (a: Approval) => Promise<string | null>; cancel: () => void }
 type Confirm = { title: string; body: string; confirm: string; onConfirm: () => void }
@@ -30,7 +30,13 @@ const cartKey = (cashierId: string) => `pos.cart.v2:${cashierId}`
 const TERMINAL_KEY = 'pos.terminal'
 const CART_MAX_AGE_MS = 16 * 60 * 60 * 1000
 const newRef = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '')
-const METHOD_ICON = { CASH: Banknote, CASH_LBP: Coins, CARD: CreditCard, BANK_TRANSFER: Landmark } as const
+const METHOD_ICON = { CASH: Banknote, CASH_LBP: Coins, CARD: CreditCard, BANK_TRANSFER: Landmark, GIFT_CARD: Gift, STORE_CREDIT: PiggyBank } as const
+// Sales put on hold (docs/pos-retail-2026-12.md): kept in this browser, per cashier, for a working day, at most 10.
+// Lines and discount only, never customer details.
+const heldKey = (cashierId: string) => `pos.held.v1:${cashierId}`
+const MAX_HELD = 10
+type Held = { id: string; label: string; lines: Line[]; discount: { type: 'amount' | 'percent'; value: string }; savedAt: number }
+type Account = { id: string; name: string; email: string; phone: string; storeCredit: number }
 const toLbp = (text: string) => { const n = Number(String(text).replace(/[^0-9]/g, '')); return Number.isFinite(n) ? n : 0 }
 const lbpField = (text: string) => { const digits = text.replace(/[^0-9]/g, '').slice(0, 10); return digits ? Number(digits).toLocaleString('en-US') : '' }
 const toCents = (text: string) => { const n = Number(String(text).replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? Math.round(n * 100) : 0 }
@@ -96,6 +102,19 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
   const [returnsOpen, setReturnsOpen] = useState(false)
   const [exchange, setExchange] = useState<ExchangeCredit | null>(null)
   const [backMethod, setBackMethod] = useState<RefundMethod>('CASH')
+  // A customer account found at the till (by whole phone or email): the sale goes to their history, and their store
+  // credit can pay. A gift card paying part of the sale: its code and checked balance.
+  const [account, setAccount] = useState<Account | null>(null)
+  const [accountQuery, setAccountQuery] = useState('')
+  const [accountFound, setAccountFound] = useState<Account[] | null>(null)
+  const [accountError, setAccountError] = useState('')
+  const [giftCode, setGiftCode] = useState('')
+  const [giftInfo, setGiftInfo] = useState<{ last4: string; balance: number; problem: string | null } | null>(null)
+  const [giftError, setGiftError] = useState('')
+  const [held, setHeld] = useState<Held[]>([])
+  const [heldOpen, setHeldOpen] = useState(false)
+  const [holdOpen, setHoldOpen] = useState(false)
+  const [holdLabel, setHoldLabel] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const pickerRef = useRef<HTMLDivElement>(null)
   const payRef = useRef<HTMLDivElement>(null)
@@ -288,6 +307,7 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
     const onKey = (e: KeyboardEvent) => {
       if (confirm) { if (e.key === 'Escape') { e.preventDefault(); setConfirm(null) } return }
       if (approval) { if (e.key === 'Escape' && !approval.busy) { e.preventDefault(); approval.cancel() } return }
+      if (holdOpen || heldOpen) { if (e.key === 'Escape') { e.preventDefault(); setHoldOpen(false); setHeldOpen(false) } return }
       if (returnsOpen && !receiptFor) { if (e.key === 'Escape') { e.preventDefault(); setReturnsOpen(false); focusSearch() } return }
       if (receiptFor || lookupOpen) { if (e.key === 'Escape') { e.preventDefault(); setReceiptFor(null); setLookupOpen(false); focusSearch() } return }
       if (movementOpen || closeOpen || drawerOpen) { if (e.key === 'Escape' && !registerBusy) { e.preventDefault(); setMovementOpen(false); setCloseOpen(false); setDrawerOpen(false) } return }
@@ -328,6 +348,7 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
   const resetSale = () => {
     updateLines([]); setDiscount({ type: 'amount', value: '' }); setCustomer({ name: '', phone: '', email: '' }); setNote(''); setShowCustomer(false)
     setSaleRef(newRef()); setNotice(null); setReview([]); setProblems([]); setTenders([]); setPayError(''); setUnsure(false); setExchange(null); setBackMethod('CASH')
+    setAccount(null); setAccountQuery(''); setAccountFound(null); setAccountError(''); setGiftCode(''); setGiftInfo(null); setGiftError('')
     storage.remove(cartKey(cashierId))
     focusSearch()
   }
@@ -372,6 +393,50 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
       } })
     }, () => resolve(null))
   })
+  // ---- Customer account, gift card, held sales (docs/pos-retail-2026-12.md) ----
+  const findAccount = async (refreshId?: string) => {
+    setAccountError('')
+    try {
+      const res = await fetch(`/api/pos/customers?${refreshId ? `id=${encodeURIComponent(refreshId)}` : `q=${encodeURIComponent(accountQuery.trim())}`}`, { cache: 'no-store' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) { setAccountError(data.error || 'Could not search.'); return }
+      if (refreshId) { setAccount(data.customers[0] ?? null); return }
+      if (!data.customers.length) { setAccountError('No customer account has that phone or email. You can still type their details below.'); setAccountFound(null); return }
+      if (data.customers.length === 1) { setAccount(data.customers[0]); setAccountFound(null); setAccountQuery(''); return }
+      setAccountFound(data.customers)
+    } catch { setAccountError('No connection. Try again.') }
+  }
+  const checkGift = async (rowId: string) => {
+    setGiftError(''); setGiftInfo(null)
+    try {
+      const res = await fetch(`/api/pos/gift-cards?code=${encodeURIComponent(giftCode)}`, { cache: 'no-store' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) { setGiftError(data.error || 'Could not check the gift card.'); return }
+      setGiftInfo(data.card)
+      // The card pays what it can: its balance, or what is left to pay.
+      if (!data.card.problem) { const row = tenders.find(t => t.id === rowId); const others = tenders.filter(t => t.id !== rowId).reduce((sum, t) => sum + valueOf(t), 0); if (row) setTender(rowId, { amount: fromCents(Math.min(data.card.balance, Math.max(0, owed - others))) }) }
+    } catch { setGiftError('No connection. Try again.') }
+  }
+  useEffect(() => {
+    try { const list = JSON.parse(storage.get(heldKey(cashierId)) || '[]'); setHeld(Array.isArray(list) ? list.filter((h: Held) => Date.now() - h.savedAt < CART_MAX_AGE_MS).slice(0, MAX_HELD) : []) } catch { setHeld([]) }
+  }, [cashierId])
+  const saveHeld = (list: Held[]) => { setHeld(list); if (list.length) storage.set(heldKey(cashierId), JSON.stringify(list)); else storage.remove(heldKey(cashierId)) }
+  const holdSale = (label: string) => {
+    if (!lines.length || exchange) return
+    if (held.length >= MAX_HELD) { setNotice({ tone: 'error', text: `At most ${MAX_HELD} sales can be held. Recall or delete one first.` }); return }
+    saveHeld([{ id: newRef(), label: label.trim().slice(0, 60) || `Sale of ${itemCount} item${itemCount === 1 ? '' : 's'}`, lines, discount, savedAt: Date.now() }, ...held])
+    setHoldOpen(false); resetSale(); setNotice({ tone: 'info', text: 'Sale held. Recall it from “Held”.' })
+  }
+  const recallSale = (h: Held) => {
+    // The sale on the counter now is held in its place, so nothing is lost.
+    const rest = held.filter(x => x.id !== h.id)
+    const swap = lines.length && !exchange ? [{ id: newRef(), label: `Sale of ${itemCount} item${itemCount === 1 ? '' : 's'}`, lines, discount, savedAt: Date.now() }] : []
+    if (lines.length && exchange) { setNotice({ tone: 'error', text: 'Finish or remove the exchange before recalling a held sale.' }); return }
+    resetSale(); saveHeld([...swap, ...rest])
+    updateLines(h.lines); setDiscount(h.discount); setHeldOpen(false)
+    setNotice({ tone: 'info', text: swap.length ? 'Held sale recalled; the one on the counter was held in its place.' : 'Held sale recalled. Prices are being checked.' })
+    setTimeout(() => checkCartRef.current?.(h.lines, 'restore'), 0)
+  }
   // A manager's PIN for something checked by its own request (an exchange going into the cart).
   const askApproval = (reason: string, check: (a: Approval) => Promise<string | null>) => setApproval({ reason, error: '', busy: false, cancel: () => setApproval(null), run: async a => { const error = await check(a); if (!error) setApproval(null); return error } })
   // The exchange in the cart lost its approval (after a reload): asked again, then the cashier completes it again.
@@ -482,18 +547,21 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
 
   const setTender = (id: string, patch: Partial<TenderRow>) => setTenders(list => list.map(t => t.id === id ? { ...t, ...patch } : t))
   const amountFor = (method: TenderMethod, cents: number) => method === 'CASH_LBP' ? (rate ? lbpDue(cents, rate, lbpStep).toLocaleString('en-US') : '') : fromCents(cents)
-  const payOnly = (method: TenderMethod) => { setTenders([{ id: newRef(), method, amount: amountFor(method, owed) }]); if (method === 'CASH_LBP') setChangeCurrency('LBP') }
+  // A balance pays at most what it holds: store credit up to the customer's, a gift card up to its checked balance.
+  const capFor = (method: TenderMethod, cents: number) => method === 'STORE_CREDIT' ? Math.min(cents, account?.storeCredit ?? 0) : method === 'GIFT_CARD' && giftInfo ? Math.min(cents, giftInfo.balance) : cents
+  const payOnly = (method: TenderMethod) => { setTenders([{ id: newRef(), method, amount: amountFor(method, capFor(method, owed)) }]); if (method === 'CASH_LBP') setChangeCurrency('LBP') }
   const valueOf = (t: TenderRow) => t.method === 'CASH_LBP' ? (rate ? Math.floor(toLbp(t.amount) * 100 / rate) : 0) : toCents(t.amount)
   const addSplit = () => setTenders(list => {
     const used = new Set(list.map(t => t.method))
-    const method = TENDER_METHODS.find(m => !used.has(m) && (m !== 'CASH_LBP' || rate)) ?? 'CASH'
+    const method = TENDER_METHODS.find(m => !used.has(m) && (m !== 'CASH_LBP' || rate) && m !== 'GIFT_CARD' && m !== 'STORE_CREDIT') ?? 'CASH'
     return [...list, { id: newRef(), method, amount: amountFor(method, Math.max(0, owed - list.reduce((sum, t) => sum + valueOf(t), 0))) }]
   })
-  const methods = TENDER_METHODS.filter(m => m !== 'CASH_LBP' || rate)
+  // Pounds need a rate; store credit needs a customer with some.
+  const methods = TENDER_METHODS.filter(m => (m !== 'CASH_LBP' || rate) && (m !== 'STORE_CREDIT' || (account?.storeCredit ?? 0) > 0))
 
   const showDone = (o: any) => {
     // The customer's contact stays with the "sale complete" panel (for emailing the receipt), not in the next sale.
-    setDone({ email: customer.email, phone: customer.phone, orderNumber: o.orderNumber, total: o.grandTotal, change: o.change ?? 0, changeCurrency: o.changeCurrency ?? 'USD', changeLbp: o.changeLbp ?? 0, cashReceived: o.cashReceived ?? 0, tenders: o.tenders ?? [], credit: o.exchange?.credit ?? 0, back: o.exchange?.back ?? null })
+    setDone({ giftCards: o.giftCards ?? [], email: customer.email, phone: customer.phone, orderNumber: o.orderNumber, total: o.grandTotal, change: o.change ?? 0, changeCurrency: o.changeCurrency ?? 'USD', changeLbp: o.changeLbp ?? 0, cashReceived: o.cashReceived ?? 0, tenders: o.tenders ?? [], credit: o.exchange?.credit ?? 0, back: o.exchange?.back ?? null })
     setPaying(false); setDiscountApproval(null)
     resetSale()
     search(query.trim())
@@ -511,12 +579,14 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
           discount: canDiscount && discountValue > 0 ? { type: discount.type, value: discount.type === 'percent' ? Number(discount.value) : toCents(discount.value) } : null,
           tenders: due > 0 ? tenderInput : [],
           exchange: exchange ? { orderNumber: exchange.orderNumber, items: exchange.items, reason: exchange.reason, note: exchange.note, expectedValue: exchange.value, refundMethod: backMethod, approval: exchange.approval } : null,
-          customer, note,
+          customer: { ...customer, accountId: account?.id ?? null }, note,
+          giftCard: tenderInput.some(t => t.method === 'GIFT_CARD') ? { code: giftCode } : null,
         }),
       })
       const data = await res.json().catch(() => ({}))
       if (res.status === 401) { setPayError('You were signed out. Sign in again: the cart is kept.'); return }
       if (data.code === 'PRICE_CHANGED' || data.code === 'CART_CHANGED') { setPaying(false); await checkCart(lines, 'pay'); setNotice({ tone: 'error', text: data.error }); return }
+      if (data.code === 'BALANCE_CHANGED') { setPayError(`Not recorded: ${data.error}`); if (account) findAccount(account.id); return }
       if (['NO_SHIFT', 'SHIFT_NOT_OPEN', 'OTHER_TILL', 'RATE_CHANGED'].includes(data.code)) { setPaying(false); setNotice({ tone: 'error', text: data.error }); await loadSession(terminalId); return }
       if (data.code === 'RETURN_CHANGED') { setPaying(false); setExchange(null); setNotice({ tone: 'error', text: `${data.error} The exchange credit was taken off this sale: add it again from Returns.` }); return }
       if (exchange && !exchange.approval && String(data.code || '').startsWith('APPROVAL')) { askExchangeApproval(); return }
@@ -587,7 +657,11 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
         <aside className={s.cart} aria-label="Current sale">
           <div className={s.cartHead}>
             <h1>Current sale</h1>
-            {lines.length ? <button type="button" className={s.textButton} onClick={askClear}>Clear</button> : null}
+            <span className={s.headActions}>
+              {held.length ? <button type="button" className={s.textButton} onClick={() => setHeldOpen(true)}>Held ({held.length})</button> : null}
+              {lines.length && !exchange ? <button type="button" className={s.textButton} onClick={() => { setHoldLabel(''); setHoldOpen(true) }}><PauseCircle size={15} aria-hidden="true"/> Hold</button> : null}
+              {lines.length ? <button type="button" className={s.textButton} onClick={askClear}>Clear</button> : null}
+            </span>
           </div>
           {lines.length ? (
             <ul className={s.lines}>
@@ -621,9 +695,20 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
                 {overLimit ? <p className={discountApproval || canApprove ? s.hint : s.fieldError} role="alert">{discountApproval ? 'Discount above the limit, approved by a manager.' : canApprove ? `Above the ${discountLimit}% limit: you may approve it yourself.` : `More than ${discountLimit}%: a manager approves it with their PIN when you charge.`}</p> : null}
               </div>
             ) : null}
-            <button type="button" className={s.textButton} aria-expanded={showCustomer} aria-controls="pos-customer" onClick={() => setShowCustomer(v => !v)}>{showCustomer ? 'Hide customer details' : customer.name || customer.phone || customer.email ? `Customer: ${customer.name || customer.phone || customer.email}` : 'Add customer (optional)'}</button>
+            <button type="button" className={s.textButton} aria-expanded={showCustomer} aria-controls="pos-customer" onClick={() => setShowCustomer(v => !v)}>{showCustomer ? 'Hide customer details' : account ? `Customer: ${account.name} (account)` : customer.name || customer.phone || customer.email ? `Customer: ${customer.name || customer.phone || customer.email}` : 'Add customer (optional)'}</button>
             {showCustomer ? (
               <div id="pos-customer" className={s.customer}>
+                {account ? (
+                  <div className={s.credit}><span>Account: {account.name}{account.phone ? ` · ${account.phone}` : account.email ? ` · ${account.email}` : ''}{account.storeCredit ? ` · store credit ${money(account.storeCredit)}` : ''}</span><button type="button" className={s.remove} onClick={() => setAccount(null)} aria-label="Remove the customer account from this sale"><X size={16}/></button></div>
+                ) : (
+                  <form className={s.inlineForm} onSubmit={e => { e.preventDefault(); findAccount() }}>
+                    <label className={s.srOnly} htmlFor="pos-account">Find a customer account by whole phone or email</label>
+                    <input id="pos-account" value={accountQuery} onChange={e => setAccountQuery(e.target.value)} placeholder="Find account: phone or email" autoComplete="off"/>
+                    <button type="submit" className={s.secondary} disabled={accountQuery.trim().length < 3}>Find</button>
+                  </form>
+                )}
+                {accountError ? <p className={s.fieldError} role="alert">{accountError}</p> : null}
+                {accountFound && !account ? <div className={s.options}>{accountFound.map(a => <button key={a.id} type="button" className={s.option} onClick={() => { setAccount(a); setAccountFound(null); setAccountQuery('') }}><span>{a.name}</span><span><small className={s.stock}>{[a.phone, a.email].filter(Boolean).join(' · ')}{a.storeCredit ? ` · credit ${money(a.storeCredit)}` : ''}</small></span></button>)}</div> : null}
                 <label>Name<input value={customer.name} onChange={e => setCustomer(c => ({ ...c, name: e.target.value }))} autoComplete="off"/></label>
                 <label>Phone<input type="tel" value={customer.phone} onChange={e => setCustomer(c => ({ ...c, phone: e.target.value }))} autoComplete="off"/></label>
                 <label>Email<input type="email" value={customer.email} onChange={e => setCustomer(c => ({ ...c, email: e.target.value }))} autoComplete="off"/></label>
@@ -674,6 +759,11 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
                   <select id={`pos-tender-method-${t.id}`} value={t.method} onChange={e => { const method = e.target.value as TenderMethod; setTender(t.id, { method, amount: amountFor(method, valueOf(t)) }) }}>{methods.map(m => <option key={m} value={m}>{TENDER_LABEL[m]}</option>)}</select>
                   <label className={s.srOnly} htmlFor={`pos-tender-amount-${t.id}`}>{t.method === 'CASH' ? 'Dollars received' : t.method === 'CASH_LBP' ? 'Pounds received' : `${TENDER_LABEL[t.method]} amount`}</label>
                   <span className={s.amountWrap}><span aria-hidden="true">{t.method === 'CASH_LBP' ? 'LBP' : '$'}</span><input id={`pos-tender-amount-${t.id}`} inputMode={t.method === 'CASH_LBP' ? 'numeric' : 'decimal'} value={t.amount} onChange={e => setTender(t.id, { amount: t.method === 'CASH_LBP' ? lbpField(e.target.value) : e.target.value.replace(/[^0-9.]/g, '') })} onFocus={e => e.target.select()}/></span>
+                  {t.method === 'GIFT_CARD' ? <span className={s.giftRow}>
+                    <label className={s.srOnly} htmlFor={`pos-gift-${t.id}`}>Gift card code</label>
+                    <input id={`pos-gift-${t.id}`} value={giftCode} onChange={e => { setGiftCode(e.target.value.toUpperCase()); setGiftInfo(null); setGiftError('') }} placeholder="Gift card code" autoComplete="off" spellCheck={false}/>
+                    <button type="button" className={s.secondary} onClick={() => checkGift(t.id)} disabled={giftCode.replace(/[^A-Z0-9]/gi, '').length < 8}>Check</button>
+                  </span> : null}
                   {tenders.length > 1 ? <button type="button" className={s.iconButton} onClick={() => setTenders(list => list.filter(x => x.id !== t.id))} aria-label={`Remove payment ${i + 1}`}><X size={18}/></button> : null}
                 </div>
               ))}
@@ -688,6 +778,8 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
                 </div>
               ) : null}
               {rate ? <p className={s.hint}>{credit ? 'To pay' : 'Total'} in pounds: {lbpText(lbpDue(owed, rate, lbpStep))} at {rate.toLocaleString('en-US')} LBP/$</p> : null}
+              {tenders.some(t => t.method === 'GIFT_CARD') ? <p className={giftInfo?.problem || giftError ? s.fieldError : s.hint} role="status">{giftError || (giftInfo ? (giftInfo.problem ?? `Gift card ••••${giftInfo.last4}: ${money(giftInfo.balance)} left.`) : 'Type or scan the code, then press Check.')}</p> : null}
+              {tenders.some(t => t.method === 'STORE_CREDIT') && account ? <p className={s.hint}>{account.name} has {money(account.storeCredit)} of store credit.</p> : null}
               {tenders.length < 3 ? <button type="button" className={s.textButton} onClick={addSplit}>+ Split payment</button> : null}
             </div>
             <dl className={s.payTotals}>
@@ -697,7 +789,7 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
             </dl>
             {rate ? <div className={s.segment} role="group" aria-label="Give change in"><button type="button" aria-pressed={changeCurrency === 'USD'} onClick={() => setChangeCurrency('USD')}>Change in $</button><button type="button" aria-pressed={changeCurrency === 'LBP'} onClick={() => setChangeCurrency('LBP')}>Change in LBP</button></div> : null}
             </> : (<>
-              {due < 0 ? <div className={s.methods} role="group" aria-label="Give back by">{REFUND_METHODS.filter(m => m !== 'CASH_LBP' || rate).map(m => { const Icon = METHOD_ICON[m]; return <button key={m} type="button" className={s.method} aria-pressed={backMethod === m} onClick={() => setBackMethod(m)}><Icon size={22} aria-hidden="true"/>{MONEY_LABEL[m]}</button> })}</div> : null}
+              {due < 0 ? <div className={s.methods} role="group" aria-label="Give back by">{REFUND_METHODS.filter(m => (m !== 'CASH_LBP' || rate) && m !== 'GIFT_CARD' && (m !== 'STORE_CREDIT' || exchange?.hasAccount)).map(m => { const Icon = METHOD_ICON[m]; return <button key={m} type="button" className={s.method} aria-pressed={backMethod === m} onClick={() => setBackMethod(m)}><Icon size={22} aria-hidden="true"/>{MONEY_LABEL[m]}</button> })}</div> : null}
               <dl className={s.payTotals}>
                 <div><dt>New items</dt><dd>{money(total)}</dd></div>
                 <div><dt>Exchange credit</dt><dd>−{money(credit)}</dd></div>
@@ -745,6 +837,28 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
       {movementOpen ? <MovementDialog onSubmit={recordMovement} onClose={() => setMovementOpen(false)} busy={registerBusy} error={registerError} canApprove={canApprove}/> : null}
       {closeOpen ? <CloseDialog onSubmit={closeRegister} onClose={() => setCloseOpen(false)} busy={registerBusy} error={registerError}/> : null}
       {report ? <ShiftReport report={report} onDone={() => { setReport(null); loadSession(terminalId) }}/> : null}
+      {holdOpen ? (
+        <Modal title="Hold this sale" onClose={() => setHoldOpen(false)}>
+          <form className={s.form} onSubmit={e => { e.preventDefault(); holdSale(holdLabel) }}>
+            <label className={s.field}>Name or note (optional)<input value={holdLabel} maxLength={60} onChange={e => setHoldLabel(e.target.value)} placeholder="e.g. lady in the blue coat" autoComplete="off"/></label>
+            <p className={s.hint}>The items and discount are kept on this till for today. Customer details are not kept.</p>
+            <button type="submit" className={s.charge}>Hold the sale</button>
+          </form>
+        </Modal>
+      ) : null}
+      {heldOpen ? (
+        <Modal title="Held sales" onClose={() => setHeldOpen(false)}>
+          <div className={s.options}>
+            {held.map(h => (
+              <div key={h.id} className={s.heldRow}>
+                <button type="button" className={s.option} onClick={() => recallSale(h)}><span>{h.label}</span><span><strong>{money(h.lines.reduce((sum, l) => sum + l.price * l.quantity, 0))}</strong><small className={s.stock}>{h.lines.reduce((n, l) => n + l.quantity, 0)} items · {new Date(h.savedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</small></span></button>
+                <button type="button" className={s.remove} onClick={() => saveHeld(held.filter(x => x.id !== h.id))} aria-label={`Delete held sale ${h.label}`}><Trash2 size={16}/></button>
+              </div>
+            ))}
+            {!held.length ? <p className={s.doneDetail}>No sale is held.</p> : null}
+          </div>
+        </Modal>
+      ) : null}
       {returnsOpen ? <ReturnDialog terminalId={terminalId} rate={rate} lbpStep={lbpStep} approvalCents={session?.returnApprovalCents ?? 2500} canApprove={canApprove} hasExchange={!!exchange} post={post} withApproval={withApproval} askApproval={askApproval}
         onExchange={c => { setExchange(c); setBackMethod('CASH'); setReturnsOpen(false); setNotice({ tone: 'info', text: `Exchange credit of ${money(c.value)} added. Scan the new items, then charge.` }); focusSearch() }}
         onShowReceipt={n => { setReturnsOpen(false); setReceiptFor({ number: n, email: '', phone: '' }) }}
@@ -757,6 +871,7 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
             <span className={s.doneIcon} aria-hidden="true"><Check size={34}/></span>
             <h2 id="pos-done-title">{done.credit ? 'Exchange' : 'Sale'} #{done.orderNumber} complete</h2>
             {done.back ? <p className={s.doneChange}>Give back: <strong>{done.back.method === 'CASH_LBP' ? lbpText(done.back.lbp) : money(done.back.amount)}</strong>{done.back.method === 'CARD' ? ' on the card machine' : done.back.method === 'BANK_TRANSFER' ? ' by bank transfer' : ''}</p> : null}
+            {done.giftCards.map(g => <p key={g.code} className={s.doneChange}>Gift card for the customer: <strong>{g.code}</strong> ({money(g.balance)}). It is also on the receipt.</p>)}
             {done.change > 0 ? <p className={s.doneChange}>Change to give: <strong>{done.changeCurrency === 'LBP' ? lbpText(done.changeLbp) : money(done.change)}</strong></p> : null}
             <p className={s.doneDetail}>{money(done.total)} · {done.tenders.map(t => t.method === 'CASH_LBP' ? `${MONEY_LABEL[t.method]} ${lbpText(t.lbp)}` : `${MONEY_LABEL[t.method] ?? t.method} ${money(t.amount)}`).join(' + ')}</p>
             <div className={s.confirmRow}>

@@ -24,4 +24,6 @@ export type ReceiptData = {
   refunded: boolean; link: string
   returns: { at: string; amount: number; items: { name: string; quantity: number }[]; parts: { label: string; amount: number; lbp: number | null }[]; exchangeNumber: string | null }[]
   exchangeFrom: string | null
+  // Gift cards sold on this sale: the customer's code and its value (docs/pos-retail-2026-12.md).
+  giftCards: { code: string; amount: number }[]
 }

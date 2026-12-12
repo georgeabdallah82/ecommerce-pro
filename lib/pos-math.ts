@@ -4,7 +4,10 @@ import { userError } from '@/lib/user-error'
 // what the cashier sees is what gets recorded. No database here: the till's screen uses it too.
 
 export const POS_CHANNEL = 'pos'
-export const TENDER_METHODS = ['CASH', 'CASH_LBP', 'CARD', 'BANK_TRANSFER'] as const
+// GIFT_CARD and STORE_CREDIT (docs/pos-retail-2026-12.md) pay from a balance the store holds: a gift card's, or the
+// customer's store credit (their wallet). Like card and transfer, they are taken exactly and never give change.
+export const TENDER_METHODS = ['CASH', 'CASH_LBP', 'CARD', 'BANK_TRANSFER', 'GIFT_CARD', 'STORE_CREDIT'] as const
+export const EXACT_METHODS = ['CARD', 'BANK_TRANSFER', 'GIFT_CARD', 'STORE_CREDIT'] as const
 export type TenderMethod = typeof TENDER_METHODS[number]
 // amount: what the tender paid toward the total, in USD cents. lbp: for CASH_LBP, the pounds handed over toward it.
 export type Tender = { method: TenderMethod; amount: number; lbp?: number }
@@ -19,7 +22,7 @@ export const MAX_QUANTITY = 999
 // The largest single amount in pounds the till takes (a value the database stores safely).
 export const MAX_LBP = 2_000_000_000
 
-export const TENDER_LABEL: Record<TenderMethod, string> = { CASH: 'Cash USD', CASH_LBP: 'Cash LBP', CARD: 'Card', BANK_TRANSFER: 'Bank transfer' }
+export const TENDER_LABEL: Record<TenderMethod, string> = { CASH: 'Cash USD', CASH_LBP: 'Cash LBP', CARD: 'Card', BANK_TRANSFER: 'Bank transfer', GIFT_CARD: 'Gift card', STORE_CREDIT: 'Store credit' }
 
 // The discount in cents for a basket: a fixed amount or a percentage, never more than the basket.
 export function discountAmount(subtotal: number, discount: DiscountInput): number {
@@ -70,8 +73,8 @@ export function settleTenders(total: number, input: unknown, opts: SettleOptions
   const step = Math.max(1, Math.round(opts.lbpStep ?? 1))
   const lbpIn = byMethod.get('CASH_LBP') ?? 0
   if (lbpIn && !rate) throw userError('Pounds cannot be taken: no exchange rate is set. Ask the owner to set one.')
-  const nonCash = (byMethod.get('CARD') ?? 0) + (byMethod.get('BANK_TRANSFER') ?? 0)
-  if (nonCash > total) throw userError('Card and transfer payments are more than the total.')
+  const nonCash = EXACT_METHODS.reduce((sum, m) => sum + (byMethod.get(m) ?? 0), 0)
+  if (nonCash > total) throw userError('Card, transfer, gift card and store credit payments are more than the total.')
   const usdIn = byMethod.get('CASH') ?? 0
   const lbpValue = lbpIn ? lbpToCents(lbpIn, rate!) : 0
   const cashOwed = total - nonCash
@@ -90,15 +93,17 @@ export function settleTenders(total: number, input: unknown, opts: SettleOptions
   const tenders: Tender[] = []
   if (usdApplied > 0) tenders.push({ method: 'CASH', amount: usdApplied })
   if (lbpApplied > 0) tenders.push({ method: 'CASH_LBP', amount: lbpApplied, lbp: lbpIn })
-  for (const method of ['CARD', 'BANK_TRANSFER'] as const) { const amount = byMethod.get(method) ?? 0; if (amount > 0) tenders.push({ method, amount }) }
+  for (const method of EXACT_METHODS) { const amount = byMethod.get(method) ?? 0; if (amount > 0) tenders.push({ method, amount }) }
   const drawer: DrawerEffect = { usdIn, usdOut: changeCurrency === 'USD' ? change : 0, lbpIn, lbpOut: changeLbp }
   return { tenders, cashReceived: cashValue, change, changeCurrency, changeLbp, drawer, rate }
 }
 
-// The order's single payment method (an order field): the one that paid most. Cash in either currency is CASH.
-export function primaryMethod(tenders: Tender[]): 'CASH' | 'CARD' | 'BANK_TRANSFER' {
-  const byKind = new Map<'CASH' | 'CARD' | 'BANK_TRANSFER', number>()
-  for (const t of tenders) { const kind = t.method === 'CASH_LBP' ? 'CASH' : t.method; byKind.set(kind, (byKind.get(kind) ?? 0) + t.amount) }
+// The order's single payment method (an order field): the one that paid most. Cash in either currency is CASH; a gift
+// card or store credit (a balance the store holds) is WALLET. The sale's tenders keep the exact methods.
+export type PrimaryMethod = 'CASH' | 'CARD' | 'BANK_TRANSFER' | 'WALLET'
+export function primaryMethod(tenders: Tender[]): PrimaryMethod {
+  const byKind = new Map<PrimaryMethod, number>()
+  for (const t of tenders) { const kind: PrimaryMethod = t.method === 'CASH_LBP' ? 'CASH' : t.method === 'GIFT_CARD' || t.method === 'STORE_CREDIT' ? 'WALLET' : t.method; byKind.set(kind, (byKind.get(kind) ?? 0) + t.amount) }
   return [...byKind.entries()].sort((a, b) => b[1] - a[1] || (a[0] === 'CASH' ? -1 : b[0] === 'CASH' ? 1 : 0))[0]?.[0] ?? 'CASH'
 }
 

@@ -1,3 +1,4 @@
+import { db } from '@/lib/prisma'
 import { requirePermission } from '@/lib/auth'
 import { hasPermission } from '@/lib/permissions'
 import { routeError } from '@/lib/api-error'
@@ -17,10 +18,12 @@ export async function POST(req: Request) {
     cashierId = cashier.id
     const body = await req.json()
     clientRef = body?.clientRef
-    const { order, replay } = await createPosSale(cashier, body, { canDiscount: hasPermission(cashier, 'pos.discount'), discountLimit: discountLimitFor(cashier, await getDiscountLimit()), canApprove: hasPermission(cashier, 'pos.approve') })
+    const { order, replay, ...made } = await createPosSale(cashier, body, { canDiscount: hasPermission(cashier, 'pos.discount'), discountLimit: discountLimitFor(cashier, await getDiscountLimit()), canApprove: hasPermission(cashier, 'pos.approve') })
     if (!replay) await audit(cashier.id, 'pos.sale', 'Order', order.id, { orderNumber: order.orderNumber, total: order.grandTotal, discount: order.discountTotal, paymentMethod: order.paymentMethod, terminalId: order.terminalId })
     const tenders = order.tendersJson ? JSON.parse(order.tendersJson) : null
-    return json({ order: { id: order.id, orderNumber: order.orderNumber, grandTotal: order.grandTotal, currency: order.currency, ...tenders }, replay }, { status: replay ? 200 : 201, headers: NO_STORE })
+    // Gift cards sold on this sale: their codes, for the customer (also on the receipt). A retry finds the same cards.
+    const giftCards = 'giftCards' in made ? made.giftCards : (await db.giftCard.findMany({ where: { id: { in: (await db.orderItem.findMany({ where: { orderId: order.id }, select: { id: true } })).map(i => `giftcard-order-${i.id}`) } }, select: { code: true, last4: true, balance: true } }))
+    return json({ order: { id: order.id, orderNumber: order.orderNumber, grandTotal: order.grandTotal, currency: order.currency, ...tenders, giftCards }, replay }, { status: replay ? 200 : 201, headers: NO_STORE })
   } catch (e) {
     // A sale that failed for a reason other than the cashier's input (database, connection) is written to the staff
     // activity log, so it can be traced. None of it was kept (one transaction); the till keeps the cart to try again.

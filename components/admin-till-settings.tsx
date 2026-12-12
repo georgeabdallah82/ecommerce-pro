@@ -74,7 +74,7 @@ export default function TillSettings({ can, settings, rate, history, registers, 
     paper: rc.paper, items: [{ name: 'Smart Organizer', sku: 'SKU-004', quantity: 2, unitPrice: 1000, total: 2000 }, { name: 'Daily Essentials Pack', sku: 'SKU-005', quantity: 1, unitPrice: 4500, total: 4500 }],
     subtotal: 6500, discount: 500, total: 6000, currency: 'USD', payments: [{ label: 'Cash USD', amount: 4000, lbp: null }, { label: 'Cash LBP', amount: 2000, lbp: 1_800_000 }],
     received: { usd: 5000, lbp: 1_800_000 }, change: { currency: 'USD', cents: 1000, lbp: 0 }, rate: rate?.lbpPerUsd ?? 90_000, lbpTotal: rc.showLbpTotal ? Math.ceil(6000 * (rate?.lbpPerUsd ?? 90_000) / 100 / 1000) * 1000 : null,
-    customer: null, refunded: false, link: '', returns: [], exchangeFrom: null,
+    customer: null, refunded: false, link: '', returns: [], exchangeFrom: null, giftCards: [],
   }
 
   // Shift report

@@ -10,7 +10,8 @@ import { stockView } from '@/lib/pos-stock'
 // that matches something not for sale comes back as `unavailable`, with the reason, instead of "nothing found".
 const NO_STORE = { 'Cache-Control': 'no-store' }
 const LIMIT = 40
-const SELLABLE = { status: 'ACTIVE' as const, giftCard: false }
+// Gift cards are sold at the till too (docs/pos-retail-2026-12.md): the card is made when the sale is recorded.
+const SELLABLE = { status: 'ACTIVE' as const }
 
 type Row = Awaited<ReturnType<typeof load>>[number]
 const load = (where: object, take: number) => db.product.findMany({
@@ -42,7 +43,7 @@ async function exactMatch(code: string) {
   ])
   const hit = variant ? { product: variant.product, variantId: variant.id, label: `${variant.product.name} — ${variant.name}` } : product ? { product, variantId: null, label: product.name } : null
   if (!hit) return null
-  const reason = hit.product.status === 'DRAFT' ? 'is a draft, not for sale yet' : hit.product.status === 'ARCHIVED' ? 'is archived, no longer for sale' : hit.product.giftCard ? 'is a gift card: sell gift cards from the admin' : null
+  const reason = hit.product.status === 'DRAFT' ? 'is a draft, not for sale yet' : hit.product.status === 'ARCHIVED' ? 'is archived, no longer for sale' : null
   return { productId: hit.product.id, variantId: hit.variantId, label: hit.label, reason }
 }
 

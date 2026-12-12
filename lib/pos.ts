@@ -12,6 +12,8 @@ import { lockOpenShift } from '@/lib/pos-shift'
 import { approverFor, type Approval } from '@/lib/pos-approval'
 import { auditReturn, prepareReturn, writeReturn, type ReturnInput } from '@/lib/pos-returns'
 import { MONEY_LABEL, refundPart, type RefundPart } from '@/lib/pos-returns-shared'
+import { saleCustomer, spendGiftCard, spendStoreCredit } from '@/lib/pos-balances'
+import { issueGiftCardsForOrder } from '@/lib/gift-cards'
 
 // The shop's till (docs/till-2026-12.md). A sale rung up at the counter becomes an ordinary order, so stock, reports,
 // returns and the customer's history all see it, marked channel "pos": paid, handed over and done on the spot.
@@ -24,7 +26,9 @@ import { POS_CHANNEL, MAX_LINES, MAX_QUANTITY, discountAmount, settleTenders, pr
 type Cashier = { id: string; name?: string | null; email: string; role: any; permissions?: any }
 export type SaleInput = {
   clientRef: unknown; terminalId: unknown; expectedTotal?: unknown; lines: unknown; discount?: DiscountInput; tenders: unknown
-  customer?: { name?: unknown; phone?: unknown; email?: unknown }; note?: unknown
+  // accountId: a customer account found at the till (lib/pos-balances.ts findCustomers): the sale goes to their history,
+  // and their store credit can pay. giftCard: the code of a gift card paying part of the sale.
+  customer?: { name?: unknown; phone?: unknown; email?: unknown; accountId?: unknown }; note?: unknown; giftCard?: { code?: unknown } | null
   // The LBP rate the till showed (required when pounds are taken or given), the change currency, and a manager's
   // approval for a discount above the till's limit.
   rate?: unknown; changeCurrency?: unknown; approval?: Approval
@@ -60,7 +64,7 @@ export function validTerminalId(id: unknown): string | null {
 
 // ---- Pricing a cart (the till's check before payment, and the sale itself) ----
 export type CartProblem = { key: string; productId: string; variantId: string | null; kind: 'gone' | 'not_for_sale' | 'gift_card' | 'choose_option' | 'no_option' | 'stock'; message: string; available?: number }
-export type PricedLine = { key: string; productId: string; variantId: string | null; name: string; sku: string; quantity: number; unitPrice: number; totalPrice: number; pool: string | null; available: number | null }
+export type PricedLine = { key: string; productId: string; variantId: string | null; name: string; sku: string; quantity: number; unitPrice: number; totalPrice: number; pool: string | null; available: number | null; giftCard: boolean }
 
 function normalizeLines(raw: unknown) {
   const list = Array.isArray(raw) ? raw as SaleLineInput[] : []
@@ -93,14 +97,13 @@ export async function priceCart(rawLines: unknown, rawDiscount: DiscountInput, o
     const base = { key: line.key, productId: line.productId, variantId: line.variantId }
     if (!product) { problems.push({ ...base, kind: 'gone', message: 'A product in the cart no longer exists. Remove it.' }); continue }
     if (product.status !== 'ACTIVE') { problems.push({ ...base, kind: 'not_for_sale', message: `${product.name} is not for sale right now (${product.status === 'DRAFT' ? 'draft' : 'archived'}). Remove it.` }); continue }
-    if (product.giftCard) { problems.push({ ...base, kind: 'gift_card', message: `${product.name} is a gift card: sell gift cards from the admin.` }); continue }
     const variant = line.variantId ? product.variants.find(v => v.id === line.variantId) : undefined
     if (line.variantId && !variant) { problems.push({ ...base, kind: 'no_option', message: `That option of ${product.name} no longer exists. Remove it and choose again.` }); continue }
     if (!line.variantId && product.variants.length > 0) { problems.push({ ...base, kind: 'choose_option', message: `Choose an option for ${product.name}.` }); continue }
     const stock = stockView(product)
     const pool = stock.unlimited ? null : (variant ? stock.variantPools[variant.id] : stock.productPool) ?? null
     const unitPrice = variant?.price ?? product.basePrice
-    priced.push({ ...base, name: product.name + (variant ? ` — ${variant.name}` : ''), sku: variant?.sku ?? product.sku, quantity: line.quantity, unitPrice, totalPrice: unitPrice * line.quantity, pool, available: pool ? stock.pools[pool] ?? 0 : null })
+    priced.push({ ...base, name: product.name + (variant ? ` — ${variant.name}` : ''), sku: variant?.sku ?? product.sku, quantity: line.quantity, unitPrice, totalPrice: unitPrice * line.quantity, pool, available: pool ? stock.pools[pool] ?? 0 : null, giftCard: product.giftCard })
     if (pool) demand[pool] = (demand[pool] ?? 0) + line.quantity
   }
   // Options that share the product's stock are checked together: two lines may not each take the same units.
@@ -169,7 +172,15 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
   const phone = String(input.customer?.phone ?? '').trim().slice(0, 80) || null
   const email = String(input.customer?.email ?? '').trim().toLowerCase().slice(0, 320)
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw userError('That email address does not look right. Leave it empty if the customer has none.')
-  const customer = email ? await db.user.findUnique({ where: { email }, select: { id: true } }) : null
+  // The customer found at the till, or the account with the email typed (as before).
+  const account = await saleCustomer(input.customer?.accountId)
+  const customer = account ?? (email ? await db.user.findUnique({ where: { email }, select: { id: true } }) : null)
+  // Balances the store holds: a gift card (its code), or the customer's store credit (their account).
+  const giftPaid = settlement.tenders.filter(t => t.method === 'GIFT_CARD').reduce((sum, t) => sum + t.amount, 0)
+  const creditPaid = settlement.tenders.filter(t => t.method === 'STORE_CREDIT').reduce((sum, t) => sum + t.amount, 0)
+  if (giftPaid && !String(input.giftCard?.code ?? '').trim()) throw userError('Type or scan the gift card code.')
+  if (giftPaid && priced.lines.some(l => l.giftCard)) throw userError('A gift card cannot pay for another gift card.')
+  if (creditPaid && !account) throw userError('Find the customer first: store credit belongs to their account.')
   const note = String(input.note ?? '').trim().slice(0, 1000) || null
 
   const currency = await getStoreCurrency()
@@ -183,13 +194,13 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
   const address = { firstName: name || 'Walk-in customer', lastName: '', line1: 'Sold in the shop', line2: '', city: '', region: '', postalCode: '', country: '', phone: phone ?? '' }
   const productIds = [...new Set(priced.lines.map(l => l.productId))]
 
-  let order: any, returned: any = null
+  let order: any, returned: any = null, issued: any[] = []
   try {
     // ONE all-or-nothing database transaction (requireTransaction, lib/prisma.ts): stock is held, the order and its
     // payments are written, and the stock comes off the shelf. If any step fails, none of it is kept, and the till is
     // told the sale did not go through. It is never run step by step: if a transaction cannot run, the till is asked
     // to try again, and the same reference makes that retry safe.
-    ;({ created: order, returned } = await db.$transaction(async (tx: any) => {
+    ;({ created: order, returned, issued } = await db.$transaction(async (tx: any) => {
       // The cashier's own open register on this till, locked for the length of the sale: a closed or suspended
       // register takes no sale, and a close starting now waits for this sale and counts it.
       const shift = await lockOpenShift(tx, cashier.id, terminalId)
@@ -198,15 +209,19 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
       const returned = exchange ? await writeReturn(tx, { actor: cashier, shiftId: shift.id, prepared: exchange, parts: returnParts, drawer: { usdOut: back?.usdOut ?? 0, lbpOut: back?.lbpOut ?? 0 }, rate: back?.part.method === 'CASH_LBP' ? rate!.lbpPerUsd : null, clientRef, exchangeOrderNumber: orderNumber }) : null
       // Stock read inside the transaction: a count read before it may already be out of date when another sale has
       // just taken the same units.
+      // Gift card and store credit taken in this same transaction: a balance spent elsewhere a moment ago is refused.
+      const gift = giftPaid ? await spendGiftCard(tx, { code: input.giftCard?.code, amount: giftPaid, currency }) : null
+      if (creditPaid) await spendStoreCredit(tx, { userId: account!.id, amount: creditPaid, currency, orderNumber })
+      const recorded = tenders.map(t => t.method === 'GIFT_CARD' && gift ? { ...t, giftCardId: gift.giftCardId, last4: gift.last4 } : t)
       const byId = new Map<string, any>((await tx.product.findMany({ where: { id: { in: productIds } }, include: { inventory: true } })).map((p: any) => [p.id, p]))
       for (const line of priced.lines) await reserveStock(tx, byId.get(line.productId)!, line.variantId, line.quantity, orderNumber)
       const created = await tx.order.create({ data: {
-        orderNumber, userId: customer?.id ?? null, email, phone,
+        orderNumber, userId: customer?.id ?? null, email: email || account?.email || '', phone,
         subtotal: priced.subtotal, discountTotal: priced.discount, shippingTotal: 0, taxTotal: 0, grandTotal: priced.total, currency,
         status: 'DELIVERED', paymentStatus: 'PAID', fulfillmentStatus: 'FULFILLED', paymentMethod: settlement.tenders.length ? primaryMethod(settlement.tenders) : (['CASH', 'CARD', 'BANK_TRANSFER'].includes(exchange?.paymentMethod ?? '') ? exchange!.paymentMethod as any : 'CASH'),
         shippingAddressJson: JSON.stringify(address), billingAddressJson: null, shippingMethod: 'In the shop', notes: note,
         channel: POS_CHANNEL, cashierId: cashier.id, terminalId, clientRef, posShiftId: shift.id, lbpRate: rate?.lbpPerUsd ?? null,
-        tendersJson: JSON.stringify({ tenders, cashReceived, change, changeCurrency: settlement.changeCurrency, changeLbp: settlement.changeLbp, drawer: settlement.drawer, rate: settlement.rate, discountApprovedById: discountApprovedBy?.id ?? null, ...(exchange ? { exchange: { fromOrderNumber: exchange.orderNumber, returnId: returned!.returnRequest.id, credit, back: back?.part ?? null } } : {}) }),
+        tendersJson: JSON.stringify({ tenders: recorded, cashReceived, change, changeCurrency: settlement.changeCurrency, changeLbp: settlement.changeLbp, drawer: settlement.drawer, rate: settlement.rate, discountApprovedById: discountApprovedBy?.id ?? null, ...(exchange ? { exchange: { fromOrderNumber: exchange.orderNumber, returnId: returned!.returnRequest.id, credit, back: back?.part ?? null } } : {}) }),
         // Each unit's cost as it is now (read in this transaction), kept with the sale for the till reports. Never sent to
         // the till's screen.
         items: { create: priced.lines.map(l => ({ productId: l.productId, variantId: l.variantId, name: l.name, sku: l.sku, quantity: l.quantity, unitPrice: l.unitPrice, totalPrice: l.totalPrice, unitCost: byId.get(l.productId)?.costPrice ?? null })) },
@@ -215,7 +230,9 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
       } })
       await fulfillOrderStock(tx, created.id)
       if (returned) await tx.returnRequest.update({ where: { id: returned.returnRequest.id }, data: { exchangeOrderId: created.id } })
-      return { created, returned }
+      // Gift cards sold here become real cards now, in the same transaction (lib/gift-cards.ts, one per line).
+      const issued = priced.lines.some(l => l.giftCard) ? await issueGiftCardsForOrder(tx, created.id) : []
+      return { created, returned, issued }
     }, { requireTransaction: true } as any))
   } catch (error) {
     // The same sale sent twice at the same moment: the first one recorded it.
@@ -232,7 +249,7 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
 
   runInBackground(dispatchWebhookEvent('order.created', { id: order.id, orderNumber: order.orderNumber, email: order.email, grandTotal: order.grandTotal, currency: order.currency, status: order.status, paymentStatus: order.paymentStatus }).catch(e => console.error('[webhook] order.created dispatch failed', e)))
   if (exchange && returned) await auditReturn(cashier, returned, exchange, returnParts, order.orderNumber)
-  return { order, replay: false }
+  return { order, replay: false, giftCards: issued.map(c => ({ code: c.code, last4: c.last4, balance: c.balance })) }
 }
 
 function replayOf(order: any, cashierId: string, terminalId: string) {

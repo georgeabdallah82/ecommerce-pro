@@ -42,6 +42,7 @@ export function maskPhone(phone: string | null | undefined) {
 export async function buildReceipt(where: { id?: string; orderNumber?: string }): Promise<ReceiptData | null> {
   const order = await db.order.findFirst({ where: { ...(where.id ? { id: where.id } : { orderNumber: String(where.orderNumber ?? '') }), channel: 'pos' }, include: { items: true } })
   if (!order) return null
+  const giftRows = await db.giftCard.findMany({ where: { id: { in: order.items.map(i => `giftcard-order-${i.id}`) } }, select: { code: true, initialAmount: true } })
   const returnRows = await db.returnRequest.findMany({ where: { orderId: order.id, status: { notIn: ['REJECTED', 'CANCELLED'] } }, orderBy: { createdAt: 'asc' }, include: { items: true } })
   const [settings, timezone, step, cashier, shift] = await Promise.all([
     getReceiptSettings(), getStoreTimezone(), getLbpStep(),
@@ -61,7 +62,7 @@ export async function buildReceipt(where: { id?: string; orderNumber?: string })
     store, paper,
     items: order.items.map(i => ({ name: i.name, sku: i.sku, quantity: i.quantity, unitPrice: i.unitPrice, total: i.totalPrice })),
     subtotal: order.subtotal, discount: order.discountTotal, total: order.grandTotal, currency: order.currency,
-    payments: (paid.tenders ?? []).map((t: { method: string; amount: number; lbp?: number }) => ({ label: MONEY_LABEL[t.method] ?? t.method, amount: t.amount, lbp: t.method === 'CASH_LBP' ? t.lbp ?? null : null })),
+    payments: (paid.tenders ?? []).map((t: { method: string; amount: number; lbp?: number; last4?: string }) => ({ label: (MONEY_LABEL[t.method] ?? t.method) + (t.last4 ? ` ••••${t.last4}` : ''), amount: t.amount, lbp: t.method === 'CASH_LBP' ? t.lbp ?? null : null })),
     received: { usd: drawer.usdIn, lbp: drawer.lbpIn },
     change: { currency: paid.changeCurrency === 'LBP' ? 'LBP' : 'USD', cents: paid.change ?? 0, lbp: paid.changeLbp ?? 0 },
     rate: order.lbpRate ?? null,
@@ -75,6 +76,7 @@ export async function buildReceipt(where: { id?: string; orderNumber?: string })
       return { at: r.createdAt.toISOString(), amount: r.refundAmount, items: r.items.map(x => ({ name: names.get(x.orderItemId) ?? 'Item', quantity: x.quantity })), parts: (j?.parts ?? []).map((p: any) => ({ label: MONEY_LABEL[p.method] ?? p.method, amount: p.amount, lbp: p.method === 'CASH_LBP' ? p.lbp ?? null : null })), exchangeNumber: j?.exchangeOrderNumber ?? null }
     }),
     exchangeFrom: paid.exchange?.fromOrderNumber ?? null,
+    giftCards: giftRows.map(g => ({ code: g.code, amount: g.initialAmount })),
     link: receiptLink(order.id, order.orderNumber),
   }
 }
@@ -97,6 +99,7 @@ export function receiptText(r: ReceiptData): string {
     ...r.payments.map(p => `${p.label}  ${p.lbp ? `${p.lbp.toLocaleString('en-US')} LBP` : money(p.amount)}`),
     ...(r.change.cents > 0 ? [`Change  ${r.change.currency === 'LBP' ? `${r.change.lbp.toLocaleString('en-US')} LBP` : money(r.change.cents)}`] : []),
     ...(r.exchangeFrom ? [`Exchange for items from receipt #${r.exchangeFrom}`] : []),
+    ...r.giftCards.map(g => `Gift card ${g.code}  ${money(g.amount)}`),
     ...r.returns.flatMap(x => ['', `Returned ${new Date(x.at).toLocaleDateString('en-GB', { timeZone: r.timezone })}: ${x.items.map(i => `${i.quantity} x ${i.name}`).join(', ')}`, `Refunded  -${money(x.amount)}`]),
     '', r.store.footer, r.link,
   ]
@@ -118,7 +121,7 @@ export function receiptEmail(r: ReceiptData) {
 <table style="width:100%;border-collapse:collapse;border-top:1px solid #ddd">${r.items.map(i => row(`${i.quantity} × ${esc(i.name)}`, money(i.total))).join('')}</table>
 <table style="width:100%;border-collapse:collapse;border-top:1px solid #ddd;margin-top:8px">
 ${r.discount ? row('Discount', `−${money(r.discount)}`) : ''}${row('Total', money(r.total), true)}${r.lbpTotal ? row('Total in LBP', lbp(r.lbpTotal)) : ''}
-${r.payments.map(p => row(esc(p.label), p.lbp ? lbp(p.lbp) : money(p.amount))).join('')}${r.change.cents > 0 ? row('Change', r.change.currency === 'LBP' ? lbp(r.change.lbp) : money(r.change.cents)) : ''}${r.rate && (r.received.lbp || r.lbpTotal) ? row('Rate', `1 $ = ${lbp(r.rate)}`) : ''}
+${r.payments.map(p => row(esc(p.label), p.lbp ? lbp(p.lbp) : money(p.amount))).join('')}${r.change.cents > 0 ? row('Change', r.change.currency === 'LBP' ? lbp(r.change.lbp) : money(r.change.cents)) : ''}${r.rate && (r.received.lbp || r.lbpTotal) ? row('Rate', `1 $ = ${lbp(r.rate)}`) : ''}${r.giftCards.map(g => row(`Gift card <strong>${esc(g.code)}</strong>`, money(g.amount))).join('')}
 </table>
 ${r.store.policy ? `<p style="color:#555;font-size:13px">${esc(r.store.policy)}</p>` : ''}
 <p style="font-weight:700">${esc(r.store.footer)}</p>

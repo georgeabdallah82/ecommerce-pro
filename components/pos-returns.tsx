@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState, type FormEvent } from 'react'
-import { ArrowLeftRight, Banknote, Check, Coins, CreditCard, Landmark, Minus, Plus, Receipt as ReceiptIcon, Undo2 } from 'lucide-react'
+import { ArrowLeftRight, Banknote, Check, Coins, CreditCard, Gift, Landmark, PiggyBank, Minus, Plus, Receipt as ReceiptIcon, Undo2 } from 'lucide-react'
 import { centsToLbp } from '@/lib/pos-math'
 import { CONDITION_LABEL, MONEY_LABEL, REFUND_METHODS, RETURN_REASONS, unitsRefund, type RefundMethod, type ReturnCondition } from '@/lib/pos-returns-shared'
 import { Modal, lbpText, usdText, type Approval } from '@/components/pos-register'
@@ -12,14 +12,14 @@ import s from './pos-till.module.css'
 // toward new items. The refund shown is worked out the same way the server records it.
 
 type SaleLine = { orderItemId: string; name: string; sku: string; quantity: number; unitPrice: number; lineNet: number; returned: number }
-type Sale = { id: string; number: string; createdAt: string; total: number; currency: string; paymentStatus: string; refundable: number; phone: string; paidBy: { method: string; label: string; amount: number }[]; lines: SaleLine[]; returns: { id: string; at: string; amount: number; reason: string; refund: any; items: { name: string; quantity: number; condition: string | null }[] }[] }
+type Sale = { id: string; number: string; createdAt: string; total: number; currency: string; paymentStatus: string; refundable: number; hasAccount: boolean; phone: string; paidBy: { method: string; label: string; amount: number }[]; lines: SaleLine[]; returns: { id: string; at: string; amount: number; reason: string; refund: any; items: { name: string; quantity: number; condition: string | null }[] }[] }
 type Found = { number: string; createdAt: string; total: number; lines: number; paymentStatus: string }
 export type ReturnLine = { orderItemId: string; quantity: number; condition: ReturnCondition }
-export type ExchangeCredit = { orderNumber: string; items: ReturnLine[]; reason: string; note: string; value: number; summary: string; approval: Approval | null }
+export type ExchangeCredit = { orderNumber: string; items: ReturnLine[]; reason: string; note: string; value: number; summary: string; approval: Approval | null; hasAccount?: boolean }
 type Post = (url: string, body: object) => Promise<{ res: Response; data: any }>
 type WithApproval = (reason: string, send: (a?: Approval) => Promise<{ res: Response; data: any }>) => Promise<{ res: Response; data: any } | null>
 
-const METHOD_ICON = { CASH: Banknote, CASH_LBP: Coins, CARD: CreditCard, BANK_TRANSFER: Landmark } as const
+const METHOD_ICON = { CASH: Banknote, CASH_LBP: Coins, CARD: CreditCard, BANK_TRANSFER: Landmark, GIFT_CARD: Gift, STORE_CREDIT: PiggyBank } as const
 const newRef = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '')
 const when = (d: string) => new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -83,7 +83,7 @@ export default function ReturnDialog({ terminalId, rate, lbpStep, approvalCents,
   const setCount = (id: string, patch: Partial<{ quantity: number; condition: ReturnCondition }>) => setCounts(c => ({ ...c, [id]: { ...(c[id] ?? { quantity: 0, condition: 'SELLABLE' as ReturnCondition }), ...patch } }))
   const refundLbp = rate ? centsToLbp(value, rate, lbpStep) : 0
   const methods = REFUND_METHODS.filter(m => m !== 'CASH_LBP' || rate)
-  const paidCard = sale?.paidBy.some(p => p.method === 'CARD'), paidTransfer = sale?.paidBy.some(p => p.method === 'BANK_TRANSFER')
+  const paidCard = sale?.paidBy.some(p => p.method === 'CARD'), paidTransfer = sale?.paidBy.some(p => p.method === 'BANK_TRANSFER'), paidGift = sale?.paidBy.some(p => p.method === 'GIFT_CARD')
   const summary = chosen.map(x => `${x.quantity} × ${x.line.name}`).join(', ')
 
   const refund = async () => {
@@ -107,7 +107,7 @@ export default function ReturnDialog({ terminalId, rate, lbpStep, approvalCents,
 
   const exchange = () => {
     if (!ready || !sale) return
-    const credit = (approval: Approval | null): ExchangeCredit => ({ orderNumber: sale.number, items, reason: reasonText, note: '', value, summary, approval })
+    const credit = (approval: Approval | null): ExchangeCredit => ({ orderNumber: sale.number, items, reason: reasonText, note: '', value, summary, approval, hasAccount: sale.hasAccount })
     if (!needsManager) { onExchange(credit(null)); return }
     askApproval(`Exchange of ${usdText(value)} from sale #${sale.number}: ${summary}.`, async a => {
       const { res, data } = await post('/api/pos/returns', { check: true, terminalId, orderNumber: sale.number, items, reason: reasonText, expectedValue: value, approval: a })
@@ -121,7 +121,7 @@ export default function ReturnDialog({ terminalId, rate, lbpStep, approvalCents,
     return (
       <Modal title="Return recorded" onClose={onDone}>
         <div className={s.form}>
-          <p className={s.doneChange}>{part?.method === 'CASH_LBP' ? <>Give the customer <strong>{lbpText(part.lbp)}</strong></> : part?.method === 'CASH' ? <>Give the customer <strong>{usdText(result.value)}</strong></> : part?.method === 'CARD' ? <>Refund <strong>{usdText(result.value)}</strong> to the card on the bank&apos;s machine</> : <>Send <strong>{usdText(result.value)}</strong> back by bank transfer</>}</p>
+          <p className={s.doneChange}>{part?.method === 'CASH_LBP' ? <>Give the customer <strong>{lbpText(part.lbp)}</strong></> : part?.method === 'CASH' ? <>Give the customer <strong>{usdText(result.value)}</strong></> : part?.method === 'CARD' ? <>Refund <strong>{usdText(result.value)}</strong> to the card on the bank&apos;s machine</> : part?.method === 'STORE_CREDIT' ? <><strong>{usdText(result.value)}</strong> added to the customer&apos;s store credit</> : part?.method === 'GIFT_CARD' ? <><strong>{usdText(result.value)}</strong> put back on the gift card</> : <>Send <strong>{usdText(result.value)}</strong> back by bank transfer</>}</p>
           <p className={s.doneDetail}>Sale #{sale.number}: {summary}. {chosen.some(x => x.condition === 'DAMAGED') ? 'Damaged items were recorded and not put back on the shelf.' : 'The items are back in stock.'}</p>
           <div className={s.confirmRow}>
             <button type="button" className={s.secondary} onClick={() => onShowReceipt(sale.number)}><ReceiptIcon size={16} aria-hidden="true"/> Receipt</button>
@@ -177,7 +177,7 @@ export default function ReturnDialog({ terminalId, rate, lbpStep, approvalCents,
           {needsManager ? <p className={s.hint}>Worth {usdText(approvalCents)} or more: a manager approves it with their PIN.</p> : null}
           {value > 0 ? (<>
             <div className={s.methods} role="group" aria-label="Give the money back by">
-              {methods.map(m => { const Icon = METHOD_ICON[m]; const off = (m === 'CARD' && !paidCard) || (m === 'BANK_TRANSFER' && !paidTransfer); return <button key={m} type="button" className={s.method} aria-pressed={method === m} disabled={off} title={off ? `This sale was not paid by ${MONEY_LABEL[m].toLowerCase()}` : undefined} onClick={() => setMethod(m)}><Icon size={22} aria-hidden="true"/>{MONEY_LABEL[m]}</button> })}
+              {methods.map(m => { const Icon = METHOD_ICON[m]; const off = (m === 'CARD' && !paidCard) || (m === 'BANK_TRANSFER' && !paidTransfer) || (m === 'GIFT_CARD' && !paidGift) || (m === 'STORE_CREDIT' && !sale?.hasAccount); return <button key={m} type="button" className={s.method} aria-pressed={method === m} disabled={off} title={off ? (m === 'STORE_CREDIT' ? 'This sale has no customer account' : `This sale was not paid by ${MONEY_LABEL[m].toLowerCase()}`) : undefined} onClick={() => setMethod(m)}><Icon size={22} aria-hidden="true"/>{MONEY_LABEL[m]}</button> })}
             </div>
             {method === 'CASH_LBP' && rate ? <p className={s.hint}>{lbpText(refundLbp)} at {rate.toLocaleString('en-US')} LBP/$ (rounded down to {lbpText(lbpStep)}).</p> : null}
           </>) : null}

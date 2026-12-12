@@ -59,6 +59,7 @@ export default function Receipt({ data, paper, printable, copy }: { data: Receip
           {data.rate && (data.received.lbp || data.change.currency === 'LBP' || data.lbpTotal) ? <div><dt>Rate</dt><dd>1 $ = {lbp(data.rate)}</dd></div> : null}
         </dl>
         {data.exchangeFrom ? <p className={s.note}>Exchange for items returned from receipt #{data.exchangeFrom}</p> : null}
+        {data.giftCards?.map(g => <p key={g.code} className={s.note}>Gift card <strong>{g.code}</strong> · {money(g.amount)}. Keep this code: it is the card.</p>)}
         {data.returns.map((r, n) => (
           <dl key={n} className={s.totals}>
             <div><dt>Returned {new Date(r.at).toLocaleDateString('en-GB', { timeZone: data.timezone })}</dt><dd>{r.items.map(i => `${i.quantity} × ${i.name}`).join(', ')}</dd></div>
