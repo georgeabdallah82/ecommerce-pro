@@ -28,5 +28,5 @@ export default async function PosPage() {
   }
   const [currency, themeState, limit] = await Promise.all([getStoreCurrency(), getThemeState().catch(() => null), getDiscountLimit()])
   const storeName = String((themeState?.theme as any)?.brandName || 'Shop').trim()
-  return <PosTill cashierId={user.id} cashierName={user.name?.trim() || user.email} storeName={storeName} currency={currency} canDiscount={hasPermission(user, 'pos.discount')} discountLimit={discountLimitFor(user, limit)} />
+  return <PosTill cashierId={user.id} cashierName={user.name?.trim() || user.email} storeName={storeName} currency={currency} canDiscount={hasPermission(user, 'pos.discount')} discountLimit={discountLimitFor(user, limit)} canApprove={hasPermission(user, 'pos.approve')} />
 }

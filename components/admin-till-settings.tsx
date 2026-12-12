@@ -1,37 +1,130 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { useRouter } from 'next/navigation'
 import { useToast } from '@/components/admin-toast'
+import { ShiftReport, lbpText, usdText } from '@/components/pos-register'
 import ui from '@/components/admin-ui.module.css'
+import till from '@/components/pos-till.module.css'
 
-// Admin › Till: the till's settings (lib/pos.ts). Saved through the store's settings (owner only).
-export default function TillSettings({ discountLimit, canEdit }: { discountLimit: number; canEdit: boolean }) {
+// Admin > Till (app/admin/pos): registers, the LBP rate, the signed-in manager's PIN, till settings and recent shifts.
+type Props = {
+  can: { settings: boolean; rates: boolean; approve: boolean; reports: boolean }
+  settings: { discountLimit: number; lbpStep: number; closeTolerance: number }
+  rate: { lbpPerUsd: number; effectiveAt: string } | null
+  history: { id: string; lbpPerUsd: number; effectiveAt: string; by: string; note: string | null }[]
+  registers: { id: string; name: string; status: string; open: string | null }[]
+  pinSetAt: string | null
+  shifts: { id: string; register: string; cashier: string; status: string; openedAt: string; closedAt: string | null; diffUsd: number | null; diffLbp: number | null }[]
+}
+const when = (d: string) => new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+
+export default function TillSettings({ can, settings, rate, history, registers, pinSetAt, shifts }: Props) {
   const toast = useToast()
-  const [limit, setLimit] = useState(String(discountLimit))
-  const [saving, setSaving] = useState(false)
-  const value = Math.round(Number(limit))
-  const invalid = limit.trim() === '' || !Number.isFinite(value) || value < 0 || value > 100
-
-  const save = async (e: FormEvent) => {
-    e.preventDefault()
-    if (invalid || saving) return
-    setSaving(true)
+  const router = useRouter()
+  const [busy, setBusy] = useState('')
+  const send = async (key: string, url: string, method: string, body: object, done: string) => {
+    setBusy(key)
     try {
-      const res = await fetch('/api/admin/settings', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ settings: { 'pos.discountLimitPercent': String(value) } }) })
+      const res = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) { toast(data.error || 'Could not save', 'error'); return }
-      toast('Till settings saved', 'success')
-    } catch { toast('No connection. Try again.', 'error') } finally { setSaving(false) }
+      if (!res.ok) { toast(data.error || 'Could not save', 'error'); return false }
+      toast(done, 'success'); router.refresh(); return true
+    } catch { toast('No connection. Try again.', 'error'); return false } finally { setBusy('') }
+  }
+
+  // Settings
+  const [limit, setLimit] = useState(String(settings.discountLimit))
+  const [step, setStep] = useState(String(settings.lbpStep))
+  const [tolerance, setTolerance] = useState((settings.closeTolerance / 100).toFixed(2))
+  const limitN = Math.round(Number(limit)), stepN = Math.round(Number(step)), tolN = Math.round(Number(tolerance) * 100)
+  const settingsInvalid = limit.trim() === '' || !(limitN >= 0 && limitN <= 100) || !(stepN >= 1) || !(tolN >= 0)
+  const saveSettings = (e: FormEvent) => { e.preventDefault(); if (!settingsInvalid) send('settings', '/api/admin/settings', 'PATCH', { settings: { 'pos.discountLimitPercent': String(limitN), 'pos.lbp.step': String(stepN), 'pos.close.toleranceCents': String(tolN) } }, 'Till settings saved') }
+
+  // Rate
+  const [newRate, setNewRate] = useState('')
+  const [rateNote, setRateNote] = useState('')
+  const saveRate = async (e: FormEvent) => { e.preventDefault(); if (await send('rate', '/api/admin/pos/rates', 'POST', { lbpPerUsd: newRate.replace(/[^0-9]/g, ''), note: rateNote }, 'Exchange rate set')) { setNewRate(''); setRateNote('') } }
+
+  // Registers
+  const [registerName, setRegisterName] = useState('')
+  const addRegister = async (e: FormEvent) => { e.preventDefault(); if (await send('register', '/api/admin/pos/registers', 'POST', { name: registerName }, 'Register added')) setRegisterName('') }
+
+  // PIN
+  const [pin, setPin] = useState(''), [pin2, setPin2] = useState(''), [password, setPassword] = useState('')
+  const savePin = async (e: FormEvent) => { e.preventDefault(); if (pin !== pin2) { toast('The two PINs are not the same', 'error'); return } if (await send('pin', '/api/admin/pos/pin', 'POST', { pin, password }, 'Your PIN is saved')) { setPin(''); setPin2(''); setPassword('') } }
+
+  // Shift report
+  const [report, setReport] = useState<any>(null)
+  const openReport = async (id: string) => {
+    try { const res = await fetch(`/api/pos/shift/report?id=${encodeURIComponent(id)}`); const data = await res.json(); if (!res.ok) { toast(data.error || 'Could not load the report', 'error'); return } setReport(data.report) } catch { toast('No connection. Try again.', 'error') }
   }
 
   return (
-    <form className={ui.card} onSubmit={save}>
-      <h2 className={ui.heading}>Discounts at the till</h2>
-      <label className={ui.fieldLabel} htmlFor="till-discount-limit">Largest discount a cashier may give (%)</label>
-      <input id="till-discount-limit" className={ui.input} inputMode="numeric" value={limit} onChange={e => setLimit(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))} disabled={!canEdit} aria-describedby="till-discount-help" aria-invalid={invalid}/>
-      <p id="till-discount-help" className={ui.fieldHelp}>Applies to staff whose role has “Give discounts at the till”. The owner is not limited. 0 means no discounts at all.</p>
-      {invalid ? <p className={ui.alertDanger} role="alert">Enter a number from 0 to 100.</p> : null}
-      {canEdit ? <button type="submit" className={ui.btn} disabled={invalid || saving}>{saving ? 'Saving…' : 'Save'}</button> : <p className={ui.muted}>Only the owner can change till settings.</p>}
-    </form>
+    <div style={{ display: 'grid', gap: 16 }}>
+      <form className={ui.card} onSubmit={saveRate}>
+        <h2 className={ui.heading}>Exchange rate (LBP per $1)</h2>
+        <p className={ui.muted}>{rate ? <>Now: <strong>{rate.lbpPerUsd.toLocaleString('en-US')} LBP</strong> per dollar, since {when(rate.effectiveAt)}.</> : 'No rate yet: the till takes dollars only until one is set.'} Each sale keeps the rate it used; a new rate never changes past sales.</p>
+        {can.rates ? (<>
+          <label className={ui.fieldLabel} htmlFor="till-rate">New rate</label>
+          <input id="till-rate" className={ui.input} inputMode="numeric" placeholder="89,500" value={newRate} onChange={e => { const d = e.target.value.replace(/[^0-9]/g, '').slice(0, 8); setNewRate(d ? Number(d).toLocaleString('en-US') : '') }}/>
+          <label className={ui.fieldLabel} htmlFor="till-rate-note">Note (optional)</label>
+          <input id="till-rate-note" className={ui.input} maxLength={200} value={rateNote} onChange={e => setRateNote(e.target.value)}/>
+          <button type="submit" className={ui.btn} disabled={!newRate || busy === 'rate'}>{busy === 'rate' ? 'Saving…' : 'Set rate'}</button>
+        </>) : <p className={ui.muted}>Only the owner (or a role with “Set the LBP exchange rate”) can change it.</p>}
+        {history.length ? <div className={ui.tableWrap}><table className={ui.table}><caption className={ui.srOnly}>Rate history</caption><thead><tr><th scope="col">Rate</th><th scope="col">From</th><th scope="col">Set by</th><th scope="col">Note</th></tr></thead><tbody>{history.map(h => <tr key={h.id}><td>{h.lbpPerUsd.toLocaleString('en-US')}</td><td>{when(h.effectiveAt)}</td><td>{h.by}</td><td>{h.note || ''}</td></tr>)}</tbody></table></div> : null}
+      </form>
+
+      <section className={ui.card}>
+        <h2 className={ui.heading}>Registers</h2>
+        {registers.length ? <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 6 }}>{registers.map(r => (
+          <li key={r.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <span><strong>{r.name}</strong> <span className={`${ui.statusPill} ${r.status === 'RETIRED' ? '' : r.open === 'OPEN' ? ui.statusPillSuccess : r.open === 'SUSPENDED' ? ui.statusPillWarning : ''}`}>{r.status === 'RETIRED' ? 'Retired' : r.open === 'OPEN' ? 'Open' : r.open === 'SUSPENDED' ? 'Suspended' : 'Closed'}</span></span>
+            {can.settings ? <button type="button" className={ui.btnSecondary} disabled={!!r.open || busy === r.id} onClick={() => send(r.id, '/api/admin/pos/registers', 'PATCH', { id: r.id, status: r.status === 'RETIRED' ? 'ACTIVE' : 'RETIRED' }, r.status === 'RETIRED' ? 'Register back in use' : 'Register retired')}>{r.status === 'RETIRED' ? 'Use again' : 'Retire'}</button> : null}
+          </li>))}</ul> : <p className={ui.muted}>No register yet. Add one for each cash drawer in the shop.</p>}
+        {can.settings ? <form onSubmit={addRegister} style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+          <label className={ui.srOnly} htmlFor="till-register-name">Register name</label>
+          <input id="till-register-name" className={ui.input} style={{ flex: 1, minWidth: 180 }} placeholder="e.g. Front counter" maxLength={60} value={registerName} onChange={e => setRegisterName(e.target.value)}/>
+          <button type="submit" className={ui.btn} disabled={registerName.trim().length < 2 || busy === 'register'}>Add register</button>
+        </form> : null}
+      </section>
+
+      {can.approve ? (
+        <form className={ui.card} onSubmit={savePin}>
+          <h2 className={ui.heading}>Your manager PIN</h2>
+          <p className={ui.muted}>At the till you approve cash going out, a larger discount, or a drawer that does not match, by choosing your name and typing this PIN. {pinSetAt ? `Last set ${when(pinSetAt)}.` : 'Not set yet.'} Use 6 digits if you can; five wrong tries lock it for 15 minutes.</p>
+          <label className={ui.fieldLabel} htmlFor="till-pin">New PIN (4 to 8 digits)</label>
+          <input id="till-pin" className={ui.input} type="password" inputMode="numeric" autoComplete="new-password" maxLength={8} value={pin} onChange={e => setPin(e.target.value.replace(/[^0-9]/g, ''))}/>
+          <label className={ui.fieldLabel} htmlFor="till-pin2">The same PIN again</label>
+          <input id="till-pin2" className={ui.input} type="password" inputMode="numeric" autoComplete="new-password" maxLength={8} value={pin2} onChange={e => setPin2(e.target.value.replace(/[^0-9]/g, ''))}/>
+          <label className={ui.fieldLabel} htmlFor="till-pin-password">Your account password</label>
+          <input id="till-pin-password" className={ui.input} type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)}/>
+          <button type="submit" className={ui.btn} disabled={pin.length < 4 || !password || busy === 'pin'}>{busy === 'pin' ? 'Saving…' : 'Save PIN'}</button>
+        </form>
+      ) : null}
+
+      <form className={ui.card} onSubmit={saveSettings}>
+        <h2 className={ui.heading}>Till settings</h2>
+        <label className={ui.fieldLabel} htmlFor="till-discount-limit">Largest discount a cashier may give (%)</label>
+        <input id="till-discount-limit" className={ui.input} inputMode="numeric" value={limit} onChange={e => setLimit(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))} disabled={!can.settings} aria-describedby="till-discount-help"/>
+        <p id="till-discount-help" className={ui.fieldHelp}>Above it, a manager approves with their PIN. The owner is not limited. 0 means every discount needs a manager.</p>
+        <label className={ui.fieldLabel} htmlFor="till-lbp-step">Smallest pound note used for change (LBP)</label>
+        <input id="till-lbp-step" className={ui.input} inputMode="numeric" value={step} onChange={e => setStep(e.target.value.replace(/[^0-9]/g, '').slice(0, 7))} disabled={!can.settings} aria-describedby="till-step-help"/>
+        <p id="till-step-help" className={ui.fieldHelp}>Change in pounds is rounded down to this; a payment up to half of it short is accepted.</p>
+        <label className={ui.fieldLabel} htmlFor="till-tolerance">Drawer difference allowed without a manager ($)</label>
+        <input id="till-tolerance" className={ui.input} inputMode="decimal" value={tolerance} onChange={e => setTolerance(e.target.value.replace(/[^0-9.]/g, ''))} disabled={!can.settings}/>
+        {settingsInvalid ? <p className={ui.alertDanger} role="alert">Check the values: discount 0 to 100, note at least 1, difference 0 or more.</p> : null}
+        {can.settings ? <button type="submit" className={ui.btn} disabled={settingsInvalid || busy === 'settings'}>{busy === 'settings' ? 'Saving…' : 'Save'}</button> : <p className={ui.muted}>Only the owner can change till settings.</p>}
+      </form>
+
+      {can.reports ? (
+        <section className={ui.card}>
+          <h2 className={ui.heading}>Recent shifts</h2>
+          {shifts.length ? <div className={ui.tableWrap}><table className={ui.table}><caption className={ui.srOnly}>Recent shifts</caption><thead><tr><th scope="col">Register</th><th scope="col">Cashier</th><th scope="col">Opened</th><th scope="col">Status</th><th scope="col">Difference</th><th scope="col"><span className={ui.srOnly}>Report</span></th></tr></thead><tbody>{shifts.map(s => (
+            <tr key={s.id}><td>{s.register}</td><td>{s.cashier}</td><td>{when(s.openedAt)}</td><td>{s.status === 'CLOSED' ? `Closed ${s.closedAt ? when(s.closedAt) : ''}` : s.status === 'SUSPENDED' ? 'Suspended' : 'Open'}</td><td>{s.diffUsd === null ? '—' : `${usdText(s.diffUsd)} · ${lbpText(s.diffLbp)}`}</td><td><button type="button" className={ui.textLink} onClick={() => openReport(s.id)}>Report</button></td></tr>))}</tbody></table></div> : <p className={ui.muted}>No shift yet.</p>}
+        </section>
+      ) : null}
+      {report ? <div className={till.tillVars}><ShiftReport report={report} onDone={() => setReport(null)}/></div> : null}
+    </div>
   )
 }

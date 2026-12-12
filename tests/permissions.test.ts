@@ -26,8 +26,9 @@ describe('lib/permissions', () => {
       assert.equal(hasPermission(Role.ADMIN, 'users.view'), true)
     })
 
-    it('grants ADMIN every other permission besides the two carve-outs', () => {
-      const carveOuts: Permission[] = ['settings.manage', 'users.manage']
+    it('grants ADMIN every other permission besides the carve-outs', () => {
+      // pos.rates: the till's LBP rate is the owner's (docs/pos-registers-2026-12.md); a custom role can be given it.
+      const carveOuts: Permission[] = ['settings.manage', 'users.manage', 'pos.rates']
       for (const permission of ALL_PERMISSIONS) {
         const expected = !carveOuts.includes(permission)
         assert.equal(hasPermission(Role.ADMIN, permission), expected, `ADMIN permission mismatch for ${permission}`)

@@ -1,0 +1,180 @@
+import { db } from '@/lib/prisma'
+import { userError } from '@/lib/user-error'
+import { MAX_LBP, centsToLbp, lbpToCents } from '@/lib/pos-math'
+import { currentRate } from '@/lib/pos-fx'
+
+// Registers and shifts at the till (docs/pos-registers-2026-12.md). A cashier opens a register with a counted float in
+// dollars and pounds, sells, puts cash in or takes it out (a manager approves money going out), may suspend the
+// register while away, and closes it with a counted drawer: what the drawer should hold, in each currency, is worked
+// out from the float, the sales and the movements; the difference is recorded. A closed register takes no sale.
+// Money: USD in cents, LBP in whole pounds. Currencies are never added together without the rate used.
+
+export const CLOSE_TOLERANCE_KEY = 'pos.close.toleranceCents'
+export const DEFAULT_CLOSE_TOLERANCE = 100
+export function parseTolerance(raw: unknown): number {
+  const n = Math.round(Number(raw))
+  return raw === undefined || raw === null || raw === '' || !Number.isFinite(n) || n < 0 ? DEFAULT_CLOSE_TOLERANCE : Math.min(1_000_000, n)
+}
+export async function getCloseTolerance() {
+  const row = await db.setting.findUnique({ where: { key: CLOSE_TOLERANCE_KEY } }).catch(() => null)
+  return parseTolerance(row?.value)
+}
+
+export const MOVEMENT_TYPES = {
+  CASH_IN: { label: 'Cash in', sign: 1 },
+  CASH_OUT: { label: 'Cash out', sign: -1 },
+  PETTY_CASH: { label: 'Petty cash (expense)', sign: -1 },
+  DEPOSIT: { label: 'Deposit to the bank', sign: -1 },
+  WITHDRAWAL: { label: 'Withdrawal (owner)', sign: -1 },
+  ADJUSTMENT: { label: 'Adjustment', sign: 0 },
+} as const
+export type MovementType = keyof typeof MOVEMENT_TYPES
+
+export function validAmount(currency: unknown, raw: unknown, { allowZero = true } = {}): number {
+  const n = Math.round(Number(raw))
+  const max = currency === 'LBP' ? MAX_LBP : 100_000_000
+  if (!Number.isSafeInteger(n) || n < 0 || n > max || (!allowZero && n === 0)) throw userError(currency === 'LBP' ? 'Enter an amount in pounds.' : 'Enter an amount in dollars.')
+  return n
+}
+
+// ---- Opening ----
+export async function openShift(cashierId: string, input: { registerId: unknown; terminalId: string; openingUsd: unknown; openingLbp: unknown }) {
+  const registerId = String(input.registerId ?? '')
+  const register = registerId ? await db.posRegister.findUnique({ where: { id: registerId } }) : null
+  if (!register || register.status !== 'ACTIVE') throw userError('Choose a register.')
+  const openingUsd = validAmount('USD', input.openingUsd), openingLbp = validAmount('LBP', input.openingLbp)
+  const rate = await currentRate()
+  try {
+    return await db.posShift.create({ data: { registerId, cashierId, terminalId: input.terminalId, status: 'OPEN', registerOpenKey: registerId, cashierOpenKey: cashierId, openingUsd, openingLbp, openRate: rate?.lbpPerUsd ?? null }, include: { register: true } })
+  } catch (error: any) {
+    if (error?.code === 'P2002') {
+      // Which rule clashed: the cashier's own open shift, or the register's.
+      const mine = await db.posShift.findUnique({ where: { cashierOpenKey: cashierId }, select: { id: true } })
+      throw userError(mine ? 'You already have a register open. Close it first.' : `${register.name} is already open. Choose another register.`, 409)
+    }
+    throw error
+  }
+}
+
+// The cashier's shift that is not closed, if any.
+export async function activeShift(cashierId: string) {
+  return db.posShift.findUnique({ where: { cashierOpenKey: cashierId }, include: { register: { select: { id: true, name: true } } } })
+}
+
+// The shift a sale or movement goes to: the cashier's own open shift on this till. Inside a transaction, the row is
+// touched with a conditional update, which locks it until the transaction ends: a close that starts at the same moment
+// waits, and then counts this sale.
+export async function lockOpenShift(tx: any, cashierId: string, terminalId: string) {
+  const shift = await tx.posShift.findUnique({ where: { cashierOpenKey: cashierId } })
+  if (!shift) throw userError('Open a register before selling.', 409, 'NO_SHIFT')
+  if (shift.terminalId !== terminalId) throw userError('Your register is open on another till. Use that till, or close the register there.', 409, 'OTHER_TILL')
+  const touched = await tx.posShift.updateMany({ where: { id: shift.id, status: 'OPEN', cashierId, terminalId }, data: { lastActivityAt: new Date() } })
+  if (touched.count !== 1) throw userError(shift.status === 'SUSPENDED' ? 'The register is suspended. Resume it to sell.' : 'The register is closed.', 409, 'SHIFT_NOT_OPEN')
+  return shift
+}
+
+export async function setSuspended(cashierId: string, terminalId: string, suspended: boolean) {
+  const shift = await activeShift(cashierId)
+  if (!shift || shift.terminalId !== terminalId) throw userError('No register is open on this till.', 409)
+  const res = await db.posShift.updateMany({ where: { id: shift.id, status: suspended ? 'OPEN' : 'SUSPENDED' }, data: { status: suspended ? 'SUSPENDED' : 'OPEN', lastActivityAt: new Date() } })
+  if (res.count !== 1) throw userError(suspended ? 'The register is not open.' : 'The register is not suspended.', 409)
+  return { ...shift, status: suspended ? 'SUSPENDED' : 'OPEN' }
+}
+
+// ---- Cash movements ----
+export async function addMovement(cashierId: string, terminalId: string, input: { type: unknown; currency: unknown; amount: unknown; direction?: unknown; reason: unknown }, approvedById: string | null) {
+  const type = String(input.type) as MovementType
+  if (!(type in MOVEMENT_TYPES)) throw userError('Choose what kind of cash movement this is.')
+  const currency = input.currency === 'LBP' ? 'LBP' : input.currency === 'USD' ? 'USD' : null
+  if (!currency) throw userError('Choose dollars or pounds.')
+  const amount = validAmount(currency, input.amount, { allowZero: false })
+  const sign = MOVEMENT_TYPES[type].sign || (input.direction === 'out' ? -1 : input.direction === 'in' ? 1 : 0)
+  if (!sign) throw userError('Say whether the adjustment puts cash in or takes it out.')
+  const reason = String(input.reason ?? '').trim().slice(0, 300)
+  if (reason.length < 3) throw userError('Write the reason.')
+  return db.$transaction(async (tx: any) => {
+    const shift = await lockOpenShift(tx, cashierId, terminalId)
+    if (sign < 0) {
+      // Never more out of the drawer than it should hold in that currency.
+      const summary = await summarize(tx, shift)
+      const holds = currency === 'USD' ? summary.expectedUsd : summary.expectedLbp
+      if (amount > holds) throw userError(`The drawer should only hold ${currency === 'USD' ? `$${(holds / 100).toFixed(2)}` : `${holds.toLocaleString('en-US')} LBP`}.`, 409)
+    }
+    return tx.posCashMovement.create({ data: { shiftId: shift.id, type, currency, amount: sign * amount, reason, cashierId, approvedById } })
+  }, { requireTransaction: true } as any)
+}
+
+// ---- What the drawer should hold, and the shift report ----
+type ShiftRow = { id: string; openingUsd: number; openingLbp: number }
+export async function summarize(client: any, shift: ShiftRow) {
+  const [orders, movements] = await Promise.all([
+    client.order.findMany({ where: { posShiftId: shift.id }, select: { id: true, grandTotal: true, discountTotal: true, tendersJson: true, status: true } }),
+    client.posCashMovement.findMany({ where: { shiftId: shift.id }, orderBy: { createdAt: 'asc' } }),
+  ])
+  const byMethod: Record<string, number> = { CASH: 0, CASH_LBP: 0, CARD: 0, BANK_TRANSFER: 0 }
+  let usdNet = 0, lbpNet = 0, lbpReceived = 0, sales = 0, discounts = 0, count = 0
+  for (const o of orders) {
+    count++; sales += o.grandTotal; discounts += o.discountTotal
+    const t = o.tendersJson ? JSON.parse(o.tendersJson) : null
+    for (const tender of t?.tenders ?? []) byMethod[tender.method] = (byMethod[tender.method] ?? 0) + tender.amount
+    // Sales from before registers had no drawer record: their cash was dollars, net of change.
+    const d = t?.drawer ?? { usdIn: t?.cashReceived ?? 0, usdOut: t?.change ?? 0, lbpIn: 0, lbpOut: 0 }
+    usdNet += d.usdIn - d.usdOut; lbpNet += d.lbpIn - d.lbpOut; lbpReceived += d.lbpIn
+  }
+  const moves = { usd: 0, lbp: 0, usdIn: 0, usdOut: 0, lbpIn: 0, lbpOut: 0 }
+  for (const m of movements) {
+    if (m.currency === 'USD') { moves.usd += m.amount; if (m.amount > 0) moves.usdIn += m.amount; else moves.usdOut -= m.amount }
+    else { moves.lbp += m.amount; if (m.amount > 0) moves.lbpIn += m.amount; else moves.lbpOut -= m.amount }
+  }
+  return {
+    count, sales, discounts, refunds: 0, byMethod, cashUsdNet: usdNet, cashLbpNet: lbpNet, lbpReceived, movements: moves, movementList: movements,
+    expectedUsd: shift.openingUsd + usdNet + moves.usd,
+    expectedLbp: shift.openingLbp + lbpNet + moves.lbp,
+  }
+}
+
+// A difference, in cents: dollars as they are, pounds at the given rate (the rate is recorded with the close).
+export function differenceCents(diffUsd: number, diffLbp: number, rate: number | null) {
+  return diffUsd + (rate && diffLbp ? (diffLbp < 0 ? -lbpToCents(-diffLbp, rate) : lbpToCents(diffLbp, rate)) : 0)
+}
+
+// ---- Closing (counted blind: the cashier counts first, then sees what was expected) ----
+export async function closeShift(cashierId: string, terminalId: string, input: { countedUsd: unknown; countedLbp: unknown; note?: unknown }, approve: (diffCents: number) => Promise<string | null>) {
+  const shift = await activeShift(cashierId)
+  if (!shift || shift.terminalId !== terminalId) throw userError('No register is open on this till.', 409)
+  const countedUsd = validAmount('USD', input.countedUsd), countedLbp = validAmount('LBP', input.countedLbp)
+  const rate = (await currentRate())?.lbpPerUsd ?? null
+  const before = await summarize(db, shift)
+  const diffCents = differenceCents(countedUsd - before.expectedUsd, countedLbp - before.expectedLbp, rate)
+  const approvedById = await approve(diffCents)
+  return db.$transaction(async (tx: any) => {
+    // Closing first locks the shift: no sale can join it after this, and one in progress is waited for.
+    const closed = await tx.posShift.updateMany({ where: { id: shift.id, status: { in: ['OPEN', 'SUSPENDED'] }, cashierId }, data: { status: 'CLOSED', registerOpenKey: null, cashierOpenKey: null, closedAt: new Date(), closedById: cashierId } })
+    if (closed.count !== 1) throw userError('This register was already closed.', 409)
+    const after = await summarize(tx, shift)
+    if (after.expectedUsd !== before.expectedUsd || after.expectedLbp !== before.expectedLbp) throw userError('A sale was recorded while you were counting. Count the drawer again.', 409, 'COUNT_AGAIN')
+    return tx.posShift.update({ where: { id: shift.id }, data: { expectedUsd: after.expectedUsd, expectedLbp: after.expectedLbp, countedUsd, countedLbp, closeRate: rate, closeNote: String(input.note ?? '').trim().slice(0, 500) || null, closeApprovedById: approvedById } })
+  }, { requireTransaction: true } as any)
+}
+
+export async function shiftReport(shiftId: string) {
+  const shift = await db.posShift.findUnique({ where: { id: shiftId }, include: { register: { select: { name: true } } } })
+  if (!shift) return null
+  const summary = await summarize(db, shift)
+  const ids = [shift.cashierId, shift.closedById, shift.closeApprovedById, ...summary.movementList.flatMap((m: any) => [m.cashierId, m.approvedById])].filter(Boolean) as string[]
+  const people = new Map((await db.user.findMany({ where: { id: { in: [...new Set(ids)] } }, select: { id: true, name: true, email: true } })).map(u => [u.id, u.name?.trim() || u.email]))
+  const closed = shift.status === 'CLOSED'
+  const diffUsd = closed ? (shift.countedUsd ?? 0) - (shift.expectedUsd ?? 0) : null
+  const diffLbp = closed ? (shift.countedLbp ?? 0) - (shift.expectedLbp ?? 0) : null
+  return {
+    shift: { id: shift.id, status: shift.status, register: shift.register.name, cashier: people.get(shift.cashierId) ?? 'Unknown', openedAt: shift.openedAt, closedAt: shift.closedAt, openRate: shift.openRate, closeRate: shift.closeRate, note: shift.closeNote, closedBy: shift.closedById ? people.get(shift.closedById) ?? null : null, approvedBy: shift.closeApprovedById ? people.get(shift.closeApprovedById) ?? null : null },
+    opening: { usd: shift.openingUsd, lbp: shift.openingLbp },
+    sales: { count: summary.count, total: summary.sales, discounts: summary.discounts, refunds: summary.refunds, byMethod: summary.byMethod, cashUsdNet: summary.cashUsdNet, cashLbpNet: summary.cashLbpNet, lbpReceived: summary.lbpReceived, average: summary.count ? Math.round(summary.sales / summary.count) : 0 },
+    movements: { ...summary.movements, list: summary.movementList.map((m: any) => ({ id: m.id, type: m.type, label: MOVEMENT_TYPES[m.type as MovementType]?.label ?? m.type, currency: m.currency, amount: m.amount, reason: m.reason, by: people.get(m.cashierId) ?? 'Unknown', approvedBy: m.approvedById ? people.get(m.approvedById) ?? null : null, at: m.createdAt })) },
+    expected: { usd: closed ? shift.expectedUsd : summary.expectedUsd, lbp: closed ? shift.expectedLbp : summary.expectedLbp },
+    counted: closed ? { usd: shift.countedUsd, lbp: shift.countedLbp } : null,
+    difference: closed ? { usd: diffUsd, lbp: diffLbp, cents: differenceCents(diffUsd!, diffLbp!, shift.closeRate), rate: shift.closeRate } : null,
+  }
+}
+
+export { centsToLbp }

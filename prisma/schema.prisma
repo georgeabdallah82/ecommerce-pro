@@ -431,6 +431,9 @@ model Order {
   cashierId           String?
   // The till (terminal) the sale was rung up on: a sale reference belongs to its cashier and till (lib/pos.ts).
   terminalId          String?
+  // The register shift the sale belongs to (lib/pos-shift.ts), and the LBP-per-USD rate locked for it (lib/pos-fx.ts).
+  posShiftId          String?
+  lbpRate             Int?
   tendersJson         String?
   clientRef           String?              @unique
   createdAt           DateTime             @default(now())
@@ -449,6 +452,7 @@ model Order {
   @@index([status])
   @@index([userId])
   @@index([channel, createdAt])
+  @@index([posShiftId])
 }
 
 model OrderItem {
@@ -1200,4 +1204,87 @@ model StaffChannelMember {
 
   @@id([channelId, userId])
   @@index([userId])
+}
+
+// ---- The shop's till: registers, shifts, cash and exchange rates (docs/pos-registers-2026-12.md) ----
+// Money: USD in cents, LBP in whole pounds. Statuses are plain strings so new ones need no enum migration.
+
+// A cash drawer at the counter. Its state (open, suspended, closed) is its current shift's.
+model PosRegister {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  // ACTIVE, or RETIRED (kept for history, no new shifts)
+  status    String     @default("ACTIVE")
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  shifts    PosShift[]
+}
+
+// One cashier's time at one register: opened with a counted float, closed with a counted drawer.
+model PosShift {
+  id                String            @id @default(cuid())
+  registerId        String
+  cashierId         String
+  terminalId        String
+  // OPEN, SUSPENDED or CLOSED
+  status            String            @default("OPEN")
+  // Set while the shift is not closed, empty after: one open shift per register and per cashier (unique).
+  registerOpenKey   String?           @unique
+  cashierOpenKey    String?           @unique
+  openedAt          DateTime          @default(now())
+  closedAt          DateTime?
+  openingUsd        Int
+  openingLbp        Int
+  openRate          Int?
+  expectedUsd       Int?
+  expectedLbp       Int?
+  countedUsd        Int?
+  countedLbp        Int?
+  closeRate         Int?
+  closeNote         String?
+  closedById        String?
+  closeApprovedById String?
+  lastActivityAt    DateTime          @default(now())
+  register          PosRegister       @relation(fields: [registerId], references: [id])
+  movements         PosCashMovement[]
+  @@index([registerId, openedAt])
+  @@index([cashierId, openedAt])
+  @@index([openedAt])
+}
+
+// Cash put into or taken out of a drawer during a shift. amount is signed: + into the drawer, - out of it.
+model PosCashMovement {
+  id           String   @id @default(cuid())
+  shiftId      String
+  // CASH_IN, CASH_OUT, PETTY_CASH, DEPOSIT, WITHDRAWAL or ADJUSTMENT
+  type         String
+  // USD (cents) or LBP (whole pounds)
+  currency     String
+  amount       Int
+  reason       String
+  cashierId    String
+  approvedById String?
+  createdAt    DateTime @default(now())
+  shift        PosShift @relation(fields: [shiftId], references: [id])
+  @@index([shiftId])
+}
+
+// The LBP-per-USD rate the shop uses, kept with its history. A sale locks the rate current when it is made.
+model PosExchangeRate {
+  id          String   @id @default(cuid())
+  lbpPerUsd   Int
+  effectiveAt DateTime @default(now())
+  setById     String
+  note        String?
+  createdAt   DateTime @default(now())
+  @@index([effectiveAt])
+}
+
+// A manager's approval PIN (hashed like a password), with a lockout after wrong tries.
+model PosManagerPin {
+  userId      String    @id
+  pinHash     String
+  failedCount Int       @default(0)
+  lockedUntil DateTime?
+  updatedAt   DateTime  @updatedAt
 }

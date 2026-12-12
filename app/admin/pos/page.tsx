@@ -1,6 +1,9 @@
 import { requirePermission } from '@/lib/auth'
 import { hasPermission } from '@/lib/permissions'
+import { db } from '@/lib/prisma'
 import { getDiscountLimit } from '@/lib/pos'
+import { currentRate, getLbpStep, rateHistory } from '@/lib/pos-fx'
+import { getCloseTolerance } from '@/lib/pos-shift'
 import { configuredPosHost } from '@/lib/pos-host'
 import TillSettings from '@/components/admin-till-settings'
 import ui from '@/components/admin-ui.module.css'
@@ -8,17 +11,32 @@ import ui from '@/components/admin-ui.module.css'
 export const metadata = { title: 'Till' }
 export const dynamic = 'force-dynamic'
 
-// The shop's till (docs/till-2026-12.md): its address, and its settings. Seeing it needs settings.view; changing it
-// is the owner's (settings.manage), like every store setting.
+// The shop's till (docs/till-2026-12.md, docs/pos-registers-2026-12.md): its address, registers, the LBP rate, managers'
+// PINs, settings and recent shifts. Seeing it needs settings.view; each change needs its own permission.
 export default async function TillAdminPage() {
   const user = await requirePermission('settings.view')
   const host = configuredPosHost() || 'pos.<your domain>'
+  const [limit, step, tolerance, rate, history, registers, pin, shifts] = await Promise.all([
+    getDiscountLimit(), getLbpStep(), getCloseTolerance(), currentRate(), rateHistory(20),
+    db.posRegister.findMany({ orderBy: [{ status: 'asc' }, { name: 'asc' }], select: { id: true, name: true, status: true, shifts: { where: { status: { not: 'CLOSED' } }, select: { status: true }, take: 1 } } }),
+    db.posManagerPin.findUnique({ where: { userId: user.id }, select: { updatedAt: true } }),
+    db.posShift.findMany({ orderBy: { openedAt: 'desc' }, take: 30, include: { register: { select: { name: true } } } }),
+  ])
+  const people = new Map((await db.user.findMany({ where: { id: { in: [...new Set([...history.map(h => h.setById), ...shifts.map(s => s.cashierId)])] } }, select: { id: true, name: true, email: true } })).map(u => [u.id, u.name?.trim() || u.email]))
   return (
     <div>
       <div className={ui.sectionHead}>
         <div><h1 className={ui.title}>Till</h1><p className={ui.muted}>The shop&apos;s till runs at <strong>https://{host}</strong>. Staff sign in there with their usual staff account; a cashier needs a role with “Shop till” (Users &amp; roles).</p></div>
       </div>
-      <TillSettings discountLimit={await getDiscountLimit()} canEdit={hasPermission(user, 'settings.manage')} />
+      <TillSettings
+        can={{ settings: hasPermission(user, 'settings.manage'), rates: hasPermission(user, 'pos.rates'), approve: hasPermission(user, 'pos.approve'), reports: hasPermission(user, 'reports.view') || hasPermission(user, 'pos.approve') }}
+        settings={{ discountLimit: limit, lbpStep: step, closeTolerance: tolerance }}
+        rate={rate ? { lbpPerUsd: rate.lbpPerUsd, effectiveAt: rate.effectiveAt.toISOString() } : null}
+        history={history.map(h => ({ id: h.id, lbpPerUsd: h.lbpPerUsd, effectiveAt: h.effectiveAt.toISOString(), by: people.get(h.setById) ?? 'Unknown', note: h.note }))}
+        registers={registers.map(r => ({ id: r.id, name: r.name, status: r.status, open: r.shifts[0]?.status ?? null }))}
+        pinSetAt={pin?.updatedAt.toISOString() ?? null}
+        shifts={shifts.map(s => ({ id: s.id, register: s.register.name, cashier: people.get(s.cashierId) ?? 'Unknown', status: s.status, openedAt: s.openedAt.toISOString(), closedAt: s.closedAt?.toISOString() ?? null, diffUsd: s.status === 'CLOSED' ? (s.countedUsd ?? 0) - (s.expectedUsd ?? 0) : null, diffLbp: s.status === 'CLOSED' ? (s.countedLbp ?? 0) - (s.expectedLbp ?? 0) : null }))}
+      />
     </div>
   )
 }
