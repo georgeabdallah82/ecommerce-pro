@@ -193,8 +193,17 @@
 @media (max-width: 520px) { .twoFields { grid-template-columns: 1fr; } }
 /* Printing a report (till or admin): only the report is printed, whatever page it is opened on. */
 @media print {
-  :global(body):has(.printOnly) { visibility: hidden; }
-  .printOnly, .printOnly * { visibility: visible; }
-  .printOnly { position: absolute; inset: 0 auto auto 0; width: 100%; max-height: none; overflow: visible; box-shadow: none; border-radius: 0; padding: 0; }
+  :global(body):has(.printOnly) *:not(:has(.printOnly)):not(.printOnly):not(.printOnly *) { display: none !important; }
+  :global(body):has(.printOnly), :global(body):has(.printOnly) *:has(.printOnly) { display: block !important; position: static !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; height: auto !important; max-height: none !important; overflow: visible !important; background: #fff !important; box-shadow: none !important; }
+  .printOnly { position: static; width: 100%; max-height: none; overflow: visible; box-shadow: none; border-radius: 0; padding: 0; }
   .printOnly button, .printOnly .confirmRow { display: none !important; }
 }
+
+/* ---- Receipt panel (components/pos-receipt-dialog.tsx) ---- */
+.receiptPanel { display: grid; grid-template-columns: minmax(0, auto) minmax(240px, 1fr); gap: 18px; align-items: start; }
+.receiptPreview { max-height: 62dvh; overflow: auto; padding: 10px; border-radius: 12px; background: #e9ebef; }
+.inlineForm { display: flex; gap: 8px; align-items: flex-end; }
+.inlineForm .field { flex: 1; min-width: 0; }
+.inlineForm .secondary { min-height: 48px; text-decoration: none; color: var(--text); }
+.disabledLink { opacity: .5; pointer-events: none; }
+@media (max-width: 700px) { .receiptPanel { grid-template-columns: 1fr; } }

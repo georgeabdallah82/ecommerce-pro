@@ -1,0 +1,36 @@
+/* The till's receipt (components/pos-receipt.tsx). Black on white whatever the screen theme: it is paper. Sizes:
+   80 mm paper prints about 72 mm wide, 58 mm about 48 mm, A4 a normal page. */
+.receipt { background: #fff; color: #000; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12px; line-height: 1.35; margin: 0 auto; padding: 10px 8px; font-variant-numeric: tabular-nums; }
+.p80 { width: 72mm; }
+.p58 { width: 48mm; font-size: 10.5px; padding: 8px 4px; }
+.a4 { width: min(180mm, 100%); font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 13px; padding: 24px; }
+.head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding-bottom: 8px; border-bottom: 1px dashed #000; }
+.a4 .head { align-items: flex-start; text-align: left; border-bottom: 2px solid #000; }
+.logo { max-height: 48px; max-width: 160px; object-fit: contain; margin-bottom: 6px; }
+.name { font-size: 1.35em; }
+.note { margin-top: 4px; }
+.copy { margin: 8px 0 0; text-align: center; font-weight: 700; letter-spacing: .08em; border: 1px solid #000; padding: 2px; }
+.meta, .totals { margin: 8px 0 0; }
+.meta div, .totals div { display: flex; justify-content: space-between; gap: 8px; }
+.meta dt, .totals dt { font-weight: 400; }
+.meta dd, .totals dd { margin: 0; text-align: right; }
+.totals { padding-top: 6px; border-top: 1px dashed #000; }
+.grand { font-weight: 700; font-size: 1.2em; }
+.items { width: 100%; border-collapse: collapse; margin-top: 8px; border-top: 1px dashed #000; }
+.items th { text-align: left; font-weight: 700; padding: 4px 0; border-bottom: 1px dashed #000; }
+.items td { vertical-align: top; padding: 3px 0; }
+.items td + td, .items th + th { padding-left: 6px; }
+.num { text-align: right !important; white-space: nowrap; }
+.sku { display: block; font-size: .85em; }
+.foot { margin-top: 10px; padding-top: 6px; border-top: 1px dashed #000; text-align: center; }
+.foot p { margin: 0 0 4px; }
+.thanks { font-weight: 700; }
+.a4 .items th, .a4 .items td { padding: 6px 0; }
+/* Printing: this receipt alone, at the top of the page. */
+/* Everything that is not the receipt (or inside it, or around it) is removed, and what is around it loses its own
+   spacing, so the page is the receipt alone, with nothing hidden still taking room (a second, blank page). */
+@media print {
+  :global(body):has(.printable) *:not(:has(.printable)):not(.printable):not(.printable *) { display: none !important; }
+  :global(body):has(.printable), :global(body):has(.printable) *:has(.printable) { display: block !important; position: static !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; height: auto !important; max-height: none !important; overflow: visible !important; border: 0 !important; background: #fff !important; box-shadow: none !important; transform: none !important; }
+  .printable { margin: 0 !important; box-shadow: none; }
+}

@@ -4,6 +4,8 @@ import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { useToast } from '@/components/admin-toast'
 import { ShiftReport, lbpText, usdText } from '@/components/pos-register'
+import Receipt from '@/components/pos-receipt'
+import { RECEIPT_DEFAULT_FOOTER, RECEIPT_KEYS, type ReceiptData, type ReceiptPaper, type ReceiptSettings } from '@/lib/pos-receipt-shared'
 import ui from '@/components/admin-ui.module.css'
 import till from '@/components/pos-till.module.css'
 
@@ -15,11 +17,12 @@ type Props = {
   history: { id: string; lbpPerUsd: number; effectiveAt: string; by: string; note: string | null }[]
   registers: { id: string; name: string; status: string; open: string | null }[]
   pinSetAt: string | null
+  receipt: { raw: Record<string, string>; now: ReceiptSettings; store: { name: string; address: string; phone: string } }
   shifts: { id: string; register: string; cashier: string; status: string; openedAt: string; closedAt: string | null; diffUsd: number | null; diffLbp: number | null }[]
 }
 const when = (d: string) => new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
-export default function TillSettings({ can, settings, rate, history, registers, pinSetAt, shifts }: Props) {
+export default function TillSettings({ can, settings, rate, history, registers, pinSetAt, shifts, receipt }: Props) {
   const toast = useToast()
   const router = useRouter()
   const [busy, setBusy] = useState('')
@@ -53,6 +56,25 @@ export default function TillSettings({ can, settings, rate, history, registers, 
   // PIN
   const [pin, setPin] = useState(''), [pin2, setPin2] = useState(''), [password, setPassword] = useState('')
   const savePin = async (e: FormEvent) => { e.preventDefault(); if (pin !== pin2) { toast('The two PINs are not the same', 'error'); return } if (await send('pin', '/api/admin/pos/pin', 'POST', { pin, password }, 'Your PIN is saved')) { setPin(''); setPin2(''); setPassword('') } }
+
+  // Receipt template (lib/pos-receipt.ts): empty fields use the store's own details.
+  const [rc, setRc] = useState(() => ({
+    name: receipt.raw[RECEIPT_KEYS.name] ?? '', address: receipt.raw[RECEIPT_KEYS.address] ?? '', phone: receipt.raw[RECEIPT_KEYS.phone] ?? '',
+    taxId: receipt.raw[RECEIPT_KEYS.taxId] ?? '', header: receipt.raw[RECEIPT_KEYS.header] ?? '', footer: receipt.raw[RECEIPT_KEYS.footer] ?? RECEIPT_DEFAULT_FOOTER,
+    policy: receipt.raw[RECEIPT_KEYS.policy] ?? '', paper: (receipt.raw[RECEIPT_KEYS.paper] as ReceiptPaper) || '80',
+    showSku: receipt.raw[RECEIPT_KEYS.showSku] !== 'false', showLbpTotal: receipt.raw[RECEIPT_KEYS.showLbpTotal] !== 'false',
+  }))
+  const setR = (patch: Partial<typeof rc>) => setRc(current => ({ ...current, ...patch }))
+  const saveReceipt = (e: FormEvent) => { e.preventDefault(); send('receipt', '/api/admin/settings', 'PATCH', { settings: { [RECEIPT_KEYS.name]: rc.name, [RECEIPT_KEYS.address]: rc.address, [RECEIPT_KEYS.phone]: rc.phone, [RECEIPT_KEYS.taxId]: rc.taxId, [RECEIPT_KEYS.header]: rc.header, [RECEIPT_KEYS.footer]: rc.footer, [RECEIPT_KEYS.policy]: rc.policy, [RECEIPT_KEYS.paper]: rc.paper, [RECEIPT_KEYS.showSku]: String(rc.showSku), [RECEIPT_KEYS.showLbpTotal]: String(rc.showLbpTotal) } }, 'Receipt saved') }
+  // What a receipt looks like with these settings: a sample sale, shown only here.
+  const sample: ReceiptData = {
+    orderId: 'sample', number: '1042', createdAt: '2026-12-12T10:30:00.000Z', timezone: 'Asia/Beirut', cashier: 'Rana', register: 'Front counter',
+    store: { name: rc.name || receipt.store.name, logoUrl: receipt.now.logoUrl, address: rc.address || receipt.store.address, phone: rc.phone || receipt.store.phone, taxId: rc.taxId, header: rc.header, footer: rc.footer, policy: rc.policy, showSku: rc.showSku, showLbpTotal: rc.showLbpTotal },
+    paper: rc.paper, items: [{ name: 'Smart Organizer', sku: 'SKU-004', quantity: 2, unitPrice: 1000, total: 2000 }, { name: 'Daily Essentials Pack', sku: 'SKU-005', quantity: 1, unitPrice: 4500, total: 4500 }],
+    subtotal: 6500, discount: 500, total: 6000, currency: 'USD', payments: [{ label: 'Cash USD', amount: 4000, lbp: null }, { label: 'Cash LBP', amount: 2000, lbp: 1_800_000 }],
+    received: { usd: 5000, lbp: 1_800_000 }, change: { currency: 'USD', cents: 1000, lbp: 0 }, rate: rate?.lbpPerUsd ?? 90_000, lbpTotal: rc.showLbpTotal ? Math.ceil(6000 * (rate?.lbpPerUsd ?? 90_000) / 100 / 1000) * 1000 : null,
+    customer: null, refunded: false, link: '',
+  }
 
   // Shift report
   const [report, setReport] = useState<any>(null)
@@ -102,6 +124,28 @@ export default function TillSettings({ can, settings, rate, history, registers, 
           <button type="submit" className={ui.btn} disabled={pin.length < 4 || !password || busy === 'pin'}>{busy === 'pin' ? 'Saving…' : 'Save PIN'}</button>
         </form>
       ) : null}
+
+      <form className={ui.card} onSubmit={saveReceipt}>
+        <h2 className={ui.heading}>Receipt</h2>
+        <p className={ui.muted}>Printed at the till (80 mm or 58 mm thermal paper, or A4), emailed, or sent on WhatsApp. Empty fields use the store&apos;s own details. Ask your accountant what a receipt must show in Lebanon (for example the VAT / Ministry of Finance number).</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16, alignItems: 'start' }}>
+          <div style={{ display: 'grid', gap: 2 }}>
+            <label className={ui.fieldLabel} htmlFor="rc-name">Business name</label><input id="rc-name" className={ui.input} maxLength={120} placeholder={receipt.store.name} value={rc.name} onChange={e => setR({ name: e.target.value })} disabled={!can.settings}/>
+            <label className={ui.fieldLabel} htmlFor="rc-address">Address</label><input id="rc-address" className={ui.input} maxLength={300} placeholder={receipt.store.address || 'Street, area, city'} value={rc.address} onChange={e => setR({ address: e.target.value })} disabled={!can.settings}/>
+            <label className={ui.fieldLabel} htmlFor="rc-phone">Phone</label><input id="rc-phone" className={ui.input} maxLength={60} placeholder={receipt.store.phone} value={rc.phone} onChange={e => setR({ phone: e.target.value })} disabled={!can.settings}/>
+            <label className={ui.fieldLabel} htmlFor="rc-tax">VAT / Ministry of Finance number</label><input id="rc-tax" className={ui.input} maxLength={60} value={rc.taxId} onChange={e => setR({ taxId: e.target.value })} disabled={!can.settings}/>
+            <label className={ui.fieldLabel} htmlFor="rc-header">Line under the store details (optional)</label><input id="rc-header" className={ui.input} maxLength={200} value={rc.header} onChange={e => setR({ header: e.target.value })} disabled={!can.settings}/>
+            <label className={ui.fieldLabel} htmlFor="rc-policy">Returns policy (optional)</label><textarea id="rc-policy" className={ui.textarea} maxLength={500} rows={2} value={rc.policy} onChange={e => setR({ policy: e.target.value })} disabled={!can.settings}/>
+            <label className={ui.fieldLabel} htmlFor="rc-footer">Thank-you line</label><input id="rc-footer" className={ui.input} maxLength={200} value={rc.footer} onChange={e => setR({ footer: e.target.value })} disabled={!can.settings}/>
+            <label className={ui.fieldLabel} htmlFor="rc-paper">Usual paper at the till</label>
+            <select id="rc-paper" className={ui.input} value={rc.paper} onChange={e => setR({ paper: e.target.value as ReceiptPaper })} disabled={!can.settings}><option value="80">80 mm thermal</option><option value="58">58 mm thermal</option><option value="A4">A4</option></select>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8 }}><input type="checkbox" checked={rc.showSku} onChange={e => setR({ showSku: e.target.checked })} disabled={!can.settings}/> Show each item&apos;s SKU</label>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={rc.showLbpTotal} onChange={e => setR({ showLbpTotal: e.target.checked })} disabled={!can.settings}/> Show the total in LBP (at the sale&apos;s rate)</label>
+            {can.settings ? <button type="submit" className={ui.btn} disabled={busy === 'receipt'} style={{ marginTop: 10 }}>{busy === 'receipt' ? 'Saving…' : 'Save receipt'}</button> : <p className={ui.muted}>Only the owner can change the receipt.</p>}
+          </div>
+          <div aria-label="Receipt preview" style={{ background: '#e9ebef', borderRadius: 12, padding: 12, overflow: 'auto', maxHeight: 640 }}><Receipt data={sample} paper={rc.paper}/></div>
+        </div>
+      </form>
 
       <form className={ui.card} onSubmit={saveSettings}>
         <h2 className={ui.heading}>Till settings</h2>
