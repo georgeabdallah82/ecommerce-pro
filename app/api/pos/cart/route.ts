@@ -5,7 +5,7 @@ import { json } from '@/lib/utils'
 import { discountLimitFor, getDiscountLimit, priceCart } from '@/lib/pos'
 import { approverFor } from '@/lib/pos-approval'
 
-// The till checks its cart here before taking payment, and when it brings back a cart saved in its browser: today's
+// The POS checks its cart here before taking payment, and when it brings back a cart saved in its browser: today's
 // prices and names, what is still for sale, what is on the shelf, and the totals, all worked out on the server.
 // Nothing is written.
 const NO_STORE = { 'Cache-Control': 'no-store' }
@@ -21,6 +21,8 @@ export async function POST(req: Request) {
       await approverFor(cashier, body.approval)
       return priceCart(body?.lines, body?.discount, { ...opts, discountLimit: null })
     })
+    // Changed prices: when the POS sends a manager's approval, it is checked here, so a wrong PIN is told before payment.
+    if (priced.overrides.length && body?.approval && !hasPermission(cashier, 'pos.approve')) await approverFor(cashier, body.approval)
     return json(priced, { headers: NO_STORE })
   } catch (e) { return routeError(e, 'Unable to check the cart', 400, NO_STORE) }
 }

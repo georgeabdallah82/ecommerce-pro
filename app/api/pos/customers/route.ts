@@ -6,7 +6,7 @@ import { consumeDurableRateLimit } from '@/lib/rate-limit'
 import { getStoreCurrency } from '@/lib/store-currency'
 import { customerById, findCustomers } from '@/lib/pos-balances'
 
-// The till finds a customer by their whole phone number or email (lib/pos-balances.ts): never a list to browse. What
+// The POS finds a customer by their whole phone number or email (lib/pos-balances.ts): never a list to browse. What
 // comes back is a short name, masked contact and their store credit. Limited per cashier, refused when unsure.
 export async function GET(req: Request) {
   try {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 
-// Reports › Till on a real PostgreSQL (docs/pos-reports-2026-12.md):
+// Reports › POS on a real PostgreSQL (docs/pos-reports-2026-12.md):
 //   NEON_DATABASE_URL=postgresql://… npx tsx --test "tests/db/*.dbtest.ts"
 // Other test files sell at the same time, so only this file's own cashier, register and product are checked.
 const url = process.env.NEON_DATABASE_URL || process.env.DATABASE_URL || ''

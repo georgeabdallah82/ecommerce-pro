@@ -7,7 +7,7 @@ import { CONDITION_LABEL, MONEY_LABEL, REFUND_METHODS, RETURN_REASONS, unitsRefu
 import { Modal, lbpText, usdText, type Approval } from '@/components/pos-register'
 import s from './pos-till.module.css'
 
-// Returns and exchanges at the till (docs/pos-returns-2026-12.md). Find the sale (receipt number, or the customer's
+// Returns and exchanges at the POS (docs/pos-returns-2026-12.md). Find the sale (receipt number, or the customer's
 // phone), choose what comes back and whether it can be sold again, then give the money back or use it as credit
 // toward new items. The refund shown is worked out the same way the server records it.
 
@@ -65,7 +65,7 @@ export default function ReturnDialog({ terminalId, rate, lbpStep, approvalCents,
         const res = await fetch(`/api/pos/returns?phone=${encodeURIComponent(q)}`, { cache: 'no-store' })
         const data = await res.json().catch(() => ({}))
         if (!res.ok) { setError(data.error || 'Could not search.'); return }
-        if (!data.sales.length) { setError('No till sale in the last 6 months has that phone number.'); setFound(null); return }
+        if (!data.sales.length) { setError('No POS sale in the last 6 months has that phone number.'); setFound(null); return }
         if (data.sales.length === 1) { await load(data.sales[0].number); return }
         setFound(data.sales)
       } catch { setError('No connection. Try again.') } finally { setFinding(false) }

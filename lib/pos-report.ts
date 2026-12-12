@@ -5,7 +5,7 @@ import { getStoreCurrency } from '@/lib/store-currency'
 import { POS_CHANNEL } from '@/lib/pos-math'
 import { computeTillReport } from '@/lib/pos-report-compute'
 
-// Reports › Till (docs/pos-reports-2026-12.md): loads the till's sales and returns in a date range, and the online
+// Reports › POS (docs/pos-reports-2026-12.md): loads the POS's sales and returns in a date range, and the online
 // orders to compare with, then works the report out (lib/pos-report-compute.ts). Read only.
 export const TILL_REPORT_CAP = 20000
 const REFUNDED = new Set(['refunded', 'partially_refunded'])

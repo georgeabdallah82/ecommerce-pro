@@ -2,7 +2,7 @@ import type { ReceiptData, ReceiptPaper } from '@/lib/pos-receipt-shared'
 import ReceiptPageSize from '@/components/receipt-page-size'
 import s from './pos-receipt.module.css'
 
-// The till's receipt (lib/pos-receipt.ts): 80 mm or 58 mm thermal paper, or A4. Plain markup (no client code), so the
+// The POS's receipt (lib/pos-receipt.ts): 80 mm or 58 mm thermal paper, or A4. Plain markup (no client code), so the
 // till, the admin and the customer's link all show the same receipt. With `printable`, printing the page prints this
 // receipt alone, sized for its paper. `copy` marks a reprint.
 export default function Receipt({ data, paper, printable, copy }: { data: ReceiptData; paper?: ReceiptPaper; printable?: boolean; copy?: boolean }) {

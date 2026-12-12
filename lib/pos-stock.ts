@@ -1,8 +1,8 @@
-// How much the till may sell of a product (docs/till-2026-12.md), computed exactly as reserveStock (lib/inventory.ts)
+// How much the POS may sell of a product (docs/till-2026-12.md), computed exactly as reserveStock (lib/inventory.ts)
 // takes stock: an option with stock rows of its own sells from them; an option without, and a product without
 // options, sells from the product's shared rows. Two options that both draw from the shared rows share ONE pool, so
 // their stock must never be added together (the round-1 till did, and showed twice the real count on the tile).
-// No database here: the till's screen uses it too.
+// No database here: the POS's screen uses it too.
 
 type Row = { variantId: string | null; quantity: number; reserved: number }
 export type StockInput = { id: string; trackInventory: boolean; continueSellingWhenOutOfStock: boolean; inventory: Row[]; variants: { id: string }[] }

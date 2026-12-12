@@ -7,7 +7,7 @@ import { json } from '@/lib/utils'
 import { UserError } from '@/lib/user-error'
 import { createPosSale, discountLimitFor, getDiscountLimit, saleStatus } from '@/lib/pos'
 
-// Records a sale rung up at the till (lib/pos.ts). Safe to send again: the till's reference for the sale, bound to its
+// Records a sale rung up at the POS (lib/pos.ts). Safe to send again: the POS's reference for the sale, bound to its
 // cashier and till, makes a retry return the order already recorded instead of a second one.
 const NO_STORE = { 'Cache-Control': 'no-store' }
 
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     return json({ order: { id: order.id, orderNumber: order.orderNumber, grandTotal: order.grandTotal, currency: order.currency, ...tenders, giftCards }, replay }, { status: replay ? 200 : 201, headers: NO_STORE })
   } catch (e) {
     // A sale that failed for a reason other than the cashier's input (database, connection) is written to the staff
-    // activity log, so it can be traced. None of it was kept (one transaction); the till keeps the cart to try again.
+    // activity log, so it can be traced. None of it was kept (one transaction); the POS keeps the cart to try again.
     if (cashierId && !(e instanceof UserError) && !(e instanceof Error && ['UNAUTHORIZED', 'FORBIDDEN'].includes(e.message))) {
       await audit(cashierId, 'pos.sale_failed', 'Order', undefined, { clientRef: String(clientRef ?? '').slice(0, 64), error: e instanceof Error ? e.name : 'unknown' }).catch(() => undefined)
     }

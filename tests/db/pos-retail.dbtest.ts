@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 
-// Customers, store credit and gift cards at the till on a real PostgreSQL (docs/pos-retail-2026-12.md):
+// Customers, store credit and gift cards at the POS on a real PostgreSQL (docs/pos-retail-2026-12.md):
 //   NEON_DATABASE_URL=postgresql://… npx tsx --test "tests/db/*.dbtest.ts"
 // Everything here makes its own rows (RTL-<stamp>) and removes them afterwards.
 const url = process.env.NEON_DATABASE_URL || process.env.DATABASE_URL || ''
@@ -54,7 +54,7 @@ const sell = (extra: object, total = 2000) => pos.createPosSale(cashier, { clien
 const card = async (balance: number) => { const code = `${stamp.replace(/\D/g, '').slice(-10)}${String(++n).padStart(10, '0')}`.slice(0, 20).match(/.{5}/g)!.join('-'); const c = await db.giftCard.create({ data: { code, last4: code.slice(-4), initialAmount: balance, balance, currency: 'USD' } }); cardIds.push(c.id); return c }
 const credit = () => bal.storeCredit(db, customer.id, 'USD')
 
-describe('customers, store credit and gift cards at the till', () => {
+describe('customers, store credit and gift cards at the POS', () => {
   it('finds a customer by the whole phone, with a short name, masked contact and store credit; never a staff account', async () => {
     const found = await bal.findCustomers(PHONE, 'USD')
     assert.equal(found.length, 1)
@@ -110,7 +110,7 @@ describe('customers, store credit and gift cards at the till', () => {
     assert.equal((await db.giftCard.findUnique({ where: { id: c.id } })).balance, 0)
   })
 
-  it('a gift card sold at the till becomes a real card on the receipt; it cannot pay for itself, nor be returned at the till', async () => {
+  it('a gift card sold at the POS becomes a real card on the receipt; it cannot pay for itself, nor be returned at the POS', async () => {
     const result = await pos.createPosSale(cashier, { clientRef: ref(), terminalId: T, expectedTotal: 5000, lines: [{ productId: giftProductId, quantity: 1 }], tenders: [{ method: 'CASH', amount: 5000 }] } as any, LIMITS) as any
     assert.equal(result.giftCards.length, 1)
     assert.equal(result.giftCards[0].balance, 5000)

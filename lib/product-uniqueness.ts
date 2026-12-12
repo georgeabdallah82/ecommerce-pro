@@ -43,7 +43,7 @@ export async function variantConflict(client: Client, variants: { id?: string | 
 }
 
 /**
- * A barcode must point at one thing only. The till and Stock count look a scanned code up among products AND options,
+ * A barcode must point at one thing only. The POS and Stock count look a scanned code up among products AND options,
  * by barcode or SKU (options first), so a barcode equal to another product's barcode or SKU, or to an option's barcode
  * or SKU on another product, would ring up the wrong item without a word. `productId` is the product being saved: its
  * own codes never count as clashes. Returns a message, or null when every code is free.

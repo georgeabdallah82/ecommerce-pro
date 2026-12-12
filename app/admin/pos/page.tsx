@@ -10,8 +10,9 @@ import { RECEIPT_KEYS, getReceiptSettings } from '@/lib/pos-receipt'
 import { getInvoiceStore } from '@/lib/invoice'
 import TillSettings from '@/components/admin-till-settings'
 import ui from '@/components/admin-ui.module.css'
+import pos from '@/components/admin-pos.module.css'
 
-export const metadata = { title: 'Till' }
+export const metadata = { title: 'POS' }
 export const dynamic = 'force-dynamic'
 
 // The shop's till (docs/till-2026-12.md, docs/pos-registers-2026-12.md): its address, registers, the LBP rate, managers'
@@ -32,9 +33,9 @@ export default async function TillAdminPage() {
   ])
   const people = new Map((await db.user.findMany({ where: { id: { in: [...new Set([...history.map(h => h.setById), ...shifts.map(s => s.cashierId)])] } }, select: { id: true, name: true, email: true } })).map(u => [u.id, u.name?.trim() || u.email]))
   return (
-    <div>
-      <div className={ui.sectionHead}>
-        <div><h1 className={ui.title}>Till</h1><p className={ui.muted}>The shop&apos;s till runs at <strong>https://{host}</strong>. Staff sign in there with their usual staff account; a cashier needs a role with “Shop till” (Users &amp; roles).</p></div>
+    <div className={pos.page}>
+      <div className={pos.head}>
+        <div><h1 className={ui.title}>POS</h1><p className={ui.muted}>The shop&apos;s POS runs at <strong>https://{host}</strong>. Staff sign in there with their usual staff account; a cashier needs a role with “POS (point of sale)” (Users &amp; roles).</p></div>
       </div>
       <TillSettings
         can={{ settings: hasPermission(user, 'settings.manage'), rates: hasPermission(user, 'pos.rates'), approve: hasPermission(user, 'pos.approve'), reports: hasPermission(user, 'reports.view') || hasPermission(user, 'pos.approve') }}

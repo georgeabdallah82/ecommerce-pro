@@ -1,7 +1,7 @@
 import { userError } from '@/lib/user-error'
 import { centsToLbp, TENDER_LABEL, type TenderMethod } from '@/lib/pos-math'
 
-// Returns at the till (docs/pos-returns-2026-12.md): the arithmetic and the lists, with no database, so the till's
+// Returns at the POS (docs/pos-returns-2026-12.md): the arithmetic and the lists, with no database, so the POS's
 // screen shows the same refund the server records.
 
 export const RETURN_CONDITIONS = ['SELLABLE', 'DAMAGED'] as const
@@ -10,7 +10,7 @@ export const CONDITION_LABEL: Record<ReturnCondition, string> = { SELLABLE: 'Bac
 export const RETURN_REASONS = ['Changed mind', 'Wrong size', 'Wrong item', 'Damaged or faulty', 'Not as described', 'Other'] as const
 export const REFUND_METHODS = ['CASH', 'CASH_LBP', 'CARD', 'BANK_TRANSFER', 'STORE_CREDIT', 'GIFT_CARD'] as const satisfies readonly TenderMethod[]
 export type RefundMethod = typeof REFUND_METHODS[number]
-// How money went back (or was paid) in a till return or exchange: the tender labels, plus the exchange credit.
+// How money went back (or was paid) in a POS return or exchange: the tender labels, plus the exchange credit.
 export const MONEY_LABEL: Record<string, string> = { ...TENDER_LABEL, EXCHANGE: 'Exchange credit' }
 export const MAX_RETURN_LINES = 100
 
@@ -37,7 +37,7 @@ export function unitsRefund(lineNet: number, quantity: number, already: number, 
 }
 
 // Money going back to the customer in one way: dollars as they are; pounds at the rate in force, rounded DOWN to the
-// note step (as change is). Card and transfer go back on the bank's machine or by transfer; the till records them.
+// note step (as change is). Card and transfer go back on the bank's machine or by transfer; the POS records them.
 // Store credit goes to the customer's account, a gift card refund back onto the card that paid (lib/pos-returns.ts).
 export type RefundPart = { method: RefundMethod | 'EXCHANGE'; amount: number; lbp?: number }
 export function refundPart(method: unknown, cents: number, opts: { rate: number | null; lbpStep: number }): { part: RefundPart; usdOut: number; lbpOut: number } {

@@ -4,11 +4,11 @@ import { giftCardProblem } from '@/lib/gift-cards'
 import { internationalPhone } from '@/lib/phone'
 import { getStoreIdentity } from '@/lib/store-identity'
 
-// Gift cards, store credit and customers at the till (docs/pos-retail-2026-12.md), on the store's own records: a
+// Gift cards, store credit and customers at the POS (docs/pos-retail-2026-12.md), on the store's own records: a
 // gift card's balance (GiftCard), a customer's store credit (their wallet, WalletTransaction), the customer's account.
 // Every spend is checked and written inside the sale's one transaction, so a balance can never be spent twice.
 
-// ---- Customers: found by their exact phone or email; the till sees only a short name and masked contact ----
+// ---- Customers: found by their exact phone or email; the POS sees only a short name and masked contact ----
 export function shortName(name: string | null | undefined) {
   const parts = String(name ?? '').trim().split(/\s+/).filter(Boolean)
   if (!parts.length) return 'Customer'
@@ -52,7 +52,7 @@ export async function customerById(id: unknown, currency: string) {
   return u ? [{ id: u.id, name: shortName(u.name), email: maskEmail(u.email), phone: maskTail(u.phone), storeCredit: await storeCredit(db, u.id, currency) }] : []
 }
 
-// The customer a till sale is for: an active customer account, never a staff account.
+// The customer a POS sale is for: an active customer account, never a staff account.
 export async function saleCustomer(accountId: unknown) {
   const id = String(accountId ?? '').slice(0, 64)
   if (!id) return null

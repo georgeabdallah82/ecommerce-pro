@@ -1,6 +1,6 @@
 import { lineNetValues } from '@/lib/pos-returns-shared'
 
-// Reports › Till (docs/pos-reports-2026-12.md): the shop's sales over a date range, worked out from the sales and
+// Reports › POS (docs/pos-reports-2026-12.md): the shop's sales over a date range, worked out from the sales and
 // returns as recorded. No database here, so the arithmetic is tested on its own (lib/pos-report.ts loads the rows).
 // Money in cents. Sales are counted on the day they were made and refunds on the day they were given, as the shift
 // report does, so net sales for a day is what really came in that day.

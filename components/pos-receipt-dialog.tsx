@@ -8,7 +8,7 @@ import { internationalPhone } from '@/lib/phone'
 import type { ReceiptData, ReceiptPaper } from '@/lib/pos-receipt-shared'
 import s from './pos-till.module.css'
 
-// The till's receipt panel (docs/pos-receipts-2026-12.md): after a sale, or found by its number. Print (every print
+// The POS's receipt panel (docs/pos-receipts-2026-12.md): after a sale, or found by its number. Print (every print
 // after the first is marked COPY), email it, send it on WhatsApp from the shop's own WhatsApp, or copy the customer's
 // link. Nothing here changes the sale.
 export default function ReceiptDialog({ number, email: initialEmail = '', phone: initialPhone = '', onClose }: { number: string; email?: string; phone?: string; onClose: () => void }) {

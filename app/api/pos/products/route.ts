@@ -4,13 +4,13 @@ import { routeError } from '@/lib/api-error'
 import { json } from '@/lib/utils'
 import { stockView } from '@/lib/pos-stock'
 
-// The till's product list (docs/till-2026-12.md): what can be sold at the counter, its price and how many are on the
+// The POS's product list (docs/till-2026-12.md): what can be sold at the counter, its price and how many are on the
 // shelf (lib/pos-stock.ts: options that share the product's stock share one count). ?q= is typed text or a scanned
 // code. Only a barcode or SKU that matches exactly comes back as `exact` (a scan goes straight into the cart); a code
 // that matches something not for sale comes back as `unavailable`, with the reason, instead of "nothing found".
 const NO_STORE = { 'Cache-Control': 'no-store' }
 const LIMIT = 40
-// Gift cards are sold at the till too (docs/pos-retail-2026-12.md): the card is made when the sale is recorded.
+// Gift cards are sold at the POS too (docs/pos-retail-2026-12.md): the card is made when the sale is recorded.
 const SELLABLE = { status: 'ACTIVE' as const }
 
 type Row = Awaited<ReturnType<typeof load>>[number]
