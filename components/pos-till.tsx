@@ -1,9 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Banknote, Check, Coins, CreditCard, Landmark, Lock, LogOut, Wallet, Minus, Plus, ScanLine, Search, Trash2, UserRound, X } from 'lucide-react'
+import { Banknote, Check, Coins, Receipt as ReceiptIcon, CreditCard, Landmark, Lock, LogOut, Wallet, Minus, Plus, ScanLine, Search, Trash2, UserRound, X } from 'lucide-react'
 import { useDialogFocus } from '@/components/use-dialog-focus'
 import { TENDER_LABEL, TENDER_METHODS, discountAmount, lbpDue, settleTenders, type ChangeCurrency, type TenderMethod } from '@/lib/pos-math'
+import ReceiptDialog from '@/components/pos-receipt-dialog'
 import { ApprovalDialog, CloseDialog, Modal, MovementDialog, OpenRegister, ShiftReport, lbpText, type Approval, type Approver } from '@/components/pos-register'
 import s from './pos-till.module.css'
 
@@ -15,7 +16,7 @@ type Variant = { id: string; name: string; sku: string; barcode: string | null; 
 type Product = { id: string; name: string; sku: string; barcode: string | null; price: number; image: string | null; stock: number | null; pool: string | null; pools: Record<string, number>; variants: Variant[] }
 type Line = { key: string; productId: string; variantId: string | null; name: string; price: number; quantity: number; pool: string | null; available: number | null }
 type TenderRow = { id: string; method: TenderMethod; amount: string }
-type Done = { orderNumber: string; total: number; change: number; changeCurrency: ChangeCurrency; changeLbp: number; cashReceived: number; tenders: { method: TenderMethod; amount: number; lbp?: number }[] }
+type Done = { email: string; phone: string; orderNumber: string; total: number; change: number; changeCurrency: ChangeCurrency; changeLbp: number; cashReceived: number; tenders: { method: TenderMethod; amount: number; lbp?: number }[] }
 type Session = { shift: { id: string; status: string; register: { id: string; name: string }; openedAt: string; here: boolean } | null; registers: { id: string; name: string; busy: boolean }[]; rate: { lbpPerUsd: number; effectiveAt: string } | null; lbpStep: number; approvers: Approver[] }
 type ApprovalRequest = { reason: string; error: string; busy: boolean; run: (a: Approval) => Promise<string | null>; cancel: () => void }
 type Confirm = { title: string; body: string; confirm: string; onConfirm: () => void }
@@ -84,6 +85,10 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
   const [approval, setApproval] = useState<ApprovalRequest | null>(null)
   const [discountApproval, setDiscountApproval] = useState<Approval | null>(null)
   const [changeCurrency, setChangeCurrency] = useState<ChangeCurrency>('USD')
+  // Receipts (docs/pos-receipts-2026-12.md): the panel for one receipt, and the "find a receipt" box.
+  const [receiptFor, setReceiptFor] = useState<{ number: string; email: string; phone: string } | null>(null)
+  const [lookupOpen, setLookupOpen] = useState(false)
+  const [lookupNumber, setLookupNumber] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
   const pickerRef = useRef<HTMLDivElement>(null)
   const payRef = useRef<HTMLDivElement>(null)
@@ -269,6 +274,7 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
     const onKey = (e: KeyboardEvent) => {
       if (confirm) { if (e.key === 'Escape') { e.preventDefault(); setConfirm(null) } return }
       if (approval) { if (e.key === 'Escape' && !approval.busy) { e.preventDefault(); approval.cancel() } return }
+      if (receiptFor || lookupOpen) { if (e.key === 'Escape') { e.preventDefault(); setReceiptFor(null); setLookupOpen(false); focusSearch() } return }
       if (movementOpen || closeOpen || drawerOpen) { if (e.key === 'Escape' && !registerBusy) { e.preventDefault(); setMovementOpen(false); setCloseOpen(false); setDrawerOpen(false) } return }
       if (report) return
       // No register open here (or suspended): nothing to scan into.
@@ -460,7 +466,8 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
   const methods = TENDER_METHODS.filter(m => m !== 'CASH_LBP' || rate)
 
   const showDone = (o: any) => {
-    setDone({ orderNumber: o.orderNumber, total: o.grandTotal, change: o.change ?? 0, changeCurrency: o.changeCurrency ?? 'USD', changeLbp: o.changeLbp ?? 0, cashReceived: o.cashReceived ?? 0, tenders: o.tenders ?? [] })
+    // The customer's contact stays with the "sale complete" panel (for emailing the receipt), not in the next sale.
+    setDone({ email: customer.email, phone: customer.phone, orderNumber: o.orderNumber, total: o.grandTotal, change: o.change ?? 0, changeCurrency: o.changeCurrency ?? 'USD', changeLbp: o.changeLbp ?? 0, cashReceived: o.cashReceived ?? 0, tenders: o.tenders ?? [] })
     setPaying(false); setDiscountApproval(null)
     resetSale()
     search(query.trim())
@@ -504,6 +511,7 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
           {session?.shift?.here ? <span className={s.cashier}><Wallet size={16} aria-hidden="true"/> {session.shift.register.name}</span> : null}
           {rate ? <span className={s.cashier} title="Exchange rate used for pounds">1 $ = {rate.toLocaleString('en-US')} LBP</span> : null}
           <span className={s.cashier}><UserRound size={16} aria-hidden="true"/> {cashierName}</span>
+          {session?.shift?.here && session.shift.status === 'OPEN' ? <button type="button" className={s.ghost} onClick={() => { setLookupNumber(''); setLookupOpen(true) }}><ReceiptIcon size={16} aria-hidden="true"/> Receipts</button> : null}
           {session?.shift?.here && session.shift.status === 'OPEN' ? <button type="button" className={s.ghost} onClick={() => setDrawerOpen(true)}><Wallet size={16} aria-hidden="true"/> Drawer</button> : null}
           <button type="button" className={s.ghost} onClick={askSignOut}><LogOut size={16} aria-hidden="true"/> Sign out</button>
         </div>
@@ -682,6 +690,15 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
           </div>
         </Modal>
       ) : null}
+      {lookupOpen ? (
+        <Modal title="Find a receipt" onClose={() => setLookupOpen(false)}>
+          <form className={s.form} onSubmit={e => { e.preventDefault(); const n = lookupNumber.trim().replace(/^#/, ''); if (n) { setLookupOpen(false); setReceiptFor({ number: n, email: '', phone: '' }) } }}>
+            <label className={s.field}>Receipt number<input inputMode="numeric" autoComplete="off" value={lookupNumber} onChange={e => setLookupNumber(e.target.value)} placeholder="e.g. 1042"/></label>
+            <button type="submit" className={s.charge} disabled={!lookupNumber.trim()}>Show the receipt</button>
+          </form>
+        </Modal>
+      ) : null}
+      {receiptFor ? <ReceiptDialog number={receiptFor.number} email={receiptFor.email} phone={receiptFor.phone} onClose={() => { setReceiptFor(null); focusSearch() }}/> : null}
       {movementOpen ? <MovementDialog onSubmit={recordMovement} onClose={() => setMovementOpen(false)} busy={registerBusy} error={registerError} canApprove={canApprove}/> : null}
       {closeOpen ? <CloseDialog onSubmit={closeRegister} onClose={() => setCloseOpen(false)} busy={registerBusy} error={registerError}/> : null}
       {report ? <ShiftReport report={report} onDone={() => { setReport(null); loadSession(terminalId) }}/> : null}
@@ -694,6 +711,9 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
             <h2 id="pos-done-title">Sale #{done.orderNumber} complete</h2>
             {done.change > 0 ? <p className={s.doneChange}>Change to give: <strong>{done.changeCurrency === 'LBP' ? lbpText(done.changeLbp) : money(done.change)}</strong></p> : null}
             <p className={s.doneDetail}>{money(done.total)} · {done.tenders.map(t => t.method === 'CASH_LBP' ? `${TENDER_LABEL[t.method]} ${lbpText(t.lbp)}` : `${TENDER_LABEL[t.method]} ${money(t.amount)}`).join(' + ')}</p>
+            <div className={s.confirmRow}>
+              <button type="button" className={s.secondary} onClick={() => { const d = done; setDone(null); setReceiptFor({ number: d.orderNumber, email: d.email, phone: d.phone }) }}><ReceiptIcon size={16} aria-hidden="true"/> Receipt: print, email or WhatsApp</button>
+            </div>
             <button type="button" className={s.charge} onClick={finishDone}>New sale</button>
           </div>
         </div>

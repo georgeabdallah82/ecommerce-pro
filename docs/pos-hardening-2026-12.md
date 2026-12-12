@@ -50,7 +50,7 @@ update.
 | Phase | Scope | Depends on the owner |
 |---|---|---|
 | 2 + 5 | **Done**, see docs/pos-registers-2026-12.md: registers and shifts (open, close, float, counted vs expected), cash movements with manager PINs, **USD and LBP**: rates with history, the rate locked on each sale, per-currency drawer balances | done (one rate the owner sets; manager PINs) |
-| 3 | Receipts: 80 mm, 58 mm, A4, reprint (never a new sale), email, WhatsApp, PDF, lookup, template in Admin › Till | what a receipt must show by law in Lebanon |
+| 3 | **Done**, see docs/pos-receipts-2026-12.md: receipts on 80 mm, 58 mm and A4, reprints marked COPY (never a new sale), email, WhatsApp, the customer link and PDF, lookup, the template in Admin › Till | the accountant confirms the legal details (they are settings) |
 | 4 | Returns, exchanges, refunds at the till, built on the existing returns. Damaged items never go back on sale. Manager approval above set amounts | refund policy |
 | 6 | Barcodes: generate, assign, check unique, building on Barcode stickers | label printer model |
 | 7 | Till reports: sales, profit from cost snapshots, channel comparison, cashiers, CSV and Excel | — |

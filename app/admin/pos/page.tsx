@@ -5,6 +5,8 @@ import { getDiscountLimit } from '@/lib/pos'
 import { currentRate, getLbpStep, rateHistory } from '@/lib/pos-fx'
 import { getCloseTolerance } from '@/lib/pos-shift'
 import { configuredPosHost } from '@/lib/pos-host'
+import { RECEIPT_KEYS, getReceiptSettings } from '@/lib/pos-receipt'
+import { getInvoiceStore } from '@/lib/invoice'
 import TillSettings from '@/components/admin-till-settings'
 import ui from '@/components/admin-ui.module.css'
 
@@ -16,6 +18,11 @@ export const dynamic = 'force-dynamic'
 export default async function TillAdminPage() {
   const user = await requirePermission('settings.view')
   const host = configuredPosHost() || 'pos.<your domain>'
+  const [receiptRows, receiptNow, store] = await Promise.all([
+    db.setting.findMany({ where: { key: { in: Object.values(RECEIPT_KEYS) } }, select: { key: true, value: true } }),
+    getReceiptSettings(), getInvoiceStore(),
+  ])
+  const receiptRaw = Object.fromEntries(receiptRows.map(r => [r.key, r.value]))
   const [limit, step, tolerance, rate, history, registers, pin, shifts] = await Promise.all([
     getDiscountLimit(), getLbpStep(), getCloseTolerance(), currentRate(), rateHistory(20),
     db.posRegister.findMany({ orderBy: [{ status: 'asc' }, { name: 'asc' }], select: { id: true, name: true, status: true, shifts: { where: { status: { not: 'CLOSED' } }, select: { status: true }, take: 1 } } }),
@@ -35,6 +42,7 @@ export default async function TillAdminPage() {
         history={history.map(h => ({ id: h.id, lbpPerUsd: h.lbpPerUsd, effectiveAt: h.effectiveAt.toISOString(), by: people.get(h.setById) ?? 'Unknown', note: h.note }))}
         registers={registers.map(r => ({ id: r.id, name: r.name, status: r.status, open: r.shifts[0]?.status ?? null }))}
         pinSetAt={pin?.updatedAt.toISOString() ?? null}
+        receipt={{ raw: receiptRaw, now: receiptNow, store: { name: store.name, address: store.address, phone: store.phone } }}
         shifts={shifts.map(s => ({ id: s.id, register: s.register.name, cashier: people.get(s.cashierId) ?? 'Unknown', status: s.status, openedAt: s.openedAt.toISOString(), closedAt: s.closedAt?.toISOString() ?? null, diffUsd: s.status === 'CLOSED' ? (s.countedUsd ?? 0) - (s.expectedUsd ?? 0) : null, diffLbp: s.status === 'CLOSED' ? (s.countedLbp ?? 0) - (s.expectedLbp ?? 0) : null }))}
       />
     </div>
