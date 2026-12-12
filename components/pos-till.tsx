@@ -6,6 +6,7 @@ import { useDialogFocus } from '@/components/use-dialog-focus'
 import { OVERRIDE_REASONS, TENDER_LABEL, TENDER_METHODS, centsToLbp, discountAmount, lbpDue, settleTenders, type ChangeCurrency, type TenderMethod } from '@/lib/pos-math'
 import { MONEY_LABEL, REFUND_METHODS, type RefundMethod } from '@/lib/pos-returns-shared'
 import ReturnDialog, { type ExchangeCredit } from '@/components/pos-returns'
+import { useAdminAppearance } from '@/components/admin-appearance'
 import ReceiptDialog from '@/components/pos-receipt-dialog'
 import { ApprovalDialog, CloseDialog, Modal, MovementDialog, OpenRegister, ShiftReport, lbpText, type Approval, type Approver } from '@/components/pos-register'
 import s from './pos-till.module.css'
@@ -37,7 +38,6 @@ const METHOD_ICON = { CASH: Banknote, CASH_LBP: Coins, CARD: CreditCard, BANK_TR
 // Sales put on hold (docs/pos-retail-2026-12.md): kept in this browser, per cashier, for a working day, at most 10.
 // Lines and discount only, never customer details.
 const heldKey = (cashierId: string) => `pos.held.v1:${cashierId}`
-const THEME_KEY = 'pos.theme'
 const MAX_HELD = 10
 type Held = { id: string; label: string; lines: Line[]; discount: { type: 'amount' | 'percent'; value: string }; savedAt: number }
 type Account = { id: string; name: string; email: string; phone: string; storeCredit: number }
@@ -60,7 +60,9 @@ function QtyInput({ quantity, label, onCommit }: { quantity: number; label: stri
   return <input type="text" inputMode="numeric" pattern="[0-9]*" value={draft ?? String(quantity)} onChange={e => setDraft(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit() } }} onFocus={e => e.target.select()} aria-label={label}/>
 }
 
-export default function PosTill({ cashierId, cashierName, storeName, currency, canDiscount, discountLimit, canApprove }: { cashierId: string; cashierName: string; storeName: string; currency: string; canDiscount: boolean; discountLimit: number | null; canApprove: boolean }) {
+export default function PosTill({ cashierId, cashierName, storeName, logoUrl = null, logoDarkUrl = null, currency, canDiscount, discountLimit, canApprove }: { cashierId: string; cashierName: string; storeName: string; logoUrl?: string | null; logoDarkUrl?: string | null; currency: string; canDiscount: boolean; discountLimit: number | null; canApprove: boolean }) {
+  // Light or dark: the staff member's own Appearance, the same one the admin uses (components/admin-appearance.tsx).
+  const { resolved: theme, update: updateAppearance } = useAdminAppearance()
   const money = useCallback((cents: number) => { try { return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100) } catch { return `${currency} ${fromCents(cents)}` } }, [currency])
   const [query, setQuery] = useState('')
   const [products, setProducts] = useState<Product[]>([])
@@ -116,8 +118,6 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
   const [giftInfo, setGiftInfo] = useState<{ last4: string; balance: number; problem: string | null } | null>(null)
   const [giftError, setGiftError] = useState('')
   const [held, setHeld] = useState<Held[]>([])
-  // Light or dark (Phase 9): the device's choice until the cashier picks one on this till.
-  const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const [heldOpen, setHeldOpen] = useState(false)
   const [holdOpen, setHoldOpen] = useState(false)
   const [holdLabel, setHoldLabel] = useState('')
@@ -435,14 +435,8 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
   useEffect(() => {
     try { const list = JSON.parse(storage.get(heldKey(cashierId)) || '[]'); setHeld(Array.isArray(list) ? list.filter((h: Held) => Date.now() - h.savedAt < CART_MAX_AGE_MS).slice(0, MAX_HELD) : []) } catch { setHeld([]) }
   }, [cashierId])
-  useEffect(() => {
-    const saved = storage.get(THEME_KEY)
-    const media = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
-    const pick = () => setTheme(saved === 'light' || saved === 'dark' ? saved : media?.matches ? 'dark' : 'light')
-    pick()
-    if (saved !== 'light' && saved !== 'dark' && media) { media.addEventListener('change', pick); return () => media.removeEventListener('change', pick) }
-  }, [])
-  const toggleTheme = () => setTheme(t => { const next = t === 'dark' ? 'light' : 'dark'; storage.set(THEME_KEY, next); return next })
+  // The bar's sun / moon switches this staff member's Appearance, saved for them as in the admin.
+  const toggleTheme = () => updateAppearance({ theme: theme === 'dark' ? 'light' : 'dark' })
   const openPrice = (l: Line) => { setPriceFor(l); setPriceDraft(l.override ? fromCents(l.override.price) : ''); setPriceReason(OVERRIDE_REASONS.includes(l.override?.reason as any) ? l.override!.reason : l.override ? 'Other' : OVERRIDE_REASONS[0]); setPriceOther(l.override && !OVERRIDE_REASONS.includes(l.override.reason as any) ? l.override.reason : '') }
   const setPriceOverride = (l: Line, override: Line['override']) => { updateLines(list => list.map(x => x.key === l.key ? { ...x, override } : x)); setDiscountApproval(null); setPriceFor(null); focusSearch() }
   const saveHeld = (list: Held[]) => { setHeld(list); if (list.length) storage.set(heldKey(cashierId), JSON.stringify(list)); else storage.remove(heldKey(cashierId)) }
@@ -630,7 +624,7 @@ export default function PosTill({ cashierId, cashierName, storeName, currency, c
   return (
     <div className={s.till} data-theme={theme}>
       <header className={s.bar}>
-        <div className={s.brand}><strong>{storeName}</strong><span>POS</span></div>
+        <div className={s.brand}>{logoUrl ? <><img src={logoUrl} alt={storeName} className={`${s.brandLight} ${logoDarkUrl ? s.hasDark : ''}`}/>{logoDarkUrl ? <img src={logoDarkUrl} alt={storeName} className={s.brandDark}/> : null}</> : <strong>{storeName}</strong>}<span>POS</span></div>
         <div className={s.barRight}>
           {session?.shift?.here ? <span className={s.cashier}><Wallet size={16} aria-hidden="true"/> {session.shift.register.name}</span> : null}
           {rate ? <span className={s.cashier} title="Exchange rate used for pounds">1 $ = {rate.toLocaleString('en-US')} LBP</span> : null}

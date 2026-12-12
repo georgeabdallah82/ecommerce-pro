@@ -46,7 +46,9 @@ describe('applied to the admin only', () => {
   it('the pre-paint script only runs on admin pages and sets the level and effects', () => {
     const root = read('app/layout.tsx')
     const script = root.slice(root.indexOf('const adminThemeScript'), root.indexOf('\n', root.indexOf('const adminThemeScript')))
-    assert.ok(script.includes("if(location.pathname.startsWith('/admin'))"))
+    // Admin pages, and the POS (its own address or /pos), which wears the admin's look.
+    assert.ok(script.includes("if(location.pathname.startsWith('/admin')${posPage ? '||true' : ''})"))
+    assert.match(root, /const posPage = isPosHost\(requestHeaders\.get\('host'\)\) \|\| \(requestHeaders\.get\('x-pathname'\) \|\| ''\)\.startsWith\('\/pos'\)/)
     for (const part of ["localStorage.getItem('admin.appearance')", "d.style.setProperty('--lg-i'", "d.dataset.adminReflections='off'", "d.dataset.adminMotion='off'", "d.dataset.adminBg='off'", "matchMedia('(prefers-color-scheme: dark)')"]) assert.ok(script.includes(part), part)
   })
   it('every glass rule is scoped to the admin shell, and the storefront stylesheets never mention the glass', () => {
