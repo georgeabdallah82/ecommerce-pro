@@ -5,7 +5,9 @@ import { code128Bars } from '@/lib/code128'
 export const LABEL_LAYOUTS = {
   a4_24: { label: 'A4 sheet, 24 per page (70 x 37 mm)', paper: 'A4', page: 'A4', cols: 3, w: 70, h: 37, perPage: 24 },
   a4_40: { label: 'A4 sheet, 40 per page (52.5 x 29.7 mm)', paper: 'A4', page: 'A4', cols: 4, w: 52.5, h: 29.7, perPage: 40 },
+  roll_40x30: { label: 'Label printer (40 x 30 mm)', paper: '40 x 30 mm', page: '40mm 30mm', cols: 1, w: 40, h: 30, perPage: 1 },
   roll_50x30: { label: 'Label printer (50 x 30 mm)', paper: '50 x 30 mm', page: '50mm 30mm', cols: 1, w: 50, h: 30, perPage: 1 },
+  roll_58x40: { label: 'Label printer (58 x 40 mm)', paper: '58 x 40 mm', page: '58mm 40mm', cols: 1, w: 58, h: 40, perPage: 1 },
 } as const
 export type LabelLayoutKey = keyof typeof LABEL_LAYOUTS
 

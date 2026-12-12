@@ -1,9 +1,13 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useToast } from '@/components/admin-toast'
+import { useConfirm } from './admin-confirm'
+import { gtinTypo, isInStoreCode } from '@/lib/barcode-codes'
 import { createPortal } from 'react-dom'
 import Link from '@/components/admin-link'
-import { ArrowLeft, Printer, Search } from 'lucide-react'
+import { ArrowLeft, Barcode, Printer, Search } from 'lucide-react'
 import { money } from '@/lib/config'
 import { canEncode, code128Path } from '@/lib/code128'
 import { LABEL_LAYOUTS, labelPages, moduleWidthMm, type LabelLayoutKey } from '@/lib/labels'
@@ -29,7 +33,11 @@ function Sticker({ row, layout, showPrice, currency }: { row: LabelRow; layout: 
 
 // Products > Barcode stickers (app/admin/inventory/labels): choose how many of each, print on an
 // A4 sticker sheet or a label printer, then scan them in Stock count.
-export default function BarcodeLabels({ rows, currency }: { rows: LabelRow[]; currency: string }) {
+export default function BarcodeLabels({ rows, currency, canAssign = false }: { rows: LabelRow[]; currency: string; canAssign?: boolean }) {
+  const router = useRouter()
+  const toast = useToast()
+  const confirm = useConfirm()
+  const [assigning, setAssigning] = useState(false)
   const [qty, setQty] = useState<Record<string, number>>({})
   const [search, setSearch] = useState('')
   const [onlyNoBox, setOnlyNoBox] = useState(false)
@@ -50,6 +58,21 @@ export default function BarcodeLabels({ rows, currency }: { rows: LabelRow[]; cu
     return rows.filter(r => (!onlyNoBox || !r.fromBox) && (!q || `${r.name} ${r.variant} ${r.code}`.toLowerCase().includes(q)))
   }, [rows, search, onlyNoBox])
   const setAll = (n: (r: LabelRow) => number) => setQty(current => ({ ...current, ...Object.fromEntries(shown.filter(r => canEncode(r.code)).map(r => [r.key, n(r)])) }))
+
+  // Products with no barcode on the box get the shop's own codes (lib/barcodes.ts): EAN-13 from the in-store range.
+  const noBarcode = shown.filter(r => !r.fromBox)
+  const assign = async () => {
+    if (!noBarcode.length || assigning) return
+    if (!(await confirm({ title: `Give ${noBarcode.length} product${noBarcode.length === 1 ? '' : 's'} a shop barcode?`, message: 'Each product or option with no barcode gets a new 13-digit shop code. Barcodes already set are not changed.', confirmLabel: 'Give barcodes', tone: 'default' }))) return
+    setAssigning(true)
+    try {
+      const res = await fetch('/api/admin/inventory/barcodes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ keys: noBarcode.map(r => r.key) }) })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) { toast(data.error || 'The barcodes could not be given.', 'error'); return }
+      toast(`${data.assigned.length} barcode${data.assigned.length === 1 ? '' : 's'} given${data.skipped ? ` (${data.skipped} already had one)` : ''}`, 'success')
+      router.refresh()
+    } catch { toast('No connection. Try again.', 'error') } finally { setAssigning(false) }
+  }
 
   const stickers = useMemo(() => rows.flatMap(r => canEncode(r.code) ? Array.from({ length: Math.min(500, qty[r.key] || 0) }, () => r) : []), [rows, qty])
   const pages = labelPages(stickers, layout)
@@ -87,17 +110,21 @@ export default function BarcodeLabels({ rows, currency }: { rows: LabelRow[]; cu
         <button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => setAll(() => 1)}>1 of each</button>
         <button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => setAll(r => r.stock)}>As many as in stock</button>
         <button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => setAll(() => 0)}>None</button>
+        {canAssign && noBarcode.length > 0 && <button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={assign} disabled={assigning}><Barcode size={16} /> {assigning ? 'Giving barcodes…' : `Give shop barcodes to ${noBarcode.length} without one`}</button>}
       </div>
+      {canAssign && noBarcode.length > 0 && <p className={ui.muted}>Shop barcodes are 13-digit codes starting with 200, kept for use inside one shop, so they never clash with a barcode printed on a box. Each one is new and is printed on the stickers.</p>}
       {!shown.length ? <p className={ui.muted}>No products match.</p> : <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Labels to print"><table className={`${ui.table} ${ui.cardTable}`}>
         <thead><tr><th>Product</th><th>In stock</th><th>Stickers</th></tr></thead>
         <tbody>{shown.map(r => {
           const ok = canEncode(r.code)
           const tooThin = ok && moduleWidthMm(r.code, layout) < 0.25
+          const typo = r.fromBox && gtinTypo(r.code)
           return <tr key={r.key}>
             <td data-cell="primary">
               <Link className={ui.textLink} href={`/admin/products/${r.productId}`}>{r.name}</Link>{r.draft && <span className={b.badge}>Draft</span>}
               {r.variant && <div className={ui.muted}>{r.variant}</div>}
-              <div className={ui.muted}>{r.code}<span className={`${b.badge}${r.fromBox ? '' : ` ${b.badgeSku}`}`}>{r.fromBox ? 'Barcode' : 'SKU'}</span></div>
+              <div className={ui.muted}>{r.code}<span className={`${b.badge}${r.fromBox ? '' : ` ${b.badgeSku}`}`}>{r.fromBox ? (isInStoreCode(r.code) ? 'Shop barcode' : 'Barcode') : 'SKU'}</span></div>
+              {typo && <div className={b.warn}>The last digit of this barcode doesn&apos;t match the others: it was probably typed wrong. Check it against the box.</div>}
               {!ok && <div className={b.warn}>This code has characters a barcode can&apos;t hold. Change the product&apos;s SKU to plain letters and numbers.</div>}
               {tooThin && <div className={b.warn}>Long code: it may not scan on stickers this small. Choose a bigger size.</div>}
             </td>
