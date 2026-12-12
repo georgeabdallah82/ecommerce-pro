@@ -75,13 +75,26 @@ stored in the database: every payment and refund is written to the same records 
   price, new price, quantity, reason) and `overrideApprovedById`; the order history says "Price changed: … approved
   by …". Reports count the price actually charged.
 
-## Dark mode
+## The POS wears the admin's look
 
-- The POS follows the device (light or dark) until the cashier picks one with the sun / moon button in the bar; the
-  choice is kept on that till. Every colour on the screen comes from one set of colours, with a dark set; receipts
-  stay white paper. Checked with axe (WCAG 2.1 AA) in both modes: open register, selling, change price, sale complete.
-- Fixed on the way: while products loaded, the "Loading products…" text was faded with the grid below the readable
-  contrast; now only the product tiles fade.
+The POS used to have its own palette and a black bar. It now uses the admin's design system, the same as every
+admin page (docs/admin-liquid-glass-2026-12.md):
+
+- **Tokens.** Every POS colour, radius, shadow and the font (Inter) come from the admin's tokens
+  (`app/admin/admin-overhaul.css`), which `app/pos/page.tsx` now loads with `admin-glass.css`. The POS root carries
+  the admin marker (`adminShell posShell`), so the admin's scoped rules apply there too: the page colour and soft
+  brand glow, inputs, dropdowns and focus rings.
+- **Brand colour.** The accent follows the store's published Primary colour (`lib/admin-accent.ts`), as in the
+  admin: buttons, the selected payment method, links and highlights are the brand red. Text on light accent
+  backgrounds uses the stronger accent shade, so it stays readable (WCAG AA).
+- **Liquid Glass.** The bar is the admin's glass top bar; the cart, product tiles, search, gate cards and dialogs use
+  the admin's glass surfaces, hairlines and depth; buttons are the admin's buttons. The store's logo shows in the bar
+  (its dark version in dark mode) when one is set.
+- **Light or dark** is each staff member's own **Appearance**, the one the admin uses (`AdminAppearanceProvider`):
+  the sun / moon button in the POS bar changes it and saves it to the person's account, so the POS and the admin
+  stay the same. It is applied before the first paint on the POS address too (`app/layout.tsx`), like the admin.
+  The glass level and effects from Admin › Appearance apply on the POS as well.
+- The receipt keeps its white paper in both modes.
 
 ## Named POS
 
