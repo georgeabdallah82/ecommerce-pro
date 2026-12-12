@@ -22,4 +22,6 @@ export type ReceiptData = {
   rate: number | null; lbpTotal: number | null
   customer: { name: string; phone: string } | null
   refunded: boolean; link: string
+  returns: { at: string; amount: number; items: { name: string; quantity: number }[]; parts: { label: string; amount: number; lbp: number | null }[]; exchangeNumber: string | null }[]
+  exchangeFrom: string | null
 }

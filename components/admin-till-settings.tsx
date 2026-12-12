@@ -12,7 +12,7 @@ import till from '@/components/pos-till.module.css'
 // Admin > Till (app/admin/pos): registers, the LBP rate, the signed-in manager's PIN, till settings and recent shifts.
 type Props = {
   can: { settings: boolean; rates: boolean; approve: boolean; reports: boolean }
-  settings: { discountLimit: number; lbpStep: number; closeTolerance: number }
+  settings: { discountLimit: number; lbpStep: number; closeTolerance: number; returnApproval: number }
   rate: { lbpPerUsd: number; effectiveAt: string } | null
   history: { id: string; lbpPerUsd: number; effectiveAt: string; by: string; note: string | null }[]
   registers: { id: string; name: string; status: string; open: string | null }[]
@@ -40,9 +40,10 @@ export default function TillSettings({ can, settings, rate, history, registers, 
   const [limit, setLimit] = useState(String(settings.discountLimit))
   const [step, setStep] = useState(String(settings.lbpStep))
   const [tolerance, setTolerance] = useState((settings.closeTolerance / 100).toFixed(2))
-  const limitN = Math.round(Number(limit)), stepN = Math.round(Number(step)), tolN = Math.round(Number(tolerance) * 100)
-  const settingsInvalid = limit.trim() === '' || !(limitN >= 0 && limitN <= 100) || !(stepN >= 1) || !(tolN >= 0)
-  const saveSettings = (e: FormEvent) => { e.preventDefault(); if (!settingsInvalid) send('settings', '/api/admin/settings', 'PATCH', { settings: { 'pos.discountLimitPercent': String(limitN), 'pos.lbp.step': String(stepN), 'pos.close.toleranceCents': String(tolN) } }, 'Till settings saved') }
+  const [returnLimit, setReturnLimit] = useState((settings.returnApproval / 100).toFixed(2))
+  const limitN = Math.round(Number(limit)), stepN = Math.round(Number(step)), tolN = Math.round(Number(tolerance) * 100), retN = Math.round(Number(returnLimit) * 100)
+  const settingsInvalid = limit.trim() === '' || !(limitN >= 0 && limitN <= 100) || !(stepN >= 1) || !(tolN >= 0) || returnLimit.trim() === '' || !(retN >= 0)
+  const saveSettings = (e: FormEvent) => { e.preventDefault(); if (!settingsInvalid) send('settings', '/api/admin/settings', 'PATCH', { settings: { 'pos.discountLimitPercent': String(limitN), 'pos.lbp.step': String(stepN), 'pos.close.toleranceCents': String(tolN), 'pos.returns.approvalCents': String(retN) } }, 'Till settings saved') }
 
   // Rate
   const [newRate, setNewRate] = useState('')
@@ -73,7 +74,7 @@ export default function TillSettings({ can, settings, rate, history, registers, 
     paper: rc.paper, items: [{ name: 'Smart Organizer', sku: 'SKU-004', quantity: 2, unitPrice: 1000, total: 2000 }, { name: 'Daily Essentials Pack', sku: 'SKU-005', quantity: 1, unitPrice: 4500, total: 4500 }],
     subtotal: 6500, discount: 500, total: 6000, currency: 'USD', payments: [{ label: 'Cash USD', amount: 4000, lbp: null }, { label: 'Cash LBP', amount: 2000, lbp: 1_800_000 }],
     received: { usd: 5000, lbp: 1_800_000 }, change: { currency: 'USD', cents: 1000, lbp: 0 }, rate: rate?.lbpPerUsd ?? 90_000, lbpTotal: rc.showLbpTotal ? Math.ceil(6000 * (rate?.lbpPerUsd ?? 90_000) / 100 / 1000) * 1000 : null,
-    customer: null, refunded: false, link: '',
+    customer: null, refunded: false, link: '', returns: [], exchangeFrom: null,
   }
 
   // Shift report
@@ -157,7 +158,10 @@ export default function TillSettings({ can, settings, rate, history, registers, 
         <p id="till-step-help" className={ui.fieldHelp}>Change in pounds is rounded down to this; a payment up to half of it short is accepted.</p>
         <label className={ui.fieldLabel} htmlFor="till-tolerance">Drawer difference allowed without a manager ($)</label>
         <input id="till-tolerance" className={ui.input} inputMode="decimal" value={tolerance} onChange={e => setTolerance(e.target.value.replace(/[^0-9.]/g, ''))} disabled={!can.settings}/>
-        {settingsInvalid ? <p className={ui.alertDanger} role="alert">Check the values: discount 0 to 100, note at least 1, difference 0 or more.</p> : null}
+        <label className={ui.fieldLabel} htmlFor="till-return-approval">Returns from this amount need a manager ($)</label>
+        <input id="till-return-approval" className={ui.input} inputMode="decimal" value={returnLimit} onChange={e => setReturnLimit(e.target.value.replace(/[^0-9.]/g, ''))} disabled={!can.settings} aria-describedby="till-return-help"/>
+        <p id="till-return-help" className={ui.fieldHelp}>A return or exchange worth this much or more needs a manager&apos;s PIN. 0 means every return needs a manager.</p>
+        {settingsInvalid ? <p className={ui.alertDanger} role="alert">Check the values: discount 0 to 100, note at least 1, difference and return amount 0 or more.</p> : null}
         {can.settings ? <button type="submit" className={ui.btn} disabled={settingsInvalid || busy === 'settings'}>{busy === 'settings' ? 'Saving…' : 'Save'}</button> : <p className={ui.muted}>Only the owner can change till settings.</p>}
       </form>
 

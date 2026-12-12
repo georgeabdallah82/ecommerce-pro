@@ -207,9 +207,19 @@ model ReturnRequest {
   refundedAt    DateTime?
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
+  // A return made at the shop's till (lib/pos-returns.ts): the register shift and cashier, the manager who approved
+  // it, how the money went back (method, amount, pounds and rate, what left the drawer), the exchange sale it paid
+  // towards, and the till's own reference so a retried return is recorded once.
+  posShiftId    String?
+  cashierId     String?
+  approvedById  String?
+  refundJson    String?
+  exchangeOrderId String?
+  clientRef     String?      @unique
   items         ReturnItem[]
   @@index([orderId])
   @@index([status])
+  @@index([posShiftId])
 }
 
 model ReturnItem {

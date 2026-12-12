@@ -107,11 +107,21 @@ export async function addMovement(cashierId: string, terminalId: string, input: 
 // ---- What the drawer should hold, and the shift report ----
 type ShiftRow = { id: string; openingUsd: number; openingLbp: number }
 export async function summarize(client: any, shift: ShiftRow) {
-  const [orders, movements] = await Promise.all([
+  const [orders, movements, returns] = await Promise.all([
     client.order.findMany({ where: { posShiftId: shift.id }, select: { id: true, grandTotal: true, discountTotal: true, tendersJson: true, status: true } }),
     client.posCashMovement.findMany({ where: { shiftId: shift.id }, orderBy: { createdAt: 'asc' } }),
+    client.returnRequest.findMany({ where: { posShiftId: shift.id }, select: { refundAmount: true, refundJson: true } }),
   ])
   const byMethod: Record<string, number> = { CASH: 0, CASH_LBP: 0, CARD: 0, BANK_TRANSFER: 0 }
+  // Returns at this register (lib/pos-returns.ts): what went back, how, and the cash that left the drawer for it.
+  const refundsByMethod: Record<string, number> = {}
+  let refunds = 0, refundCount = 0, refundUsdOut = 0, refundLbpOut = 0
+  for (const r of returns) {
+    refundCount++; refunds += r.refundAmount
+    const j = r.refundJson ? JSON.parse(r.refundJson) : null
+    for (const p of j?.parts ?? []) refundsByMethod[p.method] = (refundsByMethod[p.method] ?? 0) + p.amount
+    refundUsdOut += j?.drawer?.usdOut ?? 0; refundLbpOut += j?.drawer?.lbpOut ?? 0
+  }
   let usdNet = 0, lbpNet = 0, lbpReceived = 0, sales = 0, discounts = 0, count = 0
   for (const o of orders) {
     count++; sales += o.grandTotal; discounts += o.discountTotal
@@ -127,9 +137,9 @@ export async function summarize(client: any, shift: ShiftRow) {
     else { moves.lbp += m.amount; if (m.amount > 0) moves.lbpIn += m.amount; else moves.lbpOut -= m.amount }
   }
   return {
-    count, sales, discounts, refunds: 0, byMethod, cashUsdNet: usdNet, cashLbpNet: lbpNet, lbpReceived, movements: moves, movementList: movements,
-    expectedUsd: shift.openingUsd + usdNet + moves.usd,
-    expectedLbp: shift.openingLbp + lbpNet + moves.lbp,
+    count, sales, discounts, refunds, refundCount, refundsByMethod, refundCash: { usd: refundUsdOut, lbp: refundLbpOut }, byMethod, cashUsdNet: usdNet, cashLbpNet: lbpNet, lbpReceived, movements: moves, movementList: movements,
+    expectedUsd: shift.openingUsd + usdNet + moves.usd - refundUsdOut,
+    expectedLbp: shift.openingLbp + lbpNet + moves.lbp - refundLbpOut,
   }
 }
 
@@ -169,7 +179,7 @@ export async function shiftReport(shiftId: string) {
   return {
     shift: { id: shift.id, status: shift.status, register: shift.register.name, cashier: people.get(shift.cashierId) ?? 'Unknown', openedAt: shift.openedAt, closedAt: shift.closedAt, openRate: shift.openRate, closeRate: shift.closeRate, note: shift.closeNote, closedBy: shift.closedById ? people.get(shift.closedById) ?? null : null, approvedBy: shift.closeApprovedById ? people.get(shift.closeApprovedById) ?? null : null },
     opening: { usd: shift.openingUsd, lbp: shift.openingLbp },
-    sales: { count: summary.count, total: summary.sales, discounts: summary.discounts, refunds: summary.refunds, byMethod: summary.byMethod, cashUsdNet: summary.cashUsdNet, cashLbpNet: summary.cashLbpNet, lbpReceived: summary.lbpReceived, average: summary.count ? Math.round(summary.sales / summary.count) : 0 },
+    sales: { count: summary.count, total: summary.sales, discounts: summary.discounts, refunds: summary.refunds, refundCount: summary.refundCount, refundsByMethod: summary.refundsByMethod, refundCash: summary.refundCash, net: summary.sales - summary.refunds, byMethod: summary.byMethod, cashUsdNet: summary.cashUsdNet, cashLbpNet: summary.cashLbpNet, lbpReceived: summary.lbpReceived, average: summary.count ? Math.round(summary.sales / summary.count) : 0 },
     movements: { ...summary.movements, list: summary.movementList.map((m: any) => ({ id: m.id, type: m.type, label: MOVEMENT_TYPES[m.type as MovementType]?.label ?? m.type, currency: m.currency, amount: m.amount, reason: m.reason, by: people.get(m.cashierId) ?? 'Unknown', approvedBy: m.approvedById ? people.get(m.approvedById) ?? null : null, at: m.createdAt })) },
     expected: { usd: closed ? shift.expectedUsd : summary.expectedUsd, lbp: closed ? shift.expectedLbp : summary.expectedLbp },
     counted: closed ? { usd: shift.countedUsd, lbp: shift.countedLbp } : null,
