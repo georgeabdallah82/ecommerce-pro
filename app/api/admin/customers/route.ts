@@ -1,4 +1,4 @@
-import { routeError } from '@/lib/api-error'
+import { routeError, authErrorReply } from '@/lib/api-error'
 import { hashPassword, requirePermission } from '@/lib/auth'
 import { audit } from '@/lib/audit'
 import { db } from '@/lib/prisma'
@@ -127,6 +127,8 @@ export async function POST(req: Request) {
     runInBackground(dispatchWebhookEvent('customer.created', { id: customer.id, name: customer.name, email: customer.email }).catch(error => console.error('[webhook] customer.created dispatch failed', error)))
     return json({ customer: { id: customer.id, name: customer.name, email: customer.email, phone: customer.phone, isActive: customer.isActive } }, { status: 201 })
   } catch (e) {
+    const authReply = authErrorReply(e)
+    if (authReply) return authReply
     console.error('[admin/customers] POST failed', e)
     return json({ error: 'Unable to create customer' }, { status: 500 })
   }

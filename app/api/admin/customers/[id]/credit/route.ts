@@ -1,3 +1,4 @@
+import { authErrorReply } from '@/lib/api-error'
 import { db } from '@/lib/prisma'
 import { requirePermission } from '@/lib/auth'
 import { audit } from '@/lib/audit'
@@ -42,6 +43,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       transactions,
     }, { headers: JSON_HEADERS })
   } catch (error) {
+    const authReply = authErrorReply(error, JSON_HEADERS)
+    if (authReply) return authReply
     console.error('[admin/customer-credit] GET failed', error)
     return json({ error: 'Unable to load customer wallet' }, { status: 500, headers: JSON_HEADERS })
   }
@@ -113,6 +116,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     return json(result, { headers: JSON_HEADERS })
   } catch (error) {
+    const authReply = authErrorReply(error, JSON_HEADERS)
+    if (authReply) return authReply
     const message = error instanceof Error ? error.message : ''
     // Nothing was kept: the adjustment could not run as one transaction (lib/prisma.ts). Ask for a retry.
     if (error instanceof Error && error.name === 'TransactionUnavailableError') return json({ error: error.message }, { status: 503, headers: JSON_HEADERS })

@@ -23,3 +23,13 @@ export function routeError(e: unknown, fallback: string, status = 400, headers?:
   console.error(`[api] ${fallback}:`, e)
   return json({ error: status >= 500 ? fallback : GENERIC_SERVER_ERROR }, init(500))
 }
+
+// For a route with its own catch block: the 401 / 403 reply when the error is a sign-in or permission error
+// (requireUser / requirePermission), otherwise null. Without it, a signed-out request to such a route fell through to
+// the route's 500, which also counted toward the owner's server-error alerts.
+export function authErrorReply(e: unknown, headers?: HeadersInit) {
+  if (e instanceof Error && (e.message === 'UNAUTHORIZED' || e.message === 'FORBIDDEN')) {
+    return json({ error: e.message }, headers ? { status: e.message === 'UNAUTHORIZED' ? 401 : 403, headers } : { status: e.message === 'UNAUTHORIZED' ? 401 : 403 })
+  }
+  return null
+}

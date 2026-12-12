@@ -1,3 +1,4 @@
+import { authErrorReply } from '@/lib/api-error'
 import { db } from '@/lib/prisma'
 import { requirePermission } from '@/lib/auth'
 import { audit } from '@/lib/audit'
@@ -35,6 +36,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     await audit(actor.id, 'customer_segment.added', 'User', id, { segmentId, segment: segment.name })
     return json({ segment }, { headers: JSON_HEADERS })
   } catch (error) {
+    const authReply = authErrorReply(error, JSON_HEADERS)
+    if (authReply) return authReply
     console.error('[admin/customer-segments] POST failed', error)
     return json({ error: 'Unable to add customer segment' }, { status: 500, headers: JSON_HEADERS })
   }
@@ -61,6 +64,8 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     await audit(actor.id, 'customer_segment.removed', 'User', id, { segmentId })
     return json({ ok: true }, { headers: JSON_HEADERS })
   } catch (error) {
+    const authReply = authErrorReply(error, JSON_HEADERS)
+    if (authReply) return authReply
     console.error('[admin/customer-segments] DELETE failed', error)
     return json({ error: 'Unable to remove customer segment' }, { status: 500, headers: JSON_HEADERS })
   }
