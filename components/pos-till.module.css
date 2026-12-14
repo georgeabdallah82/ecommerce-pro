@@ -255,3 +255,11 @@
 .till :is(input, textarea)::placeholder { color: var(--admin-muted-soft, var(--muted)); }
 .priceLink { justify-self: start; align-self: flex-start; margin-top: 2px; padding: 0; border: 0; background: none; color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .till :is(h1, h2, h3) { color: var(--text); }
+
+/* My sales (components/pos-my-shift.tsx): the cashier's own shift and day. */
+.myShiftBar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.activityList { list-style: none; padding: 0; margin: 0; }
+.activityList li { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.activityList li > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.activityItems { overflow-wrap: anywhere; }
+.activityEnd { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }

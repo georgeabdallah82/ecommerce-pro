@@ -1,0 +1,42 @@
+/* Admin › POS › Day report (components/admin-pos-day.tsx). The admin's own cards and tables; only the layout is here. */
+.page { display: grid; gap: 16px; width: 100%; max-width: 1180px; margin-inline: auto; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.controls input { width: auto; }
+.body { display: grid; gap: 16px; }
+.body[aria-busy='true'] { opacity: .6; transition: opacity .2s; }
+.skeleton { min-height: 320px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.kpi { display: grid; gap: 6px; padding: 18px; }
+.kpi strong { font-size: 26px; color: var(--admin-ink); font-variant-numeric: tabular-nums; }
+.card { display: grid; gap: 10px; padding: 20px 22px; min-width: 0; }
+.h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: var(--admin-ink); }
+.h3 { margin: 6px 0 0; font-size: 14px; font-weight: 750; color: var(--admin-ink); }
+.grid { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 2px 24px; }
+.grid div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--admin-border-soft); }
+.grid dt { color: var(--admin-muted); }
+.grid dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+.twoCol { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.dense td { vertical-align: top; font-variant-numeric: tabular-nums; }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--admin-border-soft); font-size: 13.5px; }
+.list li > strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hours { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.hours li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+.bar { height: 10px; border-radius: 999px; background: var(--admin-border-soft); overflow: hidden; }
+.bar span { display: block; height: 100%; border-radius: inherit; background: var(--admin-accent); }
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--admin-border-soft); font-size: 13.5px; }
+.timeline time { color: var(--admin-muted); font-variant-numeric: tabular-nums; }
+.timeline strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.timeline li[data-kind='open'], .timeline li[data-kind='close'], .timeline li[data-kind='rate'] { font-weight: 650; }
+.ok { color: var(--admin-success); }
+.over { color: var(--admin-warning); }
+.short { color: var(--admin-danger); }
+@media (max-width: 860px) { .twoCol { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .card { padding: 16px; } .head { align-items: stretch; } }
+@media print {
+  .controls { display: none; }
+  .page { max-width: none; }
+  .body[aria-busy='true'] { opacity: 1; }
+}
