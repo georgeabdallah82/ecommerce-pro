@@ -12,6 +12,8 @@ process.env.AUTH_SECRET ||= 'db-test-auth-secret-0123456789abcdef'
 const stamp = `RTL-${Date.now()}`
 const T = 'rtl-test-terminal-1'
 const PHONE = `70${String(Date.now()).slice(-6)}`
+// The staff account's phone differs from the customer's in the last digit only (never the same number, whatever the clock says).
+const STAFF_PHONE = `${PHONE.slice(0, -1)}${(Number(PHONE.slice(-1)) + 1) % 10}`
 let db: any, pos: typeof import('@/lib/pos'), shifts: typeof import('@/lib/pos-shift'), returns: typeof import('@/lib/pos-returns'), bal: typeof import('@/lib/pos-balances'), receipt: typeof import('@/lib/pos-receipt')
 let productId = '', giftProductId = '', registerId = '', cashier: any, customer: any, staff: any
 const cardIds: string[] = []
@@ -23,7 +25,7 @@ before(async () => {
   productId = (await db.product.create({ data: { name: `${stamp} candle`, slug: stamp.toLowerCase(), sku: stamp, basePrice: 2000, status: 'ACTIVE', inventory: { create: { quantity: 50 } } } })).id
   giftProductId = (await db.product.create({ data: { name: `${stamp} gift card`, slug: `${stamp.toLowerCase()}-gift`, sku: `${stamp}-GIFT`, basePrice: 5000, status: 'ACTIVE', giftCard: true, trackInventory: false } })).id
   const make = (tag: string, role: string, phone: string | null) => db.user.create({ data: { email: `${stamp.toLowerCase()}-${tag}@example.com`, name: `Layla ${tag} Haddad`, role, phone, passwordHash: 'not-a-real-hash' }, select: { id: true, name: true, email: true, role: true } })
-  cashier = await make('cashier', 'SUPPORT', null); customer = await make('customer', 'CUSTOMER', `+961 ${PHONE}`); staff = await make('staff', 'SUPPORT', `+961 ${PHONE.slice(0, -1)}9`)
+  cashier = await make('cashier', 'SUPPORT', null); customer = await make('customer', 'CUSTOMER', `+961 ${PHONE}`); staff = await make('staff', 'SUPPORT', `+961 ${STAFF_PHONE}`)
   await db.walletTransaction.create({ data: { userId: customer.id, amount: 3000, currency: 'USD', type: 'REFUND', reason: 'test credit', referenceId: `${stamp}-seed` } })
   registerId = (await db.posRegister.create({ data: { name: `${stamp} till` } })).id
   await shifts.openShift(cashier.id, { registerId, terminalId: T, openingUsd: 10_000, openingLbp: 0 })
@@ -62,7 +64,7 @@ describe('customers, store credit and gift cards at the POS', () => {
     assert.equal(found[0].name, 'Layla H.')
     assert.doesNotMatch(found[0].email + found[0].phone, new RegExp(PHONE.slice(0, 5)))
     assert.equal(found[0].storeCredit, 3000)
-    assert.deepEqual(await bal.findCustomers(`${PHONE.slice(0, -1)}9`, 'USD'), [])
+    assert.deepEqual(await bal.findCustomers(STAFF_PHONE, 'USD'), [])
     await assert.rejects(pos.createPosSale(cashier, { clientRef: ref(), terminalId: T, expectedTotal: 2000, lines: [{ productId, quantity: 1 }], tenders: [{ method: 'CASH', amount: 2000 }], customer: { accountId: staff.id } } as any, LIMITS), /not available/)
   })
 
