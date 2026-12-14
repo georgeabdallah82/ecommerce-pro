@@ -148,6 +148,9 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
   useDialogFocus(!!picker, pickerRef)
   useDialogFocus(paying, payRef)
   useDialogFocus(!!done, doneRef)
+  // Enter on the done screen starts the next sale: start on "New sale", not on the receipt button above it.
+  const newSaleRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => { if (done) newSaleRef.current?.focus({ preventScroll: true }) }, [done])
   useDialogFocus(!!confirm, confirmRef)
   const focusSearch = () => setTimeout(() => searchRef.current?.focus(), 0)
   const finishDone = () => { setDone(null); focusSearch() }
@@ -916,7 +919,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
             <div className={s.confirmRow}>
               <button type="button" className={s.secondary} onClick={() => { const d = done; setDone(null); setReceiptFor({ number: d.orderNumber, email: d.email, phone: d.phone }) }}><ReceiptIcon size={16} aria-hidden="true"/> Receipt: print, email or WhatsApp</button>
             </div>
-            <button type="button" className={s.charge} onClick={finishDone}>New sale</button>
+            <button ref={newSaleRef} type="button" className={s.charge} onClick={finishDone}>New sale</button>
           </div>
         </div>
       ) : null}
