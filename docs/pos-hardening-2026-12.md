@@ -56,7 +56,7 @@ update.
 | 7 | **Done**, see docs/pos-reports-2026-12.md: Reports › Till: net sales, profit from costs kept with each sale, till vs online, payment methods, cashiers, registers, days, busy hours, products; Excel and CSV | — |
 | 8 | **Done**, see docs/pos-retail-2026-12.md: held sales, customer accounts by phone or email, gift cards (pay, sell, refund) and store credit (pay, refund) at the till | loyalty earning rules |
 | 9 | **Done**, see docs/pos-retail-2026-12.md: price changes approved by a manager's PIN, the POS in the admin's own look (tokens, brand colour, Liquid Glass, per-person light/dark), named POS, Admin › POS page spacing | — |
-| 10 | Security, database and full regression testing before calling the POS production-ready | — |
+| 10 | **Done**, see docs/pos-final-report-2026-12.md: books test on real PostgreSQL, security guard tests, live security sweep, every walkthrough rerun, phone and tablet check, and the final report | the set-up in the report's section 9 |
 
 ## Database (Phase 1)
 

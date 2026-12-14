@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, it } from 'node:test'
+
+// Phase 10 (docs/pos-final-report-2026-12.md): the POS's security rules, kept true for every route that exists now
+// and every route added later. The same rules were checked live against the built Worker with real sessions.
+const read = (path: string) => readFileSync(path, 'utf8')
+const routes = (dir: string): string[] => readdirSync(dir).flatMap(name => { const p = join(dir, name); return statSync(p).isDirectory() ? routes(p) : name === 'route.ts' ? [p] : [] })
+const posRoutes = routes('app/api/pos')
+
+describe('POS security (every route)', () => {
+  it('every POS route needs a signed-in staff member with the POS permission (or checks one itself)', () => {
+    assert.ok(posRoutes.length >= 12, `${posRoutes.length} routes`)
+    for (const path of posRoutes) {
+      const src = read(path)
+      const handlers = [...src.matchAll(/export async function (GET|POST|PUT|PATCH|DELETE)\b[\s\S]*?(?=\nexport async function|\n*$)/g)]
+      assert.ok(handlers.length, path)
+      for (const h of handlers) assert.match(h[0], /await requirePermission\('pos\.sell'\)|await requireStaff\(\)[\s\S]*hasPermission\(/, `${path} ${h[1]}`)
+    }
+  })
+  it('POS answers are never cached', () => {
+    for (const path of posRoutes) assert.match(read(path), /no-store/, path)
+  })
+  it('money is written in one all-or-nothing transaction, never step by step', () => {
+    for (const path of ['lib/pos.ts', 'lib/pos-returns.ts', 'lib/pos-shift.ts', 'lib/barcodes.ts']) {
+      const src = read(path)
+      const txs = src.match(/\$transaction\(/g) || []
+      const required = src.match(/\{ requireTransaction: true \} as any\)/g) || []
+      assert.ok(txs.length > 0 && required.length >= txs.length, `${path}: ${txs.length} transactions, ${required.length} required`)
+    }
+  })
+  it('prices, totals, discounts and refunds are the server\'s: the POS screen only says what and how many', () => {
+    const pos = read('lib/pos.ts')
+    assert.match(pos, /const listPrice = variant\?\.price \?\? product\.basePrice/)
+    assert.match(pos, /Math\.round\(Number\(input\.expectedTotal\)\) !== priced\.total/)
+    assert.match(read('lib/pos-returns.ts'), /if \(value !== prepared\.value\) throw userError/)
+  })
+  it('lookups that could be guessed are limited per cashier and refused when the limit cannot be checked', () => {
+    for (const path of ['app/api/pos/customers/route.ts', 'app/api/pos/gift-cards/route.ts', 'app/api/pos/receipt/send/route.ts']) assert.match(read(path), /consumeDurableRateLimit\([^)]*failClosed: true/, path)
+  })
+  it('a manager PIN is hashed and locks after 5 wrong tries; staff approve only with pos.approve', () => {
+    const a = read('lib/pos-approval.ts')
+    assert.match(a, /export const PIN_MAX_TRIES = 5/)
+    assert.match(a, /verifyPassword\(pin, row\.pinHash\)/)
+    assert.match(a, /if \(hasPermission\(actor, 'pos\.approve'\)\) return/)
+  })
+  it('the cost of goods never reaches the POS screen', () => {
+    const pricing = read('lib/pos.ts').split('export async function priceCart')[1].split('// ---- Recording a sale')[0]
+    assert.doesNotMatch(pricing, /costPrice|unitCost/)
+    for (const path of ['app/api/pos/products/route.ts', 'app/api/pos/cart/route.ts']) assert.doesNotMatch(read(path), /costPrice|unitCost/, path)
+  })
+  it('customers are shown masked to cashiers, and only customer accounts can be put on a sale', () => {
+    const b = read('lib/pos-balances.ts')
+    assert.match(b, /email: maskEmail\(u\.email\), phone: maskTail\(u\.phone\)/)
+    assert.match(b, /where: \{ id, role: 'CUSTOMER', isActive: true \}/)
+  })
+})
