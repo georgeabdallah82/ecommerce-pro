@@ -8,6 +8,7 @@ import { MONEY_LABEL, REFUND_METHODS, type RefundMethod } from '@/lib/pos-return
 import ReturnDialog, { type ExchangeCredit } from '@/components/pos-returns'
 import { useAdminAppearance } from '@/components/admin-appearance'
 import ReceiptDialog from '@/components/pos-receipt-dialog'
+import MyShift from '@/components/pos-my-shift'
 import { ApprovalDialog, CloseDialog, Modal, MovementDialog, OpenRegister, ShiftReport, lbpText, type Approval, type Approver } from '@/components/pos-register'
 import s from './pos-till.module.css'
 
@@ -95,6 +96,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [movementOpen, setMovementOpen] = useState(false)
   const [closeOpen, setCloseOpen] = useState(false)
+  const [myShiftOpen, setMyShiftOpen] = useState(false)
   const [report, setReport] = useState<any>(null)
   const [approval, setApproval] = useState<ApprovalRequest | null>(null)
   const [discountApproval, setDiscountApproval] = useState<Approval | null>(null)
@@ -328,6 +330,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
       if (holdOpen || heldOpen) { if (e.key === 'Escape') { e.preventDefault(); setHoldOpen(false); setHeldOpen(false) } return }
       if (returnsOpen && !receiptFor) { if (e.key === 'Escape') { e.preventDefault(); setReturnsOpen(false); focusSearch() } return }
       if (receiptFor || lookupOpen) { if (e.key === 'Escape') { e.preventDefault(); setReceiptFor(null); setLookupOpen(false); focusSearch() } return }
+      if (myShiftOpen) { if (e.key === 'Escape') { e.preventDefault(); setMyShiftOpen(false); focusSearch() } return }
       if (movementOpen || closeOpen || drawerOpen) { if (e.key === 'Escape' && !registerBusy) { e.preventDefault(); setMovementOpen(false); setCloseOpen(false); setDrawerOpen(false) } return }
       if (report) return
       // No register open here (or suspended): nothing to scan into.
@@ -508,9 +511,17 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
       setCloseOpen(false); setReport(out.data.report); resetSale()
     } catch { setRegisterError('No connection. Try again.') } finally { setRegisterBusy(false) }
   }
+  const openShiftReport = async (id: string) => {
+    try {
+      const res = await fetch(`/api/pos/shift/report?id=${encodeURIComponent(id)}`, { cache: 'no-store' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) { setNotice({ tone: 'error', text: data.error || 'The report could not be loaded.' }); return }
+      setMyShiftOpen(false); setReport(data.report)
+    } catch { setNotice({ tone: 'error', text: 'No connection. Try again.' }) }
+  }
   const askClose = () => {
     setDrawerOpen(false)
-    if (lines.length) { setNotice({ tone: 'error', text: 'Finish or clear the current sale before closing the register.' }); return }
+    if (lines.length) { setNotice({ tone: 'error', text: 'Finish, hold or clear the current sale before ending the shift.' }); return }
     setRegisterError(''); setCloseOpen(true)
   }
   const signOut = async () => {
@@ -634,7 +645,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
           <span className={s.cashier}><UserRound size={16} aria-hidden="true"/> {cashierName}</span>
           {session?.shift?.here && session.shift.status === 'OPEN' ? <button type="button" className={s.ghost} onClick={() => { setLookupNumber(''); setLookupOpen(true) }}><ReceiptIcon size={16} aria-hidden="true"/> Receipts</button> : null}
           {session?.shift?.here && session.shift.status === 'OPEN' ? <button type="button" className={s.ghost} onClick={() => setReturnsOpen(true)}><Undo2 size={16} aria-hidden="true"/> Returns</button> : null}
-          {session?.shift?.here && session.shift.status === 'OPEN' ? <button type="button" className={s.ghost} onClick={() => setDrawerOpen(true)}><Wallet size={16} aria-hidden="true"/> Drawer</button> : null}
+          {session?.shift?.here && session.shift.status === 'OPEN' ? <button type="button" className={s.ghost} onClick={() => setDrawerOpen(true)}><Wallet size={16} aria-hidden="true"/> Shift</button> : null}
           <button type="button" className={s.ghost} onClick={toggleTheme} aria-pressed={theme === 'dark'} aria-label="Dark mode" title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>{theme === 'dark' ? <Sun size={16} aria-hidden="true"/> : <Moon size={16} aria-hidden="true"/>}</button>
           <button type="button" className={s.ghost} onClick={askSignOut}><LogOut size={16} aria-hidden="true"/> Sign out</button>
         </div>
@@ -840,11 +851,12 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
       ) : null}
 
       {drawerOpen && session?.shift ? (
-        <Modal title={`Drawer · ${session.shift.register.name}`} onClose={() => setDrawerOpen(false)}>
+        <Modal title={`Shift · ${session.shift.register.name} · since ${new Date(session.shift.openedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`} onClose={() => setDrawerOpen(false)}>
           <div className={s.options}>
+            <button type="button" className={s.option} onClick={() => { setDrawerOpen(false); setMyShiftOpen(true) }}><span>My sales: this shift and today</span></button>
             <button type="button" className={s.option} onClick={() => { setDrawerOpen(false); setRegisterError(''); setMovementOpen(true) }}><span>Cash in or out</span></button>
-            <button type="button" className={s.option} onClick={() => suspend(true)}><span>Suspend the register (step away)</span></button>
-            <button type="button" className={s.option} onClick={askClose}><span>Close the register and count the drawer</span></button>
+            <button type="button" className={s.option} onClick={() => suspend(true)}><span>Step away (lock the register)</span></button>
+            <button type="button" className={s.option} onClick={askClose}><span>End shift: count the drawer and close</span></button>
           </div>
         </Modal>
       ) : null}
@@ -856,7 +868,8 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
           </form>
         </Modal>
       ) : null}
-      {receiptFor ? <ReceiptDialog number={receiptFor.number} email={receiptFor.email} phone={receiptFor.phone} onClose={() => { setReceiptFor(null); focusSearch() }}/> : null}
+      {myShiftOpen ? <MyShift onClose={() => { setMyShiftOpen(false); focusSearch() }} onReceipt={n => setReceiptFor({ number: n, email: '', phone: '' })} onShiftReport={openShiftReport}/> : null}
+      {receiptFor ? <ReceiptDialog number={receiptFor.number} email={receiptFor.email} phone={receiptFor.phone} onClose={() => { setReceiptFor(null); if (!myShiftOpen) focusSearch() }}/> : null}
       {movementOpen ? <MovementDialog onSubmit={recordMovement} onClose={() => setMovementOpen(false)} busy={registerBusy} error={registerError} canApprove={canApprove}/> : null}
       {closeOpen ? <CloseDialog onSubmit={closeRegister} onClose={() => setCloseOpen(false)} busy={registerBusy} error={registerError}/> : null}
       {report ? <ShiftReport report={report} onDone={() => { setReport(null); loadSession(terminalId) }}/> : null}

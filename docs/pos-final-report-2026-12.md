@@ -87,6 +87,8 @@ what is still open. None of it blocks selling at the counter.
 | Price changes | Lower a line's price with a reason; manager PIN; recorded on the sale | Done and tested |
 | Look and dark mode | The admin's design tokens, brand colour and Liquid Glass. Light and dark saved for each person. Readable on phone and tablet | Done and tested (axe in light and dark) |
 | Named POS | "Till" renamed "POS" everywhere a person reads it (code names unchanged) | Done and tested |
+| Shifts and "My sales" (added after Phase 10) | A **Shift** button with the register and start time. **My sales**: the cashier's own totals and every sale, return and cash movement for this shift or today, with receipts. **End shift** counts the drawer blind. See docs/pos-day-report-2026-12.md | Done and tested |
+| POS day report (added after Phase 10) | Admin › POS › Day report: one day in full. Shifts and drawers, cashiers, registers, hours, every sale, return and cash movement, every manager approval, rate changes, products, the day in order. Print and Excel | Done and tested |
 | Offline sales | The cart survives a reload or a dropped connection, but **completing a sale needs the connection**. There is no offline queue | **Partly done**. A queued offline sale would need a decision on stock and payments made while offline |
 | Loyalty coins | Coins exist online, but no rule earns them | **Not done**: the owner decides the earning rule |
 
@@ -119,6 +121,7 @@ POS (pos.yallahaul.com). All need the **pos.sell** permission:
 | `POST/PATCH /api/pos/shift`, `POST /api/pos/shift/movement`, `GET /api/pos/shift/report` | Open and close a shift, cash in and out, shift report |
 | `GET/POST /api/pos/receipt`, `POST /api/pos/receipt/send` | Receipt lookup and reprint; send by email (rate-limited) |
 | `GET/POST /api/pos/returns` | Find a sale to return; make the return |
+| `GET /api/pos/shift/activity` | "My sales": the cashier's own shift or day (no drawer total, customers masked) |
 | `GET /api/pos/customers`, `GET /api/pos/gift-cards` | Customer lookup by full phone or email, masked; gift card balance. Both rate-limited and refused if the limit check fails |
 
 Admin (admin.yallahaul.com):
@@ -130,6 +133,7 @@ Admin (admin.yallahaul.com):
 | `/api/admin/pos/pin` | A manager sets their PIN | **pos.approve** |
 | `/api/admin/pos/shifts` | Shifts list and reports | reports.view or pos.approve |
 | `/api/admin/reports/till` | Reports › POS, Excel and CSV | reports.view |
+| `/api/admin/reports/pos-day` | The POS day report | reports.view |
 
 ## 6. Security
 

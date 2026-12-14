@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from '@/components/admin-link'
 import { AlertTriangle, Download, FileSpreadsheet } from 'lucide-react'
 import { money } from '@/lib/config'
 import { MONEY_LABEL } from '@/lib/pos-returns-shared'
@@ -55,7 +56,8 @@ export default function TillReport({ query, reloadKey }: { query: string; reload
   return <div className={s.wrap}>
     <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
       <p className={ui.muted} style={{ margin: 0 }}>{from} to {to} · amounts in {r.currency} · hours and days in {r.timezone} · sales on the day made, refunds on the day given</p>
-      <button type="button" className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} onClick={() => save(`pos-report-${stamp}.xlsx`, buildXlsx(sheets) as BlobPart, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}><FileSpreadsheet size={14} /> Download Excel</button>
+      <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}><Link className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} href="/admin/pos/day">One day in full</Link>
+      <button type="button" className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} onClick={() => save(`pos-report-${stamp}.xlsx`, buildXlsx(sheets) as BlobPart, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}><FileSpreadsheet size={14} /> Download Excel</button></span>
     </div>
     {sum.sales === 0 && sum.refundCount === 0 ? <div className={ui.alert}>No POS sales in these dates.</div> : null}
     {sum.costMissingUnits > 0 && <div className={s.estimate}><AlertTriangle size={16} /><div><strong>Profit is an estimate, probably too high.</strong> {sum.costMissingUnits} unit{sum.costMissingUnits === 1 ? '' : 's'} sold with no cost entered on the product.</div></div>}

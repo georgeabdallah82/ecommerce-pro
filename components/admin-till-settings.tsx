@@ -168,7 +168,7 @@ export default function TillSettings({ can, settings, rate, history, registers, 
 
       {can.reports ? (
         <section className={`${ui.card} ${p.card}`}>
-          <h2 className={p.heading}>Recent shifts</h2>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}><h2 className={p.heading}>Recent shifts</h2><a className={ui.textLink} href="/admin/pos/day">Day report</a></div>
           {shifts.length ? <div className={ui.tableWrap}><table className={ui.table}><caption className={ui.srOnly}>Recent shifts</caption><thead><tr><th scope="col">Register</th><th scope="col">Cashier</th><th scope="col">Opened</th><th scope="col">Status</th><th scope="col">Difference</th><th scope="col"><span className={ui.srOnly}>Report</span></th></tr></thead><tbody>{shifts.map(s => (
             <tr key={s.id}><td>{s.register}</td><td>{s.cashier}</td><td>{when(s.openedAt)}</td><td>{s.status === 'CLOSED' ? `Closed ${s.closedAt ? when(s.closedAt) : ''}` : s.status === 'SUSPENDED' ? 'Suspended' : 'Open'}</td><td>{s.diffUsd === null ? '—' : `${usdText(s.diffUsd)} · ${lbpText(s.diffLbp)}`}</td><td><button type="button" className={ui.textLink} onClick={() => openReport(s.id)}>Report</button></td></tr>))}</tbody></table></div> : <p className={ui.muted}>No shift yet.</p>}
         </section>

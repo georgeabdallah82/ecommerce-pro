@@ -8,6 +8,7 @@ import { getReturnApproval } from '@/lib/pos-returns'
 import { configuredPosHost } from '@/lib/pos-host'
 import { RECEIPT_KEYS, getReceiptSettings } from '@/lib/pos-receipt'
 import { getInvoiceStore } from '@/lib/invoice'
+import Link from '@/components/admin-link'
 import TillSettings from '@/components/admin-till-settings'
 import ui from '@/components/admin-ui.module.css'
 import pos from '@/components/admin-pos.module.css'
@@ -36,6 +37,7 @@ export default async function TillAdminPage() {
     <div className={pos.page}>
       <div className={pos.head}>
         <div><h1 className={ui.title}>POS</h1><p className={ui.muted}>The shop&apos;s POS runs at <strong>https://{host}</strong>. Staff sign in there with their usual staff account; a cashier needs a role with “POS (point of sale)” (Users &amp; roles).</p></div>
+        {hasPermission(user, 'reports.view') ? <div><Link className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} href="/admin/pos/day">Day report: everything that happened at the POS</Link></div> : null}
       </div>
       <TillSettings
         can={{ settings: hasPermission(user, 'settings.manage'), rates: hasPermission(user, 'pos.rates'), approve: hasPermission(user, 'pos.approve'), reports: hasPermission(user, 'reports.view') || hasPermission(user, 'pos.approve') }}
