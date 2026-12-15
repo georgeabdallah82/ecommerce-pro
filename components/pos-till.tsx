@@ -24,7 +24,7 @@ const paid = (l: Line) => l.override?.price ?? l.price
 const wire = (l: Line) => ({ productId: l.productId, variantId: l.variantId, quantity: l.quantity, ...(l.override ? { price: l.override.price, reason: l.override.reason } : {}) })
 type TenderRow = { id: string; method: TenderMethod; amount: string }
 type Done = { email: string; phone: string; orderNumber: string; total: number; change: number; changeCurrency: ChangeCurrency; changeLbp: number; cashReceived: number; tenders: { method: string; amount: number; lbp?: number }[]; credit: number; back: { method: string; amount: number; lbp?: number } | null; giftCards: { code: string; balance: number }[] }
-type Session = { shift: { id: string; status: string; register: { id: string; name: string }; openedAt: string; here: boolean } | null; registers: { id: string; name: string; busy: boolean }[]; rate: { lbpPerUsd: number; effectiveAt: string } | null; lbpStep: number; approvers: Approver[]; returnApprovalCents: number }
+type Session = { endedByManager?: { register: string; at: string; by: string } | null; shift: { id: string; status: string; register: { id: string; name: string }; openedAt: string; here: boolean } | null; registers: { id: string; name: string; busy: boolean }[]; rate: { lbpPerUsd: number; effectiveAt: string } | null; lbpStep: number; approvers: Approver[]; returnApprovalCents: number }
 type ApprovalRequest = { reason: string; error: string; busy: boolean; run: (a: Approval) => Promise<string | null>; cancel: () => void }
 type Confirm = { title: string; body: string; confirm: string; onConfirm: () => void }
 type Problem = { key: string; message: string }
@@ -652,7 +652,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
       </header>
 
       {!session ? <main className={s.gate}><p className={s.doneDetail} role="status">{sessionError || 'Loading the POS…'}</p></main>
-      : !session.shift ? <OpenRegister registers={session.registers} cashierName={cashierName} onOpen={openRegister} busy={registerBusy} error={registerError} onSignOut={askSignOut}/>
+      : !session.shift ? <OpenRegister ended={session.endedByManager ?? null} registers={session.registers} cashierName={cashierName} onOpen={openRegister} busy={registerBusy} error={registerError} onSignOut={askSignOut}/>
       : !session.shift.here ? <main className={s.gate}><div className={s.gateCard}><h1>Your register is open on another POS</h1><p className={s.doneDetail}>{session.shift.register.name} was opened on another POS. Sell or close it there, so its cash is counted in one place.</p><button type="button" className={s.textButton} onClick={askSignOut}>Sign out</button></div></main>
       : session.shift.status === 'SUSPENDED' ? <main className={s.gate}><div className={s.gateCard}><Lock size={36} aria-hidden="true"/><h1>{session.shift.register.name} is suspended</h1><p className={s.doneDetail}>No sale can be made until it is resumed.</p><button type="button" className={s.charge} onClick={() => suspend(false)}>Resume</button><button type="button" className={s.textButton} onClick={askSignOut}>Sign out</button></div></main>
       : <main className={s.work}>

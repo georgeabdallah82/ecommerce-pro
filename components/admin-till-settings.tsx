@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useToast } from '@/components/admin-toast'
 import { ShiftReport, lbpText, usdText } from '@/components/pos-register'
 import Receipt from '@/components/pos-receipt'
+import CloseShiftDialog, { type OpenShift } from '@/components/admin-pos-close-shift'
 import { RECEIPT_DEFAULT_FOOTER, RECEIPT_KEYS, type ReceiptData, type ReceiptPaper, type ReceiptSettings } from '@/lib/pos-receipt-shared'
 import ui from '@/components/admin-ui.module.css'
 import p from '@/components/admin-pos.module.css'
@@ -19,7 +20,7 @@ type Props = {
   registers: { id: string; name: string; status: string; open: string | null }[]
   pinSetAt: string | null
   receipt: { raw: Record<string, string>; now: ReceiptSettings; store: { name: string; address: string; phone: string } }
-  shifts: { id: string; register: string; cashier: string; status: string; openedAt: string; closedAt: string | null; diffUsd: number | null; diffLbp: number | null }[]
+  shifts: { id: string; register: string; cashier: string; status: string; openedAt: string; closedAt: string | null; lastActivityAt: string; closedBy: string | null; diffUsd: number | null; diffLbp: number | null }[]
 }
 const when = (d: string) => new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -80,6 +81,8 @@ export default function TillSettings({ can, settings, rate, history, registers, 
 
   // Shift report
   const [report, setReport] = useState<any>(null)
+  const [closing, setClosing] = useState<OpenShift | null>(null)
+  const openShifts = shifts.filter(s => s.status !== 'CLOSED')
   const openReport = async (id: string) => {
     try { const res = await fetch(`/api/pos/shift/report?id=${encodeURIComponent(id)}`); const data = await res.json(); if (!res.ok) { toast(data.error || 'Could not load the report', 'error'); return } setReport(data.report) } catch { toast('No connection. Try again.', 'error') }
   }
@@ -166,13 +169,26 @@ export default function TillSettings({ can, settings, rate, history, registers, 
         {can.settings ? <button type="submit" className={ui.btn} disabled={settingsInvalid || busy === 'settings'}>{busy === 'settings' ? 'Saving…' : 'Save'}</button> : <p className={ui.muted}>Only the owner can change till settings.</p>}
       </form>
 
+      {(can.reports || can.approve) && openShifts.length ? (
+        <section className={`${ui.card} ${p.card}`} id="open-shifts" aria-labelledby="open-shifts-title">
+          <h2 id="open-shifts-title" className={p.heading}>Open now ({openShifts.length})</h2>
+          <p className={ui.muted}>Shifts not ended yet. If a cashier left without ending theirs, a manager counts the drawer and ends it here; the register is then free again.</p>
+          <ul className={p.openShifts}>{openShifts.map(s => (
+            <li key={s.id}>
+              <span><strong>{s.register}</strong> · {s.cashier} · since {when(s.openedAt)} · last used {when(s.lastActivityAt)}{s.status === 'SUSPENDED' ? ' · stepped away' : ''}</span>
+              {can.approve ? <button type="button" className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} onClick={() => setClosing(s)}>End this shift</button> : <span className={ui.muted}>A manager can end it</span>}
+            </li>
+          ))}</ul>
+        </section>
+      ) : null}
       {can.reports ? (
         <section className={`${ui.card} ${p.card}`}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}><h2 className={p.heading}>Recent shifts</h2><a className={ui.textLink} href="/admin/pos/day">Day report</a></div>
           {shifts.length ? <div className={ui.tableWrap}><table className={ui.table}><caption className={ui.srOnly}>Recent shifts</caption><thead><tr><th scope="col">Register</th><th scope="col">Cashier</th><th scope="col">Opened</th><th scope="col">Status</th><th scope="col">Difference</th><th scope="col"><span className={ui.srOnly}>Report</span></th></tr></thead><tbody>{shifts.map(s => (
-            <tr key={s.id}><td>{s.register}</td><td>{s.cashier}</td><td>{when(s.openedAt)}</td><td>{s.status === 'CLOSED' ? `Closed ${s.closedAt ? when(s.closedAt) : ''}` : s.status === 'SUSPENDED' ? 'Suspended' : 'Open'}</td><td>{s.diffUsd === null ? '—' : `${usdText(s.diffUsd)} · ${lbpText(s.diffLbp)}`}</td><td><button type="button" className={ui.textLink} onClick={() => openReport(s.id)}>Report</button></td></tr>))}</tbody></table></div> : <p className={ui.muted}>No shift yet.</p>}
+            <tr key={s.id}><td>{s.register}</td><td>{s.cashier}</td><td>{when(s.openedAt)}</td><td>{s.status === 'CLOSED' ? `Closed ${s.closedAt ? when(s.closedAt) : ''}${s.closedBy ? ` by ${s.closedBy}` : ''}` : s.status === 'SUSPENDED' ? 'Suspended' : 'Open'}</td><td>{s.diffUsd === null ? '—' : `${usdText(s.diffUsd)} · ${lbpText(s.diffLbp)}`}</td><td><button type="button" className={ui.textLink} onClick={() => openReport(s.id)}>Report</button></td></tr>))}</tbody></table></div> : <p className={ui.muted}>No shift yet.</p>}
         </section>
       ) : null}
+      {closing ? <CloseShiftDialog shift={closing} onClose={() => setClosing(null)} onDone={r => { setClosing(null); setReport(r); toast(`${closing.cashier}'s shift on ${closing.register} is ended`); router.refresh() }}/> : null}
       {report ? <div className={till.tillVars}><ShiftReport report={report} onDone={() => setReport(null)}/></div> : null}
     </div>
   )

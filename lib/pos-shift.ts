@@ -167,6 +167,30 @@ export async function closeShift(cashierId: string, terminalId: string, input: {
   }, { requireTransaction: true } as any)
 }
 
+// ---- A manager ends a shift for a cashier who left without ending it (docs/pos-manager-close-2026-12.md) ----
+// The manager counts the drawer and says why. The same rules as the cashier's own close: the shift is locked first,
+// so no sale can join it after this (one in progress is refused), and the count is refused if a sale landed while the
+// manager was counting. The manager is recorded as the one who closed it, and approves any difference above the
+// tolerance themself.
+export async function managerCloseShift(managerId: string, shiftId: string, input: { countedUsd: unknown; countedLbp: unknown; note?: unknown }) {
+  const note = String(input.note ?? '').trim().slice(0, 500)
+  if (note.length < 3) throw userError('Say why you are ending this shift, e.g. "Cashier left at 4 pm".')
+  const shift = await db.posShift.findUnique({ where: { id: String(shiftId || '') } })
+  if (!shift) throw userError('Shift not found.', 404)
+  if (shift.status === 'CLOSED') throw userError('This shift is already closed.', 409)
+  const countedUsd = validAmount('USD', input.countedUsd), countedLbp = validAmount('LBP', input.countedLbp)
+  const [rate, tolerance] = await Promise.all([currentRate(), getCloseTolerance()])
+  const before = await summarize(db, shift)
+  const diffCents = differenceCents(countedUsd - before.expectedUsd, countedLbp - before.expectedLbp, rate?.lbpPerUsd ?? null)
+  return db.$transaction(async (tx: any) => {
+    const closed = await tx.posShift.updateMany({ where: { id: shift.id, status: { in: ['OPEN', 'SUSPENDED'] } }, data: { status: 'CLOSED', registerOpenKey: null, cashierOpenKey: null, closedAt: new Date(), closedById: managerId } })
+    if (closed.count !== 1) throw userError('This shift was closed a moment ago.', 409)
+    const after = await summarize(tx, shift)
+    if (after.expectedUsd !== before.expectedUsd || after.expectedLbp !== before.expectedLbp) throw userError('A sale was recorded while you were counting. Count the drawer again.', 409, 'COUNT_AGAIN')
+    return tx.posShift.update({ where: { id: shift.id }, data: { expectedUsd: after.expectedUsd, expectedLbp: after.expectedLbp, countedUsd, countedLbp, closeRate: rate?.lbpPerUsd ?? null, closeNote: note, closeApprovedById: Math.abs(diffCents) > tolerance ? managerId : null } })
+  }, { requireTransaction: true } as any)
+}
+
 export async function shiftReport(shiftId: string) {
   const shift = await db.posShift.findUnique({ where: { id: shiftId }, include: { register: { select: { name: true } } } })
   if (!shift) return null
