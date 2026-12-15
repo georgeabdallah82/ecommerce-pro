@@ -21,7 +21,12 @@ export async function GET(req: Request) {
       db.posRegister.findMany({ where: { status: 'ACTIVE' }, orderBy: { name: 'asc' }, select: { id: true, name: true, shifts: { where: { status: { not: 'CLOSED' } }, select: { cashierId: true }, take: 1 } } }),
       currentRate(), getLbpStep(), listApprovers(), getReturnApproval(),
     ])
+    // A shift a manager ended for this cashier in the last day (they left without ending it): say so when they come
+    // back, so the cashier knows why their register is closed.
+    const ended = shift ? null : await db.posShift.findFirst({ where: { cashierId: cashier.id, status: 'CLOSED', closedById: { not: cashier.id }, closedAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } }, orderBy: { closedAt: 'desc' }, select: { closedAt: true, closedById: true, register: { select: { name: true } } } })
+    const endedBy = ended?.closedById ? await db.user.findUnique({ where: { id: ended.closedById }, select: { name: true, email: true } }) : null
     return json({
+      endedByManager: ended ? { register: ended.register.name, at: ended.closedAt, by: endedBy?.name?.trim() || endedBy?.email || 'A manager' } : null,
       shift: shift ? { id: shift.id, status: shift.status, register: shift.register, openedAt: shift.openedAt, here: !!terminalId && shift.terminalId === terminalId } : null,
       registers: registers.map(r => ({ id: r.id, name: r.name, busy: r.shifts.length > 0 })),
       rate: rate ? { lbpPerUsd: rate.lbpPerUsd, effectiveAt: rate.effectiveAt } : null,

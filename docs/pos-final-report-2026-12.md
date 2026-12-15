@@ -89,6 +89,7 @@ what is still open. None of it blocks selling at the counter.
 | Named POS | "Till" renamed "POS" everywhere a person reads it (code names unchanged) | Done and tested |
 | Shifts and "My sales" (added after Phase 10) | A **Shift** button with the register and start time. **My sales**: the cashier's own totals and every sale, return and cash movement for this shift or today, with receipts. **End shift** counts the drawer blind. See docs/pos-day-report-2026-12.md | Done and tested |
 | POS day report (added after Phase 10) | Admin › POS › Day report: one day in full. Shifts and drawers, cashiers, registers, hours, every sale, return and cash movement, every manager approval, rate changes, products, the day in order. Print and Excel | Done and tested |
+| A manager ends a shift a cashier left open | Admin › POS › Open now: count the drawer, give a reason, the register is free again. The cashier is told; it shows in the report and the day report. See docs/pos-manager-close-2026-12.md | Done and tested |
 | Offline sales | The cart survives a reload or a dropped connection, but **completing a sale needs the connection**. There is no offline queue | **Partly done**. A queued offline sale would need a decision on stock and payments made while offline |
 | Loyalty coins | Coins exist online, but no rule earns them | **Not done**: the owner decides the earning rule |
 
@@ -131,7 +132,7 @@ Admin (admin.yallahaul.com):
 | `/api/admin/pos/registers` | Registers | settings.view to see, settings.manage to change |
 | `/api/admin/pos/rates` | Exchange rate | settings.view or pos.rates to see, **pos.rates** to set |
 | `/api/admin/pos/pin` | A manager sets their PIN | **pos.approve** |
-| `/api/admin/pos/shifts` | Shifts list and reports | reports.view or pos.approve |
+| `/api/admin/pos/shifts` | Shifts list and reports; `POST` ends a shift a cashier left open | reports.view or pos.approve to see; **pos.approve** to end one |
 | `/api/admin/reports/till` | Reports › POS, Excel and CSV | reports.view |
 | `/api/admin/reports/pos-day` | The POS day report | reports.view |
 

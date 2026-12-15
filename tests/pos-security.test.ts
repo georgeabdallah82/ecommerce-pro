@@ -71,4 +71,16 @@ describe('POS security (every route)', () => {
     assert.match(day, /no-store/)
     assert.match(read('app/admin/pos/day/page.tsx'), /await requirePermission\('reports\.view'\)/)
   })
+
+  it('only a manager (pos.approve) can end another cashier\'s shift, and it needs a reason', () => {
+    const route = read('app/api/admin/pos/shifts/route.ts')
+    const post = route.slice(route.indexOf('export async function POST'))
+    assert.match(post, /const manager = await requirePermission\('pos\.approve'\)/)
+    assert.match(post, /await audit\(manager\.id, 'pos\.shift_closed_by_manager'/)
+    assert.match(post, /no-store|NO_STORE/)
+    const lib = read('lib/pos-shift.ts')
+    assert.match(lib, /if \(note\.length < 3\) throw userError\('Say why/)
+    assert.match(lib, /status: \{ in: \['OPEN', 'SUSPENDED'\] \} \}, data: \{ status: 'CLOSED', registerOpenKey: null, cashierOpenKey: null, closedAt: new Date\(\), closedById: managerId \}/)
+  })
 })
+

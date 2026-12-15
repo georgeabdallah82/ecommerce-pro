@@ -179,6 +179,7 @@ export async function posDayReport(day: string) {
     ...activity.sales.filter(s => s.overrides.length && s.overrideApprovedBy).map(s => ({ at: s.at, what: `Price change on sale #${s.number}: ${s.overrides.map(o => `${o.name} (${o.reason})`).join('; ')}`, amount: s.overrides.reduce((n, o) => n + (o.from - o.to) * o.quantity, 0), cashier: s.cashier, approvedBy: s.overrideApprovedBy })),
     ...activity.returns.filter(r => r.approvedBy).map(r => ({ at: r.at, what: `Refund for sale #${r.orderNumber ?? '?'}`, amount: r.amount, cashier: r.cashier, approvedBy: r.approvedBy })),
     ...activity.movements.filter(m => m.approvedBy).map(m => ({ at: m.at, what: `${m.label}: ${m.reason}`, amount: null as number | null, cashier: m.cashier, approvedBy: m.approvedBy })),
+    ...shifts.filter(s => s.closedBy && s.closedBy !== s.cashier && s.closedAt).map(s => ({ at: s.closedAt!, what: `Ended ${s.cashier}'s shift on ${s.register}: ${s.note ?? ''}`, amount: s.difference?.cents ?? null, cashier: s.cashier, approvedBy: s.closedBy })),
     ...shifts.filter(s => s.closeApprovedBy).map(s => ({ at: s.closedAt!, what: `Drawer difference when ${s.register} closed`, amount: s.difference?.cents ?? null, cashier: s.cashier, approvedBy: s.closeApprovedBy })),
   ].sort((a, b) => a.at.localeCompare(b.at))
 
@@ -186,7 +187,7 @@ export async function posDayReport(day: string) {
   const inDay = (t: string | null) => !!t && t >= since.toISOString() && t < until.toISOString()
   const timeline = [
     ...shifts.filter(s => inDay(s.openedAt)).map(s => ({ at: s.openedAt!, kind: 'open', text: `${s.cashier} opened ${s.register}`, amount: null as number | null })),
-    ...shifts.filter(s => inDay(s.closedAt)).map(s => ({ at: s.closedAt!, kind: 'close', text: `${s.cashier} closed ${s.register}${s.difference ? (s.difference.cents === 0 ? ', drawer exact' : `, drawer ${s.difference.cents > 0 ? 'over' : 'short'}`) : ''}`, amount: s.difference?.cents ?? null })),
+    ...shifts.filter(s => inDay(s.closedAt)).map(s => ({ at: s.closedAt!, kind: 'close', text: `${s.closedBy && s.closedBy !== s.cashier ? `${s.closedBy} ended ${s.cashier}'s shift on ${s.register} (${s.note ?? 'no reason given'})` : `${s.cashier} closed ${s.register}`}${s.difference ? (s.difference.cents === 0 ? ', drawer exact' : `, drawer ${s.difference.cents > 0 ? 'over' : 'short'}`) : ''}`, amount: s.difference?.cents ?? null })),
     ...activity.sales.map(s => ({ at: s.at, kind: 'sale', text: `Sale #${s.number} by ${s.cashier ?? 'unknown'}${s.register ? ` at ${s.register}` : ''}: ${s.units} item${s.units === 1 ? '' : 's'}`, amount: s.total })),
     ...activity.returns.map(r => ({ at: r.at, kind: 'return', text: `Return on sale #${r.orderNumber ?? '?'} by ${r.cashier ?? 'unknown'}${r.approvedBy ? `, approved by ${r.approvedBy}` : ''}`, amount: -r.amount })),
     ...activity.movements.map(m => ({ at: m.at, kind: 'cash', text: `${m.label} at ${m.register ?? 'register'} by ${m.cashier ?? 'unknown'}: ${m.reason}`, amount: m.currency === 'USD' ? m.amount : null, lbp: m.currency === 'LBP' ? m.amount : null })),

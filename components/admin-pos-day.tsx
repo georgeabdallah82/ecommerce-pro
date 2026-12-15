@@ -115,7 +115,7 @@ export default function AdminPosDay({ initialDay, today }: { initialDay: string;
             <thead><tr><th scope="col">Register</th><th scope="col">Cashier</th><th scope="col">Open</th><th scope="col">Sales</th><th scope="col">Net</th><th scope="col">Expected</th><th scope="col">Counted</th><th scope="col">Difference</th></tr></thead>
             <tbody>{r.shifts.map(x => <tr key={x.id}>
               <td>{x.register}</td><td>{x.cashier}</td>
-              <td>{atFull(x.openedAt)} → {x.closedAt ? atFull(x.closedAt) : <span className={`${ui.statusPill} ${ui.statusPillWarning}`}>{x.status === 'SUSPENDED' ? 'Stepped away' : 'Still open'}</span>}</td>
+              <td>{x.closedBy && x.closedBy !== x.cashier ? <small className={ui.muted} style={{ display: 'block' }}>Ended by {x.closedBy}</small> : null}{atFull(x.openedAt)} → {x.closedAt ? atFull(x.closedAt) : <><span className={`${ui.statusPill} ${ui.statusPillWarning}`}>{x.status === 'SUSPENDED' ? 'Stepped away' : 'Still open'}</span> <Link className={ui.textLink} href="/admin/pos#open-shifts">End it</Link></>}</td>
               <td>{x.sales}</td><td>{m(x.net)}</td>
               <td>{x.counted ? <>{m(x.expected.usd)}<br/>{lbp(x.expected.lbp)}</> : '—'}</td>
               <td>{x.counted ? <>{m(x.counted.usd)}<br/>{lbp(x.counted.lbp)}</> : '—'}</td>

@@ -30,9 +30,13 @@ export default async function TillAdminPage() {
     getDiscountLimit(), getLbpStep(), getCloseTolerance(), getReturnApproval(), currentRate(), rateHistory(20),
     db.posRegister.findMany({ orderBy: [{ status: 'asc' }, { name: 'asc' }], select: { id: true, name: true, status: true, shifts: { where: { status: { not: 'CLOSED' } }, select: { status: true }, take: 1 } } }),
     db.posManagerPin.findUnique({ where: { userId: user.id }, select: { updatedAt: true } }),
-    db.posShift.findMany({ orderBy: { openedAt: 'desc' }, take: 30, include: { register: { select: { name: true } } } }),
+    // Every shift still open, however old (a cashier may have left without ending it), and the latest closed ones.
+    Promise.all([
+      db.posShift.findMany({ where: { status: { not: 'CLOSED' } }, orderBy: { openedAt: 'asc' }, include: { register: { select: { name: true } } } }),
+      db.posShift.findMany({ where: { status: 'CLOSED' }, orderBy: { openedAt: 'desc' }, take: 30, include: { register: { select: { name: true } } } }),
+    ]).then(([open, closed]) => [...open, ...closed]),
   ])
-  const people = new Map((await db.user.findMany({ where: { id: { in: [...new Set([...history.map(h => h.setById), ...shifts.map(s => s.cashierId)])] } }, select: { id: true, name: true, email: true } })).map(u => [u.id, u.name?.trim() || u.email]))
+  const people = new Map((await db.user.findMany({ where: { id: { in: [...new Set([...history.map(h => h.setById), ...shifts.map(s => s.cashierId), ...shifts.map(s => s.closedById).filter((x): x is string => !!x)])] } }, select: { id: true, name: true, email: true } })).map(u => [u.id, u.name?.trim() || u.email]))
   return (
     <div className={pos.page}>
       <div className={pos.head}>
@@ -47,7 +51,7 @@ export default async function TillAdminPage() {
         registers={registers.map(r => ({ id: r.id, name: r.name, status: r.status, open: r.shifts[0]?.status ?? null }))}
         pinSetAt={pin?.updatedAt.toISOString() ?? null}
         receipt={{ raw: receiptRaw, now: receiptNow, store: { name: store.name, address: store.address, phone: store.phone } }}
-        shifts={shifts.map(s => ({ id: s.id, register: s.register.name, cashier: people.get(s.cashierId) ?? 'Unknown', status: s.status, openedAt: s.openedAt.toISOString(), closedAt: s.closedAt?.toISOString() ?? null, diffUsd: s.status === 'CLOSED' ? (s.countedUsd ?? 0) - (s.expectedUsd ?? 0) : null, diffLbp: s.status === 'CLOSED' ? (s.countedLbp ?? 0) - (s.expectedLbp ?? 0) : null }))}
+        shifts={shifts.map(s => ({ id: s.id, register: s.register.name, cashier: people.get(s.cashierId) ?? 'Unknown', status: s.status, openedAt: s.openedAt.toISOString(), closedAt: s.closedAt?.toISOString() ?? null, lastActivityAt: s.lastActivityAt.toISOString(), closedBy: s.closedById && s.closedById !== s.cashierId ? people.get(s.closedById) ?? 'a manager' : null, diffUsd: s.status === 'CLOSED' ? (s.countedUsd ?? 0) - (s.expectedUsd ?? 0) : null, diffLbp: s.status === 'CLOSED' ? (s.countedLbp ?? 0) - (s.expectedLbp ?? 0) : null }))}
       />
     </div>
   )

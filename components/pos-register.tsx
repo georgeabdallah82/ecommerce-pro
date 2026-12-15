@@ -55,7 +55,7 @@ export function ApprovalDialog({ reason, approvers, error, busy, onSubmit, onCan
 }
 
 // ---- Opening a register ----
-export function OpenRegister({ registers, cashierName, onOpen, busy, error, onSignOut }: { registers: { id: string; name: string; busy: boolean }[]; cashierName: string; onOpen: (r: { registerId: string; openingUsd: number; openingLbp: number }) => void; busy: boolean; error: string; onSignOut: () => void }) {
+export function OpenRegister({ registers, cashierName, onOpen, busy, error, onSignOut, ended = null }: { ended?: { register: string; at: string; by: string } | null; registers: { id: string; name: string; busy: boolean }[]; cashierName: string; onOpen: (r: { registerId: string; openingUsd: number; openingLbp: number }) => void; busy: boolean; error: string; onSignOut: () => void }) {
   const free = registers.filter(r => !r.busy)
   const [registerId, setRegisterId] = useState(free[0]?.id ?? '')
   const [usd, setUsd] = useState('')
@@ -65,6 +65,7 @@ export function OpenRegister({ registers, cashierName, onOpen, busy, error, onSi
     <main className={s.gate}>
       <form className={s.gateCard} onSubmit={submit}>
         <h1>Open a register</h1>
+        {ended ? <p className={s.noticeInfo} role="status">Your shift on {ended.register} was ended by {ended.by} at {new Date(ended.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}, who counted the drawer. Open a register to sell again.</p> : null}
         <p className={s.doneDetail}>{cashierName}, count the cash in the drawer before you start.</p>
         {registers.length ? (
           <fieldset className={s.registerChoice}>
@@ -153,6 +154,8 @@ export function ShiftReport({ report, onDone }: { report: any; onDone: () => voi
           <div><dt>Cashier</dt><dd>{r.shift.cashier}</dd></div>
           <div><dt>Opened</dt><dd>{when(r.shift.openedAt)}</dd></div>
           <div><dt>Closed</dt><dd>{when(r.shift.closedAt)}</dd></div>
+          {r.shift.closedBy && r.shift.closedBy !== r.shift.cashier ? <div><dt>Ended by</dt><dd>{r.shift.closedBy} (manager)</dd></div> : null}
+          {r.shift.approvedBy ? <div><dt>Difference approved by</dt><dd>{r.shift.approvedBy}</dd></div> : null}
           <div><dt>Rate at close</dt><dd>{r.shift.closeRate ? `${r.shift.closeRate.toLocaleString('en-US')} LBP/$` : '—'}</dd></div>
         </dl>
         <h3>Sales</h3>
