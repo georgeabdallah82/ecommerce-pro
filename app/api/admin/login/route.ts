@@ -19,7 +19,9 @@ const MAX_FAILED_ATTEMPTS = 8
 const LOCKOUT_MS = 15 * 60 * 1000
 
 export async function POST(request: Request) {
-  const form = await request.formData()
+  // A body that is not a form (JSON, or nothing) is a bad request, not a server error.
+  const form = await request.formData().catch(() => null)
+  if (!form) return NextResponse.json({ error: 'Invalid admin credentials' }, { status: 400, headers: { 'Cache-Control': 'no-store' } })
   const email = String(form.get('email') || '').toLowerCase().trim().slice(0, 254)
   const password = String(form.get('password') || '')
   const headers = { 'Cache-Control': 'no-store' }

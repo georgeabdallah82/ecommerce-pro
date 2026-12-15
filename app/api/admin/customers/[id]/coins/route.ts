@@ -1,3 +1,4 @@
+import { authErrorReply } from '@/lib/api-error'
 import { db } from '@/lib/prisma'
 import { requirePermission } from '@/lib/auth'
 import { audit } from '@/lib/audit'
@@ -23,6 +24,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       headers: { 'Cache-Control': 'private, no-store' },
     })
   } catch (error) {
+    const authReply = authErrorReply(error, { 'Cache-Control': 'private, no-store' })
+    if (authReply) return authReply
     console.error('[admin/customer-coins] GET failed', error)
     return json({ error: 'Unable to load customer coins' }, { status: 500, headers: { 'Cache-Control': 'private, no-store' } })
   }
@@ -88,11 +91,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
     return json(result, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (error) {
+    const authReply = authErrorReply(error)
+    if (authReply) return authReply
     const message = error instanceof Error ? error.message : ''
     // Nothing was kept: the adjustment could not run as one transaction (lib/prisma.ts). Ask for a retry.
     if (error instanceof Error && error.name === 'TransactionUnavailableError') return json({ error: error.message }, { status: 503 })
-    if (message === 'UNAUTHORIZED') return json({ error: 'Unauthorized' }, { status: 401 })
-    if (message === 'FORBIDDEN') return json({ error: 'Forbidden' }, { status: 403 })
     if (message === 'Coin balance cannot become negative') return json({ error: message }, { status: 409 })
     if (message.includes('Unique constraint')) return json({ error: 'A coin adjustment with this reference already exists.' }, { status: 409 })
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
