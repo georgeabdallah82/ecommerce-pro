@@ -174,14 +174,7 @@ export async function posDayReport(day: string) {
   const rateChanges = rates.map(r => ({ at: r.effectiveAt.toISOString(), lbpPerUsd: r.lbpPerUsd, by: people.get(r.setById) ?? null, note: r.note }))
 
   // Everything that needed a manager, in one list.
-  const approvals = [
-    ...activity.sales.filter(s => s.discountApprovedBy).map(s => ({ at: s.at, what: `Discount on sale #${s.number}`, amount: s.discount, cashier: s.cashier, approvedBy: s.discountApprovedBy })),
-    ...activity.sales.filter(s => s.overrides.length && s.overrideApprovedBy).map(s => ({ at: s.at, what: `Price change on sale #${s.number}: ${s.overrides.map(o => `${o.name} (${o.reason})`).join('; ')}`, amount: s.overrides.reduce((n, o) => n + (o.from - o.to) * o.quantity, 0), cashier: s.cashier, approvedBy: s.overrideApprovedBy })),
-    ...activity.returns.filter(r => r.approvedBy).map(r => ({ at: r.at, what: `Refund for sale #${r.orderNumber ?? '?'}`, amount: r.amount, cashier: r.cashier, approvedBy: r.approvedBy })),
-    ...activity.movements.filter(m => m.approvedBy).map(m => ({ at: m.at, what: `${m.label}: ${m.reason}`, amount: null as number | null, cashier: m.cashier, approvedBy: m.approvedBy })),
-    ...shifts.filter(s => s.closedBy && s.closedBy !== s.cashier && s.closedAt).map(s => ({ at: s.closedAt!, what: `Ended ${s.cashier}'s shift on ${s.register}: ${s.note ?? ''}`, amount: s.difference?.cents ?? null, cashier: s.cashier, approvedBy: s.closedBy })),
-    ...shifts.filter(s => s.closeApprovedBy).map(s => ({ at: s.closedAt!, what: `Drawer difference when ${s.register} closed`, amount: s.difference?.cents ?? null, cashier: s.cashier, approvedBy: s.closeApprovedBy })),
-  ].sort((a, b) => a.at.localeCompare(b.at))
+  const approvals = approvalsOf(activity, shifts)
 
   // The day as it happened, in order.
   const inDay = (t: string | null) => !!t && t >= since.toISOString() && t < until.toISOString()
@@ -199,3 +192,19 @@ export async function posDayReport(day: string) {
 
 const iso = (d: Date | string | null | undefined) => d ? new Date(d).toISOString() : null
 export type PosDayReport = Awaited<ReturnType<typeof posDayReport>>
+
+type Activity = Awaited<ReturnType<typeof loadActivity>>
+// Everything a manager approved or did for a cashier, in one list: discounts above the limit, price changes, refunds,
+// cash out, shifts a manager ended, and drawer differences. Shared by the day report and the manager activity log.
+export type ShiftForApprovals = { closedAt: string | null; cashier: string; register: string; closedBy: string | null; closeApprovedBy: string | null; note: string | null; difference: { cents: number } | null }
+export type ApprovalKind = 'discount' | 'price' | 'refund' | 'cash' | 'end_shift' | 'drawer'
+export function approvalsOf(activity: Pick<Activity, 'sales' | 'returns' | 'movements'>, shifts: ShiftForApprovals[]) {
+  return [
+    ...activity.sales.filter(s => s.discountApprovedBy).map(s => ({ kind: 'discount' as ApprovalKind, at: s.at, what: `Discount on sale #${s.number}`, amount: s.discount, cashier: s.cashier, approvedBy: s.discountApprovedBy })),
+    ...activity.sales.filter(s => s.overrides.length && s.overrideApprovedBy).map(s => ({ kind: 'price' as ApprovalKind, at: s.at, what: `Price change on sale #${s.number}: ${s.overrides.map(o => `${o.name} (${o.reason})`).join('; ')}`, amount: s.overrides.reduce((n, o) => n + (o.from - o.to) * o.quantity, 0), cashier: s.cashier, approvedBy: s.overrideApprovedBy })),
+    ...activity.returns.filter(r => r.approvedBy).map(r => ({ kind: 'refund' as ApprovalKind, at: r.at, what: `Refund for sale #${r.orderNumber ?? '?'}`, amount: r.amount, cashier: r.cashier, approvedBy: r.approvedBy })),
+    ...activity.movements.filter(m => m.approvedBy).map(m => ({ kind: 'cash' as ApprovalKind, at: m.at, what: `${m.label}: ${m.reason}`, amount: null as number | null, cashier: m.cashier, approvedBy: m.approvedBy })),
+    ...shifts.filter(s => s.closedBy && s.closedBy !== s.cashier && s.closedAt).map(s => ({ kind: 'end_shift' as ApprovalKind, at: s.closedAt!, what: `Ended ${s.cashier}'s shift on ${s.register}: ${s.note ?? ''}`, amount: s.difference?.cents ?? null, cashier: s.cashier, approvedBy: s.closedBy })),
+    ...shifts.filter(s => s.closeApprovedBy).map(s => ({ kind: 'drawer' as ApprovalKind, at: s.closedAt!, what: `Drawer difference when ${s.register} closed`, amount: s.difference?.cents ?? null, cashier: s.cashier, approvedBy: s.closeApprovedBy })),
+  ].sort((a, b) => a.at.localeCompare(b.at))
+}
