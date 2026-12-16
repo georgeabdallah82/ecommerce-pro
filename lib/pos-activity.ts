@@ -21,7 +21,7 @@ export async function loadActivity(scope: Scope, view: 'cashier' | 'admin') {
   const when = scope.since && scope.until ? { gte: scope.since, lt: scope.until } : undefined
   const shiftFilter = scope.shiftIds ? { in: scope.shiftIds } : undefined
   if (!when && !shiftFilter) throw userError('Choose a shift or a day.')
-  const [orders, returns, movements] = await Promise.all([
+  const [orders, returns, movements, accountPays] = await Promise.all([
     db.order.findMany({
       where: { channel: POS_CHANNEL, ...(shiftFilter ? { posShiftId: shiftFilter } : {}), ...(when ? { createdAt: when } : {}) },
       orderBy: { createdAt: 'asc' }, take: ACTIVITY_CAP + 1,
@@ -37,13 +37,18 @@ export async function loadActivity(scope: Scope, view: 'cashier' | 'admin') {
       where: { ...(shiftFilter ? { shiftId: shiftFilter } : {}), ...(when ? { createdAt: when } : {}) },
       orderBy: { createdAt: 'asc' }, take: ACTIVITY_CAP + 1,
     }),
+    // Payments toward customers' accounts (docs/pos-on-account-2026-12.md): at a register, or recorded in the admin.
+    db.customerAccountEntry.findMany({
+      where: { type: 'PAYMENT', ...(shiftFilter ? { shiftId: shiftFilter } : {}), ...(when ? { createdAt: when } : {}) },
+      orderBy: { createdAt: 'asc' }, take: ACTIVITY_CAP + 1,
+    }),
   ])
   // A list that cannot hold every row is refused, not cut short: its totals would be wrong.
-  if (orders.length > ACTIVITY_CAP || returns.length > ACTIVITY_CAP || movements.length > ACTIVITY_CAP) throw userError('There is too much activity to list here. Choose a shorter period.')
+  if (orders.length > ACTIVITY_CAP || returns.length > ACTIVITY_CAP || movements.length > ACTIVITY_CAP || accountPays.length > ACTIVITY_CAP) throw userError('There is too much activity to list here. Choose a shorter period.')
 
   const soldIds = [...new Set(returns.flatMap(r => r.items.map(i => i.orderItemId)))]
   const returnOrderIds = [...new Set(returns.map(r => r.orderId))]
-  const shiftIds = [...new Set([...orders.map(o => o.posShiftId), ...returns.map(r => r.posShiftId), ...movements.map(m => m.shiftId)].filter(Boolean) as string[])]
+  const shiftIds = [...new Set([...orders.map(o => o.posShiftId), ...returns.map(r => r.posShiftId), ...movements.map(m => m.shiftId), ...accountPays.map(a => a.shiftId)].filter(Boolean) as string[])]
   const [soldItems, returnOrders, shifts] = await Promise.all([
     soldIds.length ? db.orderItem.findMany({ where: { id: { in: soldIds } }, select: { id: true, name: true } }) : [],
     returnOrderIds.length ? db.order.findMany({ where: { id: { in: returnOrderIds } }, select: { id: true, orderNumber: true } }) : [],
@@ -55,7 +60,8 @@ export async function loadActivity(scope: Scope, view: 'cashier' | 'admin') {
   for (const t of tenders) { if (t?.discountApprovedById) peopleIds.add(t.discountApprovedById); if (t?.overrideApprovedById) peopleIds.add(t.overrideApprovedById) }
   for (const r of returns) { if (r.cashierId) peopleIds.add(r.cashierId); if (r.approvedById) peopleIds.add(r.approvedById) }
   for (const m of movements) { peopleIds.add(m.cashierId); if (m.approvedById) peopleIds.add(m.approvedById) }
-  const customerIds = [...new Set(orders.map(o => o.userId).filter(Boolean) as string[])]
+  for (const a of accountPays) if (a.actorId) peopleIds.add(a.actorId)
+  const customerIds = [...new Set([...orders.map(o => o.userId), ...accountPays.map(a => a.userId)].filter(Boolean) as string[])]
   const [people, customers] = await Promise.all([
     peopleIds.size ? db.user.findMany({ where: { id: { in: [...peopleIds] } }, select: { id: true, name: true, email: true } }) : [],
     customerIds.length ? db.user.findMany({ where: { id: { in: customerIds } }, select: { id: true, name: true, email: true, phone: true } }) : [],
@@ -102,7 +108,19 @@ export async function loadActivity(scope: Scope, view: 'cashier' | 'admin') {
     currency: m.currency, amount: m.amount, reason: m.reason, cashier: name(m.cashierId), approvedBy: name(m.approvedById), register: register.get(m.shiftId) ?? null, shiftId: m.shiftId,
   }))
 
-  return { sales, returns: returnRows, movements: movementRows, totals: activityTotals(sales, returnRows) }
+  const accountPayments = accountPays.map(a => {
+    const c = customerOf.get(a.userId)
+    return {
+      id: a.id, at: a.createdAt.toISOString(), method: String(a.method), amount: -a.amount, lbp: a.lbp, note: a.note,
+      cashier: name(a.actorId), register: (a.shiftId && register.get(a.shiftId)) || null, shiftId: a.shiftId,
+      // The cashier sees a short name; the owner sees the customer and can open their account.
+      customer: c ? (view === 'admin' ? { id: c.id, name: c.name?.trim() || c.email } : { id: null, name: shortName(c.name) }) : null,
+    }
+  })
+  const totals = activityTotals(sales, returnRows)
+  const accountReceived: Record<string, number> = {}
+  for (const a of accountPayments) accountReceived[a.method] = (accountReceived[a.method] ?? 0) + a.amount
+  return { sales, returns: returnRows, movements: movementRows, accountPayments, totals: { ...totals, accountReceived, accountReceivedTotal: accountPayments.reduce((n, a) => n + a.amount, 0) } }
 }
 
 type Money = { method: string; amount: number; lbp: number | null }
@@ -138,7 +156,7 @@ export async function myActivity(cashierId: string, scope: 'shift' | 'today', cu
   const shifts = scope === 'shift'
     ? (currentShiftId ? await db.posShift.findMany({ where: { id: currentShiftId, cashierId }, include: { register: { select: { name: true } } } }) : [])
     : await db.posShift.findMany({ where: { cashierId, openedAt: { lt: until }, OR: [{ closedAt: null }, { closedAt: { gte: since } }] }, orderBy: { openedAt: 'asc' }, include: { register: { select: { name: true } } } })
-  const activity = shifts.length ? await loadActivity({ shiftIds: shifts.map(s => s.id) }, 'cashier') : { sales: [], returns: [], movements: [], totals: activityTotals([], []) }
+  const activity = shifts.length ? await loadActivity({ shiftIds: shifts.map(s => s.id) }, 'cashier') : { sales: [], returns: [], movements: [], accountPayments: [], totals: { ...activityTotals([], []), accountReceived: {}, accountReceivedTotal: 0 } }
   return {
     scope, day: today, timezone,
     // No expected or counted cash for an open shift: the drawer is counted blind when the shift ends.
@@ -184,10 +202,11 @@ export async function posDayReport(day: string) {
     ...activity.sales.map(s => ({ at: s.at, kind: 'sale', text: `Sale #${s.number} by ${s.cashier ?? 'unknown'}${s.register ? ` at ${s.register}` : ''}: ${s.units} item${s.units === 1 ? '' : 's'}`, amount: s.total })),
     ...activity.returns.map(r => ({ at: r.at, kind: 'return', text: `Return on sale #${r.orderNumber ?? '?'} by ${r.cashier ?? 'unknown'}${r.approvedBy ? `, approved by ${r.approvedBy}` : ''}`, amount: -r.amount })),
     ...activity.movements.map(m => ({ at: m.at, kind: 'cash', text: `${m.label} at ${m.register ?? 'register'} by ${m.cashier ?? 'unknown'}: ${m.reason}`, amount: m.currency === 'USD' ? m.amount : null, lbp: m.currency === 'LBP' ? m.amount : null })),
+    ...activity.accountPayments.map(a => ({ at: a.at, kind: 'account', text: `Account payment from ${a.customer?.name ?? 'a customer'}${a.cashier ? ` taken by ${a.cashier}` : ''}${a.register ? ` at ${a.register}` : ''}`, amount: a.amount })),
     ...rateChanges.map(r => ({ at: r.at, kind: 'rate', text: `Rate set to ${r.lbpPerUsd.toLocaleString('en-US')} LBP/$${r.by ? ` by ${r.by}` : ''}`, amount: null })),
   ].sort((a, b) => a.at.localeCompare(b.at))
 
-  return { day, timezone, currency: summary.currency, since: since.toISOString(), until: until.toISOString(), summary, totals: activity.totals, shifts, sales: activity.sales, returns: activity.returns, movements: activity.movements, approvals, rateChanges, timeline }
+  return { day, timezone, currency: summary.currency, since: since.toISOString(), until: until.toISOString(), summary, totals: activity.totals, shifts, sales: activity.sales, returns: activity.returns, movements: activity.movements, accountPayments: activity.accountPayments, approvals, rateChanges, timeline }
 }
 
 const iso = (d: Date | string | null | undefined) => d ? new Date(d).toISOString() : null

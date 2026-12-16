@@ -10,6 +10,7 @@ import { currentRate, getLbpStep } from '@/lib/pos-fx'
 import { lockOpenShift, summarize } from '@/lib/pos-shift'
 import { approverFor, type Approval } from '@/lib/pos-approval'
 import { maskPhone } from '@/lib/pos-receipt'
+import { creditAccount } from '@/lib/pos-accounts'
 import { creditGiftCard, creditStoreCredit } from '@/lib/pos-balances'
 import { MAX_RETURN_LINES, MONEY_LABEL, RETURN_CONDITIONS, lineNetValues, refundPart, unitsRefund, type RefundPart, type ReturnCondition } from '@/lib/pos-returns-shared'
 
@@ -133,7 +134,20 @@ async function checkRefundRoute(client: any, order: any, parts: RefundPart[]) {
   const paid = parseJson(order.tendersJson)?.tenders ?? []
   const earlier = await client.returnRequest.findMany({ where: { orderId: order.id, refundJson: { not: null } }, select: { refundJson: true } })
   if (parts.some(p => p.method === 'STORE_CREDIT') && !order.userId) throw userError('This sale has no customer account, so store credit cannot be given. Refund another way.', 409)
-  for (const method of ['CARD', 'BANK_TRANSFER', 'GIFT_CARD'] as const) {
+  // Paid on account (docs/pos-on-account-2026-12.md): what was not paid cannot come back as money. The part of the sale
+  // paid on account goes back on the account; only what was really paid can be given back another way.
+  const sum = (list: any[], keep: (m: string) => boolean) => list.filter(p => keep(p.method)).reduce((n, p) => n + p.amount, 0)
+  const earlierParts = earlier.flatMap((r: any) => parseJson(r.refundJson)?.parts ?? [])
+  if (sum(paid, m => m === 'ON_ACCOUNT') > 0) {
+    // Exchange credit (items swapped for others) is not money given back, so it does not count here.
+    const money = (m: string) => m !== 'ON_ACCOUNT' && m !== 'EXCHANGE'
+    const paidOther = sum(paid, money)
+    const backOther = sum(earlierParts, money)
+    const nowOther = sum(parts, money)
+    if (nowOther > paidOther - backOther) throw userError(paidOther - backOther > 0 ? `This sale was paid on account: only ${((paidOther - backOther) / 100).toFixed(2)} can be given back another way. Put the rest back on the account.` : 'This sale was paid on account: the refund goes back on the account.', 409)
+  }
+  if (parts.some(p => p.method === 'ON_ACCOUNT') && !order.userId) throw userError('This sale has no customer account. Refund another way.', 409)
+  for (const method of ['CARD', 'BANK_TRANSFER', 'GIFT_CARD', 'ON_ACCOUNT'] as const) {
     const now = parts.filter(p => p.method === method).reduce((sum, p) => sum + p.amount, 0)
     if (!now) continue
     const took = paid.filter((t: any) => t.method === method).reduce((sum: number, t: any) => sum + t.amount, 0)
@@ -192,6 +206,7 @@ export async function writeReturn(tx: any, args: { actor: Actor; shiftId: string
   // Store credit goes to the customer's account; a gift card refund goes back onto the card that paid.
   for (const part of args.parts) {
     if (part.method === 'STORE_CREDIT') await creditStoreCredit(tx, { userId: order.userId, amount: part.amount, currency: order.currency, returnId: returnRequest.id, orderNumber: order.orderNumber })
+    if (part.method === 'ON_ACCOUNT') await creditAccount(tx, { userId: order.userId, amount: part.amount, currency: order.currency, returnId: returnRequest.id, orderNumber: order.orderNumber, shiftId: args.shiftId, actorId: actor.id })
     if (part.method === 'GIFT_CARD') {
       const card = (parseJson(order.tendersJson)?.tenders ?? []).find((t: any) => t.method === 'GIFT_CARD' && t.giftCardId)
       if (!card) throw userError('This sale was not paid by gift card. Refund another way.', 409)

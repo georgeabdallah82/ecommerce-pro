@@ -170,10 +170,12 @@ export function ShiftReport({ report, onDone }: { report: any; onDone: () => voi
           <div><dt>Bank transfer</dt><dd>{usdText(r.sales.byMethod.BANK_TRANSFER)}</dd></div>
           {r.sales.byMethod.GIFT_CARD ? <div><dt>Gift card</dt><dd>{usdText(r.sales.byMethod.GIFT_CARD)}</dd></div> : null}
           {r.sales.byMethod.STORE_CREDIT ? <div><dt>Store credit</dt><dd>{usdText(r.sales.byMethod.STORE_CREDIT)}</dd></div> : null}
+          {r.sales.byMethod.ON_ACCOUNT ? <div><dt>On account (to be paid later)</dt><dd>{usdText(r.sales.byMethod.ON_ACCOUNT)}</dd></div> : null}
           {r.sales.byMethod.EXCHANGE ? <div><dt>Paid by exchange credit</dt><dd>{usdText(r.sales.byMethod.EXCHANGE)}</dd></div> : null}
           <div><dt>Refunds{r.sales.refundCount ? ` (${r.sales.refundCount})` : ''}</dt><dd>{r.sales.refunds ? `−${usdText(r.sales.refunds)}` : usdText(0)}</dd></div>
           {Object.entries(r.sales.refundsByMethod ?? {}).map(([m, v]) => <div key={m}><dt>Refunded · {MONEY_LABEL[m] ?? m}</dt><dd>{usdText(v as number)}</dd></div>)}
           <div><dt>Net sales</dt><dd>{usdText(r.sales.net ?? r.sales.total)}</dd></div>
+          {Object.entries(r.accountPayments?.byMethod ?? {}).filter(([, v]) => v).map(([m, v]) => <div key={`acct-${m}`}><dt>Account payment · {MONEY_LABEL[m] ?? m}</dt><dd>{usdText(v as number)}</dd></div>)}
         </dl>
         <h3>Cash in and out</h3>
         {r.movements.list.length ? <ul className={s.moveList}>{r.movements.list.map((m: any) => <li key={m.id}><span>{m.label}: {m.reason}{m.approvedBy ? ` (approved by ${m.approvedBy})` : ''}</span><strong>{m.currency === 'USD' ? signed(m.amount, usdText) : signed(m.amount, lbpText)}</strong></li>)}</ul> : <p className={s.doneDetail}>None.</p>}
@@ -184,6 +186,7 @@ export function ShiftReport({ report, onDone }: { report: any; onDone: () => voi
             <tr><th scope="row">Opening float</th><td>{usdText(r.opening.usd)}</td><td>{lbpText(r.opening.lbp)}</td></tr>
             <tr><th scope="row">Cash sales (less change)</th><td>{signed(r.sales.cashUsdNet, usdText)}</td><td>{signed(r.sales.cashLbpNet, lbpText)}</td></tr>
             {r.sales.refundCash?.usd || r.sales.refundCash?.lbp ? <tr><th scope="row">Cash refunds</th><td>{signed(-r.sales.refundCash.usd, usdText)}</td><td>{signed(-r.sales.refundCash.lbp, lbpText)}</td></tr> : null}
+            {r.accountPayments?.cash?.usd || r.accountPayments?.cash?.lbp ? <tr><th scope="row">Account payments (cash)</th><td>{signed(r.accountPayments.cash.usd, usdText)}</td><td>{signed(r.accountPayments.cash.lbp, lbpText)}</td></tr> : null}
             <tr><th scope="row">Cash in / out</th><td>{signed(r.movements.usd, usdText)}</td><td>{signed(r.movements.lbp, lbpText)}</td></tr>
             <tr><th scope="row">Expected</th><td>{usdText(r.expected.usd)}</td><td>{lbpText(r.expected.lbp)}</td></tr>
             {r.counted ? <tr><th scope="row">Counted</th><td>{usdText(r.counted.usd)}</td><td>{lbpText(r.counted.lbp)}</td></tr> : null}

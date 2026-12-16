@@ -107,11 +107,20 @@ export async function addMovement(cashierId: string, terminalId: string, input: 
 // ---- What the drawer should hold, and the shift report ----
 type ShiftRow = { id: string; openingUsd: number; openingLbp: number }
 export async function summarize(client: any, shift: ShiftRow) {
-  const [orders, movements, returns] = await Promise.all([
+  const [orders, movements, returns, accountPays] = await Promise.all([
     client.order.findMany({ where: { posShiftId: shift.id }, select: { id: true, grandTotal: true, discountTotal: true, tendersJson: true, status: true } }),
     client.posCashMovement.findMany({ where: { shiftId: shift.id }, orderBy: { createdAt: 'asc' } }),
     client.returnRequest.findMany({ where: { posShiftId: shift.id }, select: { refundAmount: true, refundJson: true } }),
+    // Money customers paid toward their account at this register (docs/pos-on-account-2026-12.md): cash goes in the drawer.
+    client.customerAccountEntry.findMany({ where: { shiftId: shift.id, type: 'PAYMENT' }, select: { amount: true, method: true, lbp: true } }),
   ])
+  const accountPayments: Record<string, number> = {}
+  let accountUsdIn = 0, accountLbpIn = 0
+  for (const p of accountPays) {
+    accountPayments[p.method] = (accountPayments[p.method] ?? 0) - p.amount
+    if (p.method === 'CASH') accountUsdIn -= p.amount
+    if (p.method === 'CASH_LBP') accountLbpIn += p.lbp ?? 0
+  }
   const byMethod: Record<string, number> = { CASH: 0, CASH_LBP: 0, CARD: 0, BANK_TRANSFER: 0 }
   // Returns at this register (lib/pos-returns.ts): what went back, how, and the cash that left the drawer for it.
   const refundsByMethod: Record<string, number> = {}
@@ -138,8 +147,9 @@ export async function summarize(client: any, shift: ShiftRow) {
   }
   return {
     count, sales, discounts, refunds, refundCount, refundsByMethod, refundCash: { usd: refundUsdOut, lbp: refundLbpOut }, byMethod, cashUsdNet: usdNet, cashLbpNet: lbpNet, lbpReceived, movements: moves, movementList: movements,
-    expectedUsd: shift.openingUsd + usdNet + moves.usd - refundUsdOut,
-    expectedLbp: shift.openingLbp + lbpNet + moves.lbp - refundLbpOut,
+    accountPayments, accountCash: { usd: accountUsdIn, lbp: accountLbpIn },
+    expectedUsd: shift.openingUsd + usdNet + moves.usd - refundUsdOut + accountUsdIn,
+    expectedLbp: shift.openingLbp + lbpNet + moves.lbp - refundLbpOut + accountLbpIn,
   }
 }
 
@@ -203,6 +213,7 @@ export async function shiftReport(shiftId: string) {
   return {
     shift: { id: shift.id, status: shift.status, register: shift.register.name, cashier: people.get(shift.cashierId) ?? 'Unknown', openedAt: shift.openedAt, closedAt: shift.closedAt, openRate: shift.openRate, closeRate: shift.closeRate, note: shift.closeNote, closedBy: shift.closedById ? people.get(shift.closedById) ?? null : null, approvedBy: shift.closeApprovedById ? people.get(shift.closeApprovedById) ?? null : null },
     opening: { usd: shift.openingUsd, lbp: shift.openingLbp },
+    accountPayments: { byMethod: summary.accountPayments, cash: summary.accountCash },
     sales: { count: summary.count, total: summary.sales, discounts: summary.discounts, refunds: summary.refunds, refundCount: summary.refundCount, refundsByMethod: summary.refundsByMethod, refundCash: summary.refundCash, net: summary.sales - summary.refunds, byMethod: summary.byMethod, cashUsdNet: summary.cashUsdNet, cashLbpNet: summary.cashLbpNet, lbpReceived: summary.lbpReceived, average: summary.count ? Math.round(summary.sales / summary.count) : 0 },
     movements: { ...summary.movements, list: summary.movementList.map((m: any) => ({ id: m.id, type: m.type, label: MOVEMENT_TYPES[m.type as MovementType]?.label ?? m.type, currency: m.currency, amount: m.amount, reason: m.reason, by: people.get(m.cashierId) ?? 'Unknown', approvedBy: m.approvedById ? people.get(m.approvedById) ?? null : null, at: m.createdAt })) },
     expected: { usd: closed ? shift.expectedUsd : summary.expectedUsd, lbp: closed ? shift.expectedLbp : summary.expectedLbp },

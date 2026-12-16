@@ -1291,3 +1291,41 @@ model PosManagerPin {
   lockedUntil DateTime?
   updatedAt   DateTime  @updatedAt
 }
+
+// On-account sales (docs/pos-on-account-2026-12.md): a customer the shop lets take goods now and pay later. The
+// account holds the credit limit; the balance is the sum of its entries (what the customer owes, in cents).
+model CustomerAccount {
+  userId      String   @id
+  creditLimit Int      @default(0)
+  note        String?
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model CustomerAccountEntry {
+  id           String   @id @default(cuid())
+  userId       String
+  // CHARGE (a sale on account), PAYMENT (money received), REFUND (a return put back on the account), ADJUSTMENT
+  type         String
+  // + the customer owes more, - the customer owes less
+  amount       Int
+  currency     String
+  orderId      String?
+  returnId     String?
+  // PAYMENT: CASH, CASH_LBP, CARD, BANK_TRANSFER
+  method       String?
+  lbp          Int?
+  rate         Int?
+  // A payment taken at the POS: the shift whose drawer it went into
+  shiftId      String?
+  actorId      String?
+  approvedById String?
+  note         String?
+  clientRef    String?  @unique
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([shiftId])
+  @@index([createdAt])
+}

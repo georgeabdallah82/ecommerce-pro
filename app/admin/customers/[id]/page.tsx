@@ -1,4 +1,5 @@
 import { requirePermission } from '@/lib/auth'
+import { hasPermission } from '@/lib/permissions'
 import { db } from '@/lib/prisma'
 import CustomerDetailAdmin from '@/components/customer-detail-admin'
 import { sumCustomerSpend } from '@/lib/orders'
@@ -38,7 +39,7 @@ async function loadWalletAndCoins(id: string) {
 }
 
 export default async function CustomerDetail({ params }: { params: Promise<{ id: string }> }) {
-  await requirePermission('customers.view')
+  const viewer = await requirePermission('customers.view')
   const { id } = await params
   const customer = await db.user.findFirst({
     where: { id, role: 'CUSTOMER' },
@@ -80,5 +81,5 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
     availableTags,
     availableSegments,
   }))
-  return <CustomerDetailAdmin initial={serialized} />
+  return <CustomerDetailAdmin initial={serialized} canManageAccount={hasPermission(viewer, 'customers.manage')} />
 }

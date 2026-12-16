@@ -91,6 +91,7 @@ what is still open. None of it blocks selling at the counter.
 | POS day report (added after Phase 10) | Admin › POS › Day report: one day in full. Shifts and drawers, cashiers, registers, hours, every sale, return and cash movement, every manager approval, rate changes, products, the day in order. Print and Excel | Done and tested |
 | A manager ends a shift a cashier left open | Admin › POS › Open now: count the drawer, give a reason, the register is free again. The cashier is told; it shows in the report and the day report. See docs/pos-manager-close-2026-12.md | Done and tested |
 | Admin › POS menu and lists | One POS menu (Definitions, Transactions, Reports); closed invoices, closed returns, payments and manager activity over any dates, with filters and Excel. See docs/pos-hub-2026-12.md | Done and tested |
+| On-account sales (buy now, pay later) | Credit limit per customer, sell on account at the POS (manager PIN above the limit), take payments (cash counts in the drawer), returns back on the account, statement, aging, On-account customers list. See docs/pos-on-account-2026-12.md | Done and tested |
 | Offline sales | The cart survives a reload or a dropped connection, but **completing a sale needs the connection**. There is no offline queue | **Partly done**. A queued offline sale would need a decision on stock and payments made while offline |
 | Loyalty coins | Coins exist online, but no rule earns them | **Not done**: the owner decides the earning rule |
 

@@ -23,7 +23,7 @@ describe('POS security (every route)', () => {
     for (const path of posRoutes) assert.match(read(path), /no-store/, path)
   })
   it('money is written in one all-or-nothing transaction, never step by step', () => {
-    for (const path of ['lib/pos.ts', 'lib/pos-returns.ts', 'lib/pos-shift.ts', 'lib/barcodes.ts']) {
+    for (const path of ['lib/pos.ts', 'lib/pos-returns.ts', 'lib/pos-shift.ts', 'lib/barcodes.ts', 'lib/pos-accounts.ts']) {
       const src = read(path)
       const txs = src.match(/\$transaction\(/g) || []
       const required = src.match(/\{ requireTransaction: true \} as any\)/g) || []
@@ -92,6 +92,20 @@ describe('POS security (every route)', () => {
     assert.match(hub, /col\.items\.filter\(i => i\.planned \|\| can\(i\.need\)\)/)
     assert.match(hub, /if \(!can\(\['settings\.view', 'reports\.view', 'pos\.approve'\]\)\) await requirePermission\('settings\.view'\)/)
     assert.match(read('lib/pos-history.ts'), /export const HISTORY_MAX_DAYS = 92/)
+  })
+
+  it('paying later: only a customer the shop switched on, above the limit only with a manager, and only managers of customers change an account', () => {
+    const lib = read('lib/pos-accounts.ts')
+    assert.match(lib, /if \(!acct \|\| acct\.creditLimit <= 0\) throw userError\('Paying later is not switched on/)
+    assert.match(lib, /if \(balance \+ p\.amount > acct\.creditLimit && !p\.approvedById\)/)
+    assert.match(lib, /if \(amount > owed\) throw userError/)
+    assert.equal((lib.match(/await lockCustomer\(tx, /g) || []).length, 4, 'every write locks the customer first')
+    const admin = read('app/api/admin/customers/[id]/account/route.ts')
+    assert.match(admin, /export async function GET[\s\S]*?await requirePermission\('customers\.view'\)/)
+    assert.match(admin, /export async function POST[\s\S]*?await requirePermission\('customers\.manage'\)/)
+    for (const action of ['account.limit_set', 'account.payment_recorded', 'account.adjusted']) assert.match(admin, new RegExp(`audit\\(actor\\.id, '${action.replace('.', '\\.')}'`), action)
+    assert.match(read('app/api/pos/account-payment/route.ts'), /await requirePermission\('pos\.sell'\)[\s\S]*audit\(cashier\.id, 'pos\.account_payment'/)
+    assert.match(read('lib/pos-returns.ts'), /This sale was paid on account/)
   })
 })
 
