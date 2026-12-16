@@ -24,7 +24,7 @@ type Props = {
 }
 const when = (d: string) => new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
-export default function TillSettings({ can, settings, rate, history, registers, pinSetAt, shifts, receipt }: Props) {
+export default function TillSettings({ can, settings, rate, history, registers, pinSetAt, shifts, receipt, view = 'all' }: Props & { view?: 'all' | 'setup' | 'sessions' }) {
   const toast = useToast()
   const router = useRouter()
   const [busy, setBusy] = useState('')
@@ -89,7 +89,8 @@ export default function TillSettings({ can, settings, rate, history, registers, 
 
   return (
     <div className={p.page}>
-      <form className={`${ui.card} ${p.card}`} onSubmit={saveRate}>
+      {view !== 'sessions' ? <>
+      <form className={`${ui.card} ${p.card}`} onSubmit={saveRate} id="rate">
         <h2 className={p.heading}>Exchange rate (LBP per $1)</h2>
         <p className={ui.muted}>{rate ? <>Now: <strong>{rate.lbpPerUsd.toLocaleString('en-US')} LBP</strong> per dollar, since {when(rate.effectiveAt)}.</> : 'No rate yet: the POS takes dollars only until one is set.'} Each sale keeps the rate it used; a new rate never changes past sales.</p>
         {can.rates ? (<>
@@ -102,7 +103,7 @@ export default function TillSettings({ can, settings, rate, history, registers, 
         {history.length ? <div className={ui.tableWrap}><table className={ui.table}><caption className={ui.srOnly}>Rate history</caption><thead><tr><th scope="col">Rate</th><th scope="col">From</th><th scope="col">Set by</th><th scope="col">Note</th></tr></thead><tbody>{history.map(h => <tr key={h.id}><td>{h.lbpPerUsd.toLocaleString('en-US')}</td><td>{when(h.effectiveAt)}</td><td>{h.by}</td><td>{h.note || ''}</td></tr>)}</tbody></table></div> : null}
       </form>
 
-      <section className={`${ui.card} ${p.card}`}>
+      <section className={`${ui.card} ${p.card}`} id="registers">
         <h2 className={p.heading}>Registers</h2>
         {registers.length ? <ul className={p.registers}>{registers.map(r => (
           <li key={r.id}>
@@ -117,7 +118,7 @@ export default function TillSettings({ can, settings, rate, history, registers, 
       </section>
 
       {can.approve ? (
-        <form className={`${ui.card} ${p.card}`} onSubmit={savePin}>
+        <form className={`${ui.card} ${p.card}`} onSubmit={savePin} id="pin">
           <h2 className={p.heading}>Your manager PIN</h2>
           <p className={ui.muted}>At the POS you approve cash going out, a larger discount, or a drawer that does not match, by choosing your name and typing this PIN. {pinSetAt ? `Last set ${when(pinSetAt)}.` : 'Not set yet.'} Use 6 digits if you can; five wrong tries lock it for 15 minutes.</p>
           <label className={ui.fieldLabel} htmlFor="till-pin">New PIN (4 to 8 digits)</label>
@@ -130,7 +131,7 @@ export default function TillSettings({ can, settings, rate, history, registers, 
         </form>
       ) : null}
 
-      <form className={`${ui.card} ${p.card}`} onSubmit={saveReceipt}>
+      <form className={`${ui.card} ${p.card}`} onSubmit={saveReceipt} id="receipt">
         <h2 className={p.heading}>Receipt</h2>
         <p className={ui.muted}>Printed at the POS (80 mm or 58 mm thermal paper, or A4), emailed, or sent on WhatsApp. Empty fields use the store&apos;s own details. Ask your accountant what a receipt must show in Lebanon (for example the VAT / Ministry of Finance number).</p>
         <div className={p.twoCols}>
@@ -152,7 +153,7 @@ export default function TillSettings({ can, settings, rate, history, registers, 
         </div>
       </form>
 
-      <form className={`${ui.card} ${p.card}`} onSubmit={saveSettings}>
+      <form className={`${ui.card} ${p.card}`} onSubmit={saveSettings} id="settings">
         <h2 className={p.heading}>POS settings</h2>
         <label className={ui.fieldLabel} htmlFor="till-discount-limit">Largest discount a cashier may give (%)</label>
         <input id="till-discount-limit" className={`${ui.input} ${p.short}`} inputMode="numeric" value={limit} onChange={e => setLimit(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))} disabled={!can.settings} aria-describedby="till-discount-help"/>
@@ -168,7 +169,9 @@ export default function TillSettings({ can, settings, rate, history, registers, 
         {settingsInvalid ? <p className={ui.alertDanger} role="alert">Check the values: discount 0 to 100, note at least 1, difference and return amount 0 or more.</p> : null}
         {can.settings ? <button type="submit" className={ui.btn} disabled={settingsInvalid || busy === 'settings'}>{busy === 'settings' ? 'Saving…' : 'Save'}</button> : <p className={ui.muted}>Only the owner can change till settings.</p>}
       </form>
+      </> : null}
 
+      {view !== 'setup' ? <>
       {(can.reports || can.approve) && openShifts.length ? (
         <section className={`${ui.card} ${p.card}`} id="open-shifts" aria-labelledby="open-shifts-title">
           <h2 id="open-shifts-title" className={p.heading}>Open now ({openShifts.length})</h2>
@@ -188,6 +191,7 @@ export default function TillSettings({ can, settings, rate, history, registers, 
             <tr key={s.id}><td>{s.register}</td><td>{s.cashier}</td><td>{when(s.openedAt)}</td><td>{s.status === 'CLOSED' ? `Closed ${s.closedAt ? when(s.closedAt) : ''}${s.closedBy ? ` by ${s.closedBy}` : ''}` : s.status === 'SUSPENDED' ? 'Suspended' : 'Open'}</td><td>{s.diffUsd === null ? '—' : `${usdText(s.diffUsd)} · ${lbpText(s.diffLbp)}`}</td><td><button type="button" className={ui.textLink} onClick={() => openReport(s.id)}>Report</button></td></tr>))}</tbody></table></div> : <p className={ui.muted}>No shift yet.</p>}
         </section>
       ) : null}
+      </> : null}
       {closing ? <CloseShiftDialog shift={closing} onClose={() => setClosing(null)} onDone={r => { setClosing(null); setReport(r); toast(`${closing.cashier}'s shift on ${closing.register} is ended`); router.refresh() }}/> : null}
       {report ? <div className={till.tillVars}><ShiftReport report={report} onDone={() => setReport(null)}/></div> : null}
     </div>

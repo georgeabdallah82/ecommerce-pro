@@ -40,3 +40,8 @@
   .page { max-width: none; }
   .body[aria-busy='true'] { opacity: 1; }
 }
+/* The POS lists (components/admin-pos-history.tsx): the filter bar. */
+.filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+.filters label { display: grid; gap: 4px; min-width: 0; }
+.filters .grow { flex: 1 1 220px; }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -90,6 +90,7 @@ what is still open. None of it blocks selling at the counter.
 | Shifts and "My sales" (added after Phase 10) | A **Shift** button with the register and start time. **My sales**: the cashier's own totals and every sale, return and cash movement for this shift or today, with receipts. **End shift** counts the drawer blind. See docs/pos-day-report-2026-12.md | Done and tested |
 | POS day report (added after Phase 10) | Admin › POS › Day report: one day in full. Shifts and drawers, cashiers, registers, hours, every sale, return and cash movement, every manager approval, rate changes, products, the day in order. Print and Excel | Done and tested |
 | A manager ends a shift a cashier left open | Admin › POS › Open now: count the drawer, give a reason, the register is free again. The cashier is told; it shows in the report and the day report. See docs/pos-manager-close-2026-12.md | Done and tested |
+| Admin › POS menu and lists | One POS menu (Definitions, Transactions, Reports); closed invoices, closed returns, payments and manager activity over any dates, with filters and Excel. See docs/pos-hub-2026-12.md | Done and tested |
 | Offline sales | The cart survives a reload or a dropped connection, but **completing a sale needs the connection**. There is no offline queue | **Partly done**. A queued offline sale would need a decision on stock and payments made while offline |
 | Loyalty coins | Coins exist online, but no rule earns them | **Not done**: the owner decides the earning rule |
 
@@ -135,6 +136,7 @@ Admin (admin.yallahaul.com):
 | `/api/admin/pos/shifts` | Shifts list and reports; `POST` ends a shift a cashier left open | reports.view or pos.approve to see; **pos.approve** to end one |
 | `/api/admin/reports/till` | Reports › POS, Excel and CSV | reports.view |
 | `/api/admin/reports/pos-day` | The POS day report | reports.view |
+| `/api/admin/pos/history` | Closed invoices, returns, payments, manager activity (any dates, up to 92 days) | reports.view |
 
 ## 6. Security
 

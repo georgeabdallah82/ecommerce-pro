@@ -1,58 +1,96 @@
-import { requirePermission } from '@/lib/auth'
-import { hasPermission } from '@/lib/permissions'
+import { requirePermission, requireStaff } from '@/lib/auth'
+import { hasPermission, type Permission } from '@/lib/permissions'
 import { db } from '@/lib/prisma'
-import { getDiscountLimit } from '@/lib/pos'
-import { currentRate, getLbpStep, rateHistory } from '@/lib/pos-fx'
-import { getCloseTolerance } from '@/lib/pos-shift'
-import { getReturnApproval } from '@/lib/pos-returns'
 import { configuredPosHost } from '@/lib/pos-host'
-import { RECEIPT_KEYS, getReceiptSettings } from '@/lib/pos-receipt'
-import { getInvoiceStore } from '@/lib/invoice'
+import { currentRate } from '@/lib/pos-fx'
+import { POS_CHANNEL } from '@/lib/pos-math'
+import { getStoreTimezone } from '@/lib/store-timezone'
+import { zonedDayKey, zonedMidnight } from '@/lib/admin-datetime'
+import { money } from '@/lib/config'
 import Link from '@/components/admin-link'
-import TillSettings from '@/components/admin-till-settings'
 import ui from '@/components/admin-ui.module.css'
-import pos from '@/components/admin-pos.module.css'
+import hub from '@/components/admin-pos-hub.module.css'
 
 export const metadata = { title: 'POS' }
 export const dynamic = 'force-dynamic'
 
-// The shop's till (docs/till-2026-12.md, docs/pos-registers-2026-12.md): its address, registers, the LBP rate, managers'
-// PINs, settings and recent shifts. Seeing it needs settings.view; each change needs its own permission.
-export default async function TillAdminPage() {
-  const user = await requirePermission('settings.view')
-  const host = configuredPosHost() || 'pos.<your domain>'
-  const [receiptRows, receiptNow, store] = await Promise.all([
-    db.setting.findMany({ where: { key: { in: Object.values(RECEIPT_KEYS) } }, select: { key: true, value: true } }),
-    getReceiptSettings(), getInvoiceStore(),
+// Admin › POS (docs/pos-hub-2026-12.md): one page with every POS module, in three columns like an ERP's POS menu:
+// Definitions, Transactions and Reports. Each item opens the real page; items the signed-in person may not open are
+// left out, and modules not built yet are shown greyed, so the menu says plainly what exists.
+type Item = { label: string; href?: string; external?: boolean; note: string; need?: Permission | Permission[]; planned?: boolean }
+
+export default async function PosHub() {
+  const user = await requireStaff()
+  const can = (need?: Permission | Permission[]) => !need || (Array.isArray(need) ? need : [need]).some(p => hasPermission(user, p))
+  // Anyone who can see one part of the POS sees the menu; anyone else gets the admin's usual refusal.
+  if (!can(['settings.view', 'reports.view', 'pos.approve'])) await requirePermission('settings.view')
+  const host = configuredPosHost()
+  const timezone = await getStoreTimezone()
+  const since = zonedMidnight(zonedDayKey(new Date(), timezone), timezone)
+  const [open, today, rate] = await Promise.all([
+    db.posShift.count({ where: { status: { not: 'CLOSED' } } }),
+    can('reports.view') ? db.order.aggregate({ where: { channel: POS_CHANNEL, createdAt: { gte: since } }, _count: { _all: true }, _sum: { grandTotal: true } }) : null,
+    currentRate(),
   ])
-  const receiptRaw = Object.fromEntries(receiptRows.map(r => [r.key, r.value]))
-  const [limit, step, tolerance, returnApproval, rate, history, registers, pin, shifts] = await Promise.all([
-    getDiscountLimit(), getLbpStep(), getCloseTolerance(), getReturnApproval(), currentRate(), rateHistory(20),
-    db.posRegister.findMany({ orderBy: [{ status: 'asc' }, { name: 'asc' }], select: { id: true, name: true, status: true, shifts: { where: { status: { not: 'CLOSED' } }, select: { status: true }, take: 1 } } }),
-    db.posManagerPin.findUnique({ where: { userId: user.id }, select: { updatedAt: true } }),
-    // Every shift still open, however old (a cashier may have left without ending it), and the latest closed ones.
-    Promise.all([
-      db.posShift.findMany({ where: { status: { not: 'CLOSED' } }, orderBy: { openedAt: 'asc' }, include: { register: { select: { name: true } } } }),
-      db.posShift.findMany({ where: { status: 'CLOSED' }, orderBy: { openedAt: 'desc' }, take: 30, include: { register: { select: { name: true } } } }),
-    ]).then(([open, closed]) => [...open, ...closed]),
-  ])
-  const people = new Map((await db.user.findMany({ where: { id: { in: [...new Set([...history.map(h => h.setById), ...shifts.map(s => s.cashierId), ...shifts.map(s => s.closedById).filter((x): x is string => !!x)])] } }, select: { id: true, name: true, email: true } })).map(u => [u.id, u.name?.trim() || u.email]))
+
+  const columns: { title: string; items: Item[] }[] = [
+    { title: 'Definitions', items: [
+      { label: 'Sessions', href: '/admin/pos/sessions', note: 'Open and recent shifts; end one a cashier left open', need: ['settings.view'] },
+      { label: 'Registers', href: '/admin/pos/setup#registers', note: 'The tills in the shop', need: 'settings.view' },
+      { label: 'Exchange rate', href: '/admin/pos/setup#rate', note: 'LBP per dollar, with its history', need: 'settings.view' },
+      { label: 'Manager PIN', href: '/admin/pos/setup#pin', note: 'Your PIN for approvals', need: 'pos.approve' },
+      { label: 'POS settings', href: '/admin/pos/setup#settings', note: 'Discount limit, drawer tolerance, returns approval', need: 'settings.view' },
+      { label: 'Receipt', href: '/admin/pos/setup#receipt', note: 'What the receipt shows', need: 'settings.view' },
+      { label: 'Employees', href: '/admin/users', note: 'Staff and the Cashier role', need: 'users.view' },
+      { label: 'Barcodes and labels', href: '/admin/inventory/labels', note: 'Shop barcodes and shelf labels', need: 'inventory.view' },
+      { label: 'Gift cards', href: '/admin/gift-cards', note: 'Cards sold, balances', need: 'giftCards.view' },
+    ] },
+    { title: 'Transactions', items: [
+      { label: 'New sale or return', href: host ? `https://${host}/pos` : undefined, external: true, note: host ? `On the POS: ${host}` : 'On the POS (its address is not set)' },
+      { label: 'Closed invoices', href: '/admin/pos/invoices', note: 'Every sale, any dates', need: 'reports.view' },
+      { label: 'Closed returns', href: '/admin/pos/returns', note: 'Every return and refund', need: 'reports.view' },
+      { label: 'Payments', href: '/admin/pos/payments', note: 'Each payment and refund, totals by method', need: 'reports.view' },
+      { label: 'Held sales', note: 'Kept on each POS (Hold / Held)' },
+      { label: 'On-account invoices', note: 'Customer pays later: planned', planned: true },
+      { label: 'Held returns', note: 'Planned', planned: true },
+      { label: 'Loyalty program', note: 'Earning points: planned', planned: true },
+      { label: 'Coupons at the POS', note: 'Planned', planned: true },
+    ] },
+    { title: 'Reports', items: [
+      { label: 'Day report', href: '/admin/pos/day', note: 'One day in full: shifts, drawers, every sale', need: 'reports.view' },
+      { label: 'POS sales report', href: '/admin/reports', note: 'Reports › POS: totals, profit, cashiers, hours, products', need: 'reports.view' },
+      { label: 'Manager activity', href: '/admin/pos/activity', note: 'Approvals and changes, any dates', need: 'reports.view' },
+      { label: 'Staff activity log', href: '/admin/activity', note: 'Everything staff did in the admin', need: 'activity.view' },
+      { label: 'Void history', note: 'Planned', planned: true },
+    ] },
+  ]
+
   return (
-    <div className={pos.page}>
-      <div className={pos.head}>
-        <div><h1 className={ui.title}>POS</h1><p className={ui.muted}>The shop&apos;s POS runs at <strong>https://{host}</strong>. Staff sign in there with their usual staff account; a cashier needs a role with “POS (point of sale)” (Users &amp; roles).</p></div>
-        {hasPermission(user, 'reports.view') ? <div><Link className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} href="/admin/pos/day">Day report: everything that happened at the POS</Link></div> : null}
+    <div className={hub.page}>
+      <div>
+        <h1 className={ui.title}>POS</h1>
+        <p className={ui.muted} style={{ margin: 0 }}>Everything for the shop&apos;s counter{host ? <> · the POS runs at <a className={ui.textLink} href={`https://${host}/pos`} target="_blank" rel="noreferrer">{host}</a></> : null}</p>
       </div>
-      <TillSettings
-        can={{ settings: hasPermission(user, 'settings.manage'), rates: hasPermission(user, 'pos.rates'), approve: hasPermission(user, 'pos.approve'), reports: hasPermission(user, 'reports.view') || hasPermission(user, 'pos.approve') }}
-        settings={{ discountLimit: limit, lbpStep: step, closeTolerance: tolerance, returnApproval }}
-        rate={rate ? { lbpPerUsd: rate.lbpPerUsd, effectiveAt: rate.effectiveAt.toISOString() } : null}
-        history={history.map(h => ({ id: h.id, lbpPerUsd: h.lbpPerUsd, effectiveAt: h.effectiveAt.toISOString(), by: people.get(h.setById) ?? 'Unknown', note: h.note }))}
-        registers={registers.map(r => ({ id: r.id, name: r.name, status: r.status, open: r.shifts[0]?.status ?? null }))}
-        pinSetAt={pin?.updatedAt.toISOString() ?? null}
-        receipt={{ raw: receiptRaw, now: receiptNow, store: { name: store.name, address: store.address, phone: store.phone } }}
-        shifts={shifts.map(s => ({ id: s.id, register: s.register.name, cashier: people.get(s.cashierId) ?? 'Unknown', status: s.status, openedAt: s.openedAt.toISOString(), closedAt: s.closedAt?.toISOString() ?? null, lastActivityAt: s.lastActivityAt.toISOString(), closedBy: s.closedById && s.closedById !== s.cashierId ? people.get(s.closedById) ?? 'a manager' : null, diffUsd: s.status === 'CLOSED' ? (s.countedUsd ?? 0) - (s.expectedUsd ?? 0) : null, diffLbp: s.status === 'CLOSED' ? (s.countedLbp ?? 0) - (s.expectedLbp ?? 0) : null }))}
-      />
+      <div className={hub.status}>
+        <Link className={`${ui.card} ${hub.stat}`} href="/admin/pos/sessions"><span className={ui.muted}>Open now</span><strong>{open}</strong><small className={ui.muted}>{open === 1 ? 'shift' : 'shifts'}</small></Link>
+        {today ? <Link className={`${ui.card} ${hub.stat}`} href="/admin/pos/day"><span className={ui.muted}>Sold today</span><strong>{money(today._sum.grandTotal ?? 0)}</strong><small className={ui.muted}>{today._count._all} sale{today._count._all === 1 ? '' : 's'}</small></Link> : null}
+        <div className={`${ui.card} ${hub.stat}`}><span className={ui.muted}>Exchange rate</span><strong>{rate ? rate.lbpPerUsd.toLocaleString('en-US') : '—'}</strong><small className={ui.muted}>{rate ? 'LBP per $1' : 'Not set: dollars only'}</small></div>
+      </div>
+      <nav className={`${ui.card} ${hub.menu}`} aria-label="POS">
+        {columns.map(col => (
+          <section key={col.title} className={hub.column} aria-labelledby={`pos-col-${col.title}`}>
+            <h2 id={`pos-col-${col.title}`} className={hub.colTitle}>{col.title}</h2>
+            <ul>{col.items.filter(i => i.planned || can(i.need)).map(i => (
+              <li key={i.label}>
+                {i.href && !i.planned
+                  ? (i.external ? <a className={hub.item} href={i.href} target="_blank" rel="noreferrer"><span>{i.label}</span><small>{i.note}</small></a>
+                    : <Link className={hub.item} href={i.href}><span>{i.label}</span><small>{i.note}</small></Link>)
+                  : <span className={`${hub.item} ${i.planned ? hub.planned : hub.info}`} aria-disabled={i.planned ? 'true' : undefined}><span>{i.label}</span><small>{i.note}</small></span>}
+              </li>
+            ))}</ul>
+          </section>
+        ))}
+      </nav>
     </div>
   )
 }

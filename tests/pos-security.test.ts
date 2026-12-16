@@ -82,5 +82,16 @@ describe('POS security (every route)', () => {
     assert.match(lib, /if \(note\.length < 3\) throw userError\('Say why/)
     assert.match(lib, /status: \{ in: \['OPEN', 'SUSPENDED'\] \} \}, data: \{ status: 'CLOSED', registerOpenKey: null, cashierOpenKey: null, closedAt: new Date\(\), closedById: managerId \}/)
   })
+
+  it('the POS lists over any dates are for Reports staff, and the POS menu only links what the person may open', () => {
+    const route = read('app/api/admin/pos/history/route.ts')
+    assert.match(route, /await requirePermission\('reports\.view'\)/)
+    assert.match(route, /no-store/)
+    for (const page of ['invoices', 'returns', 'payments', 'activity']) assert.match(read(`app/admin/pos/${page}/page.tsx`), /await requirePermission\('reports\.view'\)/, page)
+    const hub = read('app/admin/pos/page.tsx')
+    assert.match(hub, /col\.items\.filter\(i => i\.planned \|\| can\(i\.need\)\)/)
+    assert.match(hub, /if \(!can\(\['settings\.view', 'reports\.view', 'pos\.approve'\]\)\) await requirePermission\('settings\.view'\)/)
+    assert.match(read('lib/pos-history.ts'), /export const HISTORY_MAX_DAYS = 92/)
+  })
 })
 
