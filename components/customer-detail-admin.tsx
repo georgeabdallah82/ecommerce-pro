@@ -9,6 +9,7 @@ import s from './admin-customer-detail.module.css'
 import ui from './admin-ui.module.css'
 import UnsavedBar from './admin-unsaved-bar'
 import { useConfirm } from './admin-confirm'
+import CustomerAccountCard from './admin-customer-account'
 import { useLeaveGuard } from './use-leave-guard'
 import { fetchRead } from '@/lib/retry-fetch'
 
@@ -39,7 +40,7 @@ function Card({ title, sub, children, action, icon }: { title: string; sub?: str
   </section>
 }
 
-export default function CustomerDetailAdmin({ initial }: { initial: any }) {
+export default function CustomerDetailAdmin({ initial, canManageAccount = false }: { initial: any; canManageAccount?: boolean }) {
   const confirm = useConfirm()
   const router = useRouter()
   const [customer, setCustomer] = useState(initial)
@@ -256,6 +257,7 @@ export default function CustomerDetailAdmin({ initial }: { initial: any }) {
       </div>
 
       <aside className={s.rail}>
+        <CustomerAccountCard customerId={customer.id} canManage={canManageAccount}/>
         <Card title="Wallet" sub="Store credit balance with a protected ledger." icon={<CreditCard size={18}/>}>
           <div className={s.balance}>{money(customer.creditBalance || 0)}<span>available wallet balance</span></div>
           <div className={s.twoCol}>

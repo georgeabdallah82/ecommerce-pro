@@ -63,7 +63,7 @@ export async function saleCustomer(accountId: unknown) {
 
 // Two payments from the same customer's credit at the same moment: touching the customer's row first makes the second
 // wait for the first, then read the balance it left.
-async function lockCustomer(tx: any, userId: string) {
+export async function lockCustomer(tx: any, userId: string) {
   const touched = await tx.user.updateMany({ where: { id: userId }, data: { updatedAt: new Date() } })
   if (touched.count !== 1) throw userError('That customer account is not available.', 409)
 }

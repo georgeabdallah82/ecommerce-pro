@@ -109,6 +109,13 @@ export default function MyShift({ onClose, onReceipt, onShiftReport }: { onClose
             </ul>
           </>) : null}
 
+          {data.accountPayments?.length ? (<>
+            <h3>Account payments taken ({data.accountPayments.length})</h3>
+            <ul className={s.moveList}>
+              {data.accountPayments.map((a: any) => <li key={a.id}><span>{time(a.at)} · {a.customer?.name ?? 'Customer'} · {MONEY_LABEL[a.method] ?? a.method}</span><strong>{a.method === 'CASH_LBP' ? lbpText(a.lbp) : usdText(a.amount)}</strong></li>)}
+            </ul>
+          </>) : null}
+
           {scope === 'today' && data.shifts.some((x: any) => x.status === 'CLOSED') ? (<>
             <h3>Shifts ended today</h3>
             <ul className={s.moveList}>

@@ -13,6 +13,7 @@ import { approverFor, type Approval } from '@/lib/pos-approval'
 import { auditReturn, prepareReturn, writeReturn, type ReturnInput } from '@/lib/pos-returns'
 import { MONEY_LABEL, refundPart, type RefundPart } from '@/lib/pos-returns-shared'
 import { saleCustomer, spendGiftCard, spendStoreCredit } from '@/lib/pos-balances'
+import { chargeAccount, needsAccountApproval } from '@/lib/pos-accounts'
 import { issueGiftCardsForOrder } from '@/lib/gift-cards'
 
 // The shop's till (docs/till-2026-12.md). A sale rung up at the counter becomes an ordinary order, so stock, reports,
@@ -198,6 +199,18 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
   if (giftPaid && !String(input.giftCard?.code ?? '').trim()) throw userError('Type or scan the gift card code.')
   if (giftPaid && priced.lines.some(l => l.giftCard)) throw userError('A gift card cannot pay for another gift card.')
   if (creditPaid && !account) throw userError('Find the customer first: store credit belongs to their account.')
+  // On account (docs/pos-on-account-2026-12.md): only for a customer whose account the shop switched on; above their
+  // limit only with a manager's approval (one approval also covers a discount or changed prices on the same sale).
+  const accountPaid = settlement.tenders.filter(t => t.method === 'ON_ACCOUNT').reduce((sum, t) => sum + t.amount, 0)
+  if (accountPaid && !account) throw userError('Find the customer first: paying later goes on their account.')
+  if (accountPaid && priced.lines.some(l => l.giftCard)) throw userError('A gift card cannot be sold on account.')
+  const overLimit = accountPaid ? await needsAccountApproval(account!.id, accountPaid) : null
+  let accountApprovedBy = overLimit ? discountApprovedBy ?? overrideApprovedBy : null
+  if (overLimit && !accountApprovedBy) {
+    // The manager sees why in the PIN box: what the customer will owe, and their limit.
+    try { accountApprovedBy = await approverFor(cashier, input.approval) }
+    catch (e: any) { if (e?.code === 'APPROVAL_REQUIRED') throw userError(overLimit, 403, 'APPROVAL_REQUIRED'); throw e }
+  }
   const note = String(input.note ?? '').trim().slice(0, 1000) || null
 
   const currency = await getStoreCurrency()
@@ -239,14 +252,15 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
         status: 'DELIVERED', paymentStatus: 'PAID', fulfillmentStatus: 'FULFILLED', paymentMethod: settlement.tenders.length ? primaryMethod(settlement.tenders) : (['CASH', 'CARD', 'BANK_TRANSFER'].includes(exchange?.paymentMethod ?? '') ? exchange!.paymentMethod as any : 'CASH'),
         shippingAddressJson: JSON.stringify(address), billingAddressJson: null, shippingMethod: 'In the shop', notes: note,
         channel: POS_CHANNEL, cashierId: cashier.id, terminalId, clientRef, posShiftId: shift.id, lbpRate: rate?.lbpPerUsd ?? null,
-        tendersJson: JSON.stringify({ tenders: recorded, cashReceived, change, changeCurrency: settlement.changeCurrency, changeLbp: settlement.changeLbp, drawer: settlement.drawer, rate: settlement.rate, discountApprovedById: discountApprovedBy?.id ?? null, ...(priced.overrides.length ? { overrides: priced.overrides.map(({ key, ...o }) => o), overrideApprovedById: overrideApprovedBy?.id ?? null } : {}), ...(exchange ? { exchange: { fromOrderNumber: exchange.orderNumber, returnId: returned!.returnRequest.id, credit, back: back?.part ?? null } } : {}) }),
+        tendersJson: JSON.stringify({ tenders: recorded, cashReceived, change, changeCurrency: settlement.changeCurrency, changeLbp: settlement.changeLbp, drawer: settlement.drawer, rate: settlement.rate, discountApprovedById: discountApprovedBy?.id ?? null, ...(accountPaid ? { accountApprovedById: accountApprovedBy?.id ?? null } : {}), ...(priced.overrides.length ? { overrides: priced.overrides.map(({ key, ...o }) => o), overrideApprovedById: overrideApprovedBy?.id ?? null } : {}), ...(exchange ? { exchange: { fromOrderNumber: exchange.orderNumber, returnId: returned!.returnRequest.id, credit, back: back?.part ?? null } } : {}) }),
         // Each unit's cost as it is now (read in this transaction), kept with the sale for the POS reports. Never sent to
         // the POS's screen.
         items: { create: priced.lines.map(l => ({ productId: l.productId, variantId: l.variantId, name: l.name, sku: l.sku, quantity: l.quantity, unitPrice: l.unitPrice, totalPrice: l.totalPrice, unitCost: byId.get(l.productId)?.costPrice ?? null })) },
         events: { create: [{ status: 'DELIVERED', message: `Sold in the shop by ${cashierName}. Paid: ${paid}${changeText}.${exchangeText}${rateText}${discountText}${overrideText}` }] },
-        paymentTransactions: { create: settlement.tenders.map(t => ({ provider: 'pos', externalId: null, status: 'paid', amount: t.amount, currency })).concat(exchange ? [{ provider: 'pos_exchange', externalId: returned!.returnRequest.id, status: 'paid', amount: Math.min(credit, priced.total), currency }] : []) },
+        paymentTransactions: { create: settlement.tenders.map(t => ({ provider: t.method === 'ON_ACCOUNT' ? 'pos_account' : 'pos', externalId: null, status: 'paid', amount: t.amount, currency })).concat(exchange ? [{ provider: 'pos_exchange', externalId: returned!.returnRequest.id, status: 'paid', amount: Math.min(credit, priced.total), currency }] : []) },
       } })
       await fulfillOrderStock(tx, created.id)
+      if (accountPaid) await chargeAccount(tx, { userId: account!.id, amount: accountPaid, currency, orderId: created.id, orderNumber, shiftId: shift.id, actorId: cashier.id, approvedById: accountApprovedBy?.id ?? null })
       if (returned) await tx.returnRequest.update({ where: { id: returned.returnRequest.id }, data: { exchangeOrderId: created.id } })
       // Gift cards sold here become real cards now, in the same transaction (lib/gift-cards.ts, one per line).
       const issued = priced.lines.some(l => l.giftCard) ? await issueGiftCardsForOrder(tx, created.id) : []

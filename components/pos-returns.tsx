@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState, type FormEvent } from 'react'
-import { ArrowLeftRight, Banknote, Check, Coins, CreditCard, Gift, Landmark, PiggyBank, Minus, Plus, Receipt as ReceiptIcon, Undo2 } from 'lucide-react'
+import { BookUser, ArrowLeftRight, Banknote, Check, Coins, CreditCard, Gift, Landmark, PiggyBank, Minus, Plus, Receipt as ReceiptIcon, Undo2 } from 'lucide-react'
 import { centsToLbp } from '@/lib/pos-math'
 import { CONDITION_LABEL, MONEY_LABEL, REFUND_METHODS, RETURN_REASONS, unitsRefund, type RefundMethod, type ReturnCondition } from '@/lib/pos-returns-shared'
 import { Modal, lbpText, usdText, type Approval } from '@/components/pos-register'
@@ -19,7 +19,7 @@ export type ExchangeCredit = { orderNumber: string; items: ReturnLine[]; reason:
 type Post = (url: string, body: object) => Promise<{ res: Response; data: any }>
 type WithApproval = (reason: string, send: (a?: Approval) => Promise<{ res: Response; data: any }>) => Promise<{ res: Response; data: any } | null>
 
-const METHOD_ICON = { CASH: Banknote, CASH_LBP: Coins, CARD: CreditCard, BANK_TRANSFER: Landmark, GIFT_CARD: Gift, STORE_CREDIT: PiggyBank } as const
+const METHOD_ICON = { CASH: Banknote, CASH_LBP: Coins, CARD: CreditCard, BANK_TRANSFER: Landmark, GIFT_CARD: Gift, STORE_CREDIT: PiggyBank, ON_ACCOUNT: BookUser } as const
 const newRef = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '')
 const when = (d: string) => new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -51,6 +51,8 @@ export default function ReturnDialog({ terminalId, rate, lbpStep, approvalCents,
       const data = await res.json().catch(() => ({}))
       if (!res.ok) { setError(data.error || 'Could not find the sale.'); return }
       setSale(data.sale); setFound(null); setCounts({}); setRef(newRef()); setUnsure(false)
+      // A sale paid on account: what was not paid goes back on the account (docs/pos-on-account-2026-12.md).
+      if (data.sale?.paidBy?.some((p: { method: string }) => p.method === 'ON_ACCOUNT')) setMethod('ON_ACCOUNT')
     } catch { setError('No connection. Try again.') } finally { setFinding(false) }
   }
   const find = async (e: FormEvent) => {
@@ -83,7 +85,7 @@ export default function ReturnDialog({ terminalId, rate, lbpStep, approvalCents,
   const setCount = (id: string, patch: Partial<{ quantity: number; condition: ReturnCondition }>) => setCounts(c => ({ ...c, [id]: { ...(c[id] ?? { quantity: 0, condition: 'SELLABLE' as ReturnCondition }), ...patch } }))
   const refundLbp = rate ? centsToLbp(value, rate, lbpStep) : 0
   const methods = REFUND_METHODS.filter(m => m !== 'CASH_LBP' || rate)
-  const paidCard = sale?.paidBy.some(p => p.method === 'CARD'), paidTransfer = sale?.paidBy.some(p => p.method === 'BANK_TRANSFER'), paidGift = sale?.paidBy.some(p => p.method === 'GIFT_CARD')
+  const paidCard = sale?.paidBy.some(p => p.method === 'CARD'), paidTransfer = sale?.paidBy.some(p => p.method === 'BANK_TRANSFER'), paidGift = sale?.paidBy.some(p => p.method === 'GIFT_CARD'), paidAccount = sale?.paidBy.some(p => p.method === 'ON_ACCOUNT')
   const summary = chosen.map(x => `${x.quantity} × ${x.line.name}`).join(', ')
 
   const refund = async () => {
@@ -177,7 +179,7 @@ export default function ReturnDialog({ terminalId, rate, lbpStep, approvalCents,
           {needsManager ? <p className={s.hint}>Worth {usdText(approvalCents)} or more: a manager approves it with their PIN.</p> : null}
           {value > 0 ? (<>
             <div className={s.methods} role="group" aria-label="Give the money back by">
-              {methods.map(m => { const Icon = METHOD_ICON[m]; const off = (m === 'CARD' && !paidCard) || (m === 'BANK_TRANSFER' && !paidTransfer) || (m === 'GIFT_CARD' && !paidGift) || (m === 'STORE_CREDIT' && !sale?.hasAccount); return <button key={m} type="button" className={s.method} aria-pressed={method === m} disabled={off} title={off ? (m === 'STORE_CREDIT' ? 'This sale has no customer account' : `This sale was not paid by ${MONEY_LABEL[m].toLowerCase()}`) : undefined} onClick={() => setMethod(m)}><Icon size={22} aria-hidden="true"/>{MONEY_LABEL[m]}</button> })}
+              {methods.map(m => { const Icon = METHOD_ICON[m]; const off = (m === 'CARD' && !paidCard) || (m === 'BANK_TRANSFER' && !paidTransfer) || (m === 'GIFT_CARD' && !paidGift) || (m === 'STORE_CREDIT' && !sale?.hasAccount) || (m === 'ON_ACCOUNT' && !paidAccount); return <button key={m} type="button" className={s.method} aria-pressed={method === m} disabled={off} title={off ? (m === 'STORE_CREDIT' ? 'This sale has no customer account' : `This sale was not paid by ${MONEY_LABEL[m].toLowerCase()}`) : undefined} onClick={() => setMethod(m)}><Icon size={22} aria-hidden="true"/>{MONEY_LABEL[m]}</button> })}
             </div>
             {method === 'CASH_LBP' && rate ? <p className={s.hint}>{lbpText(refundLbp)} at {rate.toLocaleString('en-US')} LBP/$ (rounded down to {lbpText(lbpStep)}).</p> : null}
           </>) : null}

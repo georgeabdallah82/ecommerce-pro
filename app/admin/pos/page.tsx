@@ -51,7 +51,7 @@ export default async function PosHub() {
       { label: 'Closed returns', href: '/admin/pos/returns', note: 'Every return and refund', need: 'reports.view' },
       { label: 'Payments', href: '/admin/pos/payments', note: 'Each payment and refund, totals by method', need: 'reports.view' },
       { label: 'Held sales', note: 'Kept on each POS (Hold / Held)' },
-      { label: 'On-account invoices', note: 'Customer pays later: planned', planned: true },
+      { label: 'On-account customers', href: '/admin/pos/accounts', note: 'Who pays later, what they owe, how old', need: ['customers.view', 'reports.view'] },
       { label: 'Held returns', note: 'Planned', planned: true },
       { label: 'Loyalty program', note: 'Earning points: planned', planned: true },
       { label: 'Coupons at the POS', note: 'Planned', planned: true },

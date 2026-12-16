@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Banknote, Check, Coins, Gift, Moon, PauseCircle, PiggyBank, Sun, Receipt as ReceiptIcon, CreditCard, Landmark, Lock, LogOut, Wallet, Minus, Plus, ScanLine, Search, Trash2, Undo2, UserRound, X } from 'lucide-react'
+import { BookUser, Banknote, Check, Coins, Gift, Moon, PauseCircle, PiggyBank, Sun, Receipt as ReceiptIcon, CreditCard, Landmark, Lock, LogOut, Wallet, Minus, Plus, ScanLine, Search, Trash2, Undo2, UserRound, X } from 'lucide-react'
 import { useDialogFocus } from '@/components/use-dialog-focus'
 import { OVERRIDE_REASONS, TENDER_LABEL, TENDER_METHODS, centsToLbp, discountAmount, lbpDue, settleTenders, type ChangeCurrency, type TenderMethod } from '@/lib/pos-math'
 import { MONEY_LABEL, REFUND_METHODS, type RefundMethod } from '@/lib/pos-returns-shared'
@@ -9,6 +9,7 @@ import ReturnDialog, { type ExchangeCredit } from '@/components/pos-returns'
 import { useAdminAppearance } from '@/components/admin-appearance'
 import ReceiptDialog from '@/components/pos-receipt-dialog'
 import MyShift from '@/components/pos-my-shift'
+import AccountPayment from '@/components/pos-account-payment'
 import { ApprovalDialog, CloseDialog, Modal, MovementDialog, OpenRegister, ShiftReport, lbpText, type Approval, type Approver } from '@/components/pos-register'
 import s from './pos-till.module.css'
 
@@ -35,13 +36,14 @@ const cartKey = (cashierId: string) => `pos.cart.v2:${cashierId}`
 const TERMINAL_KEY = 'pos.terminal'
 const CART_MAX_AGE_MS = 16 * 60 * 60 * 1000
 const newRef = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '')
-const METHOD_ICON = { CASH: Banknote, CASH_LBP: Coins, CARD: CreditCard, BANK_TRANSFER: Landmark, GIFT_CARD: Gift, STORE_CREDIT: PiggyBank } as const
+const METHOD_ICON = { CASH: Banknote, CASH_LBP: Coins, CARD: CreditCard, BANK_TRANSFER: Landmark, GIFT_CARD: Gift, STORE_CREDIT: PiggyBank, ON_ACCOUNT: BookUser } as const
 // Sales put on hold (docs/pos-retail-2026-12.md): kept in this browser, per cashier, for a working day, at most 10.
 // Lines and discount only, never customer details.
 const heldKey = (cashierId: string) => `pos.held.v1:${cashierId}`
 const MAX_HELD = 10
 type Held = { id: string; label: string; lines: Line[]; discount: { type: 'amount' | 'percent'; value: string }; savedAt: number }
-type Account = { id: string; name: string; email: string; phone: string; storeCredit: number }
+// account: paying later (docs/pos-on-account-2026-12.md), when the shop switched it on for this customer.
+type Account = { id: string; name: string; email: string; phone: string; storeCredit: number; account?: { limit: number; balance: number; available: number; enabled: boolean } | null }
 const toLbp = (text: string) => { const n = Number(String(text).replace(/[^0-9]/g, '')); return Number.isFinite(n) ? n : 0 }
 const lbpField = (text: string) => { const digits = text.replace(/[^0-9]/g, '').slice(0, 10); return digits ? Number(digits).toLocaleString('en-US') : '' }
 const toCents = (text: string) => { const n = Number(String(text).replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? Math.round(n * 100) : 0 }
@@ -97,6 +99,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
   const [movementOpen, setMovementOpen] = useState(false)
   const [closeOpen, setCloseOpen] = useState(false)
   const [myShiftOpen, setMyShiftOpen] = useState(false)
+  const [accountPayOpen, setAccountPayOpen] = useState(false)
   const [report, setReport] = useState<any>(null)
   const [approval, setApproval] = useState<ApprovalRequest | null>(null)
   const [discountApproval, setDiscountApproval] = useState<Approval | null>(null)
@@ -330,6 +333,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
       if (holdOpen || heldOpen) { if (e.key === 'Escape') { e.preventDefault(); setHoldOpen(false); setHeldOpen(false) } return }
       if (returnsOpen && !receiptFor) { if (e.key === 'Escape') { e.preventDefault(); setReturnsOpen(false); focusSearch() } return }
       if (receiptFor || lookupOpen) { if (e.key === 'Escape') { e.preventDefault(); setReceiptFor(null); setLookupOpen(false); focusSearch() } return }
+      if (accountPayOpen) { if (e.key === 'Escape') { e.preventDefault(); setAccountPayOpen(false); focusSearch() } return }
       if (myShiftOpen) { if (e.key === 'Escape') { e.preventDefault(); setMyShiftOpen(false); focusSearch() } return }
       if (movementOpen || closeOpen || drawerOpen) { if (e.key === 'Escape' && !registerBusy) { e.preventDefault(); setMovementOpen(false); setCloseOpen(false); setDrawerOpen(false) } return }
       if (report) return
@@ -586,11 +590,12 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
   const valueOf = (t: TenderRow) => t.method === 'CASH_LBP' ? (rate ? Math.floor(toLbp(t.amount) * 100 / rate) : 0) : toCents(t.amount)
   const addSplit = () => setTenders(list => {
     const used = new Set(list.map(t => t.method))
-    const method = TENDER_METHODS.find(m => !used.has(m) && (m !== 'CASH_LBP' || rate) && m !== 'GIFT_CARD' && m !== 'STORE_CREDIT') ?? 'CASH'
+    const method = TENDER_METHODS.find(m => !used.has(m) && (m !== 'CASH_LBP' || rate) && m !== 'GIFT_CARD' && m !== 'STORE_CREDIT' && m !== 'ON_ACCOUNT') ?? 'CASH'
     return [...list, { id: newRef(), method, amount: amountFor(method, Math.max(0, owed - list.reduce((sum, t) => sum + valueOf(t), 0))) }]
   })
   // Pounds need a rate; store credit needs a customer with some.
-  const methods = TENDER_METHODS.filter(m => (m !== 'CASH_LBP' || rate) && (m !== 'STORE_CREDIT' || (account?.storeCredit ?? 0) > 0))
+  const onAccountNow = tenderInput.filter(t => t.method === 'ON_ACCOUNT').reduce((n, t) => n + t.amount, 0)
+  const methods = TENDER_METHODS.filter(m => (m !== 'CASH_LBP' || rate) && (m !== 'STORE_CREDIT' || (account?.storeCredit ?? 0) > 0) && (m !== 'ON_ACCOUNT' || !!account?.account?.enabled))
 
   const showDone = (o: any) => {
     // The customer's contact stays with the "sale complete" panel (for emailing the receipt), not in the next sale.
@@ -600,14 +605,14 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
     search(query.trim())
   }
 
-  const completeSale = async () => {
-    if (submitting || payProblem) return
+  const completeSale = async (approvalNow?: Approval): Promise<string | null | void> => {
+    if ((submitting && !approvalNow) || payProblem) return
     setSubmitting(true); setPayError('')
     try {
       const res = await fetch('/api/pos/sale', {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          clientRef: saleRef, terminalId, expectedTotal: total, rate, changeCurrency, approval: discountApproval,
+          clientRef: saleRef, terminalId, expectedTotal: total, rate, changeCurrency, approval: approvalNow ?? discountApproval,
           lines: lines.map(wire),
           discount: canDiscount && discountValue > 0 ? { type: discount.type, value: discount.type === 'percent' ? Number(discount.value) : toCents(discount.value) } : null,
           tenders: due > 0 ? tenderInput : [],
@@ -622,7 +627,13 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
       if (data.code === 'BALANCE_CHANGED') { setPayError(`Not recorded: ${data.error}`); if (account) findAccount(account.id); return }
       if (['NO_SHIFT', 'SHIFT_NOT_OPEN', 'OTHER_TILL', 'RATE_CHANGED'].includes(data.code)) { setPaying(false); setNotice({ tone: 'error', text: data.error }); await loadSession(terminalId); return }
       if (data.code === 'RETURN_CHANGED') { setPaying(false); setExchange(null); setNotice({ tone: 'error', text: `${data.error} The exchange credit was taken off this sale: add it again from Returns.` }); return }
-      if (exchange && !exchange.approval && String(data.code || '').startsWith('APPROVAL')) { askExchangeApproval(); return }
+      if (exchange && !exchange.approval && String(data.code || '').startsWith('APPROVAL')) { askExchangeApproval(); return null }
+      // On account above the customer's limit: a manager approves with their PIN, then the same sale is sent again.
+      if (tenderInput.some(t => t.method === 'ON_ACCOUNT') && String(data.code || '').startsWith('APPROVAL')) {
+        if (approvalNow) return data.error || 'Not approved.'
+        setApproval({ reason: data.error, error: '', busy: false, cancel: () => setApproval(null), run: async a => { const err = await completeSale(a); if (!err) { setApproval(null); setDiscountApproval(a) } return err || null } })
+        return null
+      }
       if (data.code === 'DISCOUNT_LIMIT' || String(data.code || '').startsWith('APPROVAL')) { setPaying(false); setDiscountApproval(null); setNotice({ tone: 'error', text: data.error }); return }
       if (data.code === 'REF_TAKEN') { setSaleRef(newRef()); setPayError('This sale needed a new reference. Nothing was charged: press Complete sale again.'); return }
       if (!res.ok) { setPayError(`Not recorded: ${data.error || 'the sale could not be recorded'}. Nothing was charged in the system; try again.`); return }
@@ -733,7 +744,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
             {showCustomer ? (
               <div id="pos-customer" className={s.customer}>
                 {account ? (
-                  <div className={s.credit}><span>Account: {account.name}{account.phone ? ` · ${account.phone}` : account.email ? ` · ${account.email}` : ''}{account.storeCredit ? ` · store credit ${money(account.storeCredit)}` : ''}</span><button type="button" className={s.remove} onClick={() => setAccount(null)} aria-label="Remove the customer account from this sale"><X size={16}/></button></div>
+                  <div className={s.credit}><span>Account: {account.name}{account.phone ? ` · ${account.phone}` : account.email ? ` · ${account.email}` : ''}{account.storeCredit ? ` · store credit ${money(account.storeCredit)}` : ''}{account.account?.enabled ? ` · pays later: owes ${money(account.account.balance)} of ${money(account.account.limit)}` : account.account?.balance ? ` · owes ${money(account.account.balance)}` : ''}</span><button type="button" className={s.remove} onClick={() => setAccount(null)} aria-label="Remove the customer account from this sale"><X size={16}/></button></div>
                 ) : (
                   <form className={s.inlineForm} onSubmit={e => { e.preventDefault(); findAccount() }}>
                     <label className={s.srOnly} htmlFor="pos-account">Find a customer account by whole phone or email</label>
@@ -814,6 +825,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
               {rate ? <p className={s.hint}>{credit ? 'To pay' : 'Total'} in pounds: {lbpText(lbpDue(owed, rate, lbpStep))} at {rate.toLocaleString('en-US')} LBP/$</p> : null}
               {tenders.some(t => t.method === 'GIFT_CARD') ? <p className={giftInfo?.problem || giftError ? s.fieldError : s.hint} role="status">{giftError || (giftInfo ? (giftInfo.problem ?? `Gift card ••••${giftInfo.last4}: ${money(giftInfo.balance)} left.`) : 'Type or scan the code, then press Check.')}</p> : null}
               {tenders.some(t => t.method === 'STORE_CREDIT') && account ? <p className={s.hint}>{account.name} has {money(account.storeCredit)} of store credit.</p> : null}
+              {onAccountNow > 0 && account?.account ? <p className={account.account.balance + onAccountNow > account.account.limit ? s.fieldError : s.hint} role={account.account.balance + onAccountNow > account.account.limit ? 'alert' : undefined}>{account.name} owes {money(account.account.balance)} of a {money(account.account.limit)} limit; after this sale {money(account.account.balance + onAccountNow)}.{account.account.balance + onAccountNow > account.account.limit ? (canApprove ? ' Above the limit: you may approve it yourself.' : ' Above the limit: a manager approves it with their PIN.') : ''}</p> : null}
               {tenders.length < 3 ? <button type="button" className={s.textButton} onClick={addSplit}>+ Split payment</button> : null}
             </div>
             <dl className={s.payTotals}>
@@ -832,7 +844,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
             </>)}
             <p className={s.payError} role="alert">{payError || payProblem}</p>
             {unsure ? <button type="button" className={s.secondary} onClick={checkUnsure}>Check whether it went through</button> : null}
-            <button type="button" className={s.charge} onClick={completeSale} disabled={submitting || !!payProblem || unsure}>{submitting ? 'Recording…' : exchange ? 'Complete the exchange' : 'Complete sale'}</button>
+            <button type="button" className={s.charge} onClick={() => { completeSale() }} disabled={submitting || !!payProblem || unsure}>{submitting ? 'Recording…' : exchange ? 'Complete the exchange' : 'Complete sale'}</button>
           </div>
         </div>
       ) : null}
@@ -854,6 +866,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
         <Modal title={`Shift · ${session.shift.register.name} · since ${new Date(session.shift.openedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`} onClose={() => setDrawerOpen(false)}>
           <div className={s.options}>
             <button type="button" className={s.option} onClick={() => { setDrawerOpen(false); setMyShiftOpen(true) }}><span>My sales: this shift and today</span></button>
+            <button type="button" className={s.option} onClick={() => { setDrawerOpen(false); setAccountPayOpen(true) }}><span>Take an account payment</span></button>
             <button type="button" className={s.option} onClick={() => { setDrawerOpen(false); setRegisterError(''); setMovementOpen(true) }}><span>Cash in or out</span></button>
             <button type="button" className={s.option} onClick={() => suspend(true)}><span>Step away (lock the register)</span></button>
             <button type="button" className={s.option} onClick={askClose}><span>End shift: count the drawer and close</span></button>
@@ -868,6 +881,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
           </form>
         </Modal>
       ) : null}
+      {accountPayOpen ? <AccountPayment terminalId={terminalId} rate={rate} cashierName={cashierName} storeName={storeName} onClose={() => { setAccountPayOpen(false); focusSearch() }}/> : null}
       {myShiftOpen ? <MyShift onClose={() => { setMyShiftOpen(false); focusSearch() }} onReceipt={n => setReceiptFor({ number: n, email: '', phone: '' })} onShiftReport={openShiftReport}/> : null}
       {receiptFor ? <ReceiptDialog number={receiptFor.number} email={receiptFor.email} phone={receiptFor.phone} onClose={() => { setReceiptFor(null); if (!myShiftOpen) focusSearch() }}/> : null}
       {movementOpen ? <MovementDialog onSubmit={recordMovement} onClose={() => setMovementOpen(false)} busy={registerBusy} error={registerError} canApprove={canApprove}/> : null}

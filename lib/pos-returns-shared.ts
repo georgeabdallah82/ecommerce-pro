@@ -8,7 +8,7 @@ export const RETURN_CONDITIONS = ['SELLABLE', 'DAMAGED'] as const
 export type ReturnCondition = typeof RETURN_CONDITIONS[number]
 export const CONDITION_LABEL: Record<ReturnCondition, string> = { SELLABLE: 'Back on the shelf', DAMAGED: 'Damaged (not restocked)' }
 export const RETURN_REASONS = ['Changed mind', 'Wrong size', 'Wrong item', 'Damaged or faulty', 'Not as described', 'Other'] as const
-export const REFUND_METHODS = ['CASH', 'CASH_LBP', 'CARD', 'BANK_TRANSFER', 'STORE_CREDIT', 'GIFT_CARD'] as const satisfies readonly TenderMethod[]
+export const REFUND_METHODS = ['CASH', 'CASH_LBP', 'CARD', 'BANK_TRANSFER', 'STORE_CREDIT', 'GIFT_CARD', 'ON_ACCOUNT'] as const satisfies readonly TenderMethod[]
 export type RefundMethod = typeof REFUND_METHODS[number]
 // How money went back (or was paid) in a POS return or exchange: the tender labels, plus the exchange credit.
 export const MONEY_LABEL: Record<string, string> = { ...TENDER_LABEL, EXCHANGE: 'Exchange credit' }

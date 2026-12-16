@@ -100,6 +100,7 @@ export default function AdminPosDay({ initialDay, today }: { initialDay: string;
             <div><dt>Cost of goods</dt><dd>{m(sum.cost)}</dd></div>
             <div><dt>Pounds taken</dt><dd>{lbp(t.lbpTaken)}</dd></div>
             <div><dt>Manager approvals</dt><dd>{r.approvals.length}</dd></div>
+            {t.accountReceivedTotal ? <div><dt>Account payments received</dt><dd>{m(t.accountReceivedTotal)}</dd></div> : null}
           </dl>
           <h3 className={s.h3}>Payment methods</h3>
           <dl className={s.grid}>

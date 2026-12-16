@@ -53,8 +53,9 @@ export async function posHistory(kind: HistoryKind, f: HistoryFilter) {
   if (kind === 'payments') {
     // One row per payment taken and per refund given; change is already netted out of cash payments.
     const all = [
-      ...a.sales.flatMap(s => s.tenders.map((t, n) => ({ id: `${s.id}-${n}`, at: s.at, type: 'Payment' as const, sale: s.number, cashier: s.cashier, register: s.register, customer: s.customer?.name || s.customer?.email || null, method: t.method, amount: t.amount, lbp: t.lbp }))),
-      ...a.returns.flatMap(r => r.refund.map((p, n) => ({ id: `${r.id}-${n}`, at: r.at, type: 'Refund' as const, sale: r.orderNumber, cashier: r.cashier, register: r.register, customer: null, method: p.method, amount: -p.amount, lbp: p.lbp === null ? null : -p.lbp }))),
+      ...a.sales.flatMap(s => s.tenders.map((t, n) => ({ id: `${s.id}-${n}`, at: s.at, type: (t.method === 'ON_ACCOUNT' ? 'On account' : 'Payment') as 'Payment' | 'On account' | 'Refund' | 'Account payment', sale: s.number as string | null, cashier: s.cashier, register: s.register, customer: s.customer?.name || s.customer?.email || null, method: t.method, amount: t.amount, lbp: t.lbp }))),
+      ...a.accountPayments.map(x => ({ id: x.id, at: x.at, type: 'Account payment' as const, sale: null as string | null, cashier: x.cashier, register: x.register, customer: x.customer?.name ?? null, method: x.method, amount: x.amount, lbp: x.lbp })),
+      ...a.returns.flatMap(r => r.refund.map((p, n) => ({ id: `${r.id}-${n}`, at: r.at, type: 'Refund' as const, sale: r.orderNumber as string | null, cashier: r.cashier, register: r.register, customer: null, method: p.method, amount: -p.amount, lbp: p.lbp === null ? null : -p.lbp }))),
     ]
     const rows = all.filter(p => who(p.cashier) && where(p.register) && (!method || p.method === method) && has([p.sale, `#${p.sale}`, p.customer], q)).sort((x, y) => y.at.localeCompare(x.at))
     const byMethod: Record<string, { taken: number; refunded: number; net: number; lbp: number; count: number }> = {}
@@ -63,7 +64,10 @@ export async function posHistory(kind: HistoryKind, f: HistoryFilter) {
       if (p.amount >= 0) m.taken += p.amount; else m.refunded -= p.amount
       m.net += p.amount; m.lbp += p.lbp ?? 0; m.count++
     }
-    return { ...base, rows, totals: { count: rows.length, taken: rows.filter(p => p.amount > 0).reduce((n, p) => n + p.amount, 0), refunded: -rows.filter(p => p.amount < 0).reduce((n, p) => n + p.amount, 0), net: rows.reduce((n, p) => n + p.amount, 0), byMethod } }
+    // Money only: a sale put on account, or a refund put back on one, is not money taken or given (it shows in its own
+    // line of the method table).
+    const cash = rows.filter(p => p.method !== 'ON_ACCOUNT')
+    return { ...base, rows, totals: { count: rows.length, taken: cash.filter(p => p.amount > 0).reduce((n, p) => n + p.amount, 0), refunded: -cash.filter(p => p.amount < 0).reduce((n, p) => n + p.amount, 0), net: cash.reduce((n, p) => n + p.amount, 0), onAccount: rows.filter(p => p.method === 'ON_ACCOUNT').reduce((n, p) => n + p.amount, 0), byMethod } }
   }
 
   // Manager activity: everything a manager approved or did, plus rate changes and POS setup changes.
