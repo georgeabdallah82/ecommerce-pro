@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { beforeEach, describe, it } from 'node:test'
-import { resetTransactionState, runInteractiveTransaction } from '@/lib/prisma'
+import { TransactionUnavailableError, resetTransactionState, runInteractiveTransaction } from '@/lib/prisma'
 
 // A stand-in for the database client's $transaction: `behave` decides what each attempt does.
 function fakeClient(behave: (attempt: number, options: any, run: () => Promise<any>) => Promise<any>) {
@@ -15,6 +15,7 @@ function fakeClient(behave: (attempt: number, options: any, run: () => Promise<a
   }
 }
 const prismaError = (code: string, message = 'x') => Object.assign(new Error(message), { name: 'PrismaClientKnownRequestError', code })
+const cannotStart = () => Object.assign(new Error('Transaction API error: unable to start a transaction'), { name: 'PrismaClientUnknownRequestError' })
 
 beforeEach(() => resetTransactionState())
 
@@ -36,12 +37,39 @@ describe('runInteractiveTransaction', () => {
     assert.equal(runs, 2)
   })
 
-  it('runs the steps one by one when the transaction times out part-way (it was rolled back)', async () => {
+  it('never runs the steps outside a transaction: a timeout part-way (rolled back) answers "try again"', async () => {
     const txMarker = { isTx: true }
     const runs: string[] = []
     const client = { async $transaction(fn: (tx: any) => Promise<any>) { await fn(txMarker); throw prismaError('P2028', 'Transaction already closed') } }
-    await runInteractiveTransaction(client, async tx => { runs.push(tx === txMarker ? 'transaction' : 'step by step') })
-    assert.deepEqual(runs, ['transaction', 'step by step'])
+    await assert.rejects(runInteractiveTransaction(client, async tx => { runs.push(tx === txMarker ? 'transaction' : 'step by step') }), (e: any) => e instanceof TransactionUnavailableError)
+    assert.deepEqual(runs, ['transaction'], 'ran once, inside the transaction only')
+  })
+
+  it('a transaction that cannot start is tried again, then works', async () => {
+    const client = fakeClient(async (attempt, _o, run) => { if (attempt < 2) throw cannotStart(); return run() })
+    // The first refusal also drops the longer limit; the next attempts use the default one.
+    assert.equal(await runInteractiveTransaction(client, async tx => tx.isTx ? 'in a transaction' : 'outside', { timeout: 10_000 }), 'in a transaction')
+    assert.equal(client.calls.length, 3)
+  })
+
+  it('when no transaction can start at all: "try again", nothing runs, and others fail at once for a few seconds', async () => {
+    let runs = 0
+    const client = fakeClient(async () => { throw cannotStart() })
+    await assert.rejects(runInteractiveTransaction(client, async () => { runs++ }, { timeout: 10_000 }), (e: any) => e instanceof TransactionUnavailableError)
+    assert.equal(runs, 0)
+    const counting = fakeClient(async (_a, _o, run) => run())
+    await assert.rejects(runInteractiveTransaction(counting, async () => { runs++ }), (e: any) => e instanceof TransactionUnavailableError)
+    assert.equal(counting.calls.length, 0, 'not even tried during the fail-fast window')
+    resetTransactionState()
+    await runInteractiveTransaction(counting, async () => { runs++ })
+    assert.equal(runs, 1)
+  })
+
+  it('a write conflict that keeps losing ends in "try again", not in a half-written result', async () => {
+    let runs = 0
+    const client = fakeClient(async (_a, _o, run) => { await run(); throw prismaError('P2034', 'Write conflict') })
+    await assert.rejects(runInteractiveTransaction(client, async () => { runs++ }), (e: any) => e instanceof TransactionUnavailableError)
+    assert.equal(runs, 3)
   })
 
   it('does not run the work again when only the commit answer was lost', async () => {

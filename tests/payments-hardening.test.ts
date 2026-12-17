@@ -32,14 +32,15 @@ test('money that must not run one step at a time fails with a retry message when
   assert.equal(ran, false, 'none of the steps ran')
 })
 
-test('other work still falls back to running the steps one at a time', async () => {
-  const result = await runInteractiveTransaction(fakeClient('cannot-start'), async () => 'fallback')
-  assert.equal(result, 'fallback')
+test('no work ever falls back to running the steps one at a time (docs/remediation-2026-12.md)', async () => {
+  let ran = false
+  await assert.rejects(runInteractiveTransaction(fakeClient('cannot-start'), async () => { ran = true; return 'fallback' }), error => error instanceof TransactionUnavailableError)
+  assert.equal(ran, false)
 })
 
 test('while the cooldown is on, money that must not run one step at a time is refused without trying again', async () => {
-  // The first call finds no transaction and starts the cooldown.
-  await runInteractiveTransaction(fakeClient('cannot-start'), async () => 'fallback')
+  // The first call finds no transaction and starts the short fail-fast window.
+  await assert.rejects(runInteractiveTransaction(fakeClient('cannot-start'), async () => 'fallback'), error => error instanceof TransactionUnavailableError)
   let attempts = 0
   const counting = { $transaction: async () => { attempts++; return 'never' } }
   await assert.rejects(runInteractiveTransaction(counting, async () => 'x', { requireTransaction: true }), error => error instanceof TransactionUnavailableError)

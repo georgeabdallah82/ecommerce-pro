@@ -2802,16 +2802,22 @@ if (!databaseUrl && isProduction) {
 if (!databaseUrl) console.warn('[AI Studio] No PostgreSQL DATABASE_URL -- using the in-memory mock store for local development')
 
 // ---- All-or-nothing writes ($transaction) ----------------------------------------------------
-// `db.$transaction(async tx => ...)` runs as a real database transaction: if anything inside
-// throws, every write it made is undone. (Until this was fixed it ran step by step in production
-// too -- the stand-in below was meant for the offline mock only.)
-//
-// A transaction can still be cut off by its time limit or fail to start (a dropped connection).
-// When that happens it has been rolled back -- nothing it did is kept -- so the same steps are
-// run once more, one by one, exactly as the store worked before transactions were available.
-// The store therefore never gets worse than that; normally every transaction simply succeeds.
+// `db.$transaction(async tx => ...)` runs as one real database transaction: if anything inside throws, every write it
+// made is undone. It is ALWAYS all or nothing (docs/remediation-2026-12.md). It used to fall back to running the same
+// steps one at a time, outside any transaction, when a transaction could not start or timed out, and to stop using
+// transactions altogether for 10 minutes after one failed start: orders, stock and money could then be half written.
+// Now:
+//   - a transaction that could not start, or lost a write conflict, was rolled back: it is tried again, at most
+//     TX_ATTEMPTS times in all, a moment apart;
+//   - one that timed out part-way was rolled back too, but is not run again (it would likely time out again);
+//   - one whose commit answer was lost may have been saved: it is never run again (the error reaches the caller);
+//   - when it still cannot run, TransactionUnavailableError ("please try again", HTTP 503) is thrown. Nothing was kept.
+// After a transaction failed to start on every attempt, others fail at once for TX_FAIL_FAST_MS instead of each waiting
+// through its own attempts while the database is unreachable.
 const TX_OPTIONS = { maxWait: 5_000, timeout: 15_000 }
-const TX_COOLDOWN_MS = 10 * 60 * 1000
+const TX_ATTEMPTS = 3
+const TX_RETRY_DELAY_MS = [0, 60, 250]
+const TX_FAIL_FAST_MS = 5_000
 let customTimeoutRejected = false
 let transactionsUnavailableUntil = 0
 
@@ -2875,45 +2881,46 @@ export async function withRequestTransactionLock<T>(work: () => Promise<T>, owne
 }
 
 export async function runInteractiveTransaction(client: any, fn: (tx: any) => Promise<any>, options?: any): Promise<any> {
-  // Money that moves (wallet and coin balances) passes requireTransaction. Those steps then never run
-  // one at a time: when the transaction cannot run, TransactionUnavailableError is thrown instead of
-  // the step-by-step fallback below.
-  const { requireTransaction, ...prismaOptions } = options || {}
-  if (requireTransaction && Date.now() < transactionsUnavailableUntil) throw new TransactionUnavailableError()
-  if (Date.now() >= transactionsUnavailableUntil) {
-    for (let attempt = 0; attempt < 3; attempt++) {
-      let started = false
-      let finished = false
-      try {
-        return await withRequestTransactionLock(() => client.$transaction(async (tx: any) => {
-          started = true
-          const result = await fn(tx)
-          finished = true
-          return result
-        }, { ...(customTimeoutRejected ? {} : TX_OPTIONS), ...prismaOptions }))
-      } catch (error) {
-        // Two transactions touched the same record: the loser was rolled back, so try again.
-        if (errorCode(error) === 'P2034' && attempt < 2) continue
-        if (!isTransactionInfrastructureError(error)) throw error
-        // The work completed but the commit's answer was lost: it may have been saved, so it
-        // must not be run again. Surface the error (callers show "please try again"). An expired
-        // transaction (P2028) was never committed, so that one is safe to run step by step.
-        if (finished && errorCode(error) !== 'P2028') throw error
-        if (!started && !customTimeoutRejected && !options?.timeout) {
-          // The database refused to start it, possibly over the 15 s limit: use the default
-          // limit from now on.
-          customTimeoutRejected = true
-          console.warn('[db] transaction refused with a 15 s limit; using the default limit', errorCode(error))
-          continue
-        }
-        if (!started) transactionsUnavailableUntil = Date.now() + TX_COOLDOWN_MS
-        if (requireTransaction) throw new TransactionUnavailableError()
-        console.warn('[db] transaction unavailable or timed out; ran the steps one by one instead', errorCode(error) || (error as Error)?.message)
-        break
+  // requireTransaction is still accepted (many callers pass it); every transaction now behaves that way.
+  const { requireTransaction: _required, ...prismaOptions } = options || {}
+  if (Date.now() < transactionsUnavailableUntil) throw new TransactionUnavailableError()
+  let lastError: unknown = null
+  let startFailures = 0
+  for (let attempt = 0; attempt < TX_ATTEMPTS; attempt++) {
+    const delay = TX_RETRY_DELAY_MS[attempt] ?? 250
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay + Math.floor(Math.random() * delay)))
+    let started = false
+    let finished = false
+    try {
+      return await withRequestTransactionLock(() => client.$transaction(async (tx: any) => {
+        started = true
+        const result = await fn(tx)
+        finished = true
+        return result
+      }, { ...(customTimeoutRejected ? {} : TX_OPTIONS), ...prismaOptions }))
+    } catch (error) {
+      lastError = error
+      // Two transactions touched the same record: the loser was rolled back, so it may run again.
+      if (errorCode(error) === 'P2034') continue
+      if (!isTransactionInfrastructureError(error)) throw error
+      // The work completed but the commit's answer was lost: it may have been saved, so it must not run again.
+      // (An expired transaction, P2028, was never committed.)
+      if (finished && errorCode(error) !== 'P2028') throw error
+      if (!started) startFailures++
+      if (!started && !customTimeoutRejected && !options?.timeout) {
+        // The database refused to start it, possibly over the 15 s limit: use the default limit from now on.
+        customTimeoutRejected = true
+        console.warn('[db] transaction refused with a 15 s limit; using the default limit', errorCode(error))
+        continue
       }
+      if (!started) continue
+      // Timed out part-way: rolled back, and not run again.
+      break
     }
   }
-  return fn(createResilientPrismaClient())
+  if (startFailures >= TX_ATTEMPTS) transactionsUnavailableUntil = Date.now() + TX_FAIL_FAST_MS
+  console.error('[db] a transaction could not run; nothing it did was saved', errorCode(lastError) || (lastError as Error)?.message)
+  throw new TransactionUnavailableError()
 }
 
 // For tests: forget a remembered refusal or cool-down.

@@ -124,10 +124,9 @@ export async function reserveStock(tx: any, product: any, variantId: string | nu
   return reservations
 }
 
-// Releases reservations made earlier in the same request when a later step of it fails. The
-// store's database client runs `$transaction` callbacks step by step rather than as one
-// all-or-nothing unit (lib/prisma.ts), so a failed checkout would otherwise leave the units it
-// had already reserved locked away with no order to ever release them.
+// Releases reservations made earlier in the same request when a later step of it fails. Every
+// `$transaction` is all or nothing (lib/prisma.ts), so a failed transaction undoes these writes by itself;
+// this still matters when a caller catches the error and goes on inside the same transaction.
 export async function undoReservations(tx: any, reservations: Array<{ inventoryId: string; quantity: number }>, referenceId: string, reason: string) {
   for (const r of reservations) {
     const updated = await tx.inventoryItem.updateMany({ where: { id: r.inventoryId, reserved: { gte: r.quantity } }, data: { reserved: { decrement: r.quantity } } })
