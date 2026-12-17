@@ -1,7 +1,8 @@
 import { requireStaff } from '@/lib/auth'
 import { db } from '@/lib/prisma'
 import { json } from '@/lib/utils'
-import { appearanceSettingKey, normalizeAppearance, parseAppearance } from '@/lib/admin-appearance'
+import { audit } from '@/lib/audit'
+import { DEFAULT_APPEARANCE, appearanceSettingKey, normalizeAppearance, parseAppearance } from '@/lib/admin-appearance'
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' }
 
@@ -31,7 +32,12 @@ export async function PUT(req: Request) {
     const appearance = normalizeAppearance(body)
     const key = appearanceSettingKey(user.id)
     const value = JSON.stringify(appearance)
+    // Nothing saved yet: the person was seeing the defaults, so changes are counted from those.
+    const before = (parseAppearance((await db.setting.findUnique({ where: { key } }))?.value) ?? DEFAULT_APPEARANCE) as Record<string, unknown>
     await db.setting.upsert({ where: { key }, update: { value }, create: { key, value } })
+    // In the activity log only when something changed, with what changed (a personal preference: no store data).
+    const changed = Object.keys(appearance).filter(k => JSON.stringify((appearance as Record<string, unknown>)[k]) !== JSON.stringify(before[k]))
+    if (changed.length) await audit(user.id, 'appearance.updated', 'User', user.id, { changed: Object.fromEntries(changed.map(k => [k, { from: before[k] ?? null, to: (appearance as Record<string, unknown>)[k] }])) })
     return json({ appearance }, { headers: NO_STORE })
   } catch (error) { return failure(error) }
 }

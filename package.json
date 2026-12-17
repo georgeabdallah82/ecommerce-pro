@@ -52,15 +52,16 @@
     "prisma": "^6.19.3",
     "tsx": "^4.19.4",
     "typescript": "^7.0.2",
-    "wrangler": "^4.152.0"
+    "wrangler": "^4.175.0"
   },
   "overrides": {
     "postcss": "8.5.26",
     "deepmerge-ts": "^8.0.2",
     "sharp": "^0.35.5",
-    "glob": "^14.0.4",
-    "minimatch": "^11.0.5",
-    "effect": "^3.22.5"
+    "glob": "^14.0.9",
+    "minimatch": "^11.0.13",
+    "effect": "^3.22.5",
+    "terser": "^5.51.4"
   },
   "engines": {
     "node": ">=22.0.0"

@@ -34,6 +34,13 @@ describe('appearance model', () => {
     assert.ok(route.includes('appearanceSettingKey(user.id)'))
     assert.ok(route.includes('normalizeAppearance(body)'))
   })
+  it('a real change goes in the activity log with what changed; a first save counts from the defaults', () => {
+    const route = read('app/api/admin/appearance/route.ts')
+    // A first save (nothing stored) must not crash after saving: it compares with the defaults the person was seeing.
+    assert.ok(route.includes('?? DEFAULT_APPEARANCE) as Record<string, unknown>'))
+    assert.ok(route.includes("if (changed.length) await audit(user.id, 'appearance.updated', 'User', user.id,"))
+    assert.ok(route.indexOf('await db.setting.upsert(') < route.indexOf("audit(user.id, 'appearance.updated'"))
+  })
 })
 
 describe('applied to the admin only', () => {
