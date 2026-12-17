@@ -33,7 +33,7 @@ export default function AdminPosStaff({ initial, canManage }: { initial: Data; c
       <h2 className={s.h2}>Employees ({data.staff.length})</h2>
       {error ? <p className={`${ui.alert} ${ui.alertDanger}`} role="alert">{error}</p> : null}
       {message ? <p className={ui.alert} role="status">{message}</p> : null}
-      {data.staff.length ? <div className={ui.tableWrap} style={{ position: 'relative' }}><table className={`${ui.table} ${s.dense}`}><caption className={ui.srOnly}>POS employees</caption>
+      {data.staff.length ? <div className={ui.tableWrap} style={{ position: 'relative' }} tabIndex={0} role="region" aria-label="Employees table"><table className={`${ui.table} ${s.dense}`}><caption className={ui.srOnly}>POS employees</caption>
         <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Can</th><th scope="col">Discount limit</th><th scope="col">Registers</th>{canManage ? <th scope="col"><span className={ui.srOnly}>Change</span></th> : null}</tr></thead>
         <tbody>{data.staff.map(p => <tr key={p.id}>
           <td>{p.name}<br/><small className={ui.muted}>{p.email}</small></td>

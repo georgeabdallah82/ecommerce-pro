@@ -127,7 +127,7 @@ export default function AdminPosHistory({ list, today, initial }: { list: Histor
         {list === 'payments' && Object.keys(data.totals.byMethod).length ? (
           <section className={`${ui.card} ${s.card}`}>
             <h2 className={s.h2}>By method</h2>
-            <div className={ui.tableWrap}><table className={ui.table}><caption className={ui.srOnly}>Totals by payment method</caption>
+            <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Totals by payment method"><table className={ui.table}><caption className={ui.srOnly}>Totals by payment method</caption>
               <thead><tr><th scope="col">Method</th><th scope="col">Lines</th><th scope="col">Taken</th><th scope="col">Refunded</th><th scope="col">Net</th></tr></thead>
               <tbody>{Object.entries(data.totals.byMethod as Record<string, any>).map(([k, v]) => <tr key={k}><td>{MONEY_LABEL[k] ?? k}</td><td>{v.count}</td><td>{m(v.taken)}{k === 'CASH_LBP' && v.lbp ? <><br/><small className={ui.muted}>{lbp(v.lbp)} net</small></> : null}</td><td>{v.refunded ? `−${m(v.refunded)}` : '—'}</td><td><strong>{m(v.net)}</strong></td></tr>)}</tbody>
             </table></div>
@@ -136,7 +136,7 @@ export default function AdminPosHistory({ list, today, initial }: { list: Histor
 
         <section className={`${ui.card} ${s.card}`}>
           <h2 className={s.h2}>{t.title} ({rows.length})</h2>
-          {!rows.length ? <p className={ui.muted}>{t.empty}</p> : <div className={ui.tableWrap}><table className={`${ui.table} ${s.dense}`}><caption className={ui.srOnly}>{t.title}</caption>
+          {!rows.length ? <p className={ui.muted}>{t.empty}</p> : <div className={ui.tableWrap} tabIndex={0} role="region" aria-label={t.title}><table className={`${ui.table} ${s.dense}`}><caption className={ui.srOnly}>{t.title}</caption>
             {list === 'invoices' ? <>
               <thead><tr><th scope="col">Time</th><th scope="col">Sale</th><th scope="col">Cashier</th><th scope="col">Items</th><th scope="col">Paid by</th><th scope="col">Total</th></tr></thead>
               <tbody>{rows.slice(0, shown).map(x => <tr key={x.id}>
