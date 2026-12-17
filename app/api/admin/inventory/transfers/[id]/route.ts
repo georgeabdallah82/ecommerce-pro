@@ -4,6 +4,7 @@ import { audit } from '@/lib/audit'
 import { json } from '@/lib/utils'
 import { dispatchInventoryUpdated } from '@/lib/webhooks'
 import { userError } from '@/lib/user-error'
+import { takeFreeUnits } from '@/lib/inventory'
 import { routeError } from '@/lib/api-error'
 
 const TRANSFER_CONFLICT_MESSAGE = 'This transfer was just updated — please retry.'
@@ -39,12 +40,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           if (!source) throw userError(`No source inventory exists for product ${item.productId} at ${transfer.fromLocation!.name}`)
           const available = source.quantity - source.reserved
           if (available < item.quantity) throw userError(`Not enough available stock to ship ${item.quantity} units from ${transfer.fromLocation!.name}`)
-          // Guards the decrement itself against a concurrent write to this same inventory row
-          // (a sale reservation, another transfer, a manual adjustment) landing between the read
-          // above and this write, the same way reserveStock/fulfillOrderStock (lib/inventory.ts)
-          // already guard their own decrements against exactly this.
-          const decremented = await tx.inventoryItem.updateMany({ where: { id: source.id, quantity: { gte: item.quantity + source.reserved } }, data: { quantity: { decrement: item.quantity } } })
-          if (decremented.count !== 1) throw userError(`Not enough available stock to ship ${item.quantity} units from ${transfer.fromLocation!.name}`)
+          // Takes the units in one atomic statement against the row as it is now (lib/inventory.ts
+          // takeFreeUnits), so a sale reserving units, another transfer or a manual adjustment landing
+          // between the read above and this write can never let it ship units that are reserved.
+          if (!(await takeFreeUnits(tx, source.id, item.quantity, 'quantity'))) throw userError(`Not enough available stock to ship ${item.quantity} units from ${transfer.fromLocation!.name}`)
           await tx.inventoryMovement.create({ data: { inventoryId: source.id, type: 'TRANSFER', quantity: -item.quantity, reason: `Shipped transfer ${transfer.reference} to ${transfer.toLocation!.name}`, referenceId: transfer.id } })
           shippedInventoryIds.add(source.id)
         }

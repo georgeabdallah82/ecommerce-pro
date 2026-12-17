@@ -15,9 +15,15 @@ function makeFakeTx(rows: Array<{ id: string; variantId: string | null; quantity
     state,
     movements,
     inventoryItem: {
+      // reserveStock reads the rows again inside the transaction, and the no-database path of takeFreeUnits reads the
+      // row before its guarded write.
+      async findMany({ where }: any) { return (where?.id?.in ?? []).map((id: string) => state.get(id)).filter(Boolean).map((r: any) => ({ ...r })) },
+      async findUnique({ where }: any) { const r = state.get(where.id); return r ? { ...r } : null },
       async updateMany({ where, data }: any) {
         const row = state.get(where.id)
         if (!row) return { count: 0 }
+        if (typeof where.quantity === 'number' && row.quantity !== where.quantity) return { count: 0 }
+        if (typeof where.reserved === 'number' && row.reserved !== where.reserved) return { count: 0 }
         if (where.reserved?.lte !== undefined && !(row.reserved <= where.reserved.lte)) return { count: 0 }
         if (where.reserved?.gte !== undefined && !(row.reserved >= where.reserved.gte)) return { count: 0 }
         if (where.quantity?.gte !== undefined && !(row.quantity >= where.quantity.gte)) return { count: 0 }

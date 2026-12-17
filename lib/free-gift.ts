@@ -1,4 +1,5 @@
 import { db } from '@/lib/prisma'
+import { sellsWithoutStock } from '@/lib/inventory'
 import { getSellingConfig } from '@/lib/selling-config'
 
 // "Free gift on orders over $X" (Settings > Selling tools): the gift line checkout adds to an
@@ -10,7 +11,7 @@ export async function freeGiftFor(subtotal: number) {
   const product = await db.product.findFirst({ where: { id: cfg.productId, status: 'ACTIVE' }, include: { variants: true, inventory: true, images: { orderBy: { sortOrder: 'asc' } } } })
   if (!product) return null
   const stockFor = (variantId: string | null) => {
-    if (!product.trackInventory || product.continueSellingWhenOutOfStock) return Infinity
+    if (sellsWithoutStock(product)) return Infinity
     const dedicated = variantId ? product.inventory.filter(x => x.variantId === variantId) : []
     const rows = dedicated.length ? dedicated : product.inventory.filter(x => !x.variantId)
     return rows.reduce((sum, x) => sum + x.quantity - x.reserved, 0)

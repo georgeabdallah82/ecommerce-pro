@@ -1,3 +1,4 @@
+import { setShelfQuantity } from '@/lib/inventory'
 import { routeError } from '@/lib/api-error'
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/prisma'
@@ -112,10 +113,12 @@ async function applyProducts(parsed: ParsedFile<ProductKey>, plan: PlanEntry[], 
     const rows = await tx.inventoryItem.findMany({ where: { productId, variantId } })
     if (rows.length > 1) return
     if (!rows.length) { const created = await tx.inventoryItem.create({ data: { productId, variantId, quantity, reserved: 0 } }); if (quantity) await tx.inventoryMovement.create({ data: { inventoryId: created.id, type: 'ADJUSTMENT', quantity, reason } }); return }
-    const delta = quantity - rows[0].quantity
-    if (!delta) return
-    await tx.inventoryItem.update({ where: { id: rows[0].id }, data: { quantity } })
-    await tx.inventoryMovement.create({ data: { inventoryId: rows[0].id, type: 'ADJUSTMENT', quantity: delta, reason } })
+    if (quantity === rows[0].quantity) return
+    // Never below what is reserved for orders, as one atomic statement (lib/inventory.ts setShelfQuantity).
+    const before = rows[0].quantity
+    const written = await setShelfQuantity(tx, rows[0].id, quantity)
+    const delta = (written ?? before) - before
+    if (delta) await tx.inventoryMovement.create({ data: { inventoryId: rows[0].id, type: 'ADJUSTMENT', quantity: delta, reason } })
   }
 
   await db.$transaction(async tx => {

@@ -55,7 +55,8 @@ export function stockState({ available, trackInventory, continueSellingWhenOutOf
   continueSellingWhenOutOfStock?: boolean | null
   preorder?: boolean | null
 }): StockState {
-  const sellsWithoutStock = trackInventory === false || !!continueSellingWhenOutOfStock
+  // A pre-order sells at zero stock, whatever the continue-selling switch says (lib/inventory.ts sellsWithoutStock).
+  const sellsWithoutStock = trackInventory === false || !!continueSellingWhenOutOfStock || !!preorder
   if (!sellsWithoutStock && available <= 0) return 'out_of_stock'
   return preorder && trackInventory !== false && available <= 0 ? 'preorder' : 'in_stock'
 }

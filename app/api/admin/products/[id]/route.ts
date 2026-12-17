@@ -1,3 +1,4 @@
+import { setShelfQuantity } from '@/lib/inventory'
 import { routeError } from '@/lib/api-error'
 import { cleanRefillDays } from '@/lib/refill-reminders'
 import { priceProblem } from '@/lib/editor-readiness'
@@ -86,7 +87,7 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
       // summed all of them. The product editor UI hides these fields once split, so this only
       // ever runs when the request could actually mean it; a stale request from before a split
       // happened elsewhere is a no-op rather than corrupting whichever row is found first.
-      if(b.quantity!==undefined||b.lowStockThreshold!==undefined||b.locationId!==undefined){const rows=await tx.inventoryItem.findMany({where:{productId:id,variantId:null}});if(rows.length<=1){const row=rows[0];const requested=b.quantity!==undefined?Math.max(0,Math.trunc(Number(b.quantity))):row?.quantity??0;if(row)await tx.inventoryItem.update({where:{id:row.id},data:{quantity:Math.max(row.reserved,requested),lowStockThreshold:b.lowStockThreshold!==undefined?Math.max(0,Math.trunc(Number(b.lowStockThreshold))):row.lowStockThreshold,locationId:b.locationId!==undefined?(b.locationId?String(b.locationId):null):row.locationId}});else await tx.inventoryItem.create({data:{productId:id,quantity:requested,lowStockThreshold:Math.max(0,Math.trunc(Number(b.lowStockThreshold)||5)),locationId:b.locationId?String(b.locationId):null}})}}
+      if(b.quantity!==undefined||b.lowStockThreshold!==undefined||b.locationId!==undefined){const rows=await tx.inventoryItem.findMany({where:{productId:id,variantId:null}});if(rows.length<=1){const row=rows[0];const requested=b.quantity!==undefined?Math.max(0,Math.trunc(Number(b.quantity))):row?.quantity??0;if(row){if(b.quantity!==undefined)await setShelfQuantity(tx,row.id,requested);await tx.inventoryItem.update({where:{id:row.id},data:{lowStockThreshold:b.lowStockThreshold!==undefined?Math.max(0,Math.trunc(Number(b.lowStockThreshold))):row.lowStockThreshold,locationId:b.locationId!==undefined?(b.locationId?String(b.locationId):null):row.locationId}})}else await tx.inventoryItem.create({data:{productId:id,quantity:requested,lowStockThreshold:Math.max(0,Math.trunc(Number(b.lowStockThreshold)||5)),locationId:b.locationId?String(b.locationId):null}})}}
       if(Array.isArray(b.metafields)){const vals=b.metafields.filter((m:any)=>m.definitionId&&m.value!==undefined&&String(m.value)!=='').map((m:any)=>({definitionId:String(m.definitionId),ownerType:'PRODUCT',ownerId:id,value:typeof m.value==='string'?m.value:JSON.stringify(m.value)}));
         // Same as tags: skip the delete-and-recreate when the values are unchanged.
         const sig=(rows:{definitionId:string;value:string}[])=>rows.map(r=>`${r.definitionId}=${r.value}`).sort().join('\n')
@@ -115,7 +116,7 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
           // Same multi-location guard as the product-level write above: a variant split
           // across 2+ location rows can't be safely collapsed into one quantity/location pair,
           // so this only writes when there's zero or one row to begin with.
-          else if(qty!==null&&invRows.length<=1){const inv=invRows[0];if(inv)await tx.inventoryItem.update({where:{id:inv.id},data:{quantity:Math.max(inv.reserved,qty),lowStockThreshold:Math.max(0,Math.trunc(Number(v.lowStockThreshold)||inv.lowStockThreshold)),locationId:v.locationId!==undefined?(v.locationId?String(v.locationId):null):inv.locationId}});else await tx.inventoryItem.create({data:{productId:id,variantId:variant.id,quantity:qty,lowStockThreshold:Math.max(0,Math.trunc(Number(v.lowStockThreshold)||5)),locationId:v.locationId?String(v.locationId):null}})}
+          else if(qty!==null&&invRows.length<=1){const inv=invRows[0];if(inv){await setShelfQuantity(tx,inv.id,qty);await tx.inventoryItem.update({where:{id:inv.id},data:{lowStockThreshold:Math.max(0,Math.trunc(Number(v.lowStockThreshold)||inv.lowStockThreshold)),locationId:v.locationId!==undefined?(v.locationId?String(v.locationId):null):inv.locationId}})}else await tx.inventoryItem.create({data:{productId:id,variantId:variant.id,quantity:qty,lowStockThreshold:Math.max(0,Math.trunc(Number(v.lowStockThreshold)||5)),locationId:v.locationId?String(v.locationId):null}})}
         }
       }
       return p

@@ -1,4 +1,5 @@
 import { db } from '@/lib/prisma'
+import { sellsWithoutStock } from '@/lib/inventory'
 import { getUnpublishedProductIds } from '@/lib/sales-channels'
 import type { CartItem } from '@/components/cart-provider'
 
@@ -54,7 +55,7 @@ export async function cartLinesFor(items: OrderLine[]): Promise<CartItem[]> {
     const variant = item.variantId ? p.variants.find(v => v.id === item.variantId) : null
     if (item.variantId && !variant) continue
     let quantity = item.quantity
-    if (p.trackInventory && !p.continueSellingWhenOutOfStock) {
+    if (!sellsWithoutStock(p)) {
       const dedicated = variant ? p.inventory.filter(x => x.variantId === variant.id) : []
       const rows = dedicated.length ? dedicated : p.inventory.filter(x => !x.variantId)
       quantity = Math.min(quantity, Math.max(0, rows.reduce((sum, x) => sum + x.quantity - x.reserved, 0)))

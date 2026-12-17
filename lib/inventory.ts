@@ -1,5 +1,6 @@
 import { InventoryMovementType } from '@prisma/client'
 import { userError } from '@/lib/user-error'
+import { hasRealDatabase } from '@/lib/prisma'
 
 type ReservationMovement = {
   inventoryId: string
@@ -21,6 +22,52 @@ export function availableQuantity(row: { quantity: number; reserved: number }) {
   return Math.max(0, row.quantity - row.reserved)
 }
 
+// A product that sells without stock: not tracked, "continue selling when out of stock", or a pre-order. A pre-order
+// sells at zero stock by definition (checkout lets it through), so its reservations must never be refused for lack of
+// stock, whatever the continue-selling switch says (an edit or an import can leave it off).
+export function sellsWithoutStock(product: { trackInventory?: boolean | null; continueSellingWhenOutOfStock?: boolean | null; preorder?: boolean | null }) {
+  return product.trackInventory === false || !!product.continueSellingWhenOutOfStock || !!product.preorder
+}
+
+// Sets a row's shelf count to n, never below what is reserved on it, as one atomic statement against the row as it is
+// now. Product edits and imports used max(reserved read earlier, n): a checkout reserving units in between could leave
+// more reserved than on the shelf. Returns the count written (n, or the reserved amount if that is higher).
+export async function setShelfQuantity(tx: any, inventoryId: string, n: number): Promise<number | null> {
+  const target = Math.max(0, Math.trunc(Number(n) || 0))
+  if (hasRealDatabase() && typeof tx.$queryRaw === 'function') {
+    const rows = await tx.$queryRaw`UPDATE "InventoryItem" SET "quantity" = GREATEST("reserved", ${target}) WHERE "id" = ${inventoryId} RETURNING "quantity"`
+    return rows?.[0] ? Number(rows[0].quantity) : null
+  }
+  const row = await tx.inventoryItem.findUnique({ where: { id: inventoryId } })
+  if (!row) return null
+  const quantity = Math.max(row.reserved, target)
+  await tx.inventoryItem.update({ where: { id: inventoryId }, data: { quantity } })
+  return quantity
+}
+
+// The one place stock is taken from a row's free units, as a single atomic statement: the check ("are n units free
+// now?") and the write happen together on the row as it is at that moment, under the row's lock. A guard computed
+// from a value read earlier (row.quantity - n) lets a concurrent change slip between the read and the write: a stock
+// count lowered by staff, or another reservation, and the store sells units it no longer has.
+// column 'reserved': reserve n free units (checkout). column 'quantity': remove n free units (a transfer out).
+export async function takeFreeUnits(tx: any, inventoryId: string, n: number, column: 'reserved' | 'quantity'): Promise<boolean> {
+  if (!Number.isInteger(n) || n <= 0) return false
+  if (hasRealDatabase() && typeof tx.$executeRaw === 'function') {
+    const changed = column === 'reserved'
+      ? await tx.$executeRaw`UPDATE "InventoryItem" SET "reserved" = "reserved" + ${n} WHERE "id" = ${inventoryId} AND "quantity" - "reserved" >= ${n}`
+      : await tx.$executeRaw`UPDATE "InventoryItem" SET "quantity" = "quantity" - ${n} WHERE "id" = ${inventoryId} AND "quantity" - "reserved" >= ${n}`
+    return Number(changed) === 1
+  }
+  // The in-memory development store (no database): read and write the row as one step.
+  const row = await tx.inventoryItem.findUnique({ where: { id: inventoryId } })
+  if (!row || row.quantity - row.reserved < n) return false
+  const write = await tx.inventoryItem.updateMany({
+    where: { id: inventoryId, quantity: row.quantity, reserved: row.reserved },
+    data: column === 'reserved' ? { reserved: { increment: n } } : { quantity: { decrement: n } },
+  })
+  return write.count === 1
+}
+
 // Used to pick which StoreLocation a Fulfillment should be recorded against, from the set of
 // InventoryItem rows a shipment's stock actually came out of. Ties (equally-common locations)
 // keep whichever was seen first, matching reserveStock's own largest-available-first ordering.
@@ -34,10 +81,12 @@ export function pickMajorityLocation(rows: Array<{ locationId: string | null }>)
 
 export async function reserveStock(tx: any, product: any, variantId: string | null | undefined, quantity: number, referenceId: string) {
   if (quantity <= 0) throw userError('Quantity must be greater than zero')
-  if (!product.trackInventory || product.continueSellingWhenOutOfStock) return []
+  if (sellsWithoutStock(product)) return []
 
   const variantRows = variantId ? product.inventory.filter((x: any) => x.variantId === variantId) : []
-  const unsortedRows = variantRows.length > 0 ? variantRows : product.inventory.filter((x: any) => !x.variantId)
+  const staleRows = variantRows.length > 0 ? variantRows : product.inventory.filter((x: any) => !x.variantId)
+  // The rows as they are now, inside this transaction: the product was read before it started.
+  const unsortedRows = staleRows.length ? await tx.inventoryItem.findMany({ where: { id: { in: staleRows.map((x: any) => x.id) } } }) : []
   // Reserving from whatever order the DB happens to return would silently split one order's
   // stock across multiple physical locations even when a single warehouse could cover the
   // whole line item. Trying the location with the most available stock first means an order
@@ -51,11 +100,7 @@ export async function reserveStock(tx: any, product: any, variantId: string | nu
     const canReserve = Math.min(remaining, availableQuantity(row))
     if (canReserve <= 0) continue
 
-    const affected = await tx.inventoryItem.updateMany({
-      where: { id: row.id, reserved: { lte: row.quantity - canReserve } },
-      data: { reserved: { increment: canReserve } },
-    })
-    if (affected.count !== 1) continue
+    if (!(await takeFreeUnits(tx, row.id, canReserve, 'reserved'))) continue
 
     await tx.inventoryMovement.create({
       data: {
@@ -99,7 +144,7 @@ export async function undoReservations(tx: any, reservations: Array<{ inventoryI
 // reserveStock/releaseOrderReservations already treat it.
 export async function releaseReservedQuantity(tx: any, product: any, variantId: string | null | undefined, quantity: number, referenceId: string, reason = 'Order edit adjustment') {
   if (quantity <= 0) return []
-  if (!product.trackInventory || product.continueSellingWhenOutOfStock) return []
+  if (sellsWithoutStock(product)) return []
 
   const variantRows = variantId ? product.inventory.filter((x: any) => x.variantId === variantId) : []
   const rows = variantRows.length > 0 ? variantRows : product.inventory.filter((x: any) => !x.variantId)
@@ -218,7 +263,7 @@ export async function fulfillOrderStock(tx: any, orderId: string): Promise<strin
 
   const demands = new Map<string, { productId: string; variantId: string | null; quantity: number; name: string }>()
   for (const item of order.items) {
-    if (!item.product.trackInventory || item.product.continueSellingWhenOutOfStock) continue
+    if (sellsWithoutStock(item.product)) continue
 
     const dedicatedVariantRows = await tx.inventoryItem.count({ where: { productId: item.productId, variantId: item.variantId ?? undefined } })
     const usesDedicatedVariant = !!item.variantId && dedicatedVariantRows > 0
