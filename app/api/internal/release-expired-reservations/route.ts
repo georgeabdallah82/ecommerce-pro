@@ -2,7 +2,7 @@ import { db } from '@/lib/prisma'
 import { releaseOrderReservations } from '@/lib/inventory'
 import { isInternalJobRequest } from '@/lib/internal-job'
 import { areebaMpgsPaymentProvider } from '@/lib/payments'
-import { markOnlinePaymentPaid, restoreUnpaidCheckoutBenefits } from '@/lib/payment-outcome'
+import { flagPaymentForReview, markOnlinePaymentPaid, restoreUnpaidCheckoutBenefits } from '@/lib/payment-outcome'
 import { OrderStatus, PaymentMethod, PaymentStatus } from '@prisma/client'
 
 const RESERVATION_MINUTES = 30
@@ -26,14 +26,19 @@ const RESOLVED_PAYMENT_STATUSES: PaymentStatus[] = [PaymentStatus.PAID, PaymentS
 // A card order the gateway did take payment for, whose notification never arrived: marked paid, not cancelled. Any
 // other answer, or none (the gateway unreachable or not set up), lets the release go ahead; money that still arrives
 // afterwards is flagged on the cancelled order for staff (lib/payment-outcome.ts).
-async function paidAtGateway(order: { id: string; orderNumber: string }) {
+// Money the gateway holds or took that does not match the order (lib/payments.ts verifyGatewayPayment, 'review'): the
+// order is kept (not cancelled, its stock not released) and flagged for staff, who settle it in the gateway.
+async function paidAtGateway(order: { id: string; orderNumber: string; grandTotal: number; currency: string }) {
   const transaction = await db.paymentTransaction.findFirst({ where: { orderId: order.id, provider: 'areeba_mpgs', status: { in: ['pending', 'created'] } }, orderBy: { createdAt: 'desc' } })
   if (!transaction) return false
+  let verdict: { status: string; reason: string }
   try {
-    if (await areebaMpgsPaymentProvider.getPaymentStatus(transaction.externalId ?? '', order.orderNumber) !== 'paid') return false
+    verdict = await areebaMpgsPaymentProvider.verifyPayment(order.orderNumber, { amount: order.grandTotal, currency: order.currency })
   } catch {
     return false
   }
+  if (verdict.status === 'review') { await flagPaymentForReview(order, verdict.reason, 'expiry'); return true }
+  if (verdict.status !== 'paid') return false
   await markOnlinePaymentPaid(order, transaction.id, 'expiry')
   return true
 }
@@ -49,7 +54,7 @@ export async function POST(req: Request) {
   // Cash on delivery and bank transfer orders are unpaid by design until the merchant collects
   // the money, so they must never expire here (they used to: every COD order not confirmed
   // within 30 minutes was cancelled and its stock released).
-  const candidates = await db.order.findMany({ where: { status: OrderStatus.PENDING, paymentMethod: PaymentMethod.CARD, paymentStatus: { notIn: RESOLVED_PAYMENT_STATUSES }, createdAt: { lt: cutoff } }, select: { id: true, orderNumber: true }, take: 100, orderBy: { createdAt: 'asc' } })
+  const candidates = await db.order.findMany({ where: { status: OrderStatus.PENDING, paymentMethod: PaymentMethod.CARD, paymentStatus: { notIn: RESOLVED_PAYMENT_STATUSES }, createdAt: { lt: cutoff } }, select: { id: true, orderNumber: true, grandTotal: true, currency: true }, take: 100, orderBy: { createdAt: 'asc' } })
 
   let released = 0
   let failed = 0

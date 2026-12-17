@@ -33,6 +33,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return json({ error: 'This invoice cannot be paid online right now. Please contact us.' }, { status: 409 })
     }
     if (draft.status === 'CANCELLED') return json({ error: 'This invoice is no longer available' }, { status: 409 })
+    // Nothing to pay: no card session for 0 (the gateway refuses it, and the order would be completed then undone). Staff
+    // complete a free invoice from the admin (docs/remediation-2026-12.md).
+    if (!(draft.grandTotal > 0)) return json({ error: 'This invoice has nothing to pay online. Please contact us to complete it.' }, { status: 409 })
 
     const paymentProvider = await getPaymentProvider()
     if (paymentProvider.name === 'manual') return json({ error: 'Online payment is not available for this store right now. Please contact us to pay this invoice.' }, { status: 400 })

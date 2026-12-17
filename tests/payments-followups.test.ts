@@ -129,7 +129,8 @@ test('a gateway refund that the store cannot record is never marked failed, beca
 test('the webhook matches a payment record without its session id, and asks the gateway by the order number', () => {
   const webhook = read('app/api/payments/areeba/webhook/route.ts')
   assert.doesNotMatch(webhook, /!transaction\?\.externalId/)
-  assert.match(webhook, /getPaymentStatus\(transaction\.externalId \?\? '', orderNumber\)/)
+  // Asked by the order number, with the order's own total and currency (docs/remediation-2026-12.md).
+  assert.match(webhook, /areebaMpgsPaymentProvider\.verifyPayment\(orderNumber, \{ amount: order\.grandTotal, currency: order\.currency \}\)/)
 })
 
 test('a cancelled checkout restores its coins and gift card in the same transaction that cancels it', () => {

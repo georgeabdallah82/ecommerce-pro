@@ -108,3 +108,17 @@ export async function markOnlinePaymentFailed(order: { id: string; orderNumber: 
   runInBackground(dispatchWebhookEvent('order.updated', { id: order.id, orderNumber: order.orderNumber, paymentStatus: 'FAILED' }).catch(error => console.error('[webhook] order.updated dispatch failed', error)))
   return true
 }
+
+// The gateway holds or took money that does not match the order (authorized only, partly captured, another amount or
+// currency): the order is NOT marked paid and NOT cancelled automatically; staff see why on the order and decide
+// (capture, refund or void in the gateway). Once per reason: notifications repeat.
+export async function flagPaymentForReview(order: { id: string; orderNumber: string }, reason: string, source: Source) {
+  const message = `Card payment needs review: ${reason}. It was not marked paid. Check it in the payment gateway, then refund, capture or cancel.`.slice(0, 500)
+  const existing = await db.orderEvent.findFirst({ where: { orderId: order.id, message }, select: { id: true } })
+  if (existing) return false
+  const current = await db.order.findUnique({ where: { id: order.id }, select: { status: true } })
+  await db.orderEvent.create({ data: { orderId: order.id, status: current?.status ?? 'PENDING', message } })
+  await audit(null, 'payment.needs_review', 'Order', order.id, { provider: 'areeba_mpgs', orderNumber: order.orderNumber, source, reason })
+  return true
+}
+

@@ -67,9 +67,9 @@ test('the payment webhook takes refund amounts from the gateway, never from its 
 
 test('one gateway read serves both the payment status and the refund totals', () => {
   const payments = read('lib/payments.ts')
-  assert.match(payments, /async function fetchGatewayOrder\(orderId: string\)/)
+  assert.match(payments, /async function fetchGatewayOrder\(orderId: string\): Promise<GatewayOrder>/)
   assert.match(payments, /export async function areebaOrderRefunds\(orderId: string\)/)
-  assert.match(payments, /const \{ status \} = await fetchGatewayOrder\(orderId\)/)
+  assert.match(payments, /const verdict = verifyGatewayPayment\(await fetchGatewayOrder\(orderId\), expected\)/)
 })
 
 test('a payment screenshot takes the order lock before the limit is counted', () => {

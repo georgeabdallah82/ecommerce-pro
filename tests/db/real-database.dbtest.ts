@@ -39,7 +39,7 @@ before(async () => {
     const target = new URL(String(input))
     assert.equal(target.hostname, 'epayment.areeba.com')
     const orderNumber = decodeURIComponent(target.pathname.split('/order/')[1] || '')
-    return new Response(JSON.stringify({ order: { status: gatewayAnswer.get(orderNumber) || 'INITIATED', totalRefundedAmount: 0 }, transaction: [] }), { status: 200 })
+    return new Response(JSON.stringify({ order: { status: gatewayAnswer.get(orderNumber) || 'INITIATED', totalRefundedAmount: 0, ...(gatewayAnswer.get(orderNumber) === 'CAPTURED' ? { amount: 25, currency: 'USD', totalCapturedAmount: 25 } : {}) }, transaction: [] }), { status: 200 })
   }) as typeof fetch
   console.info = console.log = () => {}
 })

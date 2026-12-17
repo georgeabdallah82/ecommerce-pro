@@ -3,7 +3,7 @@ import { consumeDurableRateLimit } from '@/lib/rate-limit'
 import { clientIp } from '@/lib/request-ip'
 import { areebaMpgsPaymentProvider, areebaWebhookSecret, areebaWebhookToken, webhookCallerFor } from '@/lib/payments'
 import { reconcileGatewayRefunds } from '@/lib/refund-reconciliation'
-import { markOnlinePaymentFailed, markOnlinePaymentPaid } from '@/lib/payment-outcome'
+import { flagPaymentForReview, markOnlinePaymentFailed, markOnlinePaymentPaid } from '@/lib/payment-outcome'
 
 async function processPaymentNotification(orderNumber: string) {
   const order = await db.order.findUnique({ where: { orderNumber }, select: { id: true, orderNumber: true, grandTotal: true, currency: true, paymentStatus: true } })
@@ -15,9 +15,11 @@ async function processPaymentNotification(orderNumber: string) {
   // A record can exist before its gateway session id is saved (lib/invoice-payment.ts saves the record first). The
   // gateway order, looked up by the order number, is what decides, so the session id is not needed here.
   if (!transaction || transaction.amount !== order.grandTotal || transaction.currency !== order.currency) return false
-  const status = await areebaMpgsPaymentProvider.getPaymentStatus(transaction.externalId ?? '', orderNumber)
-  if (status === 'paid') await markOnlinePaymentPaid(order, transaction.id, 'webhook')
-  else if (status === 'failed') await markOnlinePaymentFailed(order, transaction.id, 'webhook')
+  // Paid only when the gateway captured exactly this order's total, in its currency (lib/payments.ts verifyGatewayPayment).
+  const verdict = await areebaMpgsPaymentProvider.verifyPayment(orderNumber, { amount: order.grandTotal, currency: order.currency })
+  if (verdict.status === 'paid') await markOnlinePaymentPaid(order, transaction.id, 'webhook')
+  else if (verdict.status === 'failed') await markOnlinePaymentFailed(order, transaction.id, 'webhook')
+  else if (verdict.status === 'review') await flagPaymentForReview(order, verdict.reason, 'webhook')
   return true
 }
 

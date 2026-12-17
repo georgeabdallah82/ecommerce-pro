@@ -2,7 +2,7 @@ import { db } from '@/lib/prisma'
 import { consumeDurableRateLimit } from '@/lib/rate-limit'
 import { clientIp } from '@/lib/request-ip'
 import { areebaMpgsPaymentProvider, paymentReturnToken, safeTokenEqual } from '@/lib/payments'
-import { markOnlinePaymentFailed, markOnlinePaymentPaid } from '@/lib/payment-outcome'
+import { flagPaymentForReview, markOnlinePaymentFailed, markOnlinePaymentPaid } from '@/lib/payment-outcome'
 import { orderSuccessPath } from '@/lib/order-access'
 
 export async function GET(req: Request) {
@@ -33,9 +33,16 @@ export async function GET(req: Request) {
       return Response.redirect(new URL(orderSuccessPath(order.orderNumber, 'failed'), url.origin))
     }
 
-    const status = await areebaMpgsPaymentProvider.getPaymentStatus(transaction.externalId, orderNumber)
+    // The store's own payment record must be for this order's total, and the gateway must have captured exactly that
+    // total, in the order's currency (lib/payments.ts verifyGatewayPayment).
+    if (transaction.amount !== order.grandTotal || transaction.currency !== order.currency) return Response.redirect(new URL(orderSuccessPath(order.orderNumber, 'failed'), url.origin))
+    const verdict = await areebaMpgsPaymentProvider.verifyPayment(orderNumber, { amount: order.grandTotal, currency: order.currency })
+    const status = verdict.status
+    if (status === 'review') {
+      await flagPaymentForReview(order, verdict.reason, 'return')
+      return Response.redirect(new URL(orderSuccessPath(order.orderNumber, 'pending'), url.origin))
+    }
     if (status === 'paid') {
-      if (transaction.amount !== order.grandTotal || transaction.currency !== order.currency) return Response.redirect(new URL(orderSuccessPath(order.orderNumber, 'failed'), url.origin))
       await markOnlinePaymentPaid(order, transaction.id, 'return')
       return Response.redirect(new URL(orderSuccessPath(order.orderNumber, 'paid'), url.origin))
     }

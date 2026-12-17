@@ -24,7 +24,7 @@ before(async () => {
     const url = new URL(String(input))
     assert.equal(url.hostname, 'epayment.areeba.com', 'only the gateway is ever called')
     const orderNumber = decodeURIComponent(url.pathname.split('/order/')[1] || '').split('/')[0]
-    return new Response(JSON.stringify({ order: { status: gatewayAnswer.get(orderNumber) || 'INITIATED', totalRefundedAmount: 0 }, transaction: [] }), { status: 200, headers: { 'content-type': 'application/json' } })
+    return new Response(JSON.stringify({ order: { status: gatewayAnswer.get(orderNumber) || 'INITIATED', totalRefundedAmount: 0, ...(gatewayAnswer.get(orderNumber) === 'CAPTURED' ? { amount: 25, currency: 'USD', totalCapturedAmount: 25 } : {}) }, transaction: [] }), { status: 200, headers: { 'content-type': 'application/json' } })
   }) as typeof fetch
   console.info = console.log = () => {}
 })
