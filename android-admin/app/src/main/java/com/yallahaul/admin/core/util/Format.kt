@@ -165,8 +165,9 @@ object Labels {
         else -> role
     }
 
-    fun initials(name: String): String = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2)
-        .joinToString("") { it.first().uppercase() }.ifEmpty { "?" }
+    // Letters and digits only: "Maya (manager)" -> "MM", never "M(".
+    fun initials(name: String): String = name.trim().split(Regex("\\s+")).mapNotNull { word -> word.firstOrNull { it.isLetterOrDigit() } }.take(2)
+        .joinToString("") { it.uppercase() }.ifEmpty { "?" }
 }
 
 /** Builds a full address for a store path ("/api/media/x" -> "https://yallahaul.com/api/media/x"). */

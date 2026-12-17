@@ -1,6 +1,7 @@
 package com.yallahaul.admin.ui.navigation
 
 import com.yallahaul.admin.ui.reports.*
+import com.yallahaul.admin.ui.staff.*
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -43,6 +44,11 @@ object Routes {
     const val REPORT_PROFIT = "reports/profit"
     const val REPORT_SHOP = "reports/shop"
     const val PAYMENT_REVIEWS = "reports/payment-reviews"
+    const val STAFF = "staff"
+    const val ROLES = "staff-roles"
+    const val ACTIVITY = "activity"
+    fun staff(id: String) = "staff/$id"
+    fun role(id: String) = "staff-role/$id"
     fun order(id: String) = "order/$id"
     fun ordersWith(status: String) = "orders-filtered/$status"
     fun inventoryWith(filter: String) = "inventory-filtered/$filter"
@@ -98,5 +104,10 @@ fun AppNavHost(nav: NavHostController, user: AppUser, padding: PaddingValues, st
         composable(Routes.REPORT_PROFIT) { ProfitScreen(back) }
         composable(Routes.REPORT_SHOP) { ShopSalesScreen(back) }
         composable(Routes.PAYMENT_REVIEWS) { PaymentReviewsScreen(back, open) }
+        composable(Routes.STAFF) { StaffListScreen(user, back, open) }
+        composable("staff/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { StaffDetailScreen(user, back) }
+        composable(Routes.ROLES) { RolesScreen(user, back, open) }
+        composable("staff-role/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { RoleEditorScreen(back) }
+        composable(Routes.ACTIVITY) { ActivityScreen(back) }
     }
 }

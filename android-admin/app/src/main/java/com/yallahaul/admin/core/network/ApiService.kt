@@ -56,6 +56,19 @@ interface ApiService {
     @POST("api/admin/reports/ad-spend") suspend fun addAdSpend(@Body body: AdSpendRequest): JsonObject
     @DELETE("api/admin/reports/ad-spend") suspend fun deleteAdSpend(@Query("id") id: String): JsonObject
 
+    // Staff & access (the web admin's Users & roles)
+    @GET("api/admin/users") suspend fun staff(): List<StaffMember>
+    @POST("api/admin/users") suspend fun addStaff(@Body body: NewStaffRequest): StaffResponse
+    @PATCH("api/admin/users") suspend fun updateStaff(@Body body: StaffPatch): StaffResponse
+    @DELETE("api/admin/users") suspend fun removeStaff(@Query("id") id: String): JsonObject
+    @POST("api/admin/users/sign-out") suspend fun signOutStaff(@Body body: IdRequest): JsonObject
+    @GET("api/admin/roles") suspend fun roles(): RolesResponse
+    @POST("api/admin/roles") suspend fun addRole(@Body body: RoleRequest): JsonObject
+    @PATCH("api/admin/roles") suspend fun updateRole(@Body body: RoleRequest): JsonObject
+    @DELETE("api/admin/roles") suspend fun deleteRole(@Query("id") id: String): JsonObject
+    @GET("api/mobile/v1/staff-catalog") suspend fun staffCatalog(): StaffCatalog
+    @GET("api/admin/activity") suspend fun activity(@Query("skip") skip: Int, @Query("take") take: Int, @Query("q") query: String?): ActivityPage
+
     // Products
     @GET("api/admin/products") suspend fun products(
         @Query("q") query: String?,

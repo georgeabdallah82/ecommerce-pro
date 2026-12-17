@@ -1,0 +1,62 @@
+[
+  {
+    "id": "cmxrbbgxz0004l47dro6fgmgs",
+    "name": "Sami (support)",
+    "email": "support@example.com",
+    "phone": null,
+    "role": "SUPPORT",
+    "staffRoleId": null,
+    "isActive": true,
+    "createdAt": "2026-12-17T08:43:44.903Z",
+    "lastLoginAt": "2026-12-16T21:50:00.333Z",
+    "totpEnabledAt": "2026-12-17T08:43:44.906Z"
+  },
+  {
+    "id": "cmxrbbgxt0003l47deqz9xg9r",
+    "name": "Maya (manager)",
+    "email": "manager@example.com",
+    "phone": null,
+    "role": "MANAGER",
+    "staffRoleId": null,
+    "isActive": true,
+    "createdAt": "2026-12-17T08:43:44.897Z",
+    "lastLoginAt": "2026-12-16T21:50:00.333Z",
+    "totpEnabledAt": "2026-12-17T08:43:44.906Z"
+  },
+  {
+    "id": "cmxrbbgxm0002l47d43hkodw5",
+    "name": "Karim (senior)",
+    "email": "senior@example.com",
+    "phone": null,
+    "role": "SUPPORT",
+    "staffRoleId": "role_senior",
+    "isActive": true,
+    "createdAt": "2026-12-17T08:43:44.890Z",
+    "lastLoginAt": "2026-12-16T21:50:00.333Z",
+    "totpEnabledAt": "2026-12-17T08:43:44.906Z"
+  },
+  {
+    "id": "cmxrbbgxe0001l47dod73zo3j",
+    "name": "Rana (cashier)",
+    "email": "cashier@example.com",
+    "phone": null,
+    "role": "SUPPORT",
+    "staffRoleId": "role_cashier",
+    "isActive": true,
+    "createdAt": "2026-12-17T08:43:44.882Z",
+    "lastLoginAt": "2026-12-16T21:50:00.333Z",
+    "totpEnabledAt": "2026-12-17T08:43:44.906Z"
+  },
+  {
+    "id": "cmxqnwrv100001q7duofr9gix",
+    "name": "Store Admin",
+    "email": "admin@example.com",
+    "phone": null,
+    "role": "SUPER_ADMIN",
+    "staffRoleId": null,
+    "isActive": true,
+    "createdAt": "2026-12-16T21:48:28.045Z",
+    "lastLoginAt": "2026-12-16T21:50:00.333Z",
+    "totpEnabledAt": "2026-12-17T08:43:44.906Z"
+  }
+]

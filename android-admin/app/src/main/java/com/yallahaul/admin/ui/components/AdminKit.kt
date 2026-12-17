@@ -29,7 +29,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yallahaul.admin.core.data.IdentityRepository
 import com.yallahaul.admin.core.network.ApiResult
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,8 +46,17 @@ import kotlin.math.abs
 // Building blocks for the admin sections (reports, staff, POS management, settings...): one look and one behaviour
 // for every screen that loads something, shows it, and lets the person act on it.
 
-/** Loads one thing, keeps it while refreshing, and reports the outcome of actions as short messages. */
-abstract class LoaderViewModel<T> : ViewModel() {
+/**
+ * Loads one thing, keeps it while refreshing, and reports the outcome of actions as short messages. With [identity],
+ * an action the server answers with REAUTH_REQUIRED (refunds, role changes, removing staff) asks "Confirm it's you"
+ * ([ReauthPrompt]) and runs once more after a correct code or password.
+ */
+abstract class LoaderViewModel<T>(private val identity: IdentityRepository? = null) : ViewModel() {
+    data class PendingConfirm(val error: String? = null, val checking: Boolean = false)
+    private val _confirm = MutableStateFlow<PendingConfirm?>(null)
+    val confirm: StateFlow<PendingConfirm?> = _confirm.asStateFlow()
+    private var pending: (() -> Unit)? = null
+
     private val _state = MutableStateFlow<LoadState<T>>(LoadState.Loading)
     val state: StateFlow<LoadState<T>> = _state.asStateFlow()
     private val _busy = MutableStateFlow(false)
@@ -72,13 +84,37 @@ abstract class LoaderViewModel<T> : ViewModel() {
         viewModelScope.launch {
             when (val result = call()) {
                 is ApiResult.Success -> { onSuccess(result.data); if (done.isNotBlank()) _messages.send(done); if (reload) load() }
-                is ApiResult.Failure -> _messages.send(result.error.message)
+                is ApiResult.Failure ->
+                    if (result.error.code == "REAUTH_REQUIRED" && identity != null) { pending = { act(done, reload, onSuccess, call) }; _confirm.value = PendingConfirm() }
+                    else _messages.send(result.error.message)
             }
             _busy.value = false
         }
     }
 
+    fun confirmAndRetry(secret: String, isCode: Boolean) {
+        val retry = pending ?: return
+        val repo = identity ?: return
+        if (_confirm.value?.checking == true) return
+        _confirm.value = PendingConfirm(checking = true)
+        viewModelScope.launch {
+            when (val checked = repo.confirm(secret, isCode)) {
+                is ApiResult.Failure -> _confirm.value = PendingConfirm(error = if (checked.error.status == 401) "That password or code is not right." else checked.error.message)
+                is ApiResult.Success -> { _confirm.value = null; pending = null; retry() }
+            }
+        }
+    }
+
+    fun dismissConfirm() { _confirm.value = null; pending = null }
+
     protected fun say(message: String) { viewModelScope.launch { _messages.send(message) } }
+}
+
+/** "Confirm it's you" when an action of [vm] needs it. */
+@Composable
+fun ReauthPrompt(vm: LoaderViewModel<*>) {
+    val confirm by vm.confirm.collectAsStateWithLifecycle()
+    confirm?.let { c -> ConfirmIdentityDialog(busy = c.checking, error = c.error, onConfirm = vm::confirmAndRetry, onDismiss = vm::dismissConfirm) }
 }
 
 /** A screen with a title, a back arrow and a refresh button. */

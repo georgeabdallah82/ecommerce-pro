@@ -76,6 +76,8 @@ abstract class ScreenshotBase {
     }
 
     private fun tap(text: String) {
+        // Screens that make several requests need more than one settle before their content is there.
+        repeat(8) { if (compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()) settle() }
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText(text).onFirst().performClick(); settle()
     }
@@ -128,6 +130,15 @@ abstract class ScreenshotBase {
         launch { tab("more"); tap("Reports"); tap("Profit"); shot("15-profit") }
         launch { tab("more"); tap("Reports"); tap("Shop sales"); shot("16-shop-sales") }
         launch { tab("more"); tap("Reports"); tap("Payments to review"); shot("17-payment-reviews") }
+    }
+
+    @Test fun staffScreens() {
+        signIn()
+        launch { tab("more"); tap("Staff & access"); shot("18-staff") }
+        launch { tab("more"); tap("Staff & access"); tap("Maya (manager)"); shot("19-staff-member") }
+        launch { tab("more"); tap("Staff & access"); tap("Roles and permissions"); shot("20-roles") }
+        launch { tab("more"); tap("Staff & access"); tap("Roles and permissions"); compose.onNodeWithTag("create-role").performClick(); shot("21-role-editor") }
+        launch { tab("more"); tap("Staff & access"); tap("Activity log"); shot("22-activity") }
     }
 
     @Test fun productEditor() {

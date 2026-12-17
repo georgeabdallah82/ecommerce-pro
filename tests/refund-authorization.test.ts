@@ -37,7 +37,7 @@ describe('refund paths on the server', () => {
   it('the Android app (bearer token, no cookie) is told to use the admin website, not to "confirm" with nothing to press', () => {
     const auth = read('lib/auth.ts')
     assert.match(auth, /const fromApp = !\(await cookies\(\)\)\.get\('session'\)\?\.value && !!bearerToken\(\(await headers\(\)\)\.get\('authorization'\)\)/)
-    assert.match(auth, /APP_REAUTH_MESSAGE = '[^']*Update the app[^']*admin website[^']*'/)
+    assert.match(auth, /APP_REAUTH_MESSAGE = '[^']*confirm it is you[^']*Update the app[^']*admin website[^']*'/)
     // The app shows the server's message (android-admin ApiResult.kt httpError).
     assert.match(read('android-admin/app/src/main/java/com/yallahaul/admin/core/network/ApiResult.kt'), /val serverMessage = parsed\?\.error/)
   })

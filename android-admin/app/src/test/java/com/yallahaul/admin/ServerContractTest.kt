@@ -92,4 +92,31 @@ class ServerContractTest {
         val reviews = load("payment-reviews", PaymentReviewsResponse.serializer())
         assertEquals("the gateway only authorized it (AUTHORIZED)", reviews.rows.first().reason)
     }
+
+    @Test fun staffAndAccess() {
+        val staff = load("staff", ListSerializer(StaffMember.serializer()))
+        assertTrue(staff.size >= 2)
+        assertTrue(staff.any { it.role == "SUPER_ADMIN" })
+        val roles = load("roles", RolesResponse.serializer())
+        assertTrue(roles.roles.all { it.permissions.isNotEmpty() })
+        val catalog = load("staff-catalog", StaffCatalog.serializer())
+        assertEquals(5, catalog.builtInRoles.size)
+        assertTrue(catalog.sections.flatMap { it.areas }.any { area -> area.extra.any { it.permission == "orders.refund" } })
+        val activity = load("activity", ActivityPage.serializer())
+        assertTrue(activity.rows.isNotEmpty())
+        assertTrue(activity.total >= activity.rows.size)
+    }
+
+    @Test fun initials() {
+        assertEquals("MM", com.yallahaul.admin.core.util.Labels.initials("Maya (manager)"))
+        assertEquals("SA", com.yallahaul.admin.core.util.Labels.initials("Store Admin"))
+        assertEquals("?", com.yallahaul.admin.core.util.Labels.initials("  "))
+    }
+
+    @Test fun activityText() {
+        assertEquals("Order: status changed", com.yallahaul.admin.ui.staff.activityTitle("order.status_changed"))
+        assertEquals("User: signed out everywhere", com.yallahaul.admin.ui.staff.activityTitle("user.signed_out_everywhere"))
+        assertEquals("name: Rent · amount: 30000", com.yallahaul.admin.ui.staff.activityDetail("""{"name":"Rent","amount":30000,"lines":[1]}"""))
+        assertEquals(null, com.yallahaul.admin.ui.staff.activityDetail("{}"))
+    }
 }

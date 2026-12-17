@@ -176,3 +176,26 @@ class ReportsRepository @Inject constructor(private val api: ApiService) {
     suspend fun addAdSpend(body: AdSpendRequest) = apiCall { api.addAdSpend(body) }
     suspend fun deleteAdSpend(id: String) = apiCall { api.deleteAdSpend(id) }
 }
+
+/** "Confirm it's you" (app/api/admin/reauth): kept in memory for a few minutes and sent with the next requests. */
+@Singleton
+class IdentityRepository @Inject constructor(private val api: ApiService, private val session: SessionManager) {
+    suspend fun confirm(secret: String, isCode: Boolean): ApiResult<Unit> {
+        val body = if (isCode) ConfirmRequest(code = secret.trim()) else ConfirmRequest(password = secret)
+        return apiCall { api.confirmIdentity(body) }.map { response -> response.token?.let { session.confirmed(it, response.seconds) }; Unit }
+    }
+}
+
+@Singleton
+class StaffRepository @Inject constructor(private val api: ApiService) {
+    suspend fun list() = apiCall { api.staff() }
+    suspend fun roles() = apiCall { api.roles() }
+    suspend fun catalog() = apiCall { api.staffCatalog() }
+    suspend fun add(body: NewStaffRequest) = apiCall { api.addStaff(body) }
+    suspend fun update(body: StaffPatch) = apiCall { api.updateStaff(body) }
+    suspend fun remove(id: String) = apiCall { api.removeStaff(id) }
+    suspend fun signOutEverywhere(id: String) = apiCall { api.signOutStaff(IdRequest(id)) }
+    suspend fun saveRole(body: RoleRequest) = apiCall { if (body.id == null) api.addRole(body) else api.updateRole(body) }
+    suspend fun deleteRole(id: String) = apiCall { api.deleteRole(id) }
+    suspend fun activity(skip: Int, query: String?) = apiCall { api.activity(skip, 50, query?.takeIf { it.isNotBlank() }) }
+}

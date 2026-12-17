@@ -1,0 +1,23 @@
+{
+  "roles": [
+    {
+      "id": "role_cashier",
+      "name": "Cashier",
+      "description": "",
+      "permissions": [
+        "pos.sell"
+      ],
+      "users": 1
+    },
+    {
+      "id": "role_senior",
+      "name": "Senior cashier",
+      "description": "",
+      "permissions": [
+        "pos.sell",
+        "pos.discount"
+      ],
+      "users": 1
+    }
+  ]
+}

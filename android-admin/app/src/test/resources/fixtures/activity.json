@@ -1,0 +1,195 @@
+{
+  "rows": [
+    {
+      "id": "cmxs5ai0q0003psp71nvkdut6",
+      "createdAt": "2026-12-17T22:42:48.122Z",
+      "actor": {
+        "id": "cmxqnwrv100001q7duofr9gix",
+        "name": "Store Admin",
+        "email": "admin@example.com"
+      },
+      "action": "ad_spend.added",
+      "entity": "AdSpend",
+      "entityId": "cmxs5ai0n0002psp7ublcb5hy",
+      "metadataJson": "{\"date\":\"2026-12-17\",\"platform\":\"Meta\",\"amount\":2500,\"previous\":null}"
+    },
+    {
+      "id": "cmxs5ahzq0001psp7vlm1s2m5",
+      "createdAt": "2026-12-17T22:42:48.086Z",
+      "actor": {
+        "id": "cmxqnwrv100001q7duofr9gix",
+        "name": "Store Admin",
+        "email": "admin@example.com"
+      },
+      "action": "expense.created",
+      "entity": "Expense",
+      "entityId": "cmxs5ahzn0000psp75z1m08ss",
+      "metadataJson": "{\"name\":\"Rent\",\"amount\":30000,\"monthly\":true}"
+    },
+    {
+      "id": "cmxs3ezun0016987d27usngy7",
+      "createdAt": "2026-12-17T21:50:18.623Z",
+      "actor": null,
+      "action": "payment.failed",
+      "entity": "Order",
+      "entityId": "cmxs3ezt90010987dodmscnd5",
+      "metadataJson": "{\"provider\":\"areeba_mpgs\",\"orderNumber\":\"DBT-1797544217846-6\",\"source\":\"webhook\"}"
+    },
+    {
+      "id": "cmxs3ezsu000z987dtgxm2y5y",
+      "createdAt": "2026-12-17T21:50:18.558Z",
+      "actor": null,
+      "action": "payment.failed",
+      "entity": "Order",
+      "entityId": "cmxs3ezrk000s987dxgvyf4e8",
+      "metadataJson": "{\"provider\":\"areeba_mpgs\",\"orderNumber\":\"DBT-1797544217846-5\",\"source\":\"webhook\"}"
+    },
+    {
+      "id": "cmxs3ezr3000r987dz842koan",
+      "createdAt": "2026-12-17T21:50:18.495Z",
+      "actor": null,
+      "action": "payment.paid",
+      "entity": "Order",
+      "entityId": "cmxs3ezqi000m987dq8bp5i1q",
+      "metadataJson": "{\"provider\":\"areeba_mpgs\",\"orderNumber\":\"DBT-1797544217846-4\",\"source\":\"return\"}"
+    },
+    {
+      "id": "cmxs3ezq0000l987dxniylghx",
+      "createdAt": "2026-12-17T21:50:18.456Z",
+      "actor": null,
+      "action": "payment.paid",
+      "entity": "Order",
+      "entityId": "cmxs3ezoe000g987dfz8g02dq",
+      "metadataJson": "{\"provider\":\"areeba_mpgs\",\"orderNumber\":\"DBT-1797544217846-3\",\"source\":\"webhook\"}"
+    },
+    {
+      "id": "cmxs3ezo0000f987dji422fh3",
+      "createdAt": "2026-12-17T21:50:18.384Z",
+      "actor": null,
+      "action": "payment.paid",
+      "entity": "Order",
+      "entityId": "cmxs3ezn8000a987djt4czjjx",
+      "metadataJson": "{\"provider\":\"areeba_mpgs\",\"orderNumber\":\"DBT-1797544217846-2\",\"source\":\"expiry\"}"
+    },
+    {
+      "id": "cmxs3eu1f00418g7dl3fav7tf",
+      "createdAt": "2026-12-17T21:50:11.091Z",
+      "actor": null,
+      "action": "pos.returned",
+      "entity": "Order",
+      "entityId": "cmxs3etxa003f8g7dk2qr9phm",
+      "metadataJson": "{\"returnId\":\"cmxs3eu0f003q8g7dyd52kw3f\",\"orderNumber\":\"4004\",\"value\":2000,\"parts\":[{\"method\":\"EXCHANGE\",\"amount\":1500},{\"method\":\"CASH\",\"amount\":500}],\"approvedById\":null,\"items\":[{\"orderItemId\":\"cmxs3etxb003g8g7doedp4qzc\",\"quantity\":1,\"condition\":\"SELLABLE\"}],\"exchangeOrderNumber\":\"4006\"}"
+    },
+    {
+      "id": "cmxs3etwj003d8g7dr2mtd1mu",
+      "createdAt": "2026-12-17T21:50:10.915Z",
+      "actor": null,
+      "action": "pos.returned",
+      "entity": "Order",
+      "entityId": "cmxs3ets7002x8g7d3uf8pml6",
+      "metadataJson": "{\"returnId\":\"cmxs3etv300328g7d72q5t485\",\"orderNumber\":\"4002\",\"value\":4000,\"parts\":[{\"method\":\"EXCHANGE\",\"amount\":2000},{\"method\":\"CASH\",\"amount\":2000}],\"approvedById\":\"cmxs3esvz00058g7d8ejnwazz\",\"items\":[{\"orderItemId\":\"cmxs3ets8002y8g7dyt9t36tr\",\"quantity\":2,\"condition\":\"SELLABLE\"}],\"exchangeOrderNumber\":\"4003\"}"
+    },
+    {
+      "id": "cmxs3etrg002v8g7dmh1e5diq",
+      "createdAt": "2026-12-17T21:50:10.732Z",
+      "actor": null,
+      "action": "pos.returned",
+      "entity": "Order",
+      "entityId": "cmxs3etor002e8g7dk4kl6efp",
+      "metadataJson": "{\"returnId\":\"cmxs3etqd002j8g7di02opsv7\",\"orderNumber\":\"4000\",\"value\":2000,\"parts\":[{\"method\":\"EXCHANGE\",\"amount\":2000}],\"approvedById\":null,\"items\":[{\"orderItemId\":\"cmxs3etos002f8g7d7i1vg05s\",\"quantity\":1,\"condition\":\"SELLABLE\"}],\"exchangeOrderNumber\":\"4001\"}"
+    },
+    {
+      "id": "cmxs3etns002c8g7di7zeeu31",
+      "createdAt": "2026-12-17T21:50:10.600Z",
+      "actor": null,
+      "action": "pos.returned",
+      "entity": "Order",
+      "entityId": "cmxs3etly00228g7d6lq9d6wb",
+      "metadataJson": "{\"returnId\":\"cmxs3etne00278g7dddbttnsc\",\"orderNumber\":\"3999\",\"value\":2000,\"parts\":[{\"method\":\"CARD\",\"amount\":2000}],\"approvedById\":null,\"items\":[{\"orderItemId\":\"cmxs3etlz00238g7dbsh9y382\",\"quantity\":1,\"condition\":\"SELLABLE\"}],\"exchangeOrderNumber\":null}"
+    },
+    {
+      "id": "cmxs3etjb001u8g7dt26zlj44",
+      "createdAt": "2026-12-17T21:50:10.439Z",
+      "actor": null,
+      "action": "pos.returned",
+      "entity": "Order",
+      "entityId": "cmxs3eted001k8g7dolnjcmbo",
+      "metadataJson": "{\"returnId\":\"cmxs3etiy001p8g7ducykjhbh\",\"orderNumber\":\"3997\",\"value\":4000,\"parts\":[{\"method\":\"CASH\",\"amount\":4000}],\"approvedById\":\"cmxs3esvz00058g7d8ejnwazz\",\"items\":[{\"orderItemId\":\"cmxs3etee001l8g7dqo5o4zcb\",\"quantity\":2,\"condition\":\"SELLABLE\"}],\"exchangeOrderNumber\":null}"
+    },
+    {
+      "id": "cmxs3etdm001i8g7ddxyzfb7v",
+      "createdAt": "2026-12-17T21:50:10.234Z",
+      "actor": null,
+      "action": "pos.returned",
+      "entity": "Order",
+      "entityId": "cmxs3etbf00188g7dn0r38mqp",
+      "metadataJson": "{\"returnId\":\"cmxs3etd6001d8g7d3qhq2444\",\"orderNumber\":\"3996\",\"value\":2000,\"parts\":[{\"method\":\"CASH\",\"amount\":2000}],\"approvedById\":null,\"items\":[{\"orderItemId\":\"cmxs3etbg00198g7do8n07tzf\",\"quantity\":1,\"condition\":\"SELLABLE\"}],\"exchangeOrderNumber\":null}"
+    },
+    {
+      "id": "cmxs3etan00168g7dj43v1wzr",
+      "createdAt": "2026-12-17T21:50:10.127Z",
+      "actor": null,
+      "action": "pos.returned",
+      "entity": "Order",
+      "entityId": "cmxs3et8s000w8g7dgfeskus2",
+      "metadataJson": "{\"returnId\":\"cmxs3eta800118g7dx4xjt0z6\",\"orderNumber\":\"3995\",\"value\":2000,\"parts\":[{\"method\":\"CASH\",\"amount\":2000}],\"approvedById\":null,\"items\":[{\"orderItemId\":\"cmxs3et8t000x8g7dzwdds4g4\",\"quantity\":1,\"condition\":\"SELLABLE\"}],\"exchangeOrderNumber\":null}"
+    },
+    {
+      "id": "cmxs3et7w000u8g7d6nl8dzkf",
+      "createdAt": "2026-12-17T21:50:10.028Z",
+      "actor": null,
+      "action": "pos.returned",
+      "entity": "Order",
+      "entityId": "cmxs3et0u00098g7dgyqh03t7",
+      "metadataJson": "{\"returnId\":\"cmxs3et7g000p8g7dgwqf9zrg\",\"orderNumber\":\"3994\",\"value\":1800,\"parts\":[{\"method\":\"CASH\",\"amount\":1800}],\"approvedById\":null,\"items\":[{\"orderItemId\":\"cmxs3et0w000a8g7dj3at3fhf\",\"quantity\":1,\"condition\":\"SELLABLE\"}],\"exchangeOrderNumber\":null}"
+    },
+    {
+      "id": "cmxs3et5m000o8g7dqoyahaz6",
+      "createdAt": "2026-12-17T21:50:09.946Z",
+      "actor": null,
+      "action": "pos.returned",
+      "entity": "Order",
+      "entityId": "cmxs3et0u00098g7dgyqh03t7",
+      "metadataJson": "{\"returnId\":\"cmxs3et58000k8g7d7jf9fc4d\",\"orderNumber\":\"3994\",\"value\":1800,\"parts\":[{\"method\":\"CASH\",\"amount\":1800}],\"approvedById\":null,\"items\":[{\"orderItemId\":\"cmxs3et0w000a8g7dj3at3fhf\",\"quantity\":1,\"condition\":\"DAMAGED\"}],\"exchangeOrderNumber\":null}"
+    },
+    {
+      "id": "cmxs3et3u000j8g7dk722ztk3",
+      "createdAt": "2026-12-17T21:50:09.882Z",
+      "actor": null,
+      "action": "pos.returned",
+      "entity": "Order",
+      "entityId": "cmxs3et0u00098g7dgyqh03t7",
+      "metadataJson": "{\"returnId\":\"cmxs3et3d000e8g7d8r0qi1ms\",\"orderNumber\":\"3994\",\"value\":1800,\"parts\":[{\"method\":\"CASH\",\"amount\":1800}],\"approvedById\":null,\"items\":[{\"orderItemId\":\"cmxs3et0w000a8g7dj3at3fhf\",\"quantity\":1,\"condition\":\"SELLABLE\"}],\"exchangeOrderNumber\":null}"
+    },
+    {
+      "id": "cmxs3eran001g7v7ddete1kpj",
+      "createdAt": "2026-12-17T21:50:07.535Z",
+      "actor": null,
+      "action": "pos.returned",
+      "entity": "Order",
+      "entityId": "cmxs3er8100167v7dascxt6q4",
+      "metadataJson": "{\"returnId\":\"cmxs3era8001b7v7dxiwi50f5\",\"orderNumber\":\"3988\",\"value\":2000,\"parts\":[{\"method\":\"GIFT_CARD\",\"amount\":2000}],\"approvedById\":null,\"items\":[{\"orderItemId\":\"cmxs3er8200177v7dsfsxmm6z\",\"quantity\":1,\"condition\":\"SELLABLE\"}],\"exchangeOrderNumber\":null}"
+    },
+    {
+      "id": "cmxs3er52000x7v7doq9sjm1i",
+      "createdAt": "2026-12-17T21:50:07.334Z",
+      "actor": null,
+      "action": "pos.returned",
+      "entity": "Order",
+      "entityId": "cmxs3er2r000n7v7daia68d39",
+      "metadataJson": "{\"returnId\":\"cmxs3er4g000s7v7d8zag3zyk\",\"orderNumber\":\"3986\",\"value\":2000,\"parts\":[{\"method\":\"STORE_CREDIT\",\"amount\":2000}],\"approvedById\":null,\"items\":[{\"orderItemId\":\"cmxs3er2s000o7v7d0ii3e4fr\",\"quantity\":1,\"condition\":\"SELLABLE\"}],\"exchangeOrderNumber\":null}"
+    },
+    {
+      "id": "cmxs3eqqw000g7o7dfr48dv66",
+      "createdAt": "2026-12-17T21:50:06.824Z",
+      "actor": null,
+      "action": "pos.returned",
+      "entity": "Order",
+      "entityId": "cmxs3eqof00067o7dy769hu5k",
+      "metadataJson": "{\"returnId\":\"cmxs3eqqi000b7o7dmwmgqxs1\",\"orderNumber\":\"3981\",\"value\":2000,\"parts\":[{\"method\":\"CARD\",\"amount\":2000}],\"approvedById\":null,\"items\":[{\"orderItemId\":\"cmxs3eqoh00077o7dva58k52b\",\"quantity\":1,\"condition\":\"SELLABLE\"}],\"exchangeOrderNumber\":null}"
+    }
+  ],
+  "total": 1839,
+  "skip": 0,
+  "take": 20
+}

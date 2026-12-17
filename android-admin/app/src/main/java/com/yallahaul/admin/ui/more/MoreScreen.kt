@@ -15,7 +15,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Discount
+import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.OpenInBrowser
@@ -68,6 +70,8 @@ fun MoreScreen(user: AppUser, padding: PaddingValues, open: (String) -> Unit) {
                 SectionCard(contentPadding = PaddingValues(vertical = 6.dp)) {
                     val entries = buildList {
                         if (user.can("reports.view") || user.can("orders.view")) add(Triple("Reports", Icons.Outlined.Insights, Routes.REPORTS))
+                        if (user.can("users.view")) add(Triple("Staff & access", Icons.Outlined.Badge, Routes.STAFF))
+                        else if (user.can("activity.view")) add(Triple("Activity log", Icons.Outlined.History, Routes.ACTIVITY))
                         if (user.can("customers.view")) add(Triple("Customers", Icons.Outlined.Group, Routes.CUSTOMERS))
                         if (user.can("coupons.view")) add(Triple("Discounts", Icons.Outlined.Discount, Routes.DISCOUNTS))
                         add(Triple("Alerts", Icons.Outlined.Notifications, Routes.ALERTS))

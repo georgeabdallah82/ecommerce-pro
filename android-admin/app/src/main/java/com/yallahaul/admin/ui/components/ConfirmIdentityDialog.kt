@@ -42,7 +42,7 @@ fun ConfirmIdentityDialog(
         title = { Text("Confirm it's you") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Refunds need a quick check. Enter a code from your 2-step app, or your password.", style = MaterialTheme.typography.bodyMedium)
+                Text("This needs a quick check. Enter a code from your 2-step app, or your password.", style = MaterialTheme.typography.bodyMedium)
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     SegmentedButton(selected = useCode, onClick = { useCode = true; value = "" }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("2-step code") }
                     SegmentedButton(selected = !useCode, onClick = { useCode = false; value = "" }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("Password") }
