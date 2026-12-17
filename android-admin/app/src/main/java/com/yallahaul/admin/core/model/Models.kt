@@ -21,6 +21,13 @@ data class LoginResponse(val needsCode: Boolean = false, val ticket: String? = n
 @Serializable
 data class CodeRequest(val ticket: String, val code: String, val installId: String)
 
+/** Confirming it is you before a refund: the password or a 2-step code (app/api/admin/reauth). */
+@Serializable
+data class ConfirmRequest(val password: String? = null, val code: String? = null)
+
+@Serializable
+data class ConfirmResponse(val ok: Boolean = false, val seconds: Int = 0, val token: String? = null)
+
 @Serializable
 data class CodeResponse(
     val token: String,

@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/prisma'
 import { requireStaff, upgradePasswordHash, verifyPassword } from '@/lib/auth'
-import { REAUTH_SECONDS, hasRecentReauth, setReauth } from '@/lib/reauth'
+import { cookies } from 'next/headers'
+import { REAUTH_SECONDS, hasRecentReauth, reauthToken, setReauth } from '@/lib/reauth'
 import { audit } from '@/lib/audit'
 import { consumeDurableRateLimit, clearDurableRateLimit } from '@/lib/rate-limit'
 import { matchBackupCode, matchTotp, openSecret } from '@/lib/two-step'
@@ -46,8 +47,12 @@ export async function POST(request: Request) {
   if (password) await upgradePasswordHash(user.id, password, user.passwordHash)
 
   await clearDurableRateLimit(limitKey)
+  // The Android admin app (signed in with its token, no session cookie) gets the confirmation in the answer and
+  // sends it back in the x-reauth header (lib/reauth.ts); the browser gets the cookie, as before.
+  const fromApp = !(await cookies()).get('session')?.value
+  await audit(user.id, 'user.confirmed_sensitive_action', 'User', user.id, { seconds: REAUTH_SECONDS, ...(fromApp ? { via: 'app' } : {}) })
+  if (fromApp) return NextResponse.json({ ok: true, seconds: REAUTH_SECONDS, token: await reauthToken(user.id) }, { headers })
   await setReauth(user.id)
-  await audit(user.id, 'user.confirmed_sensitive_action', 'User', user.id, { seconds: REAUTH_SECONDS })
   return NextResponse.json({ ok: true, seconds: REAUTH_SECONDS }, { headers })
 }
 

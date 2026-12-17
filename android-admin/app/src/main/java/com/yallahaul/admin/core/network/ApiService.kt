@@ -28,6 +28,8 @@ interface ApiService {
     @POST("api/mobile/v1/auth/code") suspend fun verifyCode(@Body body: CodeRequest): CodeResponse
     @POST("api/mobile/v1/auth/logout") suspend fun logout(@Body body: LogoutRequest): OkResponse
     @GET("api/mobile/v1/me") suspend fun me(): MeResponse
+    /** Confirms it is the signed-in person before a refund; the answer's token goes in the X-Reauth header. */
+    @POST("api/admin/reauth") suspend fun confirmIdentity(@Body body: ConfirmRequest): ConfirmResponse
 
     // Dashboard
     @GET("api/mobile/v1/dashboard") suspend fun dashboard(@Query("range") range: Int): DashboardResponse

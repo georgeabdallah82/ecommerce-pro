@@ -9,6 +9,7 @@ import com.yallahaul.admin.core.network.ApiResult
 import com.yallahaul.admin.core.network.ApiService
 import com.yallahaul.admin.core.network.AppError
 import com.yallahaul.admin.core.network.apiCall
+import com.yallahaul.admin.core.network.map
 import com.yallahaul.admin.core.prefs.AppPreferences
 import com.yallahaul.admin.core.session.SessionManager
 import com.yallahaul.admin.core.session.SignOutReason
@@ -72,7 +73,16 @@ class DashboardRepository @Inject constructor(private val api: ApiService) {
 }
 
 @Singleton
-class OrdersRepository @Inject constructor(private val api: ApiService) {
+class OrdersRepository @Inject constructor(private val api: ApiService, private val session: SessionManager) {
+    /** Password or 2-step code; on success the confirmation is kept for the next few minutes. */
+    suspend fun confirmIdentity(secret: String, isCode: Boolean): ApiResult<Unit> {
+        val body = if (isCode) ConfirmRequest(code = secret.trim()) else ConfirmRequest(password = secret)
+        return apiCall { api.confirmIdentity(body) }.map { response ->
+            response.token?.let { session.confirmed(it, response.seconds) }
+            Unit
+        }
+    }
+
     suspend fun list(status: String?, query: String?, page: Int) = apiCall { api.orders(status, query?.takeIf { it.isNotBlank() }, page) }
     suspend fun detail(id: String) = apiCall { api.order(id) }
     suspend fun setStatus(id: String, status: String, tracking: Tracking? = null) = apiCall {

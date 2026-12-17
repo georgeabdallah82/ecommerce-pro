@@ -1,5 +1,5 @@
 import { SignJWT, jwtVerify } from 'jose'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 
 // A recent confirmation by the signed-in person: their password, or a code from their 2-step app.
 // Refunds, role changes and removing a staff member need one from the last few minutes (see
@@ -14,10 +14,17 @@ function secret() {
   return new TextEncoder().encode(raw)
 }
 
-export async function setReauth(userId: string) {
-  const token = await new SignJWT({ sub: userId, type: 'reauth' })
+// The Android admin app has no cookies: it gets the same short token in the answer and sends it back in this header
+// with the request it confirms (app/api/admin/reauth, android-admin AuthInterceptor).
+export const REAUTH_HEADER = 'x-reauth'
+
+export async function reauthToken(userId: string) {
+  return new SignJWT({ sub: userId, type: 'reauth' })
     .setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime(`${REAUTH_SECONDS}s`).sign(secret())
-  ;(await cookies()).set(REAUTH_COOKIE, token, { ...cookieOptions, maxAge: REAUTH_SECONDS })
+}
+
+export async function setReauth(userId: string) {
+  ;(await cookies()).set(REAUTH_COOKIE, await reauthToken(userId), { ...cookieOptions, maxAge: REAUTH_SECONDS })
 }
 
 // True when the token was issued for this account and has not expired. Kept apart from the cookie
@@ -26,8 +33,11 @@ export function isFreshReauth(payload: { sub?: unknown; type?: unknown; exp?: un
   return payload.type === 'reauth' && payload.sub === userId && typeof payload.exp === 'number' && payload.exp > nowSeconds
 }
 
+// The browser's cookie, or, for the app (no session cookie), the header. A header is never read next to a browser
+// session, so the web keeps working exactly as before.
 export async function hasRecentReauth(userId: string) {
-  const token = (await cookies()).get(REAUTH_COOKIE)?.value
+  const jar = await cookies()
+  const token = jar.get(REAUTH_COOKIE)?.value || (!jar.get('session')?.value ? (await headers()).get(REAUTH_HEADER)?.trim() : '')
   if (!token) return false
   try {
     const { payload } = await jwtVerify(token, secret())

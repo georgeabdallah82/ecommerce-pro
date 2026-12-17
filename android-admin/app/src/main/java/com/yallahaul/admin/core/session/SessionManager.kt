@@ -46,6 +46,21 @@ class SessionManager @Inject constructor(private val vault: TokenVault, private 
         return token
     }
 
+    // A recent "confirm it is you" (password or 2-step code), needed for refunds. Memory only, a few minutes.
+    @Volatile private var reauthToken: String? = null
+    @Volatile private var reauthUntil: Instant? = null
+
+    fun confirmed(token: String, seconds: Int) {
+        reauthToken = token
+        reauthUntil = Instant.now().plusSeconds((seconds - 15).coerceAtLeast(30).toLong())
+    }
+
+    fun currentReauth(): String? {
+        val until = reauthUntil ?: return null
+        if (Instant.now().isAfter(until)) { reauthToken = null; reauthUntil = null; return null }
+        return reauthToken
+    }
+
     val signedInUser: AppUser? get() = (state.value as? SessionState.SignedIn)?.user
 
     suspend fun restore() {
@@ -78,6 +93,8 @@ class SessionManager @Inject constructor(private val vault: TokenVault, private 
     suspend fun clear(reason: SignOutReason) {
         token = null
         expiresAt = null
+        reauthToken = null
+        reauthUntil = null
         vault.clear()
         _state.value = SessionState.SignedOut(reason)
     }

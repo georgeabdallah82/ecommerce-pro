@@ -84,6 +84,7 @@ import com.yallahaul.admin.core.util.Dates
 import com.yallahaul.admin.core.util.Labels
 import com.yallahaul.admin.core.util.Money
 import com.yallahaul.admin.ui.components.ConfirmDialog
+import com.yallahaul.admin.ui.components.ConfirmIdentityDialog
 import com.yallahaul.admin.ui.components.ConstrainedColumn
 import com.yallahaul.admin.ui.components.ErrorView
 import com.yallahaul.admin.ui.components.InlineError
@@ -103,7 +104,9 @@ import com.yallahaul.admin.ui.navigation.Routes
 fun OrderDetailScreen(user: AppUser, onBack: () -> Unit, open: (String) -> Unit, vm: OrderDetailViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
+    val confirm by vm.confirm.collectAsStateWithLifecycle()
     val snackbar = LocalSnackbar.current
+    confirm?.let { c -> ConfirmIdentityDialog(busy = c.checking, error = c.error, onConfirm = vm::confirmAndRetry, onDismiss = vm::dismissConfirm) }
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
     val title = (state as? LoadState.Ready)?.data?.order?.orderNumber?.let { "Order #$it" } ?: "Order"
     Column(Modifier.fillMaxSize()) {

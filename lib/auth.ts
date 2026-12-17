@@ -162,9 +162,9 @@ export async function requireRole(roles: Role[]) { const user = await requireUse
 export async function requireStaff() { const user = await requireUser(); if (user.role === 'CUSTOMER') throw new Error('FORBIDDEN'); return user }
 // Refunds, role changes and removing a staff member also need the password or a 2-step code from the
 // last few minutes (lib/reauth.ts). The REAUTH_REQUIRED code tells the screen to ask the person.
-// The Android admin app (a bearer token, no browser cookie) has no way to confirm yet, so it is told where it can be
-// done instead of "confirm" with nothing to press (docs/remediation-2026-12.md, P0-E).
-export const APP_REAUTH_MESSAGE = 'Refunds need you to confirm it is you, which the app cannot do yet. Do this from the admin website.'
+// The Android admin app (a bearer token, no browser cookie) asks for the password or a 2-step code when it sees
+// REAUTH_REQUIRED (app/api/admin/reauth). App versions from before that only show this message, so it says what to do.
+export const APP_REAUTH_MESSAGE = 'Refunds need you to confirm it is you. Update the app, or do this from the admin website.'
 export async function assertRecentSignIn(user: { id: string }) {
   if (await hasRecentReauth(user.id)) return
   const fromApp = !(await cookies()).get('session')?.value && !!bearerToken((await headers()).get('authorization'))

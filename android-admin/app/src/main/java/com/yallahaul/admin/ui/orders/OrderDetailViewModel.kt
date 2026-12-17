@@ -29,6 +29,12 @@ class OrderDetailViewModel @Inject constructor(
     val state: StateFlow<LoadState<OrderDetailResponse>> = _state.asStateFlow()
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
+    /** A refund waiting for "confirm it's you" (the server answered REAUTH_REQUIRED); retried once it is confirmed. */
+    data class PendingConfirm(val error: String? = null, val checking: Boolean = false)
+    private val _confirm = MutableStateFlow<PendingConfirm?>(null)
+    val confirm: StateFlow<PendingConfirm?> = _confirm.asStateFlow()
+    private var pending: Pair<suspend () -> ApiResult<OrderPatchResponse>, (OrderPatchResponse) -> String>? = null
+
     private val _messages = Channel<String>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
 
@@ -76,9 +82,35 @@ class OrderDetailViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = call()) {
                 is ApiResult.Success -> { _messages.send(success(result.data)); load() }
-                is ApiResult.Failure -> { _messages.send(result.error.message); if (result.error.status == 409 || result.error.status == 502) load() }
+                is ApiResult.Failure -> when (result.error.code) {
+                    // Refunds need the password or a 2-step code first: ask, then run the same request again.
+                    "REAUTH_REQUIRED" -> { pending = call to success; _confirm.value = PendingConfirm() }
+                    else -> { _messages.send(result.error.message); if (result.error.status == 409 || result.error.status == 502) load() }
+                }
             }
             _busy.value = false
         }
     }
+
+    fun confirmAndRetry(secret: String, isCode: Boolean) {
+        val job = pending ?: return
+        if (_confirm.value?.checking == true) return
+        _confirm.value = PendingConfirm(checking = true)
+        viewModelScope.launch {
+            when (val checked = repo.confirmIdentity(secret, isCode)) {
+                is ApiResult.Failure -> _confirm.value = PendingConfirm(error = when (checked.error.status) {
+                    401 -> "That password or code is not right."
+                    else -> checked.error.message
+                })
+                is ApiResult.Success -> {
+                    _confirm.value = null
+                    pending = null
+                    _busy.value = false
+                    mutate(job.second, job.first)
+                }
+            }
+        }
+    }
+
+    fun dismissConfirm() { _confirm.value = null; pending = null }
 }

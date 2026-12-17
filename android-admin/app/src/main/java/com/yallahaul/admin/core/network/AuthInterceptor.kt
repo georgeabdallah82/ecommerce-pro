@@ -23,9 +23,13 @@ class AuthInterceptor @Inject constructor(private val session: SessionManager) :
             .header("User-Agent", "YallaHaulAdmin/${BuildConfig.VERSION_NAME} (Android ${android.os.Build.VERSION.RELEASE})")
         val token = if (ownServer) session.currentToken() else null
         if (token != null) builder.header("Authorization", "Bearer $token")
+        // A recent "confirm it is you", sent only to the store (lib/reauth.ts reads it for refunds).
+        val reauth = if (token != null) session.currentReauth() else null
+        if (reauth != null) builder.header("X-Reauth", reauth)
         if (ownServer) builder.header("Accept", "application/json")
         val response = chain.proceed(builder.build())
-        val isSignIn = request.url.encodedPath.startsWith("/api/mobile/v1/auth/login") || request.url.encodedPath.startsWith("/api/mobile/v1/auth/code")
+        // A wrong password or code when confirming before a refund is a 401 too; it must not sign the person out.
+        val isSignIn = request.url.encodedPath.startsWith("/api/mobile/v1/auth/login") || request.url.encodedPath.startsWith("/api/mobile/v1/auth/code") || request.url.encodedPath.startsWith("/api/admin/reauth")
         if (token != null && response.code == 401 && !isSignIn) session.expire()
         return response
     }

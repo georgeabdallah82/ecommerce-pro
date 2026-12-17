@@ -37,9 +37,32 @@ describe('refund paths on the server', () => {
   it('the Android app (bearer token, no cookie) is told to use the admin website, not to "confirm" with nothing to press', () => {
     const auth = read('lib/auth.ts')
     assert.match(auth, /const fromApp = !\(await cookies\(\)\)\.get\('session'\)\?\.value && !!bearerToken\(\(await headers\(\)\)\.get\('authorization'\)\)/)
-    assert.match(auth, /APP_REAUTH_MESSAGE = '[^']*admin website[^']*'/)
+    assert.match(auth, /APP_REAUTH_MESSAGE = '[^']*Update the app[^']*admin website[^']*'/)
     // The app shows the server's message (android-admin ApiResult.kt httpError).
     assert.match(read('android-admin/app/src/main/java/com/yallahaul/admin/core/network/ApiResult.kt'), /val serverMessage = parsed\?\.error/)
+  })
+
+  it('the app confirms with its password or 2-step code and sends the confirmation back in X-Reauth', () => {
+    const reauth = read('lib/reauth.ts')
+    // The header is only read when there is no browser session, so the web works exactly as before.
+    assert.match(reauth, /jar\.get\(REAUTH_COOKIE\)\?\.value \|\| \(!jar\.get\('session'\)\?\.value \? \(await headers\(\)\)\.get\(REAUTH_HEADER\)/)
+    assert.match(reauth, /export const REAUTH_HEADER = 'x-reauth'/)
+    const route = read('app/api/admin/reauth/route.ts')
+    assert.match(route, /if \(fromApp\) return NextResponse\.json\(\{ ok: true, seconds: REAUTH_SECONDS, token: await reauthToken\(user\.id\) \}/)
+    // Same checks and limits as the web: rate limit before the password, audit after.
+    assert.ok(route.indexOf('consumeDurableRateLimit(limitKey') < route.indexOf('verifyPassword('))
+    assert.ok(route.indexOf("audit(user.id, 'user.confirmed_sensitive_action'") < route.indexOf('if (fromApp) return'))
+    const app = 'android-admin/app/src/main/java/com/yallahaul/admin/'
+    assert.match(read(app + 'core/network/ApiService.kt'), /@POST\("api\/admin\/reauth"\) suspend fun confirmIdentity/)
+    assert.match(read(app + 'ui/orders/OrderDetailViewModel.kt'), /"REAUTH_REQUIRED" -> \{ pending = call to success; _confirm\.value = PendingConfirm\(\) \}/)
+  })
+
+  it('a confirmation token is tied to its account and expires', async () => {
+    const { isFreshReauth } = await import('@/lib/reauth')
+    assert.equal(isFreshReauth({ type: 'reauth', sub: 'u1', exp: 200 }, 'u1', 100), true)
+    assert.equal(isFreshReauth({ type: 'reauth', sub: 'u2', exp: 200 }, 'u1', 100), false)
+    assert.equal(isFreshReauth({ type: 'reauth', sub: 'u1', exp: 99 }, 'u1', 100), false)
+    assert.equal(isFreshReauth({ type: 'session', sub: 'u1', exp: 200 }, 'u1', 100), false)
   })
 
   it('the confirmation is a 403 with REAUTH_REQUIRED that routeError passes on', () => {

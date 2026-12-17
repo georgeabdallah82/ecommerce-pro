@@ -117,5 +117,13 @@ cite this file point at the matching section.
   "Refunds need you to confirm it is you, which the app cannot do yet. Do this from the admin website." The order is
   left untouched. Cancelling an unpaid order (no refund) from the app works as before.
 - Verified live on the built Worker with a real mobile token: paid order 403 and unchanged, unpaid order cancelled.
-- Follow-up (needs an app release): a confirmation step in the app (password or 2-step code, sent to a mobile
-  `reauth` endpoint that returns a short-lived token). Until then, refunds are done on the admin website.
+- Fixed in app 1.1.0 (versionCode 2): when the server answers REAUTH_REQUIRED, the app asks for a 2-step code or the
+  password ("Confirm it's you"), sends it to the same `/api/admin/reauth` the website uses (same rate limit, same
+  audit entry, marked `via: app`), and gets back a 10-minute confirmation token instead of a cookie. The app keeps it
+  in memory only, sends it in the `X-Reauth` header to the store only, and retries the refund once. A wrong password
+  there is a 401 that does not sign the person out. The server reads the header only for app requests (no browser
+  session), so the website keeps its own cookie confirmation. App versions before 1.1.0 get "Refunds need you to
+  confirm it is you. Update the app, or do this from the admin website."
+- Verified live on the built Worker with a real mobile token: refused (403) before confirming; wrong password 401;
+  forged token refused; after confirming, the paid order is cancelled and refunded; a browser session sending the
+  header is still asked to confirm. Android: debug build, 26 of 26 unit tests.
