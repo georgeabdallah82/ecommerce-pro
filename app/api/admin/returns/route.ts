@@ -1,6 +1,6 @@
 import { routeError } from '@/lib/api-error'
 import { db } from '@/lib/prisma'
-import { requirePermission } from '@/lib/auth'
+import { requirePermission, assertRecentSignIn } from '@/lib/auth'
 import { hasPermission } from '@/lib/permissions'
 import { audit } from '@/lib/audit'
 import { json } from '@/lib/utils'
@@ -10,7 +10,7 @@ import { redeemedGiftCard, restoreGiftCardBalance } from '@/lib/gift-cards'
 import { sendReturnStatusEmail } from '@/lib/email'
 import { Prisma } from '@prisma/client'
 import { runInBackground } from '@/lib/background'
-import { userError } from '@/lib/user-error'
+import { userError, UserError } from '@/lib/user-error'
 
 const RETURN_MESSAGES = new Set([
   'Order not found',
@@ -47,7 +47,9 @@ export async function GET(req: Request) {
   }
 }
 
-function returnFailure(error: unknown) {
+function returnFailure(error: unknown): { message: string; status: number; code?: string } {
+  // Written for the person (lib/user-error.ts), including REAUTH_REQUIRED, which asks them to confirm it is them.
+  if (error instanceof UserError && (error.code || error.status)) return { message: error.message, status: error.status ?? 400, code: error.code }
   // Nothing was kept: the store could not run this return as one transaction (lib/prisma.ts).
   if (error instanceof Error && error.name === 'TransactionUnavailableError') return { message: error.message, status: 503 }
   if (error instanceof Error) {
@@ -78,6 +80,8 @@ export async function POST(req: Request) {
     // orders.refund permission rather than letting orders.manage/returns.manage
     // (which SUPPORT holds without orders.refund) issue refunds through here.
     if (requestedRefund > 0 && !hasPermission(actor, 'orders.refund')) throw new Error('FORBIDDEN')
+    // Moving money back needs a recent confirmation of the password or a 2-step code, as the refund route does (lib/reauth.ts).
+    if (requestedRefund > 0) await assertRecentSignIn(actor)
 
     const result = await db.$transaction(async tx => {
       const orderRow = await tx.order.findUnique({ where: { id: orderId }, include: { items: true, paymentTransactions: true } })
@@ -158,6 +162,6 @@ export async function POST(req: Request) {
     return json(result, { status: result.refund && result.refundProvider !== 'manual' && result.refund.status === 'refund_pending' ? 202 : 201 })
   } catch (e) {
     const failure = returnFailure(e)
-    return json({ error: failure.message }, { status: failure.status })
+    return json({ error: failure.message, ...(failure.code ? { code: failure.code } : {}) }, { status: failure.status })
   }
 }

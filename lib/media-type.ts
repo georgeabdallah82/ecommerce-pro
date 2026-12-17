@@ -14,3 +14,20 @@ export function sniffUploadImageType(bytes: Uint8Array): UploadImageType | null 
   if (/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(head)) return 'image/svg+xml'
   return null
 }
+
+// What the storefront's image proxy (app/api/image-proxy) may pass on: raster photos only, recognised from their first
+// bytes. Never SVG or anything else that a browser could run as a page: the proxy answers from the store's own origin,
+// and an SVG from a listed host (a file anyone can put on Dropbox or Google Drive) would run as the store
+// (docs/remediation-2026-12.md). The remote server's content-type is not trusted on its own.
+export type ProxyImageType = 'image/jpeg' | 'image/png' | 'image/gif' | 'image/webp' | 'image/avif'
+export function sniffProxyImageType(bytes: Uint8Array): ProxyImageType | null {
+  const kind = sniffUploadImageType(bytes)
+  if (kind && kind !== 'image/svg+xml') return kind
+  // AVIF: an ISO-BMFF "ftyp" box naming an AVIF brand.
+  if (bytes.length >= 12) {
+    const box = new TextDecoder().decode(bytes.subarray(4, 12))
+    if (box === 'ftypavif' || box === 'ftypavis') return 'image/avif'
+  }
+  return null
+}
+

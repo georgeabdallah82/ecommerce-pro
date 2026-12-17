@@ -1,5 +1,6 @@
 'use client'
 
+import { runReauthed, useReauth } from './admin-reauth'
 import { useState } from 'react'
 import Link from '@/components/admin-link'
 import { ArrowLeft, Check, X } from 'lucide-react'
@@ -12,7 +13,8 @@ import { fetchRead } from '@/lib/retry-fetch'
 async function api(path: string, init?: RequestInit) {
   const r = await fetchRead(path, { ...init, headers: { 'content-type': 'application/json', ...(init?.headers || {}) } })
   const d = await r.json().catch(() => ({}))
-  if (!r.ok) throw new Error(d.error || 'Request failed')
+  // `code` tells the screen when the server wants the person to confirm it is them (REAUTH_REQUIRED).
+  if (!r.ok) throw Object.assign(new Error(d.error || 'Request failed'), { code: d.code as string | undefined })
   return d
 }
 
@@ -25,6 +27,8 @@ function statusClass(status: string) {
 export default function OrderEditDetail({ initial, canManage }: { initial: any; canManage: boolean }) {
   const confirm = useConfirm()
   const [edit, setEdit] = useState(initial)
+  // Lowering a paid order refunds it: the person confirms it is them first (REAUTH_REQUIRED, components/admin-reauth.tsx).
+  const askForConfirmation = useReauth()
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
 
@@ -32,7 +36,7 @@ export default function OrderEditDetail({ initial, canManage }: { initial: any; 
     if (!(await confirm({ title: 'Apply this order edit?', message: "This will update the order's line items and totals.", confirmLabel: 'Apply edit', tone: 'default' }))) return
     setBusy(true); setMsg('')
     try {
-      const d = await api(`/api/admin/order-edits/${edit.id}`, { method: 'POST' })
+      const d = await runReauthed(askForConfirmation, () => api(`/api/admin/order-edits/${edit.id}`, { method: 'POST' }))
       setEdit((c: any) => ({ ...c, status: 'COMMITTED', committedAt: new Date().toISOString() }))
       const adjustment = d.paymentAdjustment?.type === 'refund' ? ` A refund of ${money(d.paymentAdjustment.amount, edit.order?.currency)} is owed on this order.` : d.paymentAdjustment?.type === 'charge' ? ` An additional ${money(d.paymentAdjustment.amount, edit.order?.currency)} is now due -- collect it from the customer.` : ''
       setMsg(`Order edit applied. Order total is now ${money(d.order?.grandTotal ?? edit.order?.grandTotal, edit.order?.currency)}.${adjustment}`)

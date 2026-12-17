@@ -1,5 +1,6 @@
 'use client'
 
+import { runReauthed, useReauth } from './admin-reauth'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from '@/components/admin-link'
@@ -32,7 +33,8 @@ import { fetchRead } from '@/lib/retry-fetch'
 async function api(path: string, init?: RequestInit) {
   const r = await fetchRead(path, { ...init, headers: { 'content-type': 'application/json', ...(init?.headers || {}) } })
   const d = await r.json().catch(() => ({}))
-  if (!r.ok) throw new Error(d.error || 'Request failed')
+  // `code` tells the screen when the server wants the person to confirm it is them (REAUTH_REQUIRED).
+  if (!r.ok) throw Object.assign(new Error(d.error || 'Request failed'), { code: d.code as string | undefined })
   return d
 }
 
@@ -63,6 +65,8 @@ function Menu({ children }: { children: React.ReactNode }) {
 }
 
 export default function OrderDetailAdmin({ initial, canStartOrderEdit, storeTimezone, storeName = '', storeCountry = 'Lebanon', phoneBlocked = false, reviewLink = '', trackLink = '', history = null, risk = null }: { initial: any; canStartOrderEdit?: boolean; storeTimezone?: string; storeName?: string; storeCountry?: string; phoneBlocked?: boolean; reviewLink?: string; trackLink?: string; history?: PhoneHistory | null; risk?: Risk | null }) {
+  // Cancelling a paid order refunds it: the person confirms it is them first (REAUTH_REQUIRED, components/admin-reauth.tsx).
+  const askForConfirmation = useReauth()
   const [o, setO] = useState(initial)
   const confirm = useConfirm()
   const router = useRouter()
@@ -122,7 +126,7 @@ export default function OrderDetailAdmin({ initial, canStartOrderEdit, storeTime
   async function patch(data: Record<string, unknown>, done: (d: any) => string) {
     setMoving(true); say('')
     try {
-      const d = await api('/api/admin/orders', { method: 'PATCH', body: JSON.stringify({ id: o.id, ...data }) })
+      const d = await runReauthed(askForConfirmation, () => api('/api/admin/orders', { method: 'PATCH', body: JSON.stringify({ id: o.id, ...data }) }))
       const next = { ...o, ...data, ...(d.order || {}) }
       setO(next); setStatus(next.status); setPaymentStatus(next.paymentStatus)
       say(done(d))

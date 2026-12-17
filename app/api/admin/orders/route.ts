@@ -1,6 +1,6 @@
 import { routeError } from '@/lib/api-error'
 import { db } from '@/lib/prisma'
-import { requirePermission } from '@/lib/auth'
+import { requirePermission, assertRecentSignIn } from '@/lib/auth'
 import { hasPermission } from '@/lib/permissions'
 import { audit } from '@/lib/audit'
 import { canTransitionOrder, canTransitionPayment, collectsCashOnDelivery, fulfillmentForStatus } from '@/lib/orders'
@@ -156,6 +156,8 @@ export async function PATCH(req: Request) {
         // endpoints, which gate that on orders.refund specifically because orders.manage
         // (SUPPORT holds it without orders.refund) is a lower bar.
         if (!hasPermission(actor, 'orders.refund')) throw new Error('FORBIDDEN')
+        // Moving money back needs a recent confirmation of the password or a 2-step code, as the refund route does (lib/reauth.ts).
+        await assertRecentSignIn(actor)
         // The remaining-refundable figure is only a snapshot of paymentTransaction rows. Tie it
         // to an atomic conditional write on the order itself (bounded on the updatedAt we just
         // read) so a concurrent cancel/refund/return that read the same snapshot loses the race

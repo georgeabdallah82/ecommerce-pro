@@ -1,5 +1,6 @@
 'use client'
 
+import { runReauthed, useReauth } from './admin-reauth'
 import { useMemo, useState } from 'react'
 import Link from '@/components/admin-link'
 import { Check, Plus, RefreshCw, RotateCcw, Search, X, XCircle } from 'lucide-react'
@@ -36,11 +37,14 @@ const CONDITION_LABELS: Record<string, string> = Object.fromEntries(CONDITION_OP
 async function api(path: string, init?: RequestInit) {
   const r = await fetchRead(path, { ...init, headers: { 'content-type': 'application/json', ...(init?.headers || {}) } })
   const data = await r.json().catch(() => ({}))
-  if (!r.ok) throw new Error(data.error || 'Request failed')
+  // `code` tells the screen when the server wants the person to confirm it is them (REAUTH_REQUIRED).
+  if (!r.ok) throw Object.assign(new Error(data.error || 'Request failed'), { code: data.code as string | undefined })
   return data
 }
 
 export default function ReturnsAdmin({ initial, canManage, canRefund }: { initial: ReturnRequest[]; canManage: boolean; canRefund: boolean }) {
+  // A return with a refund asks the person to confirm it is them first (REAUTH_REQUIRED, components/admin-reauth.tsx).
+  const askForConfirmation = useReauth()
   const [rows, setRows] = useState<ReturnRequest[]>(initial || [])
   const [q, setQ] = useState('')
   const [loading, setLoading] = useState(false)
@@ -109,10 +113,10 @@ export default function ReturnsAdmin({ initial, canManage, canRefund }: { initia
     if (!Number.isInteger(refundCents) || refundCents < 0) { setWizardError('Refund amount must be a valid, non-negative number.'); return }
     setSubmitting(true); setWizardError('')
     try {
-      const data = await api('/api/admin/returns', {
+      const data = await runReauthed(askForConfirmation, () => api('/api/admin/returns', {
         method: 'POST',
         body: JSON.stringify({ orderId: selectedOrder.id, items, refundAmount: refundCents, restock, reason: reason.trim() || 'Customer return' }),
-      })
+      }))
       const created: ReturnRequest = {
         ...data.returnRequest,
         order: { id: selectedOrder.id, orderNumber: selectedOrder.orderNumber, email: selectedOrder.email, grandTotal: selectedOrder.grandTotal, currency: selectedOrder.currency, status: selectedOrder.status, items: selectedOrder.items.map(i => ({ id: i.id, name: i.name })) },
@@ -162,10 +166,10 @@ export default function ReturnsAdmin({ initial, canManage, canRefund }: { initia
     setSubmitting(true); setReceiveError('')
     try {
       const itemConditions = Object.fromEntries(Object.entries(receiveConditions).filter(([, v]) => v))
-      const data = await api(`/api/admin/returns/${encodeURIComponent(receiving.id)}`, {
+      const data = await runReauthed(askForConfirmation, () => api(`/api/admin/returns/${encodeURIComponent(receiving.id)}`, {
         method: 'PATCH',
         body: JSON.stringify({ action: 'receive', refundAmount: refundCents, restock: receiveRestock, itemConditions }),
-      })
+      }))
       applyUpdate(data.returnRequest)
       setNotice(`Return ${receiving.id.slice(0, 10)}… received.`)
       setReceiving(null)

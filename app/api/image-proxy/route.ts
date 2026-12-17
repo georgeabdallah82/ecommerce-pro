@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { consumeRateLimit } from '@/lib/rate-limit'
 import { clientIp } from '@/lib/request-ip'
 import { imageHostAllowed } from '@/lib/image-hosts'
+import { sniffProxyImageType } from '@/lib/media-type'
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
 
@@ -99,6 +100,8 @@ export async function GET(req:Request){
 
     const contentType=upstream.headers.get('content-type')||''
     if(!contentType.toLowerCase().startsWith('image/')) return new NextResponse('URL did not return an image',{status:415,headers:NO_STORE})
+    // No SVG (it can carry script, and this answers from the store's origin): refused before it is downloaded.
+    if(/svg|xml/i.test(contentType)) return new NextResponse('This image type is not allowed',{status:415,headers:NO_STORE})
 
     const length=Number(upstream.headers.get('content-length')||0)
     if(Number.isFinite(length)&&length>10*1024*1024) return new NextResponse('Image is too large',{status:413,headers:NO_STORE})
@@ -106,8 +109,14 @@ export async function GET(req:Request){
     const body=await upstream.arrayBuffer()
     if(body.byteLength>10*1024*1024) return new NextResponse('Image is too large',{status:413,headers:NO_STORE})
 
+    // The type is what the bytes are (a JPEG, PNG, GIF, WebP or AVIF photo), never what the remote server says.
+    const kind=sniffProxyImageType(new Uint8Array(body,0,Math.min(body.byteLength,512)))
+    if(!kind) return new NextResponse('This image type is not allowed',{status:415,headers:NO_STORE})
+
     const headers=new Headers()
-    headers.set('content-type',contentType.split(';',1)[0])
+    headers.set('content-type',kind)
+    // Inert if opened directly: no script, no plugins, no page of its own (as app/api/media serves uploads).
+    headers.set('content-security-policy',"default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox")
     headers.set('cache-control','public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800')
     headers.set('x-content-type-options','nosniff')
     headers.set('content-length',String(body.byteLength))

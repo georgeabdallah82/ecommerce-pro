@@ -1,5 +1,6 @@
+import { hasPermission } from '@/lib/permissions'
 import { db } from '@/lib/prisma'
-import { requirePermission } from '@/lib/auth'
+import { requirePermission, assertRecentSignIn } from '@/lib/auth'
 import { audit } from '@/lib/audit'
 import { json } from '@/lib/utils'
 import { reserveStock, releaseReservedQuantity } from '@/lib/inventory'
@@ -114,6 +115,10 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       let paymentUpdate: { paymentStatus?: PaymentStatus; status?: OrderStatus } = {}
       let refundToSettle: { refundId: string; refundProvider: string; refundExternalId: string | null; amount: number } | null = null
       if (paymentAdjustment?.type === 'refund') {
+        // Lowering a paid order refunds the difference: the same rule as a refund (docs/remediation-2026-12.md). Editing
+        // orders alone (orderEdits.manage) used to be enough to send money back.
+        if (!hasPermission(actor, 'orders.refund')) throw userError('Lowering this paid order refunds the customer, which needs the refund permission.', 403)
+        await assertRecentSignIn(actor)
         const refundableOrder = current as unknown as ReturnableOrder
         if (hasPendingRefund(refundableOrder)) throw userError('A refund is already in progress for this order')
         const refundable = remainingRefundable(refundableOrder)

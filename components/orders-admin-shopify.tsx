@@ -110,7 +110,7 @@ export function OrdersAdminShopify({ initial, canRefund = false, storeTimezone, 
   async function update(order: Order, data: Record<string, unknown>, message: string) {
     setBusy(order.id); setError(''); setNotice('')
     try {
-      const response = await api('/api/admin/orders', { method: 'PATCH', body: JSON.stringify({ id: order.id, ...data }) })
+      const response = await runReauthed(askForConfirmation, () => api('/api/admin/orders', { method: 'PATCH', body: JSON.stringify({ id: order.id, ...data }) }))
       await load(page, true)
       setNotice(message)
       return response
@@ -163,7 +163,7 @@ export function OrdersAdminShopify({ initial, canRefund = false, storeTimezone, 
       const failures: string[] = []
       await Promise.all(Array.from({ length: Math.min(3, queue.length) }, async () => {
         for (let id = queue.shift(); id; id = queue.shift()) {
-          try { await api('/api/admin/orders', { method: 'PATCH', body: JSON.stringify({ id, status }) }) } catch (e) { failures.push(e instanceof Error ? e.message : 'Unable to update order') }
+          try { await runReauthed(askForConfirmation, () => api('/api/admin/orders', { method: 'PATCH', body: JSON.stringify({ id, status }) })) } catch (e) { failures.push(e instanceof Error ? e.message : 'Unable to update order') }
         }
       }))
       await load(page, true)
