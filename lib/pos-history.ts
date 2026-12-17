@@ -2,7 +2,7 @@ import { db } from '@/lib/prisma'
 import { userError } from '@/lib/user-error'
 import { getStoreTimezone } from '@/lib/store-timezone'
 import { addCalendarDays, zonedMidnight } from '@/lib/admin-datetime'
-import { DAY_RE, activityTotals, approvalsOf, loadActivity, type ApprovalKind } from '@/lib/pos-activity'
+import { DAY_RE, activityTotals, approvalsOf, loadActivity, registerMoves, type ApprovalKind } from '@/lib/pos-activity'
 import { differenceCents } from '@/lib/pos-shift'
 import { voidsBetween } from '@/lib/pos-voids'
 
@@ -82,10 +82,11 @@ export async function posHistory(kind: HistoryKind, f: HistoryFilter) {
   }
 
   // Manager activity: everything a manager approved or did, plus rate changes and POS setup changes.
-  const [shifts, rates, audits] = await Promise.all([
+  const [shifts, rates, audits, moves] = await Promise.all([
     db.posShift.findMany({ where: { closedAt: { gte: since, lt: until }, OR: [{ closeApprovedById: { not: null } }, { closedById: { not: null } }] }, include: { register: { select: { name: true } } } }),
     db.posExchangeRate.findMany({ where: { effectiveAt: { gte: since, lt: until } }, orderBy: { effectiveAt: 'asc' } }),
     db.auditLog.findMany({ where: { createdAt: { gte: since, lt: until }, action: { in: ['pos.pin_set', 'pos.register_created', 'pos.register_updated'] } }, orderBy: { createdAt: 'asc' }, take: 2000, select: { createdAt: true, action: true, actorId: true, metadataJson: true } }),
+    registerMoves({ since, until }),
   ])
   const ids = [...new Set([...shifts.flatMap(s => [s.cashierId, s.closedById, s.closeApprovedById]), ...rates.map(r => r.setById), ...audits.map(x => x.actorId)].filter(Boolean) as string[])]
   const names = new Map((ids.length ? await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, email: true } }) : []).map(u => [u.id, u.name?.trim() || u.email]))
@@ -98,7 +99,7 @@ export async function posHistory(kind: HistoryKind, f: HistoryFilter) {
   const meta = (m: unknown) => { try { return typeof m === 'string' ? JSON.parse(m) : (m ?? {}) } catch { return {} } }
   type Entry = { at: string; kind: ApprovalKind | 'rate' | 'setup'; what: string; amount: number | null; cashier: string | null; approvedBy: string | null }
   const entries: Entry[] = [
-    ...approvalsOf(a, shiftRows),
+    ...approvalsOf(a, shiftRows, moves),
     ...rates.map(r => ({ at: r.effectiveAt.toISOString(), kind: 'rate' as const, what: `Exchange rate set to ${r.lbpPerUsd.toLocaleString('en-US')} LBP/$${r.note ? ` (${r.note})` : ''}`, amount: null, cashier: null, approvedBy: name(r.setById) })),
     ...audits.map(x => { const m = meta(x.metadataJson); return { at: x.createdAt.toISOString(), kind: 'setup' as const, what: x.action === 'pos.pin_set' ? 'Set or changed their manager PIN' : x.action === 'pos.register_created' ? `Added register ${m.name ?? ''}`.trim() : `Changed register ${m.name ?? m.status ?? ''}`.trim(), amount: null, cashier: null, approvedBy: name(x.actorId) } }),
   ]

@@ -102,6 +102,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
   const [session, setSession] = useState<Session | null>(null)
   const [sessionError, setSessionError] = useState('')
   const [registerBusy, setRegisterBusy] = useState(false)
+  const [moveError, setMoveError] = useState('')
   const [registerError, setRegisterError] = useState('')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [movementOpen, setMovementOpen] = useState(false)
@@ -466,6 +467,19 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
       } })
     }, () => resolve(null))
   })
+  // Moves the cashier's open register to this POS (docs/pos-move-register-2026-12.md): a manager's PIN, then the
+  // register continues here.
+  const moveHere = async () => {
+    const name = session?.shift?.register.name ?? 'the register'
+    setRegisterBusy(true); setMoveError('')
+    try {
+      const out = await withApproval(`Move ${name} from another POS to this one.`, a => post('/api/pos/shift', { action: 'move', terminalId, approval: a }))
+      if (!out) return
+      if (!out.res.ok) { setMoveError(out.data.error || 'The register was not moved.'); return }
+      await loadSession(terminalId)
+      setNotice({ tone: 'info', text: `${name} is now on this POS${out.data.approvedBy ? `, approved by ${out.data.approvedBy}` : ''}.` })
+    } catch { setMoveError('No connection. Try again.') } finally { setRegisterBusy(false) }
+  }
   // ---- Customer account, gift card, held sales (docs/pos-retail-2026-12.md) ----
   const findAccount = async (refreshId?: string) => {
     setAccountError('')
@@ -725,7 +739,11 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
 
       {!session ? <main className={s.gate}><p className={s.doneDetail} role="status">{sessionError || 'Loading the POS…'}</p></main>
       : !session.shift ? <OpenRegister ended={session.endedByManager ?? null} registers={session.registers} cashierName={cashierName} onOpen={openRegister} busy={registerBusy} error={registerError} onSignOut={askSignOut}/>
-      : !session.shift.here ? <main className={s.gate}><div className={s.gateCard}><h1>Your register is open on another POS</h1><p className={s.doneDetail}>{session.shift.register.name} was opened on another POS. Sell or close it there, so its cash is counted in one place.</p><button type="button" className={s.textButton} onClick={askSignOut}>Sign out</button></div></main>
+      : !session.shift.here ? <main className={s.gate}><div className={s.gateCard}><h1>Your register is open on another POS</h1><p className={s.doneDetail}>{session.shift.register.name} was opened on another POS. Sell or close it there, so its cash is counted in one place, or move it to this POS with a manager&apos;s PIN.</p>
+        <p className={s.hint}>Moving keeps the same shift, float and sales. Bring the drawer&apos;s cash with you. The other POS stops selling into it at once; its held sales stay on that POS.</p>
+        <p className={s.payError} role="alert">{moveError}</p>
+        <button type="button" className={s.charge} onClick={moveHere} disabled={registerBusy}>{registerBusy ? 'Moving…' : `Move ${session.shift.register.name} to this POS`}</button>
+        <button type="button" className={s.textButton} onClick={askSignOut}>Sign out</button></div></main>
       : session.shift.status === 'SUSPENDED' ? <main className={s.gate}><div className={s.gateCard}><Lock size={36} aria-hidden="true"/><h1>{session.shift.register.name} is suspended</h1><p className={s.doneDetail}>No sale can be made until it is resumed.</p><button type="button" className={s.charge} onClick={() => suspend(false)}>Resume</button><button type="button" className={s.textButton} onClick={askSignOut}>Sign out</button></div></main>
       : <main className={s.work}>
         <section className={s.catalog} aria-label="Products">

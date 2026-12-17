@@ -20,7 +20,7 @@ const TITLES: Record<HistoryKind, { title: string; intro: string; empty: string 
   voids: { title: 'Void history', intro: 'Items taken out of a sale before it was paid: removed, fewer, the sale cleared, a held sale deleted. Nothing was charged; the value is the shop price at the time.', empty: 'Nothing was voided in these dates.' },
   activity: { title: 'Manager activity', intro: 'Everything a manager approved or did at the POS: discounts above the limit, price changes, refunds, cash out, drawer differences, shifts they ended, rate and register changes, PINs.', empty: 'No manager activity in these dates.' },
 }
-const KIND_LABEL: Record<string, string> = { discount: 'Discount', price: 'Price change', refund: 'Refund', cash: 'Cash out', end_shift: 'Ended a shift', drawer: 'Drawer difference', rate: 'Exchange rate', setup: 'POS setup' }
+const KIND_LABEL: Record<string, string> = { discount: 'Discount', price: 'Price change', refund: 'Refund', cash: 'Cash out', end_shift: 'Ended a shift', drawer: 'Drawer difference', move: 'Register moved', rate: 'Exchange rate', setup: 'POS setup' }
 const VOID_LABEL: Record<string, string> = { LINE_REMOVED: 'Item removed', QTY_REDUCED: 'Quantity lowered', CART_CLEARED: 'Sale cleared', HELD_DISCARDED: 'Held sale deleted' }
 const METHODS = ['CASH', 'CASH_LBP', 'CARD', 'BANK_TRANSFER', 'GIFT_CARD', 'STORE_CREDIT', 'EXCHANGE']
 const PAGE = 100

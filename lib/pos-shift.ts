@@ -63,6 +63,22 @@ export async function activeShift(cashierId: string) {
   return db.posShift.findUnique({ where: { cashierOpenKey: cashierId }, include: { register: { select: { id: true, name: true } } } })
 }
 
+// ---- Moving to another POS (docs/pos-move-register-2026-12.md) ----
+// The cashier's open register continues on this POS (a broken PC, a change of till at the counter), only with a
+// manager's approval. Same shift, float, sales and drawer; the old POS can no longer sell into it from that moment
+// (every sale and movement checks the POS). Recorded in the same transaction, so a move is never lost.
+export async function moveShift(cashierId: string, terminalId: string, approvedById: string) {
+  return db.$transaction(async tx => {
+    const shift = await tx.posShift.findUnique({ where: { cashierOpenKey: cashierId }, include: { register: { select: { id: true, name: true } } } })
+    if (!shift) throw userError('You have no register open.', 409, 'NO_SHIFT')
+    if (shift.terminalId === terminalId) throw userError('Your register is already on this POS.', 409)
+    const moved = await tx.posShift.updateMany({ where: { id: shift.id, cashierId, terminalId: shift.terminalId, status: { in: ['OPEN', 'SUSPENDED'] } }, data: { terminalId, lastActivityAt: new Date() } })
+    if (moved.count !== 1) throw userError('Your register changed in the meantime. Reload the POS.', 409)
+    await tx.auditLog.create({ data: { actorId: cashierId, action: 'pos.shift_moved', entity: 'PosShift', entityId: shift.id, metadataJson: JSON.stringify({ register: shift.register.name, from: shift.terminalId, to: terminalId, approvedById }) } })
+    return { ...shift, terminalId }
+  }, { requireTransaction: true } as any)
+}
+
 // The shift a sale or movement goes to: the cashier's own open shift on this POS. Inside a transaction, the row is
 // touched with a conditional update, which locks it until the transaction ends: a close that starts at the same moment
 // waits, and then counts this sale.
