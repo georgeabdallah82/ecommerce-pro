@@ -174,7 +174,7 @@ export async function posDayReport(day: string) {
   if (!DAY_RE.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00Z`))) throw userError('Choose a day.')
   const timezone = await getStoreTimezone()
   const since = zonedMidnight(day, timezone), until = zonedMidnight(addCalendarDays(day, 1), timezone)
-  const [summary, activity, shiftRows, rates, voids] = await Promise.all([
+  const [summary, activity, shiftRows, rates, voids, moves] = await Promise.all([
     tillReport({ since, until }),
     loadActivity({ since, until }, 'admin'),
     // Every shift that was open at any time that day, also one that started the day before or is still open.
@@ -182,6 +182,7 @@ export async function posDayReport(day: string) {
     db.posExchangeRate.findMany({ where: { effectiveAt: { gte: since, lt: until } }, orderBy: { effectiveAt: 'asc' } }),
     // Items taken out of sales before payment (docs/pos-staff-voids-2026-12.md): totals and who.
     voidsBetween(since, until, { take: 1 }),
+    registerMoves({ since, until }),
   ])
   const shiftReports = (await Promise.all(shiftRows.map(s => shiftReport(s.id)))).filter(Boolean) as NonNullable<Awaited<ReturnType<typeof shiftReport>>>[]
   const setters = [...new Set(rates.map(r => r.setById))]
@@ -195,7 +196,7 @@ export async function posDayReport(day: string) {
   const rateChanges = rates.map(r => ({ at: r.effectiveAt.toISOString(), lbpPerUsd: r.lbpPerUsd, by: people.get(r.setById) ?? null, note: r.note }))
 
   // Everything that needed a manager, in one list.
-  const approvals = approvalsOf(activity, shifts)
+  const approvals = approvalsOf(activity, shifts, moves)
 
   // The day as it happened, in order.
   const inDay = (t: string | null) => !!t && t >= since.toISOString() && t < until.toISOString()
@@ -206,6 +207,7 @@ export async function posDayReport(day: string) {
     ...activity.returns.map(r => ({ at: r.at, kind: 'return', text: `Return on sale #${r.orderNumber ?? '?'} by ${r.cashier ?? 'unknown'}${r.approvedBy ? `, approved by ${r.approvedBy}` : ''}`, amount: -r.amount })),
     ...activity.movements.map(m => ({ at: m.at, kind: 'cash', text: `${m.label} at ${m.register ?? 'register'} by ${m.cashier ?? 'unknown'}: ${m.reason}`, amount: m.currency === 'USD' ? m.amount : null, lbp: m.currency === 'LBP' ? m.amount : null })),
     ...activity.accountPayments.map(a => ({ at: a.at, kind: 'account', text: `Account payment from ${a.customer?.name ?? 'a customer'}${a.cashier ? ` taken by ${a.cashier}` : ''}${a.register ? ` at ${a.register}` : ''}`, amount: a.amount })),
+    ...moves.map(m => ({ at: m.at, kind: 'move', text: `${m.cashier} moved ${m.register} to another POS${m.approvedBy ? `, approved by ${m.approvedBy}` : ''}`, amount: null })),
     ...rateChanges.map(r => ({ at: r.at, kind: 'rate', text: `Rate set to ${r.lbpPerUsd.toLocaleString('en-US')} LBP/$${r.by ? ` by ${r.by}` : ''}`, amount: null })),
   ].sort((a, b) => a.at.localeCompare(b.at))
 
@@ -219,9 +221,20 @@ type Activity = Awaited<ReturnType<typeof loadActivity>>
 // Everything a manager approved or did for a cashier, in one list: discounts above the limit, price changes, refunds,
 // cash out, shifts a manager ended, and drawer differences. Shared by the day report and the manager activity log.
 export type ShiftForApprovals = { closedAt: string | null; cashier: string; register: string; closedBy: string | null; closeApprovedBy: string | null; note: string | null; difference: { cents: number } | null }
-export type ApprovalKind = 'discount' | 'price' | 'refund' | 'cash' | 'end_shift' | 'drawer'
-export function approvalsOf(activity: Pick<Activity, 'sales' | 'returns' | 'movements'>, shifts: ShiftForApprovals[]) {
+export type ApprovalKind = 'discount' | 'price' | 'refund' | 'cash' | 'end_shift' | 'drawer' | 'move'
+
+// Registers moved to another POS with a manager's approval (docs/pos-move-register-2026-12.md), with names.
+export type RegisterMove = { at: string; cashier: string; register: string; approvedBy: string | null }
+export async function registerMoves(range: { since: Date; until: Date }): Promise<RegisterMove[]> {
+  const rows = await db.auditLog.findMany({ where: { action: 'pos.shift_moved', createdAt: { gte: range.since, lt: range.until } }, orderBy: { createdAt: 'asc' }, take: 2000, select: { createdAt: true, actorId: true, metadataJson: true } })
+  const meta = rows.map(r => { try { return JSON.parse(r.metadataJson || '{}') } catch { return {} } })
+  const ids = [...new Set([...rows.map(r => r.actorId), ...meta.map(m => m.approvedById)].filter(Boolean) as string[])]
+  const names = new Map((ids.length ? await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, email: true } }) : []).map(u => [u.id, u.name?.trim() || u.email]))
+  return rows.map((r, n) => ({ at: r.createdAt.toISOString(), cashier: (r.actorId && names.get(r.actorId)) || 'Unknown', register: String(meta[n].register ?? 'a register'), approvedBy: (meta[n].approvedById && names.get(meta[n].approvedById)) || null }))
+}
+export function approvalsOf(activity: Pick<Activity, 'sales' | 'returns' | 'movements'>, shifts: ShiftForApprovals[], moves: RegisterMove[] = []) {
   return [
+    ...moves.map(m => ({ kind: 'move' as ApprovalKind, at: m.at, what: `Moved ${m.register} to another POS`, amount: null as number | null, cashier: m.cashier, approvedBy: m.approvedBy })),
     ...activity.sales.filter(s => s.discountApprovedBy).map(s => ({ kind: 'discount' as ApprovalKind, at: s.at, what: `Discount on sale #${s.number}`, amount: s.discount, cashier: s.cashier, approvedBy: s.discountApprovedBy })),
     ...activity.sales.filter(s => s.overrides.length && s.overrideApprovedBy).map(s => ({ kind: 'price' as ApprovalKind, at: s.at, what: `Price change on sale #${s.number}: ${s.overrides.map(o => `${o.name} (${o.reason})`).join('; ')}`, amount: s.overrides.reduce((n, o) => n + (o.from - o.to) * o.quantity, 0), cashier: s.cashier, approvedBy: s.overrideApprovedBy })),
     ...activity.returns.filter(r => r.approvedBy).map(r => ({ kind: 'refund' as ApprovalKind, at: r.at, what: `Refund for sale #${r.orderNumber ?? '?'}`, amount: r.amount, cashier: r.cashier, approvedBy: r.approvedBy })),

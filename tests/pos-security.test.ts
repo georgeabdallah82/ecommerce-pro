@@ -151,4 +151,16 @@ describe('POS security (every route)', () => {
     assert.doesNotMatch(ret.match(/type HeldReturn = [^\n]+/)![0], /phone|email|name:/)
     assert.match(ret, /Math\.min\(c\.quantity, l\.quantity - l\.returned\)/)
   })
+
+  it('moving a register to another POS needs a manager\'s approval first, and is recorded with the move', () => {
+    const route = read('app/api/pos/shift/route.ts')
+    assert.match(route, /if \(action === 'move'\) \{\s*const approver = await approverFor\(cashier, body\.approval\)\s*const shift = await moveShift\(cashier\.id, terminalId, approver\.id\)/)
+    const lib = read('lib/pos-shift.ts')
+    const move = lib.slice(lib.indexOf('export async function moveShift'), lib.indexOf('// The shift a sale or movement goes to'))
+    assert.match(move, /db\.\$transaction\(/)
+    assert.match(move, /where: \{ id: shift\.id, cashierId, terminalId: shift\.terminalId, status: \{ in: \['OPEN', 'SUSPENDED'\] \} \}/)
+    assert.match(move, /tx\.auditLog\.create\(\{ data: \{ actorId: cashierId, action: 'pos\.shift_moved'/)
+    // Every sale and movement still checks the POS, so the old one stops at once.
+    assert.match(lib, /if \(shift\.terminalId !== terminalId\) throw userError\('Your register is open on another POS/)
+  })
 })
