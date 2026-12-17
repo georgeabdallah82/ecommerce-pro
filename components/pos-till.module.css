@@ -270,3 +270,119 @@
 .couponRow .fieldError { flex-basis: 100%; margin: 0; }
 .couponOn { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-on-soft); font-weight: 600; }
 .couponOn button { margin-left: auto; color: inherit; }
+
+/* ---- The invoice layout (docs/pos-invoice-layout-2026-12.md) ----
+   Products on the left (tap to add), the invoice as a table in the middle, the action tiles with their keys on the
+   right. Narrower screens: products above the invoice (Item selection hides them), then one column on a phone. */
+.invoice { flex: 1; min-height: 0; display: grid; gap: 12px; padding: 12px 16px 16px;
+  grid-template-columns: minmax(200px, 300px) minmax(0, 1fr) minmax(280px, 350px); grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: 'info info info' 'items sheet actions'; }
+.invoice.itemsHidden { grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); grid-template-areas: 'info info' 'sheet actions'; }
+.itemsHidden .items { display: none; }
+.infoBar { grid-area: info; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 24px; padding: 8px 14px; border-radius: var(--radius); border: 1px solid var(--hair); background: var(--panel); box-shadow: var(--panel-shadow); font-size: 14px; }
+.infoBar span { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.infoBar strong { color: var(--text); font-weight: 650; }
+.items { grid-area: items; min-height: 0; display: flex; flex-direction: column; padding: 10px; border-radius: var(--card-radius); border: 1px solid var(--hair); background: var(--panel); box-shadow: var(--panel-shadow); }
+.items .grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; padding-bottom: 4px; flex: 1; min-height: 0; }
+.items .tile { gap: 4px; padding: 6px; }
+.items .tileImage { aspect-ratio: auto; height: 64px; }
+.items .tileInitial { font-size: 24px; }
+.items .tileMeta { font-size: 13px; flex-wrap: wrap; }
+.items .tileName { font-size: 13px; }
+.sheet { grid-area: sheet; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.sheet .searchRow { gap: 8px; }
+.sheet .segment button { min-height: 48px; padding: 0 12px; }
+.searchBox { position: relative; flex: 1 1 180px; display: flex; align-items: center; min-width: 0; }
+.sheet .search { min-height: 50px; font-size: 17px; border-radius: var(--radius); }
+.itemToggle { min-height: 50px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: var(--radius); border: 1px solid var(--hair); background: var(--panel-strong); font-weight: 650; }
+.itemToggle[aria-expanded='true'] { border-color: var(--accent); color: var(--accent-on-soft); background: var(--accent-soft); }
+:is(.till, .tillVars) kbd { font: inherit; font-size: .72em; font-weight: 700; padding: 1px 5px; border-radius: 5px; border: 1px solid currentColor; white-space: nowrap; }
+.sheetTable { flex: 1; min-height: 180px; overflow: auto; border-radius: var(--card-radius); border: 1px solid var(--hair); background: var(--panel-strong); box-shadow: var(--panel-shadow); }
+.sheetTable .cartEmpty { padding: 24px 16px; margin: 0; text-align: center; }
+.table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.table th { position: sticky; top: 0; z-index: 1; background: var(--admin-surface, #fff); text-align: left; font-size: 13px; font-weight: 700; padding: 10px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.table td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table tr.rowOn td { background: var(--hover); }
+.table tr.rowOn td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.table tr.lineBad td { background: var(--danger-soft); }
+.table .lineName { display: block; font-weight: 600; }
+.table td:nth-child(2) { min-width: 150px; }
+.table .linePrice, .table .lineIssue { display: block; }
+.num { text-align: right !important; white-space: nowrap; }
+.colNo { width: 36px; color: var(--muted); }
+.colQty { width: 1%; }
+.code { font-family: var(--admin-font-mono, ui-monospace, monospace); font-size: 13px; color: var(--muted); }
+.table .priceLink { margin: 0; font-size: 14px; color: inherit; }
+.statusLine { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--hair); background: var(--panel); font-size: 14px; color: var(--muted); }
+.statusLine strong { color: var(--text); }
+.bottom { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px; }
+.quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.quickTile { min-height: 52px; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--hair); text-align: left; font-weight: 650; }
+.quickTile span { flex: 1; }
+.sums { margin: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--hair); background: var(--panel-strong); }
+.sums div { display: flex; justify-content: space-between; gap: 10px; }
+.sums dt { font-weight: 650; }
+.sums dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.sums .grand { font-size: 20px; }
+.actions { grid-area: actions; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.action { min-height: 84px; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--hair); text-align: left; }
+.action:disabled { opacity: .55; }
+.actionTitle { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 15px; flex-wrap: wrap; }
+.action small { font-size: 12.5px; font-weight: 550; opacity: .85; }
+.actionCard .actionTitle { overflow-wrap: anywhere; }
+.payRow { display: grid; grid-template-columns: 1.5fr 1fr; gap: 8px; margin-top: auto; }
+.payRow .charge { min-height: 56px; font-size: 17px; padding: 0 10px; }
+.secondaryBig, .plainBig, .moreBig { min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; border-radius: var(--radius); font-weight: 700; font-size: 16px; }
+.secondaryBig { border: 1px solid var(--hair); background: var(--panel-strong); }
+.secondaryBig:hover:not(:disabled), .plainBig:hover, .moreBig:hover { filter: brightness(.97); }
+.secondaryBig:disabled { opacity: .55; }
+.plainBig { border: 1px solid transparent; background: transparent; }
+.moreBig { border: 1px solid var(--hair); background: var(--review-bg); color: var(--review-text); }
+/* Soft tile colours, as on the ERP the team knows; text stays dark (or light in dark mode) for contrast. */
+.toneSky { background: color-mix(in srgb, #3b82f6 13%, var(--admin-surface, #fff)); }
+.toneMint { background: color-mix(in srgb, #10b981 13%, var(--admin-surface, #fff)); }
+.toneSand { background: color-mix(in srgb, #f59e0b 14%, var(--admin-surface, #fff)); }
+.toneRose { background: color-mix(in srgb, #f43f5e 11%, var(--admin-surface, #fff)); }
+.toneLilac { background: color-mix(in srgb, #8b5cf6 12%, var(--admin-surface, #fff)); }
+:is(.toneSky, .toneMint, .toneSand, .toneRose, .toneLilac) { color: var(--text); }
+:is(.toneSky, .toneMint, .toneSand, .toneRose, .toneLilac):hover:not(:disabled) { border-color: var(--accent); }
+/* Wide screens: the whole sale fits the screen; the table, the products and the tiles scroll inside. */
+@media (min-width: 1181px) {
+  .till:has(.invoice) { height: 100dvh; }
+}
+@media (max-width: 1499px) {
+  .invoice { grid-template-columns: minmax(170px, 200px) minmax(0, 1fr) minmax(260px, 310px); }
+  .invoice.itemsHidden { grid-template-columns: minmax(0, 1fr) minmax(260px, 310px); }
+  .bottom { grid-template-columns: 1fr; }
+  .quick { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .quickTile { min-height: 44px; padding: 6px 8px; font-size: 14px; }
+  .quickTile kbd { display: none; }
+  .sums { padding: 8px 12px; gap: 3px; }
+  .sums .grand { font-size: 18px; }
+  .colCode { display: none; }
+  .itemToggleText { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .itemToggle { padding: 0 12px; }
+  .action { min-height: 76px; padding: 8px 10px; }
+}
+@media (max-width: 1180px) {
+  .invoice, .invoice.itemsHidden { grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); grid-template-areas: 'info info' 'items items' 'sheet actions'; grid-template-rows: auto auto minmax(0, 1fr); }
+  .invoice.itemsHidden { grid-template-areas: 'info info' 'sheet actions'; grid-template-rows: auto minmax(0, 1fr); }
+  .items { max-height: 34dvh; }
+}
+@media (max-width: 800px) {
+  .invoice, .invoice.itemsHidden { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'info' 'items' 'sheet' 'actions'; grid-template-rows: none; padding: 10px; }
+  .invoice.itemsHidden { grid-template-areas: 'info' 'sheet' 'actions'; }
+  .bottom { grid-template-columns: 1fr; }
+  .colCode, .colNo { display: none; }
+  .infoBar { justify-content: flex-start; }
+  .sheet .searchRow { flex-wrap: wrap; }
+  .searchBox { order: 3; flex-basis: 100%; }
+  .sheet .segment { flex: 1; }
+  .sheet .segment button { flex: 1; }
+  .quick { grid-template-columns: 1fr 1fr; }
+  .qty button { width: 34px; }
+  .qty input { width: 38px; }
+}
+/* Small phones: Product, Qty., Disc. and Total fit; the unit price shows in the status line. */
+@media (max-width: 520px) { .colPrice { display: none; } .table td:nth-child(2) { min-width: 92px; } .table th, .table td { padding-left: 5px; padding-right: 5px; } .table .remove { width: 34px; } .qty button { width: 30px; } .qty input { width: 34px; } }

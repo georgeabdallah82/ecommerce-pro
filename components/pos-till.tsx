@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Award, BookUser, Banknote, BadgePercent, Check, Coins, Gift, Moon, PauseCircle, PiggyBank, Sun, Receipt as ReceiptIcon, CreditCard, Landmark, Lock, LogOut, Wallet, Minus, Plus, ScanLine, Search, Trash2, Undo2, UserRound, X } from 'lucide-react'
+import { ArrowLeftRight, Award, BookUser, Banknote, BadgePercent, CalendarDays, Check, Coins, FileText, Gift, History, LayoutGrid, MessageSquare, Monitor, Moon, MoreHorizontal, PauseCircle, PiggyBank, Sun, Receipt as ReceiptIcon, CreditCard, Landmark, Lock, LogOut, Tag, Wallet, Minus, Plus, ScanLine, Search, Trash2, Undo2, UserRound, X } from 'lucide-react'
 import { useDialogFocus } from '@/components/use-dialog-focus'
 import { OVERRIDE_REASONS, TENDER_LABEL, TENDER_METHODS, centsToLbp, discountAmount, lbpDue, settleTenders, type ChangeCurrency, type TenderMethod } from '@/lib/pos-math'
 import { MONEY_LABEL, REFUND_METHODS, type RefundMethod } from '@/lib/pos-returns-shared'
@@ -20,8 +20,14 @@ import s from './pos-till.module.css'
 type Variant = { id: string; name: string; sku: string; barcode: string | null; price: number; pool: string | null; stock: number | null }
 type Product = { id: string; name: string; sku: string; barcode: string | null; price: number; image: string | null; stock: number | null; pool: string | null; pools: Record<string, number>; variants: Variant[] }
 // override: a price changed at the POS for this line (lower than the product's own, with a reason; a manager approves).
-type Line = { key: string; productId: string; variantId: string | null; name: string; price: number; quantity: number; pool: string | null; available: number | null; override?: { price: number; reason: string } | null }
+type Line = { key: string; productId: string; variantId: string | null; name: string; price: number; quantity: number; pool: string | null; available: number | null; override?: { price: number; reason: string } | null; code?: string | null }
 const paid = (l: Line) => l.override?.price ?? l.price
+// The invoice layout's actions and their keys (docs/pos-invoice-layout-2026-12.md). F5 and Ctrl+H/I/O/P are taken from
+// the browser while the POS is open (reload, history, open file, print).
+type Action = 'customer' | 'discount' | 'exchange' | 'return' | 'lookup' | 'pay' | 'payments' | 'hold' | 'comment' | 'more' | 'held' | 'mine' | 'receipts' | 'price'
+const F_KEYS: Record<string, Action> = { F1: 'customer', F3: 'discount', F4: 'exchange', F5: 'return', F6: 'lookup', F7: 'pay', F8: 'payments', F9: 'hold', F10: 'comment', F11: 'more' }
+const CTRL_KEYS: Record<string, Action> = { h: 'held', i: 'mine', o: 'receipts', p: 'price' }
+const lineDiscount = (l: Line) => l.override && l.price > 0 ? Math.round((1 - l.override.price / l.price) * 1000) / 10 : 0
 const wire = (l: Line) => ({ productId: l.productId, variantId: l.variantId, quantity: l.quantity, ...(l.override ? { price: l.override.price, reason: l.override.reason } : {}) })
 type TenderRow = { id: string; method: TenderMethod; amount: string }
 type Done = { coinsEarned?: number; coupon?: string | null; email: string; phone: string; orderNumber: string; total: number; change: number; changeCurrency: ChangeCurrency; changeLbp: number; cashReceived: number; tenders: { method: string; amount: number; lbp?: number }[]; credit: number; back: { method: string; amount: number; lbp?: number } | null; giftCards: { code: string; balance: number }[] }
@@ -85,7 +91,16 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
   const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null)
   const [couponInput, setCouponInput] = useState(''), [couponBusy, setCouponBusy] = useState(false), [couponError, setCouponError] = useState('')
   const [customer, setCustomer] = useState({ name: '', phone: '', email: '' })
-  const [showCustomer, setShowCustomer] = useState(false)
+  // The invoice layout (docs/pos-invoice-layout-2026-12.md): Barcode or Name search, the line shown in the status line,
+  // the product tiles shown or hidden, and the panel opened from an action tile.
+  const [mode, setMode] = useState<'barcode' | 'name'>('barcode')
+  const [selectedKey, setSelectedKey] = useState('')
+  const [showItems, setShowItems] = useState(true)
+  const [panel, setPanel] = useState<'' | 'customer' | 'discount' | 'comment' | 'more' | 'price'>('')
+  const [lastNumber, setLastNumber] = useState('')
+  const [today] = useState(() => new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }))
+  const [checkQuery, setCheckQuery] = useState('')
+  const [checkResult, setCheckResult] = useState<{ busy: boolean; error: string; products: Product[] | null }>({ busy: false, error: '', products: null })
   const [note, setNote] = useState('')
   const [saleRef, setSaleRef] = useState('')
   const [terminalId, setTerminalId] = useState('')
@@ -104,7 +119,6 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
   const [registerBusy, setRegisterBusy] = useState(false)
   const [moveError, setMoveError] = useState('')
   const [registerError, setRegisterError] = useState('')
-  const [drawerOpen, setDrawerOpen] = useState(false)
   const [movementOpen, setMovementOpen] = useState(false)
   const [closeOpen, setCloseOpen] = useState(false)
   const [myShiftOpen, setMyShiftOpen] = useState(false)
@@ -167,7 +181,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
   useEffect(() => { if (done) newSaleRef.current?.focus({ preventScroll: true }) }, [done])
   useDialogFocus(!!confirm, confirmRef)
   const focusSearch = () => setTimeout(() => searchRef.current?.focus(), 0)
-  const finishDone = () => { setDone(null); focusSearch() }
+  const finishDone = () => { if (done) setLastNumber(done.orderNumber); setDone(null); focusSearch() }
 
   const subtotal = useMemo(() => lines.reduce((sum, l) => sum + paid(l) * l.quantity, 0), [lines])
   const manualDiscount = canDiscount && !coupon ? discountAmount(subtotal, { type: discount.type, value: discount.type === 'percent' ? Number(discount.value) || 0 : toCents(discount.value) }) : 0
@@ -258,7 +272,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
     updateLines(list => {
       const existing = list.find(l => l.key === key)
       if (existing) return list.map(l => l.key === key ? { ...l, quantity: l.quantity + 1, available } : l)
-      return [...list, { key, productId: product.id, variantId: variant?.id ?? null, name: product.name + (variant ? ` — ${variant.name}` : ''), price: variant ? variant.price : product.price, quantity: 1, pool, available }]
+      return [...list, { key, productId: product.id, variantId: variant?.id ?? null, name: product.name + (variant ? ` — ${variant.name}` : ''), price: variant ? variant.price : product.price, quantity: 1, pool, available, code: (variant ? variant.barcode || variant.sku : null) || product.barcode || product.sku || null }]
     })
     setProblems(list => list.filter(p => p.key !== key))
     return true
@@ -286,10 +300,11 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
       if ((e as Error)?.name !== 'AbortError') setNotice({ tone: 'error', text: 'No connection. Check the internet and try again.' })
     } finally { if (searchAbort.current === controller) setLoading(false) }
   }, [])
+  const term = mode === 'name' ? query.trim() : ''
   useEffect(() => {
-    const id = setTimeout(() => search(query.trim()), 200)
+    const id = setTimeout(() => search(term), 200)
     return () => clearTimeout(id)
-  }, [query, search])
+  }, [term, search])
   useEffect(() => { focusSearch() }, [])
 
   // ---- Scans: only an exact barcode or SKU goes straight into the cart. Scans are handled one after another in the
@@ -309,7 +324,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
           if (data.unavailable) { setNotice({ tone: 'error', text: `${data.unavailable.label} ${data.unavailable.reason}.` }); continue }
           const exact = data.exact as { productId: string; variantId: string | null } | null
           const match: Product | undefined = exact ? (data.products || []).find((p: Product) => p.id === exact.productId) : undefined
-          if (!exact || !match) { setNotice({ tone: 'error', text: `No product has the code “${code}”. To find it by name, type the name and choose it with ↓ and Enter.` }); continue }
+          if (!exact || !match) { setNotice({ tone: 'error', text: `No product has the code “${code}”. To find it by name, press F6 (Name), type the name and choose it with ↓ and Enter.` }); continue }
           const variant = exact.variantId ? match.variants.find(v => v.id === exact.variantId) ?? null : null
           if (variant) addLine(match, variant); else choose(match)
         } catch { setNotice({ tone: 'error', text: `No connection: “${code}” was not added. Scan it again when the internet is back.` }) }
@@ -328,48 +343,17 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
     e.preventDefault()
     const text = query.trim()
     if (!text) return
-    // A product chosen in the list with ↓/↑: that one. Otherwise the text is treated as a code.
-    if (active >= 0 && products[active]) { choose(products[active]); setQuery(''); setActive(-1); return }
+    // A product chosen in the list with ↓/↑ (Name search): that one. Otherwise the text is treated as a code.
+    if (mode === 'name' && active >= 0 && products[active]) { choose(products[active]); setQuery(''); setActive(-1); return }
     setQuery('')
     enqueueScan(text)
   }
   const onSearchKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (mode !== 'name') return
     if (e.key === 'ArrowDown' && products.length) { e.preventDefault(); setActive(i => Math.min(products.length - 1, i + 1)) }
     else if (e.key === 'ArrowUp' && products.length) { e.preventDefault(); setActive(i => Math.max(-1, i - 1)) }
   }
 
-  // Keys anywhere on the POS: "/" or F2 back to the search box; Escape closes the open panel; Enter on "sale
-  // complete" starts the next sale; and a scanner's code typed while no box has focus still counts as a scan.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (confirm) { if (e.key === 'Escape') { e.preventDefault(); setConfirm(null) } return }
-      if (approval) { if (e.key === 'Escape' && !approval.busy) { e.preventDefault(); approval.cancel() } return }
-      if (priceFor) { if (e.key === 'Escape') { e.preventDefault(); setPriceFor(null) } return }
-      if (holdOpen || heldOpen) { if (e.key === 'Escape') { e.preventDefault(); setHoldOpen(false); setHeldOpen(false) } return }
-      if (returnsOpen && !receiptFor) { if (e.key === 'Escape') { e.preventDefault(); setReturnsOpen(false); focusSearch() } return }
-      if (receiptFor || lookupOpen) { if (e.key === 'Escape') { e.preventDefault(); setReceiptFor(null); setLookupOpen(false); focusSearch() } return }
-      if (accountPayOpen) { if (e.key === 'Escape') { e.preventDefault(); setAccountPayOpen(false); focusSearch() } return }
-      if (myShiftOpen) { if (e.key === 'Escape') { e.preventDefault(); setMyShiftOpen(false); focusSearch() } return }
-      if (movementOpen || closeOpen || drawerOpen) { if (e.key === 'Escape' && !registerBusy) { e.preventDefault(); setMovementOpen(false); setCloseOpen(false); setDrawerOpen(false) } return }
-      if (report) return
-      // No register open here (or suspended): nothing to scan into.
-      if (!session?.shift?.here || session.shift.status !== 'OPEN') return
-      if (done && (e.key === 'Escape' || (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)))) { e.preventDefault(); finishDone(); return }
-      if (e.key === 'Escape') { if (picker) { e.preventDefault(); setPicker(null) } else if (paying && !submitting) { e.preventDefault(); setPaying(false) } return }
-      if (picker || paying || done) return
-      if ((e.key === '/' && !isEditable(e.target)) || e.key === 'F2') { e.preventDefault(); searchRef.current?.focus(); return }
-      if (isEditable(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
-      const now = Date.now(), buffer = keyBuffer.current
-      if (e.key === 'Enter') {
-        if (buffer.text.length >= 3 && now - buffer.at < 100) { e.preventDefault(); enqueueScan(buffer.text) }
-        keyBuffer.current = { text: '', at: 0 }
-      } else if (e.key.length === 1) {
-        keyBuffer.current = { text: now - buffer.at < 60 ? buffer.text + e.key : e.key, at: now }
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  })
 
   const setQty = (key: string, quantity: number) => {
     const line = linesRef.current.find(l => l.key === key)
@@ -387,7 +371,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
 
   // ---- Clearing and signing out ----
   const resetSale = () => {
-    updateLines([]); setDiscount({ type: 'amount', value: '' }); setCoupon(null); setCouponInput(''); setCouponError(''); setCustomer({ name: '', phone: '', email: '' }); setNote(''); setShowCustomer(false)
+    updateLines([]); setDiscount({ type: 'amount', value: '' }); setCoupon(null); setCouponInput(''); setCouponError(''); setCustomer({ name: '', phone: '', email: '' }); setNote('')
     setSaleRef(newRef()); setNotice(null); setReview([]); setProblems([]); setTenders([]); setPayError(''); setUnsure(false); setExchange(null); setBackMethod('CASH')
     setAccount(null); setAccountQuery(''); setAccountFound(null); setAccountError(''); setGiftCode(''); setGiftInfo(null); setGiftError('')
     storage.remove(cartKey(cashierId))
@@ -554,7 +538,6 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
     } catch { setRegisterError('No connection. Try again.') } finally { setRegisterBusy(false) }
   }
   const suspend = async (on: boolean) => {
-    setDrawerOpen(false)
     const { res, data } = await post('/api/pos/shift', { action: on ? 'suspend' : 'resume', terminalId }).catch(() => ({ res: null as any, data: { error: 'No connection.' } }))
     if (!res?.ok) setNotice({ tone: 'error', text: data.error || 'Could not change the register.' })
     await loadSession(terminalId)
@@ -586,7 +569,6 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
     } catch { setNotice({ tone: 'error', text: 'No connection. Try again.' }) }
   }
   const askClose = () => {
-    setDrawerOpen(false)
     if (lines.length) { setNotice({ tone: 'error', text: 'Finish, hold or clear the current sale before ending the shift.' }); return }
     setRegisterError(''); setCloseOpen(true)
   }
@@ -721,6 +703,81 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
     } finally { setSubmitting(false) }
   }
 
+  // ---- The action tiles and their keys (docs/pos-invoice-layout-2026-12.md) ----
+  const closePanel = () => { setPanel(''); focusSearch() }
+  const canPay = lines.length > 0 && total > 0 && !checking && problems.length === 0
+  const runAction = (action: Action) => {
+    switch (action) {
+      case 'customer': setPanel('customer'); return
+      case 'discount': setPanel('discount'); return
+      case 'exchange': case 'return': if (action === 'exchange' && exchange) { setNotice({ tone: 'info', text: 'The cart already has an exchange.' }); return } setReturnsOpen(true); return
+      case 'lookup': setMode('name'); searchRef.current?.focus(); return
+      case 'pay': if (canPay) openPay(); else if (!lines.length) setNotice({ tone: 'info', text: 'Scan or add an item first.' }); return
+      case 'payments': setAccountPayOpen(true); return
+      case 'hold': if (lines.length && !exchange) { setHoldLabel(''); setHoldOpen(true) } else setNotice({ tone: 'info', text: exchange ? 'A sale with an exchange cannot be held.' : 'There is nothing to hold.' }); return
+      case 'comment': setPanel('comment'); return
+      case 'more': setPanel('more'); return
+      case 'held': setHeldOpen(true); return
+      case 'mine': setMyShiftOpen(true); return
+      case 'receipts': setLookupNumber(''); setLookupOpen(true); return
+      case 'price': setCheckQuery(''); setCheckResult({ busy: false, error: '', products: null }); setPanel('price'); return
+    }
+  }
+  // Price check (Ctrl+P): what an item costs and how many are on the shelf, without adding it to the sale.
+  const priceCheck = async (e: FormEvent) => {
+    e.preventDefault()
+    const q = checkQuery.trim()
+    if (!q) return
+    setCheckResult({ busy: true, error: '', products: null })
+    try {
+      const res = await fetch(`/api/pos/products?q=${encodeURIComponent(q)}`, { cache: 'no-store' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) { setCheckResult({ busy: false, error: data.error || 'Could not look it up.', products: null }); return }
+      const list: Product[] = data.products || []
+      const exact = data.exact ? list.filter(p => p.id === data.exact.productId) : []
+      setCheckResult({ busy: false, error: '', products: (exact.length ? exact : list).slice(0, 6) })
+    } catch { setCheckResult({ busy: false, error: 'No connection. Try again.', products: null }) }
+  }
+
+  // Keys anywhere on the POS: "/" or F2 back to the search box; Escape closes the open panel; Enter on "sale
+  // complete" starts the next sale; and a scanner's code typed while no box has focus still counts as a scan.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // F5 would reload the POS in the middle of a sale: never here.
+      if (e.key === 'F5') e.preventDefault()
+      if (panel) { if (e.key === 'Escape') { e.preventDefault(); closePanel() } return }
+      if (confirm) { if (e.key === 'Escape') { e.preventDefault(); setConfirm(null) } return }
+      if (approval) { if (e.key === 'Escape' && !approval.busy) { e.preventDefault(); approval.cancel() } return }
+      if (priceFor) { if (e.key === 'Escape') { e.preventDefault(); setPriceFor(null) } return }
+      if (holdOpen || heldOpen) { if (e.key === 'Escape') { e.preventDefault(); setHoldOpen(false); setHeldOpen(false) } return }
+      if (returnsOpen && !receiptFor) { if (e.key === 'Escape') { e.preventDefault(); setReturnsOpen(false); focusSearch() } return }
+      if (receiptFor || lookupOpen) { if (e.key === 'Escape') { e.preventDefault(); setReceiptFor(null); setLookupOpen(false); focusSearch() } return }
+      if (accountPayOpen) { if (e.key === 'Escape') { e.preventDefault(); setAccountPayOpen(false); focusSearch() } return }
+      if (myShiftOpen) { if (e.key === 'Escape') { e.preventDefault(); setMyShiftOpen(false); focusSearch() } return }
+      if (movementOpen || closeOpen) { if (e.key === 'Escape' && !registerBusy) { e.preventDefault(); setMovementOpen(false); setCloseOpen(false) } return }
+      if (report) return
+      // No register open here (or suspended): nothing to scan into.
+      if (!session?.shift?.here || session.shift.status !== 'OPEN') return
+      if (done && (e.key === 'Escape' || (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)))) { e.preventDefault(); finishDone(); return }
+      if (e.key === 'Escape') { if (picker) { e.preventDefault(); setPicker(null) } else if (paying && !submitting) { e.preventDefault(); setPaying(false) } return }
+      if (picker || paying || done) return
+      if ((e.key === '/' && !isEditable(e.target)) || e.key === 'F2') { e.preventDefault(); searchRef.current?.focus(); return }
+      // The function keys and Ctrl shortcuts shown on the tiles (docs/pos-invoice-layout-2026-12.md).
+      const shortcut = !e.altKey && !e.metaKey && (e.ctrlKey ? (!e.shiftKey ? CTRL_KEYS[e.key.toLowerCase()] : undefined) : F_KEYS[e.key])
+      if (shortcut) { e.preventDefault(); runAction(shortcut); return }
+      if (isEditable(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
+      const now = Date.now(), buffer = keyBuffer.current
+      if (e.key === 'Enter') {
+        if (buffer.text.length >= 3 && now - buffer.at < 100) { e.preventDefault(); enqueueScan(buffer.text) }
+        keyBuffer.current = { text: '', at: 0 }
+      } else if (e.key.length === 1) {
+        keyBuffer.current = { text: now - buffer.at < 60 ? buffer.text + e.key : e.key, at: now }
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
   return (
     <div className={s.till} data-theme={theme}>
       <header className={s.bar}>
@@ -729,9 +786,6 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
           {session?.shift?.here ? <span className={s.cashier}><Wallet size={16} aria-hidden="true"/> {session.shift.register.name}</span> : null}
           {rate ? <span className={s.cashier} title="Exchange rate used for pounds">1 $ = {rate.toLocaleString('en-US')} LBP</span> : null}
           <span className={s.cashier}><UserRound size={16} aria-hidden="true"/> {cashierName}</span>
-          {session?.shift?.here && session.shift.status === 'OPEN' ? <button type="button" className={s.ghost} onClick={() => { setLookupNumber(''); setLookupOpen(true) }}><ReceiptIcon size={16} aria-hidden="true"/> Receipts</button> : null}
-          {session?.shift?.here && session.shift.status === 'OPEN' ? <button type="button" className={s.ghost} onClick={() => setReturnsOpen(true)}><Undo2 size={16} aria-hidden="true"/> Returns</button> : null}
-          {session?.shift?.here && session.shift.status === 'OPEN' ? <button type="button" className={s.ghost} onClick={() => setDrawerOpen(true)}><Wallet size={16} aria-hidden="true"/> Shift</button> : null}
           <button type="button" className={s.ghost} onClick={toggleTheme} aria-pressed={theme === 'dark'} aria-label="Dark mode" title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>{theme === 'dark' ? <Sun size={16} aria-hidden="true"/> : <Moon size={16} aria-hidden="true"/>}</button>
           <button type="button" className={s.ghost} onClick={askSignOut}><LogOut size={16} aria-hidden="true"/> Sign out</button>
         </div>
@@ -745,20 +799,15 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
         <button type="button" className={s.charge} onClick={moveHere} disabled={registerBusy}>{registerBusy ? 'Moving…' : `Move ${session.shift.register.name} to this POS`}</button>
         <button type="button" className={s.textButton} onClick={askSignOut}>Sign out</button></div></main>
       : session.shift.status === 'SUSPENDED' ? <main className={s.gate}><div className={s.gateCard}><Lock size={36} aria-hidden="true"/><h1>{session.shift.register.name} is suspended</h1><p className={s.doneDetail}>No sale can be made until it is resumed.</p><button type="button" className={s.charge} onClick={() => suspend(false)}>Resume</button><button type="button" className={s.textButton} onClick={askSignOut}>Sign out</button></div></main>
-      : <main className={s.work}>
-        <section className={s.catalog} aria-label="Products">
-          <form className={s.searchRow} onSubmit={onSearchSubmit} role="search">
-            <label htmlFor="pos-search" className={s.srOnly}>Search or scan a barcode</label>
-            <Search size={20} className={s.searchIcon} aria-hidden="true"/>
-            <input id="pos-search" ref={searchRef} className={s.search} value={query} onChange={e => setQuery(e.target.value)} onKeyDown={onSearchKey} placeholder="Scan, or type a name and pick with ↓" aria-describedby="pos-search-hint" autoComplete="off" inputMode="search" enterKeyHint="search"/>
-            {query ? <button type="button" className={s.clearSearch} onClick={() => { setQuery(''); searchRef.current?.focus() }} aria-label="Clear search"><X size={18}/></button> : <ScanLine size={20} className={s.scanIcon} aria-hidden="true"/>}
-          </form>
-          <p id="pos-search-hint" className={s.hint}>Barcodes and SKUs are added straight away. For a name, choose with ↓ ↑ and press Enter.{active >= 0 && products[active] ? <strong> Selected: {products[active].name}.</strong> : null}</p>
-          <div className={s.notice} role="status" aria-live="polite">
-            {unsure && !paying ? <p className={s.noticeError}>The last sale may have gone through. <button type="button" className={s.inlineButton} onClick={checkUnsure}>Check</button></p> : null}
-            {notice ? <p className={notice.tone === 'error' ? s.noticeError : s.noticeInfo}>{notice.text}<button type="button" onClick={() => setNotice(null)} aria-label="Dismiss"><X size={16}/></button></p> : null}
-            {review.length ? <div className={s.review}><p><strong>{review[0]}</strong></p><ul>{review.slice(1).map(r => <li key={r}>{r}</li>)}</ul><button type="button" onClick={() => setReview([])} aria-label="Dismiss price changes"><X size={16}/></button></div> : null}
-          </div>
+      : <main className={`${s.invoice} ${showItems ? '' : s.itemsHidden}`}>
+        <div className={s.infoBar} aria-label="This sale">
+          <span><Monitor size={15} aria-hidden="true"/> <strong>Register:</strong> {session.shift.register.name}</span>
+          <span><UserRound size={15} aria-hidden="true"/> <strong>Employee:</strong> {cashierName}</span>
+          <span><FileText size={15} aria-hidden="true"/> <strong>Invoice:</strong> {lastNumber ? `new · last #${lastNumber}` : 'new'}</span>
+          <span suppressHydrationWarning><CalendarDays size={15} aria-hidden="true"/> <strong>Date:</strong> {today}</span>
+        </div>
+
+        <section className={s.items} aria-label="Products" id="pos-items">
           <div className={s.grid} aria-busy={loading}>
             {products.map((p, index) => {
               const stock = p.stock
@@ -778,88 +827,96 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
           </div>
         </section>
 
-        <aside className={s.cart} aria-label="Current sale">
-          <div className={s.cartHead}>
-            <h1>Current sale</h1>
-            <span className={s.headActions}>
-              {held.length ? <button type="button" className={s.textButton} onClick={() => setHeldOpen(true)}>Held ({held.length})</button> : null}
-              {lines.length && !exchange ? <button type="button" className={s.textButton} onClick={() => { setHoldLabel(''); setHoldOpen(true) }}><PauseCircle size={15} aria-hidden="true"/> Hold</button> : null}
-              {lines.length ? <button type="button" className={s.textButton} onClick={askClear}>Clear</button> : null}
+        <section className={s.sheet} aria-label="Current sale">
+          <h1 className={s.srOnly}>Current sale</h1>
+          <form className={s.searchRow} onSubmit={onSearchSubmit} role="search">
+            <div className={s.segment} role="group" aria-label="Search by">
+              <button type="button" aria-pressed={mode === 'barcode'} onClick={() => { setMode('barcode'); setActive(-1); searchRef.current?.focus() }}>Barcode</button>
+              <button type="button" aria-pressed={mode === 'name'} onClick={() => { setMode('name'); searchRef.current?.focus() }}>Name <kbd>F6</kbd></button>
+            </div>
+            <label htmlFor="pos-search" className={s.srOnly}>{mode === 'name' ? 'Search by name' : 'Scan or type a barcode or SKU'}</label>
+            <span className={s.searchBox}>
+              {mode === 'name' ? <Search size={18} className={s.searchIcon} aria-hidden="true"/> : <ScanLine size={18} className={s.searchIcon} aria-hidden="true"/>}
+              <input id="pos-search" ref={searchRef} className={s.search} value={query} onChange={e => setQuery(e.target.value)} onKeyDown={onSearchKey} placeholder={mode === 'name' ? 'Type a name, choose with ↓ and Enter' : 'Scan, or type a barcode or SKU and press Enter'} aria-describedby="pos-search-hint" autoComplete="off" inputMode={mode === 'name' ? 'search' : 'text'} enterKeyHint="go" aria-activedescendant={mode === 'name' && active >= 0 ? `pos-product-${active}` : undefined}/>
+              {query ? <button type="button" className={s.clearSearch} onClick={() => { setQuery(''); searchRef.current?.focus() }} aria-label="Clear search"><X size={18}/></button> : null}
             </span>
+            <button type="button" className={s.itemToggle} aria-label="Item selection" aria-expanded={showItems} aria-controls="pos-items" onClick={() => setShowItems(v => !v)}><LayoutGrid size={16} aria-hidden="true"/> <span className={s.itemToggleText}>Item selection</span></button>
+          </form>
+          <p id="pos-search-hint" className={s.hint}>{mode === 'name' ? <>Matching products show in the tiles: choose with ↓ ↑ and press Enter, or tap one.{active >= 0 && products[active] ? <strong> Selected: {products[active].name}.</strong> : null}</> : <>Barcodes and SKUs are added straight away. To search by name, press F6.</>}</p>
+          <div className={s.notice} role="status" aria-live="polite">
+            {unsure && !paying ? <p className={s.noticeError}>The last sale may have gone through. <button type="button" className={s.inlineButton} onClick={checkUnsure}>Check</button></p> : null}
+            {notice ? <p className={notice.tone === 'error' ? s.noticeError : s.noticeInfo}>{notice.text}<button type="button" onClick={() => setNotice(null)} aria-label="Dismiss"><X size={16}/></button></p> : null}
+            {review.length ? <div className={s.review}><p><strong>{review[0]}</strong></p><ul>{review.slice(1).map(r => <li key={r}>{r}</li>)}</ul><button type="button" onClick={() => setReview([])} aria-label="Dismiss price changes"><X size={16}/></button></div> : null}
           </div>
-          {lines.length ? (
-            <ul className={s.lines}>
-              {lines.map(l => (
-                <li key={l.key} className={`${s.line} ${lineProblem(l.key) ? s.lineBad : ''}`}>
-                  <div className={s.lineText}><span className={s.lineName}>{l.name}</span><span className={s.linePrice}>{l.override ? <><s>{money(l.price)}</s> {money(paid(l))} each · {l.override.reason}</> : <>{money(l.price)} each</>}</span>{canDiscount ? <button type="button" className={s.priceLink} onClick={() => openPrice(l)} aria-label={`Change the price of ${l.name}`}>{l.override ? 'Edit price' : 'Change price'}</button> : null}{lineProblem(l.key) ? <span className={s.lineIssue} role="alert">{lineProblem(l.key)}</span> : null}</div>
-                  <div className={s.qty}>
-                    <button type="button" onClick={() => setQty(l.key, l.quantity - 1)} aria-label={`One less ${l.name}`}><Minus size={16}/></button>
-                    <QtyInput quantity={l.quantity} label={`Quantity of ${l.name}`} onCommit={q => setQty(l.key, q)}/>
-                    <button type="button" onClick={() => setQty(l.key, l.quantity + 1)} aria-label={`One more ${l.name}`}><Plus size={16}/></button>
-                  </div>
-                  <strong className={s.lineTotal}>{money(paid(l) * l.quantity)}</strong>
-                  <button type="button" className={s.remove} onClick={() => setQty(l.key, 0)} aria-label={`Remove ${l.name}`}><Trash2 size={16}/></button>
-                </li>
-              ))}
-            </ul>
-          ) : <p className={s.cartEmpty}>{exchange ? 'Scan the new items for the exchange.' : 'Scan a barcode or tap a product to start a sale.'}</p>}
+          <div className={s.sheetTable}>
+            <table className={s.table}>
+              <caption className={s.srOnly}>Items on this sale</caption>
+              <thead><tr><th scope="col" className={s.colNo}>#</th><th scope="col">Product</th><th scope="col" className={s.colCode}>Barcode</th><th scope="col" className={s.colQty}>Qty.</th><th scope="col" className={`${s.num} ${s.colPrice}`}>Unit price</th><th scope="col" className={s.num}>Disc.%</th><th scope="col" className={s.num}>Total</th><th scope="col"><span className={s.srOnly}>Remove</span></th></tr></thead>
+              <tbody>
+                {lines.map((l, n) => {
+                  const off = lineDiscount(l)
+                  return (
+                    <tr key={l.key} className={`${lineProblem(l.key) ? s.lineBad : ''} ${(selectedKey || lines[lines.length - 1]?.key) === l.key ? s.rowOn : ''}`} onFocusCapture={() => setSelectedKey(l.key)}>
+                      <td className={s.colNo}>{n + 1}</td>
+                      <td><span className={s.lineName}>{l.name}</span>{l.override ? <span className={s.linePrice}>{l.override.reason}</span> : null}{lineProblem(l.key) ? <span className={s.lineIssue} role="alert">{lineProblem(l.key)}</span> : null}</td>
+                      <td className={`${s.colCode} ${s.code}`}>{l.code || '—'}</td>
+                      <td className={s.colQty}>
+                        <div className={s.qty}>
+                          <button type="button" onClick={() => setQty(l.key, l.quantity - 1)} aria-label={`One less ${l.name}`}><Minus size={16}/></button>
+                          <QtyInput quantity={l.quantity} label={`Quantity of ${l.name}`} onCommit={q => setQty(l.key, q)}/>
+                          <button type="button" onClick={() => setQty(l.key, l.quantity + 1)} aria-label={`One more ${l.name}`}><Plus size={16}/></button>
+                        </div>
+                      </td>
+                      <td className={`${s.num} ${s.colPrice}`}>{l.override ? <><s>{money(l.price)}</s> {money(paid(l))}</> : money(l.price)}</td>
+                      <td className={s.num}>{canDiscount ? <button type="button" className={s.priceLink} onClick={() => openPrice(l)} aria-label={`Change the price of ${l.name}`}>{off ? `${off}%` : '0%'}</button> : `${off}%`}</td>
+                      <td className={s.num}><strong>{money(paid(l) * l.quantity)}</strong></td>
+                      <td><button type="button" className={s.remove} onClick={() => setQty(l.key, 0)} aria-label={`Remove ${l.name}`}><Trash2 size={16}/></button></td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+            {!lines.length ? <p className={s.cartEmpty}>{exchange ? 'Scan the new items for the exchange.' : 'No items yet. Scan a barcode or tap a product to start a sale.'}</p> : null}
+          </div>
           {exchange ? <div className={s.credit}><span>Exchange credit · #{exchange.orderNumber}: {exchange.summary}</span><span>−{money(exchange.value)} <button type="button" className={s.remove} onClick={() => setExchange(null)} aria-label="Take the exchange credit off this sale"><Trash2 size={16}/></button></span></div> : null}
+          {(() => { const sel = lines.find(l => l.key === selectedKey) ?? lines[lines.length - 1]; return (
+            <p className={s.statusLine} aria-live="polite">{sel ? <><span><strong>Available:</strong> {sel.available === null ? 'not counted' : sel.available}</span><span><strong>Price:</strong> {money(sel.price)}{sel.override ? ` → ${money(paid(sel))}` : ''}</span><span><strong>Item:</strong> {sel.name}</span></> : <span>Available qty. and price of the selected item show here.</span>}</p>
+          ) })()}
 
-          <div className={s.extras}>
-            {canDiscount && !coupon ? (
-              <div className={s.discount}>
-                <label htmlFor="pos-discount">Discount{discountLimit !== null ? <span className={s.limit}> · up to {discountLimit}%</span> : null}</label>
-                <div className={s.discountRow}>
-                  <input id="pos-discount" inputMode="decimal" value={discount.value} onChange={e => setDiscount(d => ({ ...d, value: e.target.value.replace(/[^0-9.]/g, '') }))} placeholder="0"/>
-                  <div className={s.segment} role="group" aria-label="Discount type">
-                    <button type="button" aria-pressed={discount.type === 'amount'} onClick={() => setDiscount(d => ({ ...d, type: 'amount' }))}>{currency}</button>
-                    <button type="button" aria-pressed={discount.type === 'percent'} onClick={() => setDiscount(d => ({ ...d, type: 'percent' }))}>%</button>
-                  </div>
-                </div>
-                {overLimit ? <p className={discountApproval || canApprove ? s.hint : s.fieldError} role="alert">{discountApproval ? 'Discount above the limit, approved by a manager.' : canApprove ? `Above the ${discountLimit}% limit: you may approve it yourself.` : `More than ${discountLimit}%: a manager approves it with their PIN when you charge.`}</p> : null}
-              </div>
-            ) : null}
-            {coupon ? (
-              <p className={s.couponOn} role="status"><BadgePercent size={16} aria-hidden="true"/> Code <strong>{coupon.code}</strong>: −{money(discountValue)} <button type="button" className={s.textButton} onClick={() => setCoupon(null)}>Remove</button></p>
-            ) : lines.length ? (
-              <form className={s.couponRow} onSubmit={applyCoupon}>
-                <label htmlFor="pos-coupon" className={s.srOnly}>Discount code</label>
-                <input id="pos-coupon" value={couponInput} onChange={e => { setCouponInput(e.target.value.toUpperCase()); setCouponError('') }} placeholder="Discount code" autoComplete="off" aria-describedby={couponError ? 'pos-coupon-error' : undefined}/>
-                <button type="submit" className={s.secondary} disabled={couponBusy || !couponInput.trim()}>{couponBusy ? 'Checking…' : 'Apply'}</button>
-                {couponError ? <p id="pos-coupon-error" className={s.fieldError} role="alert">{couponError}</p> : null}
-              </form>
-            ) : null}
-            <button type="button" className={s.textButton} aria-expanded={showCustomer} aria-controls="pos-customer" onClick={() => setShowCustomer(v => !v)}>{showCustomer ? 'Hide customer details' : account ? `Customer: ${account.name} (account)` : customer.name || customer.phone || customer.email ? `Customer: ${customer.name || customer.phone || customer.email}` : 'Add customer (optional)'}</button>
-            {showCustomer ? (
-              <div id="pos-customer" className={s.customer}>
-                {account ? (
-                  <div className={s.credit}><span>Account: {account.name}{account.phone ? ` · ${account.phone}` : account.email ? ` · ${account.email}` : ''}{account.storeCredit ? ` · store credit ${money(account.storeCredit)}` : ''}{account.coins ? ` · ${account.coins.toLocaleString('en-US')} coins` : ''}{account.account?.enabled ? ` · pays later: owes ${money(account.account.balance)} of ${money(account.account.limit)}` : account.account?.balance ? ` · owes ${money(account.account.balance)}` : ''}</span><button type="button" className={s.remove} onClick={() => setAccount(null)} aria-label="Remove the customer account from this sale"><X size={16}/></button></div>
-                ) : (
-                  <form className={s.inlineForm} onSubmit={e => { e.preventDefault(); findAccount() }}>
-                    <label className={s.srOnly} htmlFor="pos-account">Find a customer account by whole phone or email</label>
-                    <input id="pos-account" value={accountQuery} onChange={e => setAccountQuery(e.target.value)} placeholder="Find account: phone or email" autoComplete="off"/>
-                    <button type="submit" className={s.secondary} disabled={accountQuery.trim().length < 3}>Find</button>
-                  </form>
-                )}
-                {accountError ? <p className={s.fieldError} role="alert">{accountError}</p> : null}
-                {accountFound && !account ? <div className={s.options}>{accountFound.map(a => <button key={a.id} type="button" className={s.option} onClick={() => { setAccount(a); setAccountFound(null); setAccountQuery('') }}><span>{a.name}</span><span><small className={s.stock}>{[a.phone, a.email].filter(Boolean).join(' · ')}{a.storeCredit ? ` · credit ${money(a.storeCredit)}` : ''}</small></span></button>)}</div> : null}
-                <label>Name<input value={customer.name} onChange={e => setCustomer(c => ({ ...c, name: e.target.value }))} autoComplete="off"/></label>
-                <label>Phone<input type="tel" value={customer.phone} onChange={e => setCustomer(c => ({ ...c, phone: e.target.value }))} autoComplete="off"/></label>
-                <label>Email<input type="email" value={customer.email} onChange={e => setCustomer(c => ({ ...c, email: e.target.value }))} autoComplete="off"/></label>
-                <label>Note<input value={note} onChange={e => setNote(e.target.value)} autoComplete="off"/></label>
-              </div>
-            ) : null}
+          <div className={s.bottom}>
+            <div className={s.quick}>
+              <button type="button" className={`${s.quickTile} ${s.toneLilac}`} title="Ctrl+H" onClick={() => runAction('held')}><PauseCircle size={18} aria-hidden="true"/><span>Held sales: <strong>{held.length}</strong></span><kbd>Ctrl+H</kbd></button>
+              <button type="button" className={`${s.quickTile} ${s.toneMint}`} title="Ctrl+I" onClick={() => runAction('mine')}><History size={18} aria-hidden="true"/><span>My sales today</span><kbd>Ctrl+I</kbd></button>
+              <button type="button" className={`${s.quickTile} ${s.toneSand}`} title="Ctrl+O" onClick={() => runAction('receipts')}><ReceiptIcon size={18} aria-hidden="true"/><span>Receipts</span><kbd>Ctrl+O</kbd></button>
+              <button type="button" className={`${s.quickTile} ${s.toneSky}`} title="Ctrl+P" onClick={() => runAction('price')}><Tag size={18} aria-hidden="true"/><span>Price check</span><kbd>Ctrl+P</kbd></button>
+            </div>
+            <dl className={s.sums}>
+              <div><dt>Total qty.</dt><dd>{itemCount}</dd></div>
+              <div><dt>Subtotal</dt><dd>{money(subtotal)}</dd></div>
+              <div><dt>Discount{subtotal > 0 && discountValue > 0 ? ` (${Math.round(discountValue / subtotal * 1000) / 10}%)` : ''}{coupon ? ` · ${coupon.code}` : ''}</dt><dd>{discountValue ? `−${money(discountValue)}` : money(0)}</dd></div>
+              {credit ? <div><dt>Exchange credit</dt><dd>−{money(credit)}</dd></div> : null}
+              <div><dt>Total (LBP)</dt><dd>{rate ? lbpText(centsToLbp(Math.max(0, credit ? due : total), rate, lbpStep)) : '—'}</dd></div>
+              <div className={s.grand}><dt>{credit ? (due >= 0 ? 'To pay (USD)' : 'To give back (USD)') : 'Total (USD)'}</dt><dd>{money(credit ? Math.abs(due) : total)}</dd></div>
+            </dl>
           </div>
+        </section>
 
-          <dl className={s.totals}>
-            <div><dt>Items</dt><dd>{itemCount}</dd></div>
-            <div><dt>Subtotal</dt><dd>{money(subtotal)}</dd></div>
-            {discountValue > 0 ? <div><dt>Discount</dt><dd>−{money(discountValue)}</dd></div> : null}
-            {credit ? <div><dt>Total</dt><dd>{money(total)}</dd></div> : null}
-            {credit ? <div><dt>Exchange credit</dt><dd>−{money(credit)}</dd></div> : null}
-            <div className={s.grand}><dt>{credit ? (due >= 0 ? 'To pay' : 'To give back') : 'Total'}</dt><dd>{money(credit ? Math.abs(due) : total)}</dd></div>
-          </dl>
-          <button type="button" className={s.charge} onClick={() => openPay()} disabled={!lines.length || total <= 0 || checking || problems.length > 0}>{checking ? 'Checking prices and stock…' : problems.length ? 'Fix the cart to charge' : needsDiscountApproval ? `${chargeLabel} · ${overLimit && hasOverrides ? 'manager approves the discount and prices' : hasOverrides ? 'manager approves the new price' : 'manager approves the discount'}` : chargeLabel}</button>
+        <aside className={s.actions} aria-label="Sale actions">
+          <div className={s.tiles}>
+            <button type="button" className={`${s.action} ${s.toneSky}`} onClick={() => runAction('customer')}><span className={s.actionTitle}><UserRound size={18} aria-hidden="true"/> Customer <kbd>F1</kbd></span><small>{account ? 'Change the customer' : 'Add a customer account'}</small></button>
+            <div className={`${s.action} ${s.actionCard} ${s.toneMint}`} aria-live="polite"><span className={s.actionTitle}><BookUser size={18} aria-hidden="true"/> {account ? account.name : customer.name || 'Walk-in customer'}</span><small>{account ? [account.phone || account.email, account.storeCredit ? `credit ${money(account.storeCredit)}` : '', account.coins ? `${account.coins} coins` : '', account.account?.enabled ? `owes ${money(account.account.balance)}` : ''].filter(Boolean).join(' · ') : 'No account on this sale'}</small></div>
+            <button type="button" className={`${s.action} ${s.toneSand}`} onClick={() => runAction('discount')}><span className={s.actionTitle}><BadgePercent size={18} aria-hidden="true"/> Discount <kbd>F3</kbd></span><small>{coupon ? `Code ${coupon.code}` : discountValue ? `−${money(discountValue)}` : 'Add a discount or code'}</small></button>
+            <button type="button" className={`${s.action} ${s.toneRose}`} onClick={() => runAction('exchange')} disabled={!!exchange}><span className={s.actionTitle}><ArrowLeftRight size={18} aria-hidden="true"/> Exchange <kbd>F4</kbd></span><small>{exchange ? `Credit ${money(exchange.value)} in the cart` : 'Swap for new items'}</small></button>
+            <button type="button" className={`${s.action} ${s.toneRose}`} onClick={() => runAction('return')}><span className={s.actionTitle}><Undo2 size={18} aria-hidden="true"/> Return <kbd>F5</kbd></span><small>Refund a sale</small></button>
+            <button type="button" className={`${s.action} ${s.toneLilac}`} onClick={() => runAction('lookup')}><span className={s.actionTitle}><Search size={18} aria-hidden="true"/> Lookup <kbd>F6</kbd></span><small>Find a product by name</small></button>
+          </div>
+          <div className={s.payRow}>
+            <button type="button" className={s.charge} onClick={() => openPay()} disabled={!canPay}>{checking ? 'Checking prices and stock…' : problems.length ? 'Fix the cart to charge' : <>{needsDiscountApproval ? `${chargeLabel} · ${overLimit && hasOverrides ? 'manager approves the discount and prices' : hasOverrides ? 'manager approves the new price' : 'manager approves the discount'}` : chargeLabel} <kbd>F7</kbd></>}</button>
+            <button type="button" className={s.secondaryBig} onClick={() => runAction('payments')}>Payments <kbd>F8</kbd></button>
+          </div>
+          <button type="button" className={s.secondaryBig} onClick={() => runAction('hold')} disabled={!lines.length || !!exchange}>Hold sale <kbd>F9</kbd></button>
+          <button type="button" className={s.plainBig} onClick={() => runAction('comment')}><MessageSquare size={16} aria-hidden="true"/> {note ? 'Edit the comment' : 'Comment'} <kbd>F10</kbd></button>
+          <button type="button" className={s.moreBig} onClick={() => runAction('more')}><MoreHorizontal size={16} aria-hidden="true"/> More actions <kbd>F11</kbd></button>
         </aside>
       </main>}
 
@@ -952,15 +1009,89 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
         </div>
       ) : null}
 
-      {drawerOpen && session?.shift ? (
-        <Modal title={`Shift · ${session.shift.register.name} · since ${new Date(session.shift.openedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`} onClose={() => setDrawerOpen(false)}>
-          <div className={s.options}>
-            <button type="button" className={s.option} onClick={() => { setDrawerOpen(false); setMyShiftOpen(true) }}><span>My sales: this shift and today</span></button>
-            <button type="button" className={s.option} onClick={() => { setDrawerOpen(false); setAccountPayOpen(true) }}><span>Take an account payment</span></button>
-            <button type="button" className={s.option} onClick={() => { setDrawerOpen(false); setRegisterError(''); setMovementOpen(true) }}><span>Cash in or out</span></button>
-            <button type="button" className={s.option} onClick={() => suspend(true)}><span>Step away (lock the register)</span></button>
-            <button type="button" className={s.option} onClick={askClose}><span>End shift: count the drawer and close</span></button>
+      {panel === 'customer' ? (
+        <Modal title="Customer" onClose={closePanel}>
+          <div id="pos-customer" className={s.customer}>
+                {account ? (
+                  <div className={s.credit}><span>Account: {account.name}{account.phone ? ` · ${account.phone}` : account.email ? ` · ${account.email}` : ''}{account.storeCredit ? ` · store credit ${money(account.storeCredit)}` : ''}{account.coins ? ` · ${account.coins.toLocaleString('en-US')} coins` : ''}{account.account?.enabled ? ` · pays later: owes ${money(account.account.balance)} of ${money(account.account.limit)}` : account.account?.balance ? ` · owes ${money(account.account.balance)}` : ''}</span><button type="button" className={s.remove} onClick={() => setAccount(null)} aria-label="Remove the customer account from this sale"><X size={16}/></button></div>
+                ) : (
+                  <form className={s.inlineForm} onSubmit={e => { e.preventDefault(); findAccount() }}>
+                    <label className={s.srOnly} htmlFor="pos-account">Find a customer account by whole phone or email</label>
+                    <input id="pos-account" value={accountQuery} onChange={e => setAccountQuery(e.target.value)} placeholder="Find account: phone or email" autoComplete="off"/>
+                    <button type="submit" className={s.secondary} disabled={accountQuery.trim().length < 3}>Find</button>
+                  </form>
+                )}
+                {accountError ? <p className={s.fieldError} role="alert">{accountError}</p> : null}
+                {accountFound && !account ? <div className={s.options}>{accountFound.map(a => <button key={a.id} type="button" className={s.option} onClick={() => { setAccount(a); setAccountFound(null); setAccountQuery('') }}><span>{a.name}</span><span><small className={s.stock}>{[a.phone, a.email].filter(Boolean).join(' · ')}{a.storeCredit ? ` · credit ${money(a.storeCredit)}` : ''}</small></span></button>)}</div> : null}
+                <label>Name<input value={customer.name} onChange={e => setCustomer(c => ({ ...c, name: e.target.value }))} autoComplete="off"/></label>
+                <label>Phone<input type="tel" value={customer.phone} onChange={e => setCustomer(c => ({ ...c, phone: e.target.value }))} autoComplete="off"/></label>
+                <label>Email<input type="email" value={customer.email} onChange={e => setCustomer(c => ({ ...c, email: e.target.value }))} autoComplete="off"/></label>
           </div>
+          <button type="button" className={s.charge} onClick={closePanel}>Done</button>
+        </Modal>
+      ) : null}
+      {panel === 'discount' ? (
+        <Modal title="Discount" onClose={closePanel}>
+          <div className={s.extras}>
+            {canDiscount && !coupon ? (
+              <div className={s.discount}>
+                <label htmlFor="pos-discount">Discount{discountLimit !== null ? <span className={s.limit}> · up to {discountLimit}%</span> : null}</label>
+                <div className={s.discountRow}>
+                  <input id="pos-discount" inputMode="decimal" value={discount.value} onChange={e => setDiscount(d => ({ ...d, value: e.target.value.replace(/[^0-9.]/g, '') }))} placeholder="0"/>
+                  <div className={s.segment} role="group" aria-label="Discount type">
+                    <button type="button" aria-pressed={discount.type === 'amount'} onClick={() => setDiscount(d => ({ ...d, type: 'amount' }))}>{currency}</button>
+                    <button type="button" aria-pressed={discount.type === 'percent'} onClick={() => setDiscount(d => ({ ...d, type: 'percent' }))}>%</button>
+                  </div>
+                </div>
+                {overLimit ? <p className={discountApproval || canApprove ? s.hint : s.fieldError} role="alert">{discountApproval ? 'Discount above the limit, approved by a manager.' : canApprove ? `Above the ${discountLimit}% limit: you may approve it yourself.` : `More than ${discountLimit}%: a manager approves it with their PIN when you charge.`}</p> : null}
+              </div>
+            ) : null}
+            {coupon ? (
+              <p className={s.couponOn} role="status"><BadgePercent size={16} aria-hidden="true"/> Code <strong>{coupon.code}</strong>: −{money(discountValue)} <button type="button" className={s.textButton} onClick={() => setCoupon(null)}>Remove</button></p>
+            ) : lines.length ? (
+              <form className={s.couponRow} onSubmit={applyCoupon}>
+                <label htmlFor="pos-coupon" className={s.srOnly}>Discount code</label>
+                <input id="pos-coupon" value={couponInput} onChange={e => { setCouponInput(e.target.value.toUpperCase()); setCouponError('') }} placeholder="Discount code" autoComplete="off" aria-describedby={couponError ? 'pos-coupon-error' : undefined}/>
+                <button type="submit" className={s.secondary} disabled={couponBusy || !couponInput.trim()}>{couponBusy ? 'Checking…' : 'Apply'}</button>
+                {couponError ? <p id="pos-coupon-error" className={s.fieldError} role="alert">{couponError}</p> : null}
+              </form>
+            ) : null}
+            {!canDiscount && !lines.length ? <p className={s.hint}>Add items first, then a discount code.</p> : null}
+          </div>
+          <button type="button" className={s.charge} onClick={closePanel}>Done</button>
+        </Modal>
+      ) : null}
+      {panel === 'comment' ? (
+        <Modal title="Comment on this sale" onClose={closePanel}>
+          <div className={s.customer}>
+                <label>Comment<input value={note} onChange={e => setNote(e.target.value)} autoComplete="off"/></label>
+          </div>
+          <p className={s.hint}>Kept with the sale, for staff only.</p>
+          <button type="button" className={s.charge} onClick={closePanel}>Done</button>
+        </Modal>
+      ) : null}
+      {panel === 'more' && session?.shift ? (
+        <Modal title={`More actions · ${session.shift.register.name} · since ${new Date(session.shift.openedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`} onClose={closePanel}>
+          <div className={s.options}>
+            <button type="button" className={s.option} onClick={() => { setPanel(''); setMyShiftOpen(true) }}><span>My sales: this shift and today</span><kbd>Ctrl+I</kbd></button>
+            <button type="button" className={s.option} onClick={() => { setPanel(''); setLookupNumber(''); setLookupOpen(true) }}><span>Find a receipt</span><kbd>Ctrl+O</kbd></button>
+            <button type="button" className={s.option} onClick={() => { setPanel(''); setAccountPayOpen(true) }}><span>Take an account payment</span><kbd>F8</kbd></button>
+            <button type="button" className={s.option} onClick={() => { setPanel(''); setRegisterError(''); setMovementOpen(true) }}><span>Cash in or out</span></button>
+            <button type="button" className={s.option} onClick={() => { setPanel(''); suspend(true) }}><span>Step away (lock the register)</span></button>
+            {lines.length ? <button type="button" className={s.option} onClick={() => { setPanel(''); askClear() }}><span>Clear this sale</span></button> : null}
+            <button type="button" className={s.option} onClick={() => { setPanel(''); askClose() }}><span>End shift: count the drawer and close</span></button>
+          </div>
+        </Modal>
+      ) : null}
+      {panel === 'price' ? (
+        <Modal title="Price check" onClose={closePanel}>
+          <form className={s.form} onSubmit={priceCheck}>
+            <label className={s.field}>Scan, or type a barcode, SKU or name<input autoComplete="off" value={checkQuery} onChange={e => setCheckQuery(e.target.value)}/></label>
+            <button type="submit" className={s.secondary} disabled={!checkQuery.trim() || checkResult.busy}>{checkResult.busy ? 'Checking…' : 'Check'}</button>
+            <p className={s.payError} role="alert">{checkResult.error}</p>
+            {checkResult.products ? (checkResult.products.length ? <ul className={s.moveList} aria-label="Prices">{checkResult.products.flatMap(p => p.variants.length ? p.variants.map(v => ({ id: v.id, name: `${p.name} — ${v.name}`, price: v.price, stock: v.stock })) : [{ id: p.id, name: p.name, price: p.price, stock: p.stock }]).map(r => <li key={r.id}><span>{r.name}<br/><small className={s.stock}>{r.stock === null ? 'stock not counted' : r.stock <= 0 ? 'out of stock' : `${r.stock} on the shelf`}</small></span><strong>{money(r.price)}</strong></li>)}</ul> : <p className={s.hint} role="status">Nothing matches.</p>) : null}
+            <p className={s.hint}>Nothing is added to the sale.</p>
+          </form>
         </Modal>
       ) : null}
       {lookupOpen ? (
