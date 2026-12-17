@@ -1,0 +1,219 @@
+{
+  "range": {
+    "since": "2026-11-18T00:00:00.000Z",
+    "until": "2026-12-18T00:00:00.000Z",
+    "days": 30
+  },
+  "report": {
+    "currency": "USD",
+    "ordersPlaced": 204,
+    "otherCurrencyOrders": 0,
+    "grossOrderValue": 835990,
+    "cancelled": {
+      "orders": 6,
+      "value": 20900
+    },
+    "refunded": 151000,
+    "netSales": 664090,
+    "taxIncluded": 0,
+    "shippingCharged": 2000,
+    "discounts": 12510,
+    "collected": {
+      "orders": 146,
+      "sales": 634380,
+      "salesExTax": 634380,
+      "productCost": 36000
+    },
+    "unpaidCod": {
+      "orders": 5,
+      "sales": 29710,
+      "salesExTax": 29710,
+      "productCost": 777
+    },
+    "unpaidOther": {
+      "orders": 0,
+      "sales": 0,
+      "salesExTax": 0,
+      "productCost": 0
+    },
+    "productCost": {
+      "total": 36777,
+      "missing": [
+        {
+          "productId": "cmxqnws6r000d1q7dmfmpvtyl",
+          "name": "Smart Organizer",
+          "units": 191,
+          "sales": 391500
+        },
+        {
+          "productId": "cmxqnws6h000a1q7d4hkrbm0c",
+          "name": "Premium Care Bundle — Red",
+          "units": 15,
+          "sales": 118500
+        },
+        {
+          "productId": "cmxqnws7b000j1q7dqmn75jfo",
+          "name": "Signature Value Box",
+          "units": 7,
+          "sales": 69300
+        },
+        {
+          "productId": "cmxrbbhnq0003m97d80igtaoy",
+          "name": "Gift card $50",
+          "units": 5,
+          "sales": 25000
+        },
+        {
+          "productId": "cmxqnws6200071q7den0jzwhv",
+          "name": "Everyday Home Set",
+          "units": 3,
+          "sales": 17700
+        },
+        {
+          "productId": "cmxqnydfg002ppsp7vvrvi3uo",
+          "name": "Critical path mxqnxe44",
+          "units": 2,
+          "sales": 5000
+        }
+      ],
+      "missingSales": 627000
+    },
+    "delivery": {
+      "perOrder": null,
+      "orders": 151,
+      "total": null
+    },
+    "packaging": {
+      "perOrder": null,
+      "orders": 151,
+      "total": null
+    },
+    "expenses": {
+      "total": 29452,
+      "lines": [
+        {
+          "id": "cmxs5ahzn0000psp75z1m08ss",
+          "name": "Rent",
+          "monthly": true,
+          "amount": 29452
+        }
+      ]
+    },
+    "byProduct": [
+      {
+        "productId": "cmxqnws5j00041q7dkkrey331",
+        "name": "Essential Starter Kit",
+        "units": 19,
+        "freeUnits": 0,
+        "sales": 73515,
+        "cost": 36777,
+        "profit": 36738,
+        "margin": 50
+      },
+      {
+        "productId": "cmxqnws6r000d1q7dmfmpvtyl",
+        "name": "Smart Organizer",
+        "units": 191,
+        "freeUnits": 0,
+        "sales": 358400,
+        "cost": null,
+        "profit": null,
+        "margin": null
+      },
+      {
+        "productId": "cmxqnws6h000a1q7d4hkrbm0c",
+        "name": "Premium Care Bundle — Red",
+        "units": 15,
+        "freeUnits": 0,
+        "sales": 118500,
+        "cost": null,
+        "profit": null,
+        "margin": null
+      },
+      {
+        "productId": "cmxqnws7b000j1q7dqmn75jfo",
+        "name": "Signature Value Box",
+        "units": 7,
+        "freeUnits": 0,
+        "sales": 63360,
+        "cost": null,
+        "profit": null,
+        "margin": null
+      },
+      {
+        "productId": "cmxrbbhnq0003m97d80igtaoy",
+        "name": "Gift card $50",
+        "units": 5,
+        "freeUnits": 0,
+        "sales": 25000,
+        "cost": null,
+        "profit": null,
+        "margin": null
+      },
+      {
+        "productId": "cmxqnws6200071q7den0jzwhv",
+        "name": "Everyday Home Set",
+        "units": 3,
+        "freeUnits": 0,
+        "sales": 16815,
+        "cost": null,
+        "profit": null,
+        "margin": null
+      },
+      {
+        "productId": "cmxqnydfg002ppsp7vvrvi3uo",
+        "name": "Critical path mxqnxe44",
+        "units": 2,
+        "freeUnits": 0,
+        "sales": 5000,
+        "cost": null,
+        "profit": null,
+        "margin": null
+      }
+    ],
+    "adSpend": {
+      "total": 2500,
+      "byPlatform": [
+        {
+          "platform": "Meta",
+          "total": 2500
+        }
+      ],
+      "entries": 1,
+      "otherCurrency": 0
+    },
+    "profit": {
+      "collectedSoFar": 566428,
+      "ifUnpaidCollected": 595361
+    },
+    "estimated": true,
+    "missing": [
+      "Product cost not entered for 6 products sold",
+      "Delivery cost per order not entered",
+      "Packaging cost per order not entered"
+    ]
+  },
+  "expenseList": [
+    {
+      "id": "cmxs5ahzn0000psp75z1m08ss",
+      "name": "Rent",
+      "amount": 30000,
+      "currency": "USD",
+      "monthly": true,
+      "startsOn": "2026-11-01",
+      "endsOn": null
+    }
+  ],
+  "adSpend": [
+    {
+      "id": "cmxs5ai0n0002psp7ublcb5hy",
+      "date": "2026-12-17",
+      "platform": "Meta",
+      "amount": 2500,
+      "currency": "USD",
+      "note": null
+    }
+  ],
+  "canEdit": true,
+  "truncated": false
+}

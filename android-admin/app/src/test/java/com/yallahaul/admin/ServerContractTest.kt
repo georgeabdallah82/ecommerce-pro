@@ -74,4 +74,22 @@ class ServerContractTest {
         assertTrue(me.user.can("orders.view"))
         assertEquals("USD", me.store.currency)
     }
+
+    @Test fun reports() {
+        val overview = load("analytics", AnalyticsResponse.serializer())
+        assertEquals(30, overview.periodDays)
+        assertTrue(overview.series.isNotEmpty())
+        assertTrue(overview.kpis.orders >= 0)
+        val profit = load("profit", ProfitResponse.serializer())
+        assertTrue(profit.canEdit)
+        assertEquals("Rent", profit.expenseList.first().name)
+        assertEquals(2500L, profit.adSpend.first().amount)
+        assertTrue(profit.report.byProduct.isNotEmpty())
+        assertTrue(profit.report.missing.isNotEmpty())
+        val till = load("till", TillResponse.serializer())
+        assertTrue(till.report.summary.sales > 0)
+        assertTrue(till.report.methods.isNotEmpty())
+        val reviews = load("payment-reviews", PaymentReviewsResponse.serializer())
+        assertEquals("the gateway only authorized it (AUTHORIZED)", reviews.rows.first().reason)
+    }
 }

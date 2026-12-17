@@ -1,0 +1,530 @@
+{
+  "periodDays": 30,
+  "granularity": "day",
+  "range": {
+    "since": "2026-11-18T00:00:00.000Z",
+    "until": "2026-12-18T00:00:00.000Z"
+  },
+  "compareRange": {
+    "since": "2026-10-19T00:00:00.000Z",
+    "until": "2026-11-18T00:00:00.000Z"
+  },
+  "kpis": {
+    "revenue": 664090,
+    "previousRevenue": 0,
+    "revenueChange": 100,
+    "orders": 198,
+    "ordersChange": 100,
+    "averageOrderValue": 3354,
+    "averageOrderValueChange": 100,
+    "itemsSold": 303,
+    "itemsSoldChange": 100,
+    "newCustomers": 2,
+    "newCustomersChange": 100,
+    "returningCustomerRate": 0,
+    "returningCustomerRateChange": 0,
+    "discountGiven": 12510,
+    "grossProfit": 786823,
+    "salesWithoutCost": 749500,
+    "grossProfitChange": 100,
+    "marginPercent": 96,
+    "marginPercentChange": 100,
+    "products": 8,
+    "inventoryValue": 12000,
+    "inventoryUnits": 175
+  },
+  "series": [
+    {
+      "date": "2026-11-18",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-19",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-20",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-21",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-22",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-23",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-24",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-25",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-26",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-27",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-28",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-29",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-30",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-12-01",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-12-02",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-12-03",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-12-04",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-12-05",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-12-06",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-12-07",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-12-08",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-12-09",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-12-10",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-12-11",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-12-12",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-12-13",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-12-14",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-12-15",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-12-16",
+      "revenue": 25310,
+      "orders": 5,
+      "items": 5,
+      "newCustomers": 1
+    },
+    {
+      "date": "2026-12-17",
+      "revenue": 638780,
+      "orders": 193,
+      "items": 298,
+      "newCustomers": 1
+    }
+  ],
+  "previousSeries": [
+    {
+      "date": "2026-10-19",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-10-20",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-10-21",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-10-22",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-10-23",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-10-24",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-10-25",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-10-26",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-10-27",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-10-28",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-10-29",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-10-30",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-10-31",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-01",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-02",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-03",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-04",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-05",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-06",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-07",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-08",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-09",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-10",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-11",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-12",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-13",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-14",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-15",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-16",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    },
+    {
+      "date": "2026-11-17",
+      "revenue": 0,
+      "orders": 0,
+      "items": 0,
+      "newCustomers": 0
+    }
+  ],
+  "topProducts": [
+    {
+      "productId": "cmxqnws6r000d1q7dmfmpvtyl",
+      "name": "Smart Organizer",
+      "quantity": 251,
+      "sales": 511500
+    },
+    {
+      "productId": "cmxqnws6h000a1q7d4hkrbm0c",
+      "name": "Premium Care Bundle — Red",
+      "quantity": 15,
+      "sales": 118500
+    },
+    {
+      "productId": "cmxqnws5j00041q7dkkrey331",
+      "name": "Essential Starter Kit",
+      "quantity": 19,
+      "sales": 74100
+    },
+    {
+      "productId": "cmxqnws7b000j1q7dqmn75jfo",
+      "name": "Signature Value Box",
+      "quantity": 7,
+      "sales": 69300
+    },
+    {
+      "productId": "cmxrbbhnq0003m97d80igtaoy",
+      "name": "Gift card $50",
+      "quantity": 5,
+      "sales": 25000
+    },
+    {
+      "productId": "cmxqnws6200071q7den0jzwhv",
+      "name": "Everyday Home Set",
+      "quantity": 3,
+      "sales": 17700
+    },
+    {
+      "productId": "cmxqnydfg002ppsp7vvrvi3uo",
+      "name": "Critical path mxqnxe44",
+      "quantity": 3,
+      "sales": 7500
+    }
+  ],
+  "lowStock": [
+    {
+      "id": "cmxqnydfh002qpsp72zmk1as0",
+      "product": "Critical path mxqnxe44",
+      "sku": "CP-mxqnxe44",
+      "variant": null,
+      "available": 0,
+      "threshold": 5
+    },
+    {
+      "id": "cmxqnws6j000c1q7d7ehktieg",
+      "product": "Premium Care Bundle",
+      "sku": "SKU-003",
+      "variant": null,
+      "available": 3,
+      "threshold": 5
+    },
+    {
+      "id": "cmxqnws5n00061q7da4wy6ssp",
+      "product": "Essential Starter Kit",
+      "sku": "SKU-001",
+      "variant": null,
+      "available": 5,
+      "threshold": 5
+    }
+  ]
+}

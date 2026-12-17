@@ -45,6 +45,17 @@ interface ApiService {
     @GET("api/mobile/v1/orders/{id}") suspend fun order(@Path("id") id: String): OrderDetailResponse
     @PATCH("api/admin/orders") suspend fun updateOrder(@Body body: OrderPatch): OrderPatchResponse
 
+    // Reports and money (the web admin's Reports pages)
+    @GET("api/admin/analytics") suspend fun analytics(@Query("days") days: Int): AnalyticsResponse
+    @GET("api/admin/reports/profit") suspend fun profit(@Query("days") days: Int): ProfitResponse
+    @GET("api/admin/reports/till") suspend fun tillReport(@Query("days") days: Int): TillResponse
+    @GET("api/mobile/v1/payment-reviews") suspend fun paymentReviews(): PaymentReviewsResponse
+    @POST("api/admin/reports/expenses") suspend fun addExpense(@Body body: ExpenseRequest): JsonObject
+    @PATCH("api/admin/reports/expenses") suspend fun endExpense(@Body body: ExpenseEndRequest): JsonObject
+    @DELETE("api/admin/reports/expenses") suspend fun deleteExpense(@Query("id") id: String): JsonObject
+    @POST("api/admin/reports/ad-spend") suspend fun addAdSpend(@Body body: AdSpendRequest): JsonObject
+    @DELETE("api/admin/reports/ad-spend") suspend fun deleteAdSpend(@Query("id") id: String): JsonObject
+
     // Products
     @GET("api/admin/products") suspend fun products(
         @Query("q") query: String?,

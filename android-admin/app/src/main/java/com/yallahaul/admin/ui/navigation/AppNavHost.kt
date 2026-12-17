@@ -1,5 +1,6 @@
 package com.yallahaul.admin.ui.navigation
 
+import com.yallahaul.admin.ui.reports.*
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,6 +38,11 @@ object Routes {
     const val DISCOUNTS = "discounts"
     const val ALERTS = "alerts"
     const val SETTINGS = "settings"
+    const val REPORTS = "reports"
+    const val REPORT_OVERVIEW = "reports/overview"
+    const val REPORT_PROFIT = "reports/profit"
+    const val REPORT_SHOP = "reports/shop"
+    const val PAYMENT_REVIEWS = "reports/payment-reviews"
     fun order(id: String) = "order/$id"
     fun ordersWith(status: String) = "orders-filtered/$status"
     fun inventoryWith(filter: String) = "inventory-filtered/$filter"
@@ -87,5 +93,10 @@ fun AppNavHost(nav: NavHostController, user: AppUser, padding: PaddingValues, st
         composable("discount/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { DiscountEditorScreen(back) }
         composable(Routes.ALERTS) { AlertsScreen(user, back, open) }
         composable(Routes.SETTINGS) { SettingsScreen(user, back) }
+        composable(Routes.REPORTS) { ReportsHubScreen(user, back, open) }
+        composable(Routes.REPORT_OVERVIEW) { OverviewScreen(back) }
+        composable(Routes.REPORT_PROFIT) { ProfitScreen(back) }
+        composable(Routes.REPORT_SHOP) { ShopSalesScreen(back) }
+        composable(Routes.PAYMENT_REVIEWS) { PaymentReviewsScreen(back, open) }
     }
 }

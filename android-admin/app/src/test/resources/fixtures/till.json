@@ -1,0 +1,245 @@
+{
+  "range": {
+    "since": "2026-11-18T00:00:00.000Z",
+    "until": "2026-12-18T00:00:00.000Z",
+    "days": 30
+  },
+  "report": {
+    "summary": {
+      "sales": 191,
+      "gross": 780880,
+      "discounts": 11520,
+      "items": 297,
+      "refunds": 148000,
+      "refundCount": 60,
+      "net": 632880,
+      "average": 4088,
+      "cost": 36000,
+      "profit": 596880,
+      "margin": 94.3,
+      "costMissingUnits": 279,
+      "lbpTaken": 25700000
+    },
+    "channels": {
+      "till": {
+        "orders": 191,
+        "net": 632880,
+        "average": 3314
+      },
+      "online": {
+        "orders": 7,
+        "net": 31210,
+        "average": 4459
+      },
+      "tillShare": 95.3
+    },
+    "methods": [
+      {
+        "method": "CASH",
+        "amount": 583340
+      },
+      {
+        "method": "ON_ACCOUNT",
+        "amount": 84000
+      },
+      {
+        "method": "CARD",
+        "amount": 34000
+      },
+      {
+        "method": "EXCHANGE",
+        "amount": 28000
+      },
+      {
+        "method": "CASH_LBP",
+        "amount": 27000
+      },
+      {
+        "method": "STORE_CREDIT",
+        "amount": 14000
+      },
+      {
+        "method": "GIFT_CARD",
+        "amount": 10000
+      },
+      {
+        "method": "COINS",
+        "amount": 540
+      }
+    ],
+    "refundMethods": [
+      {
+        "method": "CASH",
+        "amount": 67460
+      },
+      {
+        "method": "CASH_LBP",
+        "amount": 28000
+      },
+      {
+        "method": "EXCHANGE",
+        "amount": 28000
+      },
+      {
+        "method": "ON_ACCOUNT",
+        "amount": 14000
+      },
+      {
+        "method": "STORE_CREDIT",
+        "amount": 10000
+      },
+      {
+        "method": "COINS",
+        "amount": 540
+      }
+    ],
+    "cashiers": [
+      {
+        "name": "Rana (cashier)",
+        "sales": 170,
+        "gross": 683800,
+        "discounts": 1200,
+        "refunds": 148000,
+        "refundCount": 60,
+        "net": 535800,
+        "average": 4022
+      },
+      {
+        "name": "Karim (senior)",
+        "sales": 21,
+        "gross": 97080,
+        "discounts": 10320,
+        "refunds": 0,
+        "refundCount": 0,
+        "net": 97080,
+        "average": 4623
+      }
+    ],
+    "registers": [
+      {
+        "name": "No register",
+        "sales": 191,
+        "gross": 780880,
+        "discounts": 11520,
+        "refunds": 148000,
+        "refundCount": 60,
+        "net": 632880,
+        "average": 4088
+      }
+    ],
+    "days": [
+      {
+        "day": "2026-12-17",
+        "sales": 191,
+        "gross": 780880,
+        "discounts": 11520,
+        "refunds": 148000,
+        "refundCount": 60,
+        "net": 632880,
+        "average": 4088
+      }
+    ],
+    "hours": [
+      {
+        "hour": 10,
+        "sales": 32,
+        "gross": 138410
+      },
+      {
+        "hour": 12,
+        "sales": 33,
+        "gross": 132610
+      },
+      {
+        "hour": 13,
+        "sales": 7,
+        "gross": 22000
+      },
+      {
+        "hour": 14,
+        "sales": 29,
+        "gross": 124610
+      },
+      {
+        "hour": 15,
+        "sales": 29,
+        "gross": 124610
+      },
+      {
+        "hour": 16,
+        "sales": 61,
+        "gross": 238640
+      }
+    ],
+    "products": [
+      {
+        "productId": "cmxqnws6r000d1q7dmfmpvtyl",
+        "name": "Smart Organizer",
+        "units": 251,
+        "returned": 74,
+        "sales": 506400,
+        "refunded": 148000,
+        "net": 358400,
+        "cost": null,
+        "profit": null
+      },
+      {
+        "productId": "cmxqnws6h000a1q7d4hkrbm0c",
+        "name": "Premium Care Bundle",
+        "units": 15,
+        "returned": 0,
+        "sales": 118500,
+        "refunded": 0,
+        "net": 118500,
+        "cost": null,
+        "profit": null
+      },
+      {
+        "productId": "cmxqnws5j00041q7dkkrey331",
+        "name": "Essential Starter Kit",
+        "units": 18,
+        "returned": 0,
+        "sales": 69615,
+        "refunded": 0,
+        "net": 69615,
+        "cost": 36000,
+        "profit": 33615
+      },
+      {
+        "productId": "cmxqnws7b000j1q7dqmn75jfo",
+        "name": "Signature Value Box",
+        "units": 5,
+        "returned": 0,
+        "sales": 44550,
+        "refunded": 0,
+        "net": 44550,
+        "cost": null,
+        "profit": null
+      },
+      {
+        "productId": "cmxrbbhnq0003m97d80igtaoy",
+        "name": "Gift card $50",
+        "units": 5,
+        "returned": 0,
+        "sales": 25000,
+        "refunded": 0,
+        "net": 25000,
+        "cost": null,
+        "profit": null
+      },
+      {
+        "productId": "cmxqnws6200071q7den0jzwhv",
+        "name": "Everyday Home Set",
+        "units": 3,
+        "returned": 0,
+        "sales": 16815,
+        "refunded": 0,
+        "net": 16815,
+        "cost": null,
+        "profit": null
+      }
+    ],
+    "currency": "USD",
+    "timezone": "Asia/Beirut"
+  }
+}

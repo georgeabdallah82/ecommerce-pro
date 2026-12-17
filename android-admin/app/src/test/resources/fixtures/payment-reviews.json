@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "id": "ord_REVIEW-1797547678",
+      "orderNumber": "1990",
+      "grandTotal": 4500,
+      "currency": "USD",
+      "status": "PENDING",
+      "paymentStatus": "PENDING",
+      "email": "buyer@example.com",
+      "createdAt": "2026-12-17T22:47:58.874Z",
+      "flaggedAt": "2026-12-17T22:47:58.874Z",
+      "reason": "the gateway only authorized it (AUTHORIZED)"
+    }
+  ]
+}

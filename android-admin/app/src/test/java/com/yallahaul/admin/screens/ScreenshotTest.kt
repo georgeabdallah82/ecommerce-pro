@@ -121,6 +121,15 @@ abstract class ScreenshotBase {
         }
     }
 
+    @Test fun reportScreens() {
+        signIn()
+        launch { tab("more"); tap("Reports"); shot("13-reports") }
+        launch { tab("more"); tap("Reports"); tap("Overview"); shot("14-overview") }
+        launch { tab("more"); tap("Reports"); tap("Profit"); shot("15-profit") }
+        launch { tab("more"); tap("Reports"); tap("Shop sales"); shot("16-shop-sales") }
+        launch { tab("more"); tap("Reports"); tap("Payments to review"); shot("17-payment-reviews") }
+    }
+
     @Test fun productEditor() {
         signIn()
         launch {

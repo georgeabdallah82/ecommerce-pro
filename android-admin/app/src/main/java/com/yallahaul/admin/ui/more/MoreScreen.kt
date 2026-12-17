@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Discount
 import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.Settings
@@ -66,6 +67,7 @@ fun MoreScreen(user: AppUser, padding: PaddingValues, open: (String) -> Unit) {
             ConstrainedColumn {
                 SectionCard(contentPadding = PaddingValues(vertical = 6.dp)) {
                     val entries = buildList {
+                        if (user.can("reports.view") || user.can("orders.view")) add(Triple("Reports", Icons.Outlined.Insights, Routes.REPORTS))
                         if (user.can("customers.view")) add(Triple("Customers", Icons.Outlined.Group, Routes.CUSTOMERS))
                         if (user.can("coupons.view")) add(Triple("Discounts", Icons.Outlined.Discount, Routes.DISCOUNTS))
                         add(Triple("Alerts", Icons.Outlined.Notifications, Routes.ALERTS))
@@ -81,7 +83,7 @@ fun MoreScreen(user: AppUser, padding: PaddingValues, open: (String) -> Unit) {
                 SectionCard(contentPadding = PaddingValues(vertical = 6.dp)) {
                     ListRow(
                         "Open the web admin",
-                        subtitle = "Themes, pages, reports and everything else",
+                        subtitle = "Everything not in the app yet",
                         leading = { IconBadge(Icons.Outlined.OpenInBrowser, Tone.Neutral) },
                         onClick = { CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, (BuildConfig.API_BASE_URL + "/admin").toUri()) },
                     )

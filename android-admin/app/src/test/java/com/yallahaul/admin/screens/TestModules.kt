@@ -43,6 +43,10 @@ object FakeStore {
                         path == "/api/admin/coupons" && request.method == "GET" -> "coupons"
                         path == "/api/mobile/v1/notifications" && request.method == "GET" -> "alerts"
                         path == "/api/mobile/v1/devices" -> "device"
+                        path == "/api/admin/analytics" -> "analytics"
+                        path == "/api/admin/reports/profit" -> "profit"
+                        path == "/api/admin/reports/till" -> "till"
+                        path == "/api/mobile/v1/payment-reviews" -> "payment-reviews"
                         else -> null
                     }
                     val body = name?.let { javaClass.classLoader!!.getResource("fixtures/$it.json")!!.readText() } ?: "{\"ok\":true}"

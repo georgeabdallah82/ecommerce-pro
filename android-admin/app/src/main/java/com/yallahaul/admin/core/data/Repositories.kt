@@ -163,3 +163,16 @@ class ProfileRepository @Inject constructor(private val api: ApiService) {
     suspend fun load() = apiCall { api.profile() }
     suspend fun rename(name: String) = apiCall { api.updateName(NameUpdate(name.trim())) }
 }
+
+@Singleton
+class ReportsRepository @Inject constructor(private val api: ApiService) {
+    suspend fun overview(days: Int) = apiCall { api.analytics(days) }
+    suspend fun profit(days: Int) = apiCall { api.profit(days) }
+    suspend fun shopSales(days: Int) = apiCall { api.tillReport(days) }
+    suspend fun paymentReviews() = apiCall { api.paymentReviews() }
+    suspend fun addExpense(body: ExpenseRequest) = apiCall { api.addExpense(body) }
+    suspend fun endExpense(id: String, endsOn: String?) = apiCall { api.endExpense(ExpenseEndRequest(id, endsOn)) }
+    suspend fun deleteExpense(id: String) = apiCall { api.deleteExpense(id) }
+    suspend fun addAdSpend(body: AdSpendRequest) = apiCall { api.addAdSpend(body) }
+    suspend fun deleteAdSpend(id: String) = apiCall { api.deleteAdSpend(id) }
+}
