@@ -105,7 +105,20 @@ describe('POS security (every route)', () => {
     assert.match(admin, /export async function POST[\s\S]*?await requirePermission\('customers\.manage'\)/)
     for (const action of ['account.limit_set', 'account.payment_recorded', 'account.adjusted']) assert.match(admin, new RegExp(`audit\\(actor\\.id, '${action.replace('.', '\\.')}'`), action)
     assert.match(read('app/api/pos/account-payment/route.ts'), /await requirePermission\('pos\.sell'\)[\s\S]*audit\(cashier\.id, 'pos\.account_payment'/)
-    assert.match(read('lib/pos-returns.ts'), /This sale was paid on account/)
+    assert.match(read('lib/pos-returns.ts'), /This sale was paid with coins or on account/)
+  })
+
+  it('discount codes and coins: the code\'s rules on the server, counted in the sale, coins never turned into cash', () => {
+    const c = read('lib/pos-coupons.ts')
+    for (const rule of [/coupon\.expiresAt && coupon\.expiresAt < now/, /coupon\.maxUses !== null && coupon\.usedCount >= coupon\.maxUses/, /coupon\.minSubtotal !== null && subtotal < coupon\.minSubtotal/, /coupon\.oncePerCustomer && await usedCodeBefore/, /coupon\.type === 'FREE_SHIPPING'/, /usedCount: \{ lt: coupon\.maxUses \}/]) assert.match(c, rule)
+    assert.match(read('lib/pos.ts'), /if \(coupon && wantsDiscount\) throw userError/)
+    assert.match(read('lib/pos.ts'), /if \(priced\.coupon\) await useCoupon\(tx, priced\.coupon\)/)
+    const l = read('lib/pos-loyalty.ts')
+    assert.match(l, /if \(balance < p\.coins\) throw userError/)
+    assert.match(l, /export const EARN_EXCLUDED = new Set\(\['COINS', 'GIFT_CARD', 'STORE_CREDIT', 'EXCHANGE'\]\)/)
+    const r = read('lib/pos-returns.ts')
+    assert.match(r, /const NOT_MONEY = new Set\(\['ON_ACCOUNT', 'COINS'\]\)/)
+    assert.match(r, /if \(nowOther > paidOther - backOther\) throw userError/)
   })
 })
 

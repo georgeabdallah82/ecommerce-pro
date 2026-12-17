@@ -6,12 +6,13 @@ import { consumeDurableRateLimit } from '@/lib/rate-limit'
 import { getStoreCurrency } from '@/lib/store-currency'
 import { customerById, findCustomers } from '@/lib/pos-balances'
 import { accountSummary } from '@/lib/pos-accounts'
+import { coinBalance } from '@/lib/pos-loyalty'
 import { db } from '@/lib/prisma'
 
 // The POS finds a customer by their whole phone number or email (lib/pos-balances.ts): never a list to browse. What
 // comes back is a short name, masked contact, their store credit and, when the shop lets them pay later, their account
 // (limit, what they owe, what is left: docs/pos-on-account-2026-12.md). Limited per cashier, refused when unsure.
-const withAccount = (list: { id: string }[]) => Promise.all(list.map(async c => ({ ...c, account: await accountSummary(db, c.id) })))
+const withAccount = (list: { id: string }[]) => Promise.all(list.map(async c => ({ ...c, account: await accountSummary(db, c.id), coins: await coinBalance(db, c.id) })))
 export async function GET(req: Request) {
   try {
     const cashier = await requirePermission('pos.sell')

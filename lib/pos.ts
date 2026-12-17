@@ -14,6 +14,8 @@ import { auditReturn, prepareReturn, writeReturn, type ReturnInput } from '@/lib
 import { MONEY_LABEL, refundPart, type RefundPart } from '@/lib/pos-returns-shared'
 import { saleCustomer, spendGiftCard, spendStoreCredit } from '@/lib/pos-balances'
 import { chargeAccount, needsAccountApproval } from '@/lib/pos-accounts'
+import { normalizeCode, priceCoupon, useCoupon, type PosCustomer } from '@/lib/pos-coupons'
+import { coinsEarned, earnCoins, getLoyaltyRate, spendCoins } from '@/lib/pos-loyalty'
 import { issueGiftCardsForOrder } from '@/lib/gift-cards'
 
 // The shop's till (docs/till-2026-12.md). A sale rung up at the counter becomes an ordinary order, so stock, reports,
@@ -27,6 +29,8 @@ import { POS_CHANNEL, MAX_LINES, MAX_QUANTITY, discountAmount, settleTenders, pr
 type Cashier = { id: string; name?: string | null; email: string; role: any; permissions?: any }
 export type SaleInput = {
   clientRef: unknown; terminalId: unknown; expectedTotal?: unknown; lines: unknown; discount?: DiscountInput; tenders: unknown
+  // coupon: a discount code from Admin › Discounts (lib/pos-coupons.ts), instead of a hand-given discount.
+  coupon?: unknown
   // accountId: a customer account found at the POS (lib/pos-balances.ts findCustomers): the sale goes to their history,
   // and their store credit can pay. giftCard: the code of a gift card paying part of the sale.
   customer?: { name?: unknown; phone?: unknown; email?: unknown; accountId?: unknown }; note?: unknown; giftCard?: { code?: unknown } | null
@@ -90,7 +94,7 @@ function normalizeLines(raw: unknown) {
   return [...merged.values()]
 }
 
-export async function priceCart(rawLines: unknown, rawDiscount: DiscountInput, opts: { canDiscount: boolean; discountLimit: number | null }) {
+export async function priceCart(rawLines: unknown, rawDiscount: DiscountInput, opts: { canDiscount: boolean; discountLimit: number | null }, extra: { coupon?: unknown; customer?: PosCustomer } = {}) {
   // Changing a price needs the discount permission; a manager approves it when the sale is recorded (createPosSale).
   const lines = normalizeLines(rawLines)
   const products = await db.product.findMany({ where: { id: { in: [...new Set(lines.map(l => l.productId))] } }, include: { variants: true, inventory: true } })
@@ -135,7 +139,12 @@ export async function priceCart(rawLines: unknown, rawDiscount: DiscountInput, o
   if (discount > 0 && opts.discountLimit !== null && subtotal > 0 && discount * 100 > subtotal * opts.discountLimit)
     throw userError(`The most you can give at the POS is ${opts.discountLimit}% (${(Math.floor(subtotal * opts.discountLimit / 100) / 100).toFixed(2)} on this sale). Ask the owner for more.`, 403, 'DISCOUNT_LIMIT')
   const overrides = priced.filter(l => l.override).map(l => ({ key: l.key, name: l.name, from: l.listPrice, to: l.unitPrice, quantity: l.quantity, reason: l.override!.reason }))
-  return { lines: priced, problems, subtotal, discount, total: subtotal - discount, overrides }
+  // A discount code (docs/pos-coupons-loyalty-2026-12.md): one or the other, never both. Any cashier may use a code: its
+  // rules were set by the owner, so it needs no discount permission or manager.
+  const coupon = normalizeCode(extra.coupon) && !problems.length ? await priceCoupon(extra.coupon, priced, subtotal, extra.customer ?? {}) : null
+  if (coupon && wantsDiscount) throw userError('Use either a discount code or a discount you give, not both.', 409, 'COUPON_AND_DISCOUNT')
+  const off = coupon ? coupon.discount : discount
+  return { lines: priced, problems, subtotal, discount: off, total: subtotal - off, overrides, coupon }
 }
 
 // ---- Recording a sale ----
@@ -149,14 +158,17 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
   const existing = await db.order.findUnique({ where: { clientRef } })
   if (existing) return replayOf(existing, cashier.id, terminalId)
 
+  // The customer found at the POS (their account), read first: a once-per-customer or first-order code checks them.
+  const account = await saleCustomer(input.customer?.accountId)
+  const couponCustomer: PosCustomer = { userId: account?.id ?? null, phone: String(input.customer?.phone ?? '').trim() || null, email: String(input.customer?.email ?? '').trim().toLowerCase() || null }
   // A discount above the limit goes through only with a manager's PIN (or for staff who may approve).
   let discountApprovedBy: { id: string; name: string; self: boolean } | null = null
   let priced
-  try { priced = await priceCart(input.lines, input.discount, opts) }
+  try { priced = await priceCart(input.lines, input.discount, opts, { coupon: input.coupon, customer: couponCustomer }) }
   catch (error: any) {
     if (error?.code !== 'DISCOUNT_LIMIT' || (!input.approval && !opts.canApprove)) throw error
     discountApprovedBy = await approverFor(cashier, input.approval)
-    priced = await priceCart(input.lines, input.discount, { ...opts, discountLimit: null })
+    priced = await priceCart(input.lines, input.discount, { ...opts, discountLimit: null }, { coupon: input.coupon, customer: couponCustomer })
   }
   if (priced.problems.length) throw userError(priced.problems[0].message, 409, 'CART_CHANGED')
   // Prices changed at the POS: a manager approves (staff who may approve do it themselves). One approval covers a
@@ -191,7 +203,6 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
   const email = String(input.customer?.email ?? '').trim().toLowerCase().slice(0, 320)
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw userError('That email address does not look right. Leave it empty if the customer has none.')
   // The customer found at the POS, or the account with the email typed (as before).
-  const account = await saleCustomer(input.customer?.accountId)
   const customer = account ?? (email ? await db.user.findUnique({ where: { email }, select: { id: true } }) : null)
   // Balances the store holds: a gift card (its code), or the customer's store credit (their account).
   const giftPaid = settlement.tenders.filter(t => t.method === 'GIFT_CARD').reduce((sum, t) => sum + t.amount, 0)
@@ -203,6 +214,13 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
   // limit only with a manager's approval (one approval also covers a discount or changed prices on the same sale).
   const accountPaid = settlement.tenders.filter(t => t.method === 'ON_ACCOUNT').reduce((sum, t) => sum + t.amount, 0)
   if (accountPaid && !account) throw userError('Find the customer first: paying later goes on their account.')
+  // Loyalty coins (docs/pos-coupons-loyalty-2026-12.md): coins pay like store credit; a customer on the sale earns coins
+  // on what they paid with money, at the owner's rate (0 = off).
+  const coinsPaid = settlement.tenders.filter(t => t.method === 'COINS').reduce((sum, t) => sum + t.amount, 0)
+  if (coinsPaid && !account) throw userError('Find the customer first: coins belong to their account.')
+  if (coinsPaid && priced.lines.some(l => l.giftCard)) throw userError('Coins cannot pay for a gift card.')
+  const loyaltyRate = account ? await getLoyaltyRate() : 0
+  const earned = account ? coinsEarned(settlement.tenders, loyaltyRate) : { base: 0, coins: 0 }
   if (accountPaid && priced.lines.some(l => l.giftCard)) throw userError('A gift card cannot be sold on account.')
   const overLimit = accountPaid ? await needsAccountApproval(account!.id, accountPaid) : null
   let accountApprovedBy = overLimit ? discountApprovedBy ?? overrideApprovedBy : null
@@ -243,16 +261,20 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
       // Gift card and store credit taken in this same transaction: a balance spent elsewhere a moment ago is refused.
       const gift = giftPaid ? await spendGiftCard(tx, { code: input.giftCard?.code, amount: giftPaid, currency }) : null
       if (creditPaid) await spendStoreCredit(tx, { userId: account!.id, amount: creditPaid, currency, orderNumber })
+      if (coinsPaid) await spendCoins(tx, { userId: account!.id, coins: coinsPaid, orderNumber })
+      // A discount code at its last use goes to one sale only.
+      if (priced.coupon) await useCoupon(tx, priced.coupon)
       const recorded = tenders.map(t => t.method === 'GIFT_CARD' && gift ? { ...t, giftCardId: gift.giftCardId, last4: gift.last4 } : t)
       const byId = new Map<string, any>((await tx.product.findMany({ where: { id: { in: productIds } }, include: { inventory: true } })).map((p: any) => [p.id, p]))
       for (const line of priced.lines) await reserveStock(tx, byId.get(line.productId)!, line.variantId, line.quantity, orderNumber)
       const created = await tx.order.create({ data: {
         orderNumber, userId: customer?.id ?? null, email: email || account?.email || '', phone,
+        couponCode: priced.coupon?.code ?? null,
         subtotal: priced.subtotal, discountTotal: priced.discount, shippingTotal: 0, taxTotal: 0, grandTotal: priced.total, currency,
         status: 'DELIVERED', paymentStatus: 'PAID', fulfillmentStatus: 'FULFILLED', paymentMethod: settlement.tenders.length ? primaryMethod(settlement.tenders) : (['CASH', 'CARD', 'BANK_TRANSFER'].includes(exchange?.paymentMethod ?? '') ? exchange!.paymentMethod as any : 'CASH'),
         shippingAddressJson: JSON.stringify(address), billingAddressJson: null, shippingMethod: 'In the shop', notes: note,
         channel: POS_CHANNEL, cashierId: cashier.id, terminalId, clientRef, posShiftId: shift.id, lbpRate: rate?.lbpPerUsd ?? null,
-        tendersJson: JSON.stringify({ tenders: recorded, cashReceived, change, changeCurrency: settlement.changeCurrency, changeLbp: settlement.changeLbp, drawer: settlement.drawer, rate: settlement.rate, discountApprovedById: discountApprovedBy?.id ?? null, ...(accountPaid ? { accountApprovedById: accountApprovedBy?.id ?? null } : {}), ...(priced.overrides.length ? { overrides: priced.overrides.map(({ key, ...o }) => o), overrideApprovedById: overrideApprovedBy?.id ?? null } : {}), ...(exchange ? { exchange: { fromOrderNumber: exchange.orderNumber, returnId: returned!.returnRequest.id, credit, back: back?.part ?? null } } : {}) }),
+        tendersJson: JSON.stringify({ tenders: recorded, cashReceived, change, changeCurrency: settlement.changeCurrency, changeLbp: settlement.changeLbp, drawer: settlement.drawer, rate: settlement.rate, discountApprovedById: discountApprovedBy?.id ?? null, ...(accountPaid ? { accountApprovedById: accountApprovedBy?.id ?? null } : {}), ...(priced.coupon ? { coupon: { code: priced.coupon.code, discount: priced.coupon.discount } } : {}), ...(earned.coins ? { loyalty: { earned: earned.coins, base: earned.base, rate: loyaltyRate } } : {}), ...(priced.overrides.length ? { overrides: priced.overrides.map(({ key, ...o }) => o), overrideApprovedById: overrideApprovedBy?.id ?? null } : {}), ...(exchange ? { exchange: { fromOrderNumber: exchange.orderNumber, returnId: returned!.returnRequest.id, credit, back: back?.part ?? null } } : {}) }),
         // Each unit's cost as it is now (read in this transaction), kept with the sale for the POS reports. Never sent to
         // the POS's screen.
         items: { create: priced.lines.map(l => ({ productId: l.productId, variantId: l.variantId, name: l.name, sku: l.sku, quantity: l.quantity, unitPrice: l.unitPrice, totalPrice: l.totalPrice, unitCost: byId.get(l.productId)?.costPrice ?? null })) },
@@ -260,6 +282,7 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
         paymentTransactions: { create: settlement.tenders.map(t => ({ provider: t.method === 'ON_ACCOUNT' ? 'pos_account' : 'pos', externalId: null, status: 'paid', amount: t.amount, currency })).concat(exchange ? [{ provider: 'pos_exchange', externalId: returned!.returnRequest.id, status: 'paid', amount: Math.min(credit, priced.total), currency }] : []) },
       } })
       await fulfillOrderStock(tx, created.id)
+      if (earned.coins) await earnCoins(tx, { userId: account!.id, coins: earned.coins, orderNumber })
       if (accountPaid) await chargeAccount(tx, { userId: account!.id, amount: accountPaid, currency, orderId: created.id, orderNumber, shiftId: shift.id, actorId: cashier.id, approvedById: accountApprovedBy?.id ?? null })
       if (returned) await tx.returnRequest.update({ where: { id: returned.returnRequest.id }, data: { exchangeOrderId: created.id } })
       // Gift cards sold here become real cards now, in the same transaction (lib/gift-cards.ts, one per line).

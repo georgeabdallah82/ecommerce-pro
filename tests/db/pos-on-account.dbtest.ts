@@ -99,15 +99,21 @@ describe('selling on account', () => {
   })
 
   it('a return goes back on the account: no cash for what was never paid', async () => {
-    await assert.rejects(giveBack(first, 'CASH'), /paid on account/)
-    await assert.rejects(giveBack(first, 'CARD'), /paid on account|not paid by card/)
-    await giveBack(first, 'ON_ACCOUNT')
+    // Cash chosen on a sale paid on account: nothing comes out of the drawer, the value goes back on the account.
+    const before = await drawer()
+    const r = await giveBack(first, 'CASH')
+    assert.deepEqual(r.refund.parts, [{ method: 'ON_ACCOUNT', amount: 1000 }])
+    assert.equal(await drawer(), before)
     assert.equal(await owed(), 6000)
-    // The split sale: its cash part may come back as cash, once.
+    // The split sale: its cash part may come back as cash, once; after that, back on the account.
     await giveBack(split, 'CASH')
-    await assert.rejects(giveBack(split, 'CASH'), /paid on account/)
-    await giveBack(split, 'ON_ACCOUNT')
+    assert.equal(await drawer(), before - 1000)
+    const second = await giveBack(split, 'CASH')
+    assert.deepEqual(second.refund.parts, [{ method: 'ON_ACCOUNT', amount: 1000 }])
+    assert.equal(await drawer(), before - 1000)
     assert.equal(await owed(), 5000)
+    // Coins can't come back for what was paid on account.
+    await assert.rejects(giveBack(first, 'COINS'), /coins|Nothing is left/)
   })
 })
 

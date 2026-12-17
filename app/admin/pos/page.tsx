@@ -53,8 +53,8 @@ export default async function PosHub() {
       { label: 'Held sales', note: 'Kept on each POS (Hold / Held)' },
       { label: 'On-account customers', href: '/admin/pos/accounts', note: 'Who pays later, what they owe, how old', need: ['customers.view', 'reports.view'] },
       { label: 'Held returns', note: 'Planned', planned: true },
-      { label: 'Loyalty program', note: 'Earning points: planned', planned: true },
-      { label: 'Coupons at the POS', note: 'Planned', planned: true },
+      { label: 'Loyalty program', href: '/admin/pos/setup#settings', note: 'Coins earned per $1; spent at the POS or online', need: 'settings.view' },
+      { label: 'Discount codes', href: '/admin/coupons', note: 'The same codes work online and at the POS', need: 'coupons.view' },
     ] },
     { title: 'Reports', items: [
       { label: 'Day report', href: '/admin/pos/day', note: 'One day in full: shifts, drawers, every sale', need: 'reports.view' },

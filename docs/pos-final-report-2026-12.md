@@ -92,8 +92,9 @@ what is still open. None of it blocks selling at the counter.
 | A manager ends a shift a cashier left open | Admin › POS › Open now: count the drawer, give a reason, the register is free again. The cashier is told; it shows in the report and the day report. See docs/pos-manager-close-2026-12.md | Done and tested |
 | Admin › POS menu and lists | One POS menu (Definitions, Transactions, Reports); closed invoices, closed returns, payments and manager activity over any dates, with filters and Excel. See docs/pos-hub-2026-12.md | Done and tested |
 | On-account sales (buy now, pay later) | Credit limit per customer, sell on account at the POS (manager PIN above the limit), take payments (cash counts in the drawer), returns back on the account, statement, aging, On-account customers list. See docs/pos-on-account-2026-12.md | Done and tested |
+| Discount codes and loyalty coins at the POS | The online discount codes with the same rules; coins earned at the owner's rate (off by default), spent at the POS, given back and taken back on returns; coins never paid out as cash. See docs/pos-coupons-loyalty-2026-12.md | Done and tested |
 | Offline sales | The cart survives a reload or a dropped connection, but **completing a sale needs the connection**. There is no offline queue | **Partly done**. A queued offline sale would need a decision on stock and payments made while offline |
-| Loyalty coins | Coins exist online, but no rule earns them | **Not done**: the owner decides the earning rule |
+| Loyalty coins | Earned at the POS at the owner's rate (off until set); not yet earned on online orders | **Partly done**: online earning is a separate change |
 
 ## 4. Database changes
 
