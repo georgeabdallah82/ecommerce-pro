@@ -34,8 +34,16 @@ describe('refund paths on the server', () => {
     assert.match(branch, /await assertRecentSignIn\(actor\)/)
   })
 
+  it('the Android app (bearer token, no cookie) is told to use the admin website, not to "confirm" with nothing to press', () => {
+    const auth = read('lib/auth.ts')
+    assert.match(auth, /const fromApp = !\(await cookies\(\)\)\.get\('session'\)\?\.value && !!bearerToken\(\(await headers\(\)\)\.get\('authorization'\)\)/)
+    assert.match(auth, /APP_REAUTH_MESSAGE = '[^']*admin website[^']*'/)
+    // The app shows the server's message (android-admin ApiResult.kt httpError).
+    assert.match(read('android-admin/app/src/main/java/com/yallahaul/admin/core/network/ApiResult.kt'), /val serverMessage = parsed\?\.error/)
+  })
+
   it('the confirmation is a 403 with REAUTH_REQUIRED that routeError passes on', () => {
-    assert.match(read('lib/auth.ts'), /throw userError\('Confirm it is you to continue\.', 403, 'REAUTH_REQUIRED'\)/)
+    assert.match(read('lib/auth.ts'), /throw userError\(fromApp \? APP_REAUTH_MESSAGE : 'Confirm it is you to continue\.', 403, 'REAUTH_REQUIRED'\)/)
     assert.match(read('lib/api-error.ts'), /if \(e instanceof UserError\) return json\(\{ error: e\.message, \.\.\.\(e\.code \? \{ code: e\.code \} : \{\}\) \}/)
   })
 })

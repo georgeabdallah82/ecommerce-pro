@@ -108,3 +108,14 @@ cite this file point at the matching section.
   'none'`, form posts only to the store and Areeba, plus HSTS, nosniff, X-Frame-Options and Permissions-Policy.
   Narrowing `connect-src`/`frame-src` from `https:` to a list of hosts needs a browser audit of every tracking and
   payment integration first; it is listed under follow-ups, not changed blind.
+
+## Regression finding: refunds from the Android app (phase 9)
+
+- Since P0-E, cancelling a paid order needs a recent password or 2-step confirmation. The Android admin app signs in
+  with a bearer token and has no confirmation screen yet, so from the app that cancel now always answers 403. It used
+  to answer with "Confirm it is you to continue.", which the app shows with nothing to press. The app now gets
+  "Refunds need you to confirm it is you, which the app cannot do yet. Do this from the admin website." The order is
+  left untouched. Cancelling an unpaid order (no refund) from the app works as before.
+- Verified live on the built Worker with a real mobile token: paid order 403 and unchanged, unpaid order cancelled.
+- Follow-up (needs an app release): a confirmation step in the app (password or 2-step code, sent to a mobile
+  `reauth` endpoint that returns a short-lived token). Until then, refunds are done on the admin website.

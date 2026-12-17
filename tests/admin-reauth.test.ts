@@ -38,7 +38,8 @@ test('refunds, role changes and removing a staff member check for a recent confi
   const users = read('app/api/admin/users/route.ts')
   assert.match(users, /if \(roleChanged\) await assertRecentSignIn\(actor\)/, 'saving other details does not ask')
   assert.match(users, /await assertRecentSignIn\(actor\)\n    const full = /, 'the removal asks before anything is deleted')
-  assert.match(read('lib/auth.ts'), /throw userError\('Confirm it is you to continue\.', 403, 'REAUTH_REQUIRED'\)/)
+  // The browser is asked to confirm; the Android app, which cannot yet, is told to use the admin website.
+  assert.match(read('lib/auth.ts'), /throw userError\(fromApp \? APP_REAUTH_MESSAGE : 'Confirm it is you to continue\.', 403, 'REAUTH_REQUIRED'\)/)
 })
 
 test('the screens confirm when the server asks, then run the request once more', () => {
