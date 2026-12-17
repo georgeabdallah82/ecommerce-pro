@@ -41,6 +41,11 @@ const METHOD_ICON = { CASH: Banknote, CASH_LBP: Coins, CARD: CreditCard, BANK_TR
 // Lines and discount only, never customer details.
 const heldKey = (cashierId: string) => `pos.held.v1:${cashierId}`
 const MAX_HELD = 10
+// Void history (docs/pos-staff-voids-2026-12.md): items taken out of a sale before payment are reported to the server.
+// Kept in this browser until the server has them, so a dropped connection loses none; each is recorded once.
+const voidKey = (cashierId: string) => `pos.voids.v1:${cashierId}`
+type VoidItem = { productId: string; variantId: string | null; quantity: number }
+type PendingVoid = { kind: 'LINE_REMOVED' | 'QTY_REDUCED' | 'CART_CLEARED' | 'HELD_DISCARDED'; items: VoidItem[]; clientRef: string; terminalId: string | null }
 type Held = { id: string; label: string; lines: Line[]; discount: { type: 'amount' | 'percent'; value: string }; savedAt: number }
 // account: paying later (docs/pos-on-account-2026-12.md), when the shop switched it on for this customer.
 type Account = { id: string; name: string; email: string; phone: string; storeCredit: number; coins?: number; account?: { limit: number; balance: number; available: number; enabled: boolean } | null }
@@ -376,6 +381,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
     }
     updateLines(list => list.flatMap(l => l.key !== key ? [l] : next <= 0 ? [] : [{ ...l, quantity: next }]))
     if (next <= 0) setProblems(list => list.filter(p => p.key !== key))
+    if (next < line.quantity) reportVoid(next <= 0 ? 'LINE_REMOVED' : 'QTY_REDUCED', [{ productId: line.productId, variantId: line.variantId, quantity: line.quantity - next }])
   }
 
   // ---- Clearing and signing out ----
@@ -399,7 +405,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
   }
   const askClear = () => {
     if (unsure) { setNotice({ tone: 'info', text: 'Checking whether the last sale went through first…' }); checkUnsure(); return }
-    setConfirm({ title: 'Clear this sale?', body: 'The cart and customer details are removed. Nothing has been charged.', confirm: 'Clear sale', onConfirm: resetSale })
+    setConfirm({ title: 'Clear this sale?', body: 'The cart and customer details are removed. Nothing has been charged.', confirm: 'Clear sale', onConfirm: () => { reportVoid('CART_CLEARED', voidItems(linesRef.current)); resetSale() } })
   }
   // ---- The register ----
   const loadSession = useCallback(async (terminal: string) => {
@@ -412,6 +418,39 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
     } catch { setSessionError('No connection. Check the internet, then reload.') }
   }, [])
   useEffect(() => { if (terminalId) loadSession(terminalId) }, [terminalId, loadSession])
+  // ---- Void history ----
+  const flushingVoids = useRef(false)
+  const flushVoids = useCallback(async () => {
+    if (flushingVoids.current) return
+    flushingVoids.current = true
+    try {
+      for (;;) {
+        let queue: PendingVoid[] = []
+        try { queue = JSON.parse(storage.get(voidKey(cashierId)) || '[]') } catch {}
+        if (!Array.isArray(queue) || !queue.length) return
+        const next = queue[0]
+        let res: Response
+        try { res = await fetch('/api/pos/void', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(next) }) } catch { return }
+        // Kept for later when the server could not take it now (offline, busy, signed out); dropped once recorded or refused.
+        if (res.status === 429 || res.status === 401 || res.status >= 500) return
+        let after: PendingVoid[] = []
+        try { after = JSON.parse(storage.get(voidKey(cashierId)) || '[]') } catch {}
+        const rest = (Array.isArray(after) ? after : []).filter(v => v.clientRef !== next.clientRef)
+        if (rest.length) storage.set(voidKey(cashierId), JSON.stringify(rest)); else storage.remove(voidKey(cashierId))
+      }
+    } finally { flushingVoids.current = false }
+  }, [cashierId])
+  useEffect(() => { flushVoids() }, [flushVoids])
+  const reportVoid = (kind: PendingVoid['kind'], items: VoidItem[]) => {
+    const list = items.filter(i => i.quantity > 0)
+    if (!list.length) return
+    let queue: PendingVoid[] = []
+    try { queue = JSON.parse(storage.get(voidKey(cashierId)) || '[]') } catch {}
+    queue = [...(Array.isArray(queue) ? queue : []), { kind, items: list.slice(0, 100), clientRef: newRef(), terminalId: terminalId || null }].slice(-200)
+    storage.set(voidKey(cashierId), JSON.stringify(queue))
+    flushVoids()
+  }
+  const voidItems = (list: Line[]) => list.map(l => ({ productId: l.productId, variantId: l.variantId, quantity: l.quantity }))
   const post = async (url: string, body: object) => {
     const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
     return { res, data: await res.json().catch(() => ({})) }
@@ -954,14 +993,14 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
             {held.map(h => (
               <div key={h.id} className={s.heldRow}>
                 <button type="button" className={s.option} onClick={() => recallSale(h)}><span>{h.label}</span><span><strong>{money(h.lines.reduce((sum, l) => sum + paid(l) * l.quantity, 0))}</strong><small className={s.stock}>{h.lines.reduce((n, l) => n + l.quantity, 0)} items · {new Date(h.savedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</small></span></button>
-                <button type="button" className={s.remove} onClick={() => saveHeld(held.filter(x => x.id !== h.id))} aria-label={`Delete held sale ${h.label}`}><Trash2 size={16}/></button>
+                <button type="button" className={s.remove} onClick={() => { reportVoid('HELD_DISCARDED', voidItems(h.lines)); saveHeld(held.filter(x => x.id !== h.id)) }} aria-label={`Delete held sale ${h.label}`}><Trash2 size={16}/></button>
               </div>
             ))}
             {!held.length ? <p className={s.doneDetail}>No sale is held.</p> : null}
           </div>
         </Modal>
       ) : null}
-      {returnsOpen ? <ReturnDialog terminalId={terminalId} rate={rate} lbpStep={lbpStep} approvalCents={session?.returnApprovalCents ?? 2500} canApprove={canApprove} hasExchange={!!exchange} post={post} withApproval={withApproval} askApproval={askApproval}
+      {returnsOpen ? <ReturnDialog cashierId={cashierId} terminalId={terminalId} rate={rate} lbpStep={lbpStep} approvalCents={session?.returnApprovalCents ?? 2500} canApprove={canApprove} hasExchange={!!exchange} post={post} withApproval={withApproval} askApproval={askApproval}
         onExchange={c => { setExchange(c); setBackMethod('CASH'); setReturnsOpen(false); setNotice({ tone: 'info', text: `Exchange credit of ${money(c.value)} added. Scan the new items, then charge.` }); focusSearch() }}
         onShowReceipt={n => { setReturnsOpen(false); setReceiptFor({ number: n, email: '', phone: '' }) }}
         onClose={() => { setReturnsOpen(false); focusSearch() }} onDone={() => { setReturnsOpen(false); search(query.trim()); focusSearch() }}/> : null}

@@ -1,7 +1,7 @@
 'use client'
 
-import { useMemo, useState, type FormEvent } from 'react'
-import { Award, BookUser, ArrowLeftRight, Banknote, Check, Coins, CreditCard, Gift, Landmark, PiggyBank, Minus, Plus, Receipt as ReceiptIcon, Undo2 } from 'lucide-react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Award, BookUser, ArrowLeftRight, Banknote, Check, Coins, CreditCard, Gift, Landmark, PauseCircle, PiggyBank, Minus, Plus, Receipt as ReceiptIcon, Trash2, Undo2 } from 'lucide-react'
 import { centsToLbp } from '@/lib/pos-math'
 import { CONDITION_LABEL, MONEY_LABEL, REFUND_METHODS, RETURN_REASONS, unitsRefund, type RefundMethod, type ReturnCondition } from '@/lib/pos-returns-shared'
 import { Modal, lbpText, usdText, type Approval } from '@/components/pos-register'
@@ -21,10 +21,18 @@ type WithApproval = (reason: string, send: (a?: Approval) => Promise<{ res: Resp
 
 const METHOD_ICON = { CASH: Banknote, CASH_LBP: Coins, CARD: CreditCard, BANK_TRANSFER: Landmark, GIFT_CARD: Gift, STORE_CREDIT: PiggyBank, ON_ACCOUNT: BookUser, COINS: Award } as const
 const newRef = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '')
+// Held returns (docs/pos-staff-voids-2026-12.md): a return started and put aside (the customer went to fetch the other
+// item, a manager is busy). Kept in this browser, per cashier, for a day, at most 10: the sale number and what was
+// chosen, never customer details. Nothing is refunded until it is finished; the sale is looked up again on resume.
+type HeldReturn = { id: string; number: string; counts: Record<string, { quantity: number; condition: ReturnCondition }>; reason: string; other: string; method: RefundMethod; summary: string; value: number; savedAt: number }
+const heldReturnsKey = (cashierId: string) => `pos.heldReturns.v1:${cashierId}`
+const MAX_HELD_RETURNS = 10, HELD_RETURN_MS = 24 * 60 * 60 * 1000
+const readHeld = (cashierId: string): HeldReturn[] => { try { const v = JSON.parse(localStorage.getItem(heldReturnsKey(cashierId)) || '[]'); return Array.isArray(v) ? v.filter((h: HeldReturn) => h && typeof h.number === 'string' && Date.now() - h.savedAt < HELD_RETURN_MS).slice(0, MAX_HELD_RETURNS) : [] } catch { return [] } }
+const writeHeld = (cashierId: string, list: HeldReturn[]) => { try { if (list.length) localStorage.setItem(heldReturnsKey(cashierId), JSON.stringify(list)); else localStorage.removeItem(heldReturnsKey(cashierId)) } catch {} }
 const when = (d: string) => new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
-export default function ReturnDialog({ terminalId, rate, lbpStep, approvalCents, canApprove, hasExchange, post, withApproval, askApproval, onExchange, onShowReceipt, onClose, onDone }: {
-  terminalId: string; rate: number | null; lbpStep: number; approvalCents: number; canApprove: boolean; hasExchange: boolean
+export default function ReturnDialog({ cashierId, terminalId, rate, lbpStep, approvalCents, canApprove, hasExchange, post, withApproval, askApproval, onExchange, onShowReceipt, onClose, onDone }: {
+  cashierId: string; terminalId: string; rate: number | null; lbpStep: number; approvalCents: number; canApprove: boolean; hasExchange: boolean
   post: Post; withApproval: WithApproval
   // Asks a manager's PIN for an exchange and checks it with the server before the credit goes into the cart.
   askApproval: (reason: string, check: (a: Approval) => Promise<string | null>) => void
@@ -43,18 +51,37 @@ export default function ReturnDialog({ terminalId, rate, lbpStep, approvalCents,
   const [ref, setRef] = useState('')
   const [unsure, setUnsure] = useState(false)
   const [result, setResult] = useState<{ value: number; parts: { method: string; amount: number; lbp?: number }[] } | null>(null)
+  const [held, setHeld] = useState<HeldReturn[]>([])
+  const [resumed, setResumed] = useState('')
+  const [notice, setNotice] = useState('')
+  useEffect(() => { setHeld(readHeld(cashierId)) }, [cashierId])
+  const saveHeld = (list: HeldReturn[]) => { setHeld(list); writeHeld(cashierId, list) }
 
-  const load = async (number: string) => {
-    setFinding(true); setError('')
+  const load = async (number: string): Promise<Sale | null> => {
+    setFinding(true); setError(''); setNotice('')
     try {
       const res = await fetch(`/api/pos/returns?number=${encodeURIComponent(number)}`, { cache: 'no-store' })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) { setError(data.error || 'Could not find the sale.'); return }
-      setSale(data.sale); setFound(null); setCounts({}); setRef(newRef()); setUnsure(false)
+      if (!res.ok) { setError(data.error || 'Could not find the sale.'); return null }
+      setSale(data.sale); setFound(null); setCounts({}); setRef(newRef()); setUnsure(false); setResumed('')
       // A sale paid on account: what was not paid goes back on the account (docs/pos-on-account-2026-12.md).
       if (data.sale?.paidBy?.some((p: { method: string }) => p.method === 'ON_ACCOUNT')) setMethod('ON_ACCOUNT')
-    } catch { setError('No connection. Try again.') } finally { setFinding(false) }
+      return data.sale as Sale
+    } catch { setError('No connection. Try again.'); return null } finally { setFinding(false) }
   }
+  // Picks up a held return: the sale is looked up again (something may have been returned since), and what was chosen
+  // is put back, never more than is left to return.
+  const resume = async (h: HeldReturn) => {
+    const fresh = await load(h.number)
+    if (!fresh) return
+    const next: typeof counts = {}
+    for (const l of fresh.lines) {
+      const c = h.counts[l.orderItemId]
+      if (c) next[l.orderItemId] = { quantity: Math.max(0, Math.min(c.quantity, l.quantity - l.returned)), condition: c.condition }
+    }
+    setCounts(next); setReason(h.reason); setOther(h.other); setMethod(h.method); setResumed(h.id)
+  }
+  const dropHeld = (id: string) => saveHeld(held.filter(h => h.id !== id))
   const find = async (e: FormEvent) => {
     e.preventDefault()
     const q = query.trim().replace(/^#/, '')
@@ -88,6 +115,14 @@ export default function ReturnDialog({ terminalId, rate, lbpStep, approvalCents,
   const paidCard = sale?.paidBy.some(p => p.method === 'CARD'), paidTransfer = sale?.paidBy.some(p => p.method === 'BANK_TRANSFER'), paidGift = sale?.paidBy.some(p => p.method === 'GIFT_CARD'), paidAccount = sale?.paidBy.some(p => p.method === 'ON_ACCOUNT'), paidCoins = sale?.paidBy.some(p => p.method === 'COINS')
   const summary = chosen.map(x => `${x.quantity} × ${x.line.name}`).join(', ')
 
+  const hold = () => {
+    if (!sale || !chosen.length || busy || unsure) return
+    const rest = held.filter(h => h.id !== resumed)
+    if (rest.length >= MAX_HELD_RETURNS) { setError(`At most ${MAX_HELD_RETURNS} returns can be held. Finish or delete one first.`); return }
+    saveHeld([{ id: resumed || newRef(), number: sale.number, counts, reason, other, method, summary, value, savedAt: Date.now() }, ...rest])
+    setSale(null); setResumed(''); setCounts({}); setError(''); setQuery(''); setNotice(`Return on sale #${sale.number} held. Nothing was refunded.`)
+  }
+
   const refund = async () => {
     if (!ready || !sale) return
     setBusy(true); setError('')
@@ -101,6 +136,7 @@ export default function ReturnDialog({ terminalId, rate, lbpStep, approvalCents,
       if (data.code === 'RETURN_CHANGED' || data.code === 'RATE_CHANGED') { setError(data.error); await load(sale.number); return }
       if (!res.ok) { setError(data.error || 'The return was not recorded. Nothing was refunded in the system.'); return }
       setResult({ value: data.return.value, parts: data.refund?.parts ?? [] }); setUnsure(false)
+      if (resumed) dropHeld(resumed)
     } catch {
       // The answer was lost: the same reference is kept, so pressing Refund again can never refund twice.
       setUnsure(true); setError('No answer from the server: the return MAY have gone through. Press Refund again: it will not be refunded twice.')
@@ -110,11 +146,11 @@ export default function ReturnDialog({ terminalId, rate, lbpStep, approvalCents,
   const exchange = () => {
     if (!ready || !sale) return
     const credit = (approval: Approval | null): ExchangeCredit => ({ orderNumber: sale.number, items, reason: reasonText, note: '', value, summary, approval, hasAccount: sale.hasAccount })
-    if (!needsManager) { onExchange(credit(null)); return }
+    if (!needsManager) { if (resumed) dropHeld(resumed); onExchange(credit(null)); return }
     askApproval(`Exchange of ${usdText(value)} from sale #${sale.number}: ${summary}.`, async a => {
       const { res, data } = await post('/api/pos/returns', { check: true, terminalId, orderNumber: sale.number, items, reason: reasonText, expectedValue: value, approval: a })
       if (!res.ok) return data.error || 'Not approved.'
-      onExchange(credit(a)); return null
+      if (resumed) dropHeld(resumed); onExchange(credit(a)); return null
     })
   }
 
@@ -139,8 +175,16 @@ export default function ReturnDialog({ terminalId, rate, lbpStep, approvalCents,
       {!sale ? (
         <form className={s.form} onSubmit={find}>
           <label className={s.field}>Receipt number, or the customer&apos;s phone<input autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder="e.g. 1042 or 70 123 456"/></label>
+          {notice ? <p className={s.hint} role="status">{notice}</p> : null}
           <p className={s.payError} role="alert">{error}</p>
           <button type="submit" className={s.charge} disabled={!query.trim() || finding}>{finding ? 'Looking…' : 'Find the sale'}</button>
+          {held.length ? (<>
+            <h3 className={s.field} style={{ margin: '8px 0 0' }}>Held returns ({held.length})</h3>
+            <div className={s.options} role="group" aria-label="Held returns">{held.map(h => <div key={h.id} className={s.heldRow}>
+              <button type="button" className={s.option} onClick={() => resume(h)} disabled={finding}><span>#{h.number} · {h.summary || 'nothing chosen'}</span><span><strong>{usdText(h.value)}</strong><small className={s.stock}>held {when(new Date(h.savedAt).toISOString())}</small></span></button>
+              <button type="button" className={s.remove} onClick={() => dropHeld(h.id)} aria-label={`Delete held return on sale #${h.number}`}><Trash2 size={16}/></button>
+            </div>)}</div>
+          </>) : null}
           {found ? (
             <div className={s.options} aria-label="Sales with this phone number">
               {found.map(f => <button key={f.number} type="button" className={s.option} onClick={() => load(f.number)}><span>#{f.number} · {when(f.createdAt)}</span><span><strong>{usdText(f.total)}</strong><small className={s.stock}>{f.lines} line{f.lines === 1 ? '' : 's'}{f.paymentStatus === 'REFUNDED' ? ' · refunded' : f.paymentStatus === 'PARTIALLY_REFUNDED' ? ' · partly refunded' : ''}</small></span></button>)}
@@ -185,7 +229,8 @@ export default function ReturnDialog({ terminalId, rate, lbpStep, approvalCents,
           </>) : null}
           <p className={s.payError} role="alert">{error}</p>
           <div className={s.confirmRow}>
-            <button type="button" className={s.secondary} onClick={() => { setSale(null); setError('') }} disabled={busy}>Another sale</button>
+            <button type="button" className={s.secondary} onClick={() => { setSale(null); setResumed(''); setError('') }} disabled={busy}>Another sale</button>
+            <button type="button" className={s.secondary} onClick={hold} disabled={busy || unsure || !chosen.length} title={!chosen.length ? 'Choose what comes back first' : undefined}><PauseCircle size={16} aria-hidden="true"/> Hold</button>
             <button type="button" className={s.secondary} onClick={exchange} disabled={!ready || unsure || hasExchange} title={hasExchange ? 'The cart already has an exchange' : undefined}><ArrowLeftRight size={16} aria-hidden="true"/> Exchange for new items</button>
           </div>
           <button type="button" className={s.charge} onClick={refund} disabled={!ready}><Undo2 size={18} aria-hidden="true"/> {busy ? 'Recording…' : `Refund ${method === 'CASH_LBP' && rate ? lbpText(refundLbp) : usdText(value)} · ${MONEY_LABEL[method]}`}</button>

@@ -5,7 +5,8 @@ import { routeError } from '@/lib/api-error'
 import { audit } from '@/lib/audit'
 import { json } from '@/lib/utils'
 import { UserError } from '@/lib/user-error'
-import { createPosSale, discountLimitFor, getDiscountLimit, saleStatus } from '@/lib/pos'
+import { createPosSale, getDiscountLimit, saleStatus } from '@/lib/pos'
+import { discountLimitForUser } from '@/lib/pos-staff'
 
 // Records a sale rung up at the POS (lib/pos.ts). Safe to send again: the POS's reference for the sale, bound to its
 // cashier and till, makes a retry return the order already recorded instead of a second one.
@@ -18,7 +19,7 @@ export async function POST(req: Request) {
     cashierId = cashier.id
     const body = await req.json()
     clientRef = body?.clientRef
-    const { order, replay, ...made } = await createPosSale(cashier, body, { canDiscount: hasPermission(cashier, 'pos.discount'), discountLimit: discountLimitFor(cashier, await getDiscountLimit()), canApprove: hasPermission(cashier, 'pos.approve') })
+    const { order, replay, ...made } = await createPosSale(cashier, body, { canDiscount: hasPermission(cashier, 'pos.discount'), discountLimit: await discountLimitForUser(cashier, await getDiscountLimit()), canApprove: hasPermission(cashier, 'pos.approve') })
     if (!replay) await audit(cashier.id, 'pos.sale', 'Order', order.id, { orderNumber: order.orderNumber, total: order.grandTotal, discount: order.discountTotal, paymentMethod: order.paymentMethod, terminalId: order.terminalId })
     const tenders = order.tendersJson ? JSON.parse(order.tendersJson) : null
     // Gift cards sold on this sale: their codes, for the customer (also on the receipt). A retry finds the same cards.

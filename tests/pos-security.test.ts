@@ -120,5 +120,35 @@ describe('POS security (every route)', () => {
     assert.match(r, /const NOT_MONEY = new Set\(\['ON_ACCOUNT', 'COINS'\]\)/)
     assert.match(r, /if \(nowOther > paidOther - backOther\) throw userError/)
   })
-})
 
+  it('per-employee settings, void history and held returns: enforced on the server, never trusting the screen', () => {
+    // The personal discount limit is used wherever the shop's was, and the owner stays unlimited.
+    for (const path of ['app/api/pos/cart/route.ts', 'app/api/pos/sale/route.ts']) assert.match(read(path), /discountLimit: await discountLimitForUser\(cashier, await getDiscountLimit\(\)\)/, path)
+    assert.match(read('app/pos/page.tsx'), /await discountLimitForUser\(user, limit\)/)
+    const st = read('lib/pos-staff.ts')
+    assert.match(st, /if \(user\.role === 'SUPER_ADMIN'\) return null/)
+    assert.match(st, /role: \{ not: 'CUSTOMER' \}/)
+    // A register a person is not allowed to open is refused by the server, not only hidden on the screen.
+    assert.match(read('lib/pos-shift.ts'), /if \(!\(await mayUseRegister\(cashierId, registerId\)\)\) throw userError/)
+    assert.match(read('app/api/pos/session/route.ts'), /registers\.filter\(r => !own\.registers\.length \|\| own\.registers\.includes\(r\.id\)\)/)
+    const admin = read('app/api/admin/pos/staff/route.ts')
+    assert.match(admin, /export async function GET[\s\S]*?await requirePermission\('settings\.view'\)/)
+    assert.match(admin, /export async function POST[\s\S]*?await requirePermission\('settings\.manage'\)[\s\S]*?audit\(actor\.id, 'pos\.staff_settings'/)
+    // Voids: priced on the server, recorded once, rate-limited, and no stock or money moves.
+    const v = read('lib/pos-voids.ts')
+    assert.match(v, /const unitPrice = v\?\.price \?\? p\.basePrice/)
+    assert.doesNotMatch(v, /i\?\.unitPrice|i\.unitPrice|inventory|payment/i)
+    assert.match(v, /clientRef: \{ startsWith: `\$\{ref\}:` \}/)
+    const route = read('app/api/pos/void/route.ts')
+    assert.match(route, /await requirePermission\('pos\.sell'\)[\s\S]*consumeDurableRateLimit\(`pos-void:\$\{cashier\.id\}`/)
+    assert.match(read('app/admin/pos/voids/page.tsx'), /await requirePermission\('reports\.view'\)/)
+    // The POS keeps voids it could not send and sends them later; a held return keeps no customer details.
+    const till = read('components/pos-till.tsx')
+    assert.match(till, /if \(next < line\.quantity\) reportVoid\(/)
+    assert.match(till, /reportVoid\('CART_CLEARED'/); assert.match(till, /reportVoid\('HELD_DISCARDED'/)
+    const ret = read('components/pos-returns.tsx')
+    assert.match(ret, /type HeldReturn = \{ id: string; number: string; counts: .*?\}>; reason: string; other: string; method: RefundMethod; summary: string; value: number; savedAt: number \}/)
+    assert.doesNotMatch(ret.match(/type HeldReturn = [^\n]+/)![0], /phone|email|name:/)
+    assert.match(ret, /Math\.min\(c\.quantity, l\.quantity - l\.returned\)/)
+  })
+})

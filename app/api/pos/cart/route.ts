@@ -2,7 +2,8 @@ import { requirePermission } from '@/lib/auth'
 import { hasPermission } from '@/lib/permissions'
 import { routeError } from '@/lib/api-error'
 import { json } from '@/lib/utils'
-import { discountLimitFor, getDiscountLimit, priceCart } from '@/lib/pos'
+import { getDiscountLimit, priceCart } from '@/lib/pos'
+import { discountLimitForUser } from '@/lib/pos-staff'
 import { approverFor } from '@/lib/pos-approval'
 import { saleCustomer } from '@/lib/pos-balances'
 
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
   try {
     const cashier = await requirePermission('pos.sell')
     const body = await req.json()
-    const opts = { canDiscount: hasPermission(cashier, 'pos.discount'), discountLimit: discountLimitFor(cashier, await getDiscountLimit()) }
+    const opts = { canDiscount: hasPermission(cashier, 'pos.discount'), discountLimit: await discountLimitForUser(cashier, await getDiscountLimit()) }
     // A discount code is checked here too (docs/pos-coupons-loyalty-2026-12.md), for the customer on the sale.
     const account = body?.coupon ? await saleCustomer(body?.customer?.accountId) : null
     const extra = { coupon: body?.coupon, customer: { userId: account?.id ?? null, phone: String(body?.customer?.phone ?? '').trim() || null, email: String(body?.customer?.email ?? '').trim().toLowerCase() || null } }

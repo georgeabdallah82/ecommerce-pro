@@ -111,7 +111,7 @@ export default function AdminPosDay({ initialDay, today }: { initialDay: string;
 
         <section className={`${ui.card} ${s.card}`}>
           <h2 className={s.h2}>Shifts and drawers</h2>
-          {r.shifts.length ? <div className={ui.tableWrap}><table className={ui.table}>
+          {r.shifts.length ? <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Shifts and drawers"><table className={ui.table}>
             <caption className={ui.srOnly}>Shifts and drawers</caption>
             <thead><tr><th scope="col">Register</th><th scope="col">Cashier</th><th scope="col">Open</th><th scope="col">Sales</th><th scope="col">Net</th><th scope="col">Expected</th><th scope="col">Counted</th><th scope="col">Difference</th></tr></thead>
             <tbody>{r.shifts.map(x => <tr key={x.id}>
@@ -128,14 +128,14 @@ export default function AdminPosDay({ initialDay, today }: { initialDay: string;
         <div className={s.twoCol}>
           <section className={`${ui.card} ${s.card}`}>
             <h2 className={s.h2}>Cashiers</h2>
-            {r.summary.cashiers.length ? <div className={ui.tableWrap}><table className={ui.table}><caption className={ui.srOnly}>Cashiers</caption>
+            {r.summary.cashiers.length ? <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Cashiers"><table className={ui.table}><caption className={ui.srOnly}>Cashiers</caption>
               <thead><tr><th scope="col">Cashier</th><th scope="col">Sales</th><th scope="col">Discounts</th><th scope="col">Returns</th><th scope="col">Net</th></tr></thead>
               <tbody>{r.summary.cashiers.map(x => <tr key={x.name}><td>{x.name}</td><td>{x.sales}</td><td>{m(x.discounts)}</td><td>{x.refundCount ? `${x.refundCount} · −${m(x.refunds)}` : '0'}</td><td>{m(x.net)}</td></tr>)}</tbody>
             </table></div> : <p className={ui.muted}>No sales.</p>}
           </section>
           <section className={`${ui.card} ${s.card}`}>
             <h2 className={s.h2}>Registers</h2>
-            {r.summary.registers.length ? <div className={ui.tableWrap}><table className={ui.table}><caption className={ui.srOnly}>Registers</caption>
+            {r.summary.registers.length ? <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Registers"><table className={ui.table}><caption className={ui.srOnly}>Registers</caption>
               <thead><tr><th scope="col">Register</th><th scope="col">Sales</th><th scope="col">Returns</th><th scope="col">Net</th></tr></thead>
               <tbody>{r.summary.registers.map(x => <tr key={x.name}><td>{x.name}</td><td>{x.sales}</td><td>{x.refundCount ? `${x.refundCount} · −${m(x.refunds)}` : '0'}</td><td>{m(x.net)}</td></tr>)}</tbody>
             </table></div> : <p className={ui.muted}>No sales.</p>}
@@ -151,7 +151,7 @@ export default function AdminPosDay({ initialDay, today }: { initialDay: string;
 
         <section className={`${ui.card} ${s.card}`}>
           <h2 className={s.h2}>Every sale ({r.sales.length})</h2>
-          {r.sales.length ? <div className={ui.tableWrap}><table className={`${ui.table} ${s.dense}`}><caption className={ui.srOnly}>Every sale</caption>
+          {r.sales.length ? <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Every sale"><table className={`${ui.table} ${s.dense}`}><caption className={ui.srOnly}>Every sale</caption>
             <thead><tr><th scope="col">Time</th><th scope="col">Sale</th><th scope="col">Cashier</th><th scope="col">Items</th><th scope="col">Paid by</th><th scope="col">Total</th></tr></thead>
             <tbody>{r.sales.map(x => <tr key={x.id}>
               <td>{at(x.at)}</td>
@@ -169,7 +169,7 @@ export default function AdminPosDay({ initialDay, today }: { initialDay: string;
 
         <section className={`${ui.card} ${s.card}`}>
           <h2 className={s.h2}>Returns ({r.returns.length})</h2>
-          {r.returns.length ? <div className={ui.tableWrap}><table className={`${ui.table} ${s.dense}`}><caption className={ui.srOnly}>Returns</caption>
+          {r.returns.length ? <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Returns"><table className={`${ui.table} ${s.dense}`}><caption className={ui.srOnly}>Returns</caption>
             <thead><tr><th scope="col">Time</th><th scope="col">Sale</th><th scope="col">Cashier</th><th scope="col">Items</th><th scope="col">Refunded by</th><th scope="col">Refund</th></tr></thead>
             <tbody>{r.returns.map(x => <tr key={x.id}>
               <td>{at(x.at)}</td><td>#{x.orderNumber ?? '?'}<br/><small className={ui.muted}>{x.reason}</small></td>
@@ -193,8 +193,14 @@ export default function AdminPosDay({ initialDay, today }: { initialDay: string;
         </div>
 
         <section className={`${ui.card} ${s.card}`}>
+          <h2 className={s.h2}>Voids ({r.voids.totals.count})</h2>
+          <p className={ui.muted} style={{ margin: 0 }}>Items taken out of a sale before it was paid. Nothing was charged.{r.voids.totals.count ? <> <Link className={ui.textLink} href={`/admin/pos/voids?from=${r.day}&to=${r.day}`}>See each one</Link></> : null}</p>
+          {r.voids.byCashier.length ? <ul className={s.list}>{r.voids.byCashier.map(x => <li key={x.cashierId}><span>{x.cashier} · {x.count} void{x.count === 1 ? '' : 's'}, {x.items} item{x.items === 1 ? '' : 's'}</span><strong>{m(x.value)}</strong></li>)}</ul> : <p className={ui.muted}>None.</p>}
+        </section>
+
+        <section className={`${ui.card} ${s.card}`}>
           <h2 className={s.h2}>Products</h2>
-          {r.summary.products.length ? <div className={ui.tableWrap}><table className={`${ui.table} ${s.dense}`}><caption className={ui.srOnly}>Products</caption>
+          {r.summary.products.length ? <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Products"><table className={`${ui.table} ${s.dense}`}><caption className={ui.srOnly}>Products</caption>
             <thead><tr><th scope="col">Product</th><th scope="col">Sold</th><th scope="col">Returned</th><th scope="col">Net</th><th scope="col">Profit</th></tr></thead>
             <tbody>{r.summary.products.map(x => <tr key={x.name}><td>{x.name}</td><td>{x.units}</td><td>{x.returned}</td><td>{m(x.net)}</td><td>{x.profit === null ? '—' : m(x.profit)}</td></tr>)}</tbody>
           </table></div> : <p className={ui.muted}>No sales.</p>}

@@ -17,9 +17,11 @@ const TITLES: Record<HistoryKind, { title: string; intro: string; empty: string 
   invoices: { title: 'Closed invoices', intro: 'Every sale made at the POS, newest first.', empty: 'No sales in these dates.' },
   returns: { title: 'Closed returns', intro: 'Every return and refund given at the POS, newest first.', empty: 'No returns in these dates.' },
   payments: { title: 'Payments', intro: 'Every payment taken and every refund given at the POS, one line each, with totals by method.', empty: 'No payments in these dates.' },
+  voids: { title: 'Void history', intro: 'Items taken out of a sale before it was paid: removed, fewer, the sale cleared, a held sale deleted. Nothing was charged; the value is the shop price at the time.', empty: 'Nothing was voided in these dates.' },
   activity: { title: 'Manager activity', intro: 'Everything a manager approved or did at the POS: discounts above the limit, price changes, refunds, cash out, drawer differences, shifts they ended, rate and register changes, PINs.', empty: 'No manager activity in these dates.' },
 }
 const KIND_LABEL: Record<string, string> = { discount: 'Discount', price: 'Price change', refund: 'Refund', cash: 'Cash out', end_shift: 'Ended a shift', drawer: 'Drawer difference', rate: 'Exchange rate', setup: 'POS setup' }
+const VOID_LABEL: Record<string, string> = { LINE_REMOVED: 'Item removed', QTY_REDUCED: 'Quantity lowered', CART_CLEARED: 'Sale cleared', HELD_DISCARDED: 'Held sale deleted' }
 const METHODS = ['CASH', 'CASH_LBP', 'CARD', 'BANK_TRANSFER', 'GIFT_CARD', 'STORE_CREDIT', 'EXCHANGE']
 const PAGE = 100
 
@@ -66,6 +68,7 @@ export default function AdminPosHistory({ list, today, initial }: { list: Histor
     const d = (c: number | null | undefined) => c === null || c === undefined ? '' : Math.round(c) / 100
     if (list === 'invoices') return [['Time', 'Sale', 'Cashier', 'Register', 'Customer', 'Items', 'Units', 'Subtotal', 'Discount', 'Total', 'Paid by', 'Status', 'Discount approved by', 'Price changes'], ...rows.map(x => [at(x.at), x.number, x.cashier ?? '', x.register ?? '', x.customer ? (x.customer.name || x.customer.email || '') : '', x.items.map((i: any) => `${i.quantity} × ${i.name}`).join('; '), x.units, d(x.subtotal), d(x.discount), d(x.total), paid(x.tenders), x.status, x.discountApprovedBy ?? '', x.overrides.map((o: any) => `${o.name} (${o.reason})`).join('; ')] as Cell[])]
     if (list === 'returns') return [['Time', 'Sale', 'Cashier', 'Register', 'Items', 'Reason', 'Refunded by', 'Approved by', 'Refund'], ...rows.map(x => [at(x.at), x.orderNumber ?? '', x.cashier ?? '', x.register ?? '', x.items.map((i: any) => `${i.quantity} × ${i.name}${i.condition === 'DAMAGED' ? ' (damaged)' : ''}`).join('; '), x.reason, paid(x.refund), x.approvedBy ?? '', d(x.amount)] as Cell[])]
+    if (list === 'voids') return [['Time', 'Type', 'Cashier', 'Register', 'Item', 'SKU', 'Quantity', 'Unit price', 'Value'], ...rows.map(x => [at(x.at), VOID_LABEL[x.kind] ?? x.kind, x.cashier, x.register ?? '', x.name, x.sku ?? '', x.quantity, d(x.unitPrice), d(x.value)] as Cell[])]
     if (list === 'payments') return [['Time', 'Type', 'Sale', 'Cashier', 'Register', 'Customer', 'Method', 'Amount', 'Pounds (LBP)'], ...rows.map(x => [at(x.at), x.type, x.sale ?? '', x.cashier ?? '', x.register ?? '', x.customer ?? '', MONEY_LABEL[x.method] ?? x.method, d(x.amount), x.lbp ?? ''] as Cell[])]
     return [['Time', 'Type', 'What', 'Cashier', 'Manager', 'Amount'], ...rows.map(x => [at(x.at), KIND_LABEL[x.kind] ?? x.kind, x.what, x.cashier ?? '', x.approvedBy ?? '', d(x.amount)] as Cell[])]
   }
@@ -89,9 +92,9 @@ export default function AdminPosHistory({ list, today, initial }: { list: Histor
           <label><span className={ui.fieldLabel}>To</span><input type="date" className={`${ui.input} ${ui.inputCompact}`} value={f.to} min={f.from} max={today} onChange={e => e.target.value && change({ to: e.target.value })}/></label>
           <label><span className={ui.fieldLabel}>{list === 'activity' ? 'Person' : 'Cashier'}</span><select className={`${ui.selectCompact}`} value={f.cashier} onChange={e => change({ cashier: e.target.value })}><option value="">Everyone</option>{(data?.options.cashiers ?? (f.cashier ? [f.cashier] : [])).map((c: string) => <option key={c} value={c}>{c}</option>)}</select></label>
           {list !== 'activity' ? <label><span className={ui.fieldLabel}>Register</span><select className={`${ui.selectCompact}`} value={f.register} onChange={e => change({ register: e.target.value })}><option value="">All</option>{(data?.options.registers ?? (f.register ? [f.register] : [])).map((c: string) => <option key={c} value={c}>{c}</option>)}</select></label> : null}
-          {list !== 'activity' ? <label><span className={ui.fieldLabel}>{list === 'returns' ? 'Refunded by' : 'Paid by'}</span><select className={`${ui.selectCompact}`} value={f.method} onChange={e => change({ method: e.target.value })}><option value="">Any</option>{METHODS.map(x => <option key={x} value={x}>{MONEY_LABEL[x] ?? x}</option>)}</select></label>
-            : <label><span className={ui.fieldLabel}>Type</span><select className={`${ui.selectCompact}`} value={f.type} onChange={e => change({ type: e.target.value })}><option value="">Everything</option>{Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>}
-          <label className={s.grow}><span className={ui.fieldLabel}>Search</span><input type="search" className={`${ui.input} ${ui.inputCompact}`} value={search} onChange={e => setSearch(e.target.value)} placeholder={list === 'invoices' ? 'Sale number, customer, product' : list === 'activity' ? 'Words in the entry' : 'Sale number'}/></label>
+          {list !== 'activity' && list !== 'voids' ? <label><span className={ui.fieldLabel}>{list === 'returns' ? 'Refunded by' : 'Paid by'}</span><select className={`${ui.selectCompact}`} value={f.method} onChange={e => change({ method: e.target.value })}><option value="">Any</option>{METHODS.map(x => <option key={x} value={x}>{MONEY_LABEL[x] ?? x}</option>)}</select></label>
+            : <label><span className={ui.fieldLabel}>Type</span><select className={`${ui.selectCompact}`} value={f.type} onChange={e => change({ type: e.target.value })}><option value="">Everything</option>{Object.entries(list === 'voids' ? VOID_LABEL : KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>}
+          <label className={s.grow}><span className={ui.fieldLabel}>Search</span><input type="search" className={`${ui.input} ${ui.inputCompact}`} value={search} onChange={e => setSearch(e.target.value)} placeholder={list === 'invoices' ? 'Sale number, customer, product' : list === 'activity' ? 'Words in the entry' : list === 'voids' ? 'Product or SKU' : 'Sale number'}/></label>
         </div>
         <div className={s.quick}>{[['Today', 0, 0], ['Yesterday', -1, -1], ['Last 7 days', -6, 0], ['Last 30 days', -29, 0]].map(([label, a, b]) => <button key={label as string} type="button" className={`${ui.btn} ${ui.btnGhost} ${ui.btnSmall}`} onClick={() => change({ from: shiftDay(today, a as number), to: shiftDay(today, b as number) })}>{label}</button>)}</div>
       </section>
@@ -112,6 +115,10 @@ export default function AdminPosHistory({ list, today, initial }: { list: Histor
             <div className={`${ui.card} ${s.kpi}`}><span className={ui.muted}>Taken</span><strong>{m(data.totals.taken)}</strong><small className={ui.muted}>{rows.filter(x => x.amount > 0).length} payment{rows.filter(x => x.amount > 0).length === 1 ? '' : 's'}</small></div>
             <div className={`${ui.card} ${s.kpi}`}><span className={ui.muted}>Refunded</span><strong>{data.totals.refunded ? `−${m(data.totals.refunded)}` : m(0)}</strong><small className={ui.muted}>{rows.filter(x => x.amount < 0).length} refund{rows.filter(x => x.amount < 0).length === 1 ? '' : 's'}</small></div>
             <div className={`${ui.card} ${s.kpi}`}><span className={ui.muted}>Net</span><strong>{m(data.totals.net)}</strong><small className={ui.muted}>after refunds</small></div>
+          </> : list === 'voids' ? <>
+            <div className={`${ui.card} ${s.kpi}`}><span className={ui.muted}>Voids</span><strong>{data.totals.count}</strong><small className={ui.muted}>{data.totals.items} item{data.totals.items === 1 ? '' : 's'} taken out</small></div>
+            <div className={`${ui.card} ${s.kpi}`}><span className={ui.muted}>Value</span><strong>{m(data.totals.value)}</strong><small className={ui.muted}>at the shop price</small></div>
+            <div className={`${ui.card} ${s.kpi}`}><span className={ui.muted}>Most by</span><strong>{Object.entries(data.totals.byCashier as Record<string, any>).sort((a, b) => b[1].value - a[1].value)[0]?.[0] ?? '—'}</strong><small className={ui.muted}>{Object.keys(data.totals.byCashier).length} cashier{Object.keys(data.totals.byCashier).length === 1 ? '' : 's'}</small></div>
           </> : <>
             <div className={`${ui.card} ${s.kpi}`}><span className={ui.muted}>Entries</span><strong>{data.totals.count}</strong><small className={ui.muted}>{Object.entries(data.totals.byKind as Record<string, number>).map(([k, v]) => `${v} ${(KIND_LABEL[k] ?? k).toLowerCase()}`).join(' · ') || 'none'}</small></div>
           </>}
@@ -120,7 +127,7 @@ export default function AdminPosHistory({ list, today, initial }: { list: Histor
         {list === 'payments' && Object.keys(data.totals.byMethod).length ? (
           <section className={`${ui.card} ${s.card}`}>
             <h2 className={s.h2}>By method</h2>
-            <div className={ui.tableWrap}><table className={ui.table}><caption className={ui.srOnly}>Totals by payment method</caption>
+            <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Totals by payment method"><table className={ui.table}><caption className={ui.srOnly}>Totals by payment method</caption>
               <thead><tr><th scope="col">Method</th><th scope="col">Lines</th><th scope="col">Taken</th><th scope="col">Refunded</th><th scope="col">Net</th></tr></thead>
               <tbody>{Object.entries(data.totals.byMethod as Record<string, any>).map(([k, v]) => <tr key={k}><td>{MONEY_LABEL[k] ?? k}</td><td>{v.count}</td><td>{m(v.taken)}{k === 'CASH_LBP' && v.lbp ? <><br/><small className={ui.muted}>{lbp(v.lbp)} net</small></> : null}</td><td>{v.refunded ? `−${m(v.refunded)}` : '—'}</td><td><strong>{m(v.net)}</strong></td></tr>)}</tbody>
             </table></div>
@@ -129,7 +136,7 @@ export default function AdminPosHistory({ list, today, initial }: { list: Histor
 
         <section className={`${ui.card} ${s.card}`}>
           <h2 className={s.h2}>{t.title} ({rows.length})</h2>
-          {!rows.length ? <p className={ui.muted}>{t.empty}</p> : <div className={ui.tableWrap}><table className={`${ui.table} ${s.dense}`}><caption className={ui.srOnly}>{t.title}</caption>
+          {!rows.length ? <p className={ui.muted}>{t.empty}</p> : <div className={ui.tableWrap} tabIndex={0} role="region" aria-label={t.title}><table className={`${ui.table} ${s.dense}`}><caption className={ui.srOnly}>{t.title}</caption>
             {list === 'invoices' ? <>
               <thead><tr><th scope="col">Time</th><th scope="col">Sale</th><th scope="col">Cashier</th><th scope="col">Items</th><th scope="col">Paid by</th><th scope="col">Total</th></tr></thead>
               <tbody>{rows.slice(0, shown).map(x => <tr key={x.id}>
@@ -154,6 +161,14 @@ export default function AdminPosHistory({ list, today, initial }: { list: Histor
                 <td>{x.cashier ?? '—'}{x.register ? <><br/><small className={ui.muted}>{x.register}</small></> : null}</td>
                 <td>{MONEY_LABEL[x.method] ?? x.method}</td>
                 <td><strong className={x.amount < 0 ? s.short : undefined}>{x.amount < 0 ? `−${m(-x.amount)}` : m(x.amount)}</strong>{x.lbp ? <><br/><small className={ui.muted}>{x.lbp < 0 ? '−' : ''}{lbp(Math.abs(x.lbp))}</small></> : null}</td>
+              </tr>)}</tbody>
+            </> : list === 'voids' ? <>
+              <thead><tr><th scope="col">Time</th><th scope="col">Type</th><th scope="col">Cashier</th><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col">Value</th></tr></thead>
+              <tbody>{rows.slice(0, shown).map(x => <tr key={x.id}>
+                <td>{at(x.at)}</td><td>{VOID_LABEL[x.kind] ?? x.kind}</td>
+                <td>{x.cashier}{x.register ? <><br/><small className={ui.muted}>{x.register}</small></> : null}</td>
+                <td>{x.name}{x.sku ? <><br/><small className={ui.muted}>{x.sku}</small></> : null}</td>
+                <td>{x.quantity} × {m(x.unitPrice)}</td><td><strong>{m(x.value)}</strong></td>
               </tr>)}</tbody>
             </> : <>
               <thead><tr><th scope="col">Time</th><th scope="col">Type</th><th scope="col">What</th><th scope="col">Cashier</th><th scope="col">Manager</th><th scope="col">Amount</th></tr></thead>

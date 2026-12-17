@@ -41,7 +41,7 @@ export default async function PosHub() {
       { label: 'Manager PIN', href: '/admin/pos/setup#pin', note: 'Your PIN for approvals', need: 'pos.approve' },
       { label: 'POS settings', href: '/admin/pos/setup#settings', note: 'Discount limit, drawer tolerance, returns approval', need: 'settings.view' },
       { label: 'Receipt', href: '/admin/pos/setup#receipt', note: 'What the receipt shows', need: 'settings.view' },
-      { label: 'Employees', href: '/admin/users', note: 'Staff and the Cashier role', need: 'users.view' },
+      { label: 'Employees', href: '/admin/pos/staff', note: 'Who sells; their discount limit and registers', need: 'settings.view' },
       { label: 'Barcodes and labels', href: '/admin/inventory/labels', note: 'Shop barcodes and shelf labels', need: 'inventory.view' },
       { label: 'Gift cards', href: '/admin/gift-cards', note: 'Cards sold, balances', need: 'giftCards.view' },
     ] },
@@ -52,7 +52,7 @@ export default async function PosHub() {
       { label: 'Payments', href: '/admin/pos/payments', note: 'Each payment and refund, totals by method', need: 'reports.view' },
       { label: 'Held sales', note: 'Kept on each POS (Hold / Held)' },
       { label: 'On-account customers', href: '/admin/pos/accounts', note: 'Who pays later, what they owe, how old', need: ['customers.view', 'reports.view'] },
-      { label: 'Held returns', note: 'Planned', planned: true },
+      { label: 'Held returns', href: host ? `https://${host}/pos` : undefined, external: true, note: 'On the POS: Return › Hold; kept on that POS for a day' },
       { label: 'Loyalty program', href: '/admin/pos/setup#settings', note: 'Coins earned per $1; spent at the POS or online', need: 'settings.view' },
       { label: 'Discount codes', href: '/admin/coupons', note: 'The same codes work online and at the POS', need: 'coupons.view' },
     ] },
@@ -61,7 +61,7 @@ export default async function PosHub() {
       { label: 'POS sales report', href: '/admin/reports', note: 'Reports › POS: totals, profit, cashiers, hours, products', need: 'reports.view' },
       { label: 'Manager activity', href: '/admin/pos/activity', note: 'Approvals and changes, any dates', need: 'reports.view' },
       { label: 'Staff activity log', href: '/admin/activity', note: 'Everything staff did in the admin', need: 'activity.view' },
-      { label: 'Void history', note: 'Planned', planned: true },
+      { label: 'Void history', href: '/admin/pos/voids', note: 'Items taken out of a sale before payment', need: 'reports.view' },
     ] },
   ]
 

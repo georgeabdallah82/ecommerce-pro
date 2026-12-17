@@ -9,7 +9,8 @@ import { adminBrandCss } from '@/lib/admin-accent'
 import { appearanceSettingKey, parseAppearance } from '@/lib/admin-appearance'
 import { AdminAppearanceProvider } from '@/components/admin-appearance'
 import PosTill from '@/components/pos-till'
-import { discountLimitFor, getDiscountLimit } from '@/lib/pos'
+import { getDiscountLimit } from '@/lib/pos'
+import { discountLimitForUser } from '@/lib/pos-staff'
 import ui from '@/components/admin-ui.module.css'
 // The POS wears the admin's own look (docs/pos-retail-2026-12.md): the admin's tokens and Liquid Glass, the store's
 // brand colour, and each staff member's Appearance (light or dark, glass level), saved per person as in the admin.
@@ -29,6 +30,7 @@ export default async function PosPage() {
     db.setting.findUnique({ where: { key: appearanceSettingKey(user.id) } }).catch(() => null),
   ])
   const theme = themeState?.theme as any
+  const personalLimit = await discountLimitForUser(user, limit)
   const brandCss = theme ? adminBrandCss(theme.colors) : ''
   const appearance = parseAppearance(appearanceRow?.value)
   const storeName = String(theme?.brandName || 'Shop').trim()
@@ -49,5 +51,5 @@ export default async function PosPage() {
       </main>
     )
   }
-  return shell(<PosTill cashierId={user.id} cashierName={user.name?.trim() || user.email} storeName={storeName} logoUrl={theme?.logoUrl || null} logoDarkUrl={theme?.logoUrlDark || null} currency={currency} canDiscount={hasPermission(user, 'pos.discount')} discountLimit={discountLimitFor(user, limit)} canApprove={hasPermission(user, 'pos.approve')}/>)
+  return shell(<PosTill cashierId={user.id} cashierName={user.name?.trim() || user.email} storeName={storeName} logoUrl={theme?.logoUrl || null} logoDarkUrl={theme?.logoUrlDark || null} currency={currency} canDiscount={hasPermission(user, 'pos.discount')} discountLimit={personalLimit} canApprove={hasPermission(user, 'pos.approve')}/>)
 }

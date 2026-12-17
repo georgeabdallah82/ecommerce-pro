@@ -1,4 +1,5 @@
 import { db } from '@/lib/prisma'
+import { voidsBetween } from '@/lib/pos-voids'
 import { userError } from '@/lib/user-error'
 import { POS_CHANNEL } from '@/lib/pos-math'
 import { MOVEMENT_TYPES, shiftReport } from '@/lib/pos-shift'
@@ -173,12 +174,14 @@ export async function posDayReport(day: string) {
   if (!DAY_RE.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00Z`))) throw userError('Choose a day.')
   const timezone = await getStoreTimezone()
   const since = zonedMidnight(day, timezone), until = zonedMidnight(addCalendarDays(day, 1), timezone)
-  const [summary, activity, shiftRows, rates] = await Promise.all([
+  const [summary, activity, shiftRows, rates, voids] = await Promise.all([
     tillReport({ since, until }),
     loadActivity({ since, until }, 'admin'),
     // Every shift that was open at any time that day, also one that started the day before or is still open.
     db.posShift.findMany({ where: { openedAt: { lt: until }, OR: [{ closedAt: null }, { closedAt: { gte: since } }] }, orderBy: { openedAt: 'asc' }, select: { id: true } }),
     db.posExchangeRate.findMany({ where: { effectiveAt: { gte: since, lt: until } }, orderBy: { effectiveAt: 'asc' } }),
+    // Items taken out of sales before payment (docs/pos-staff-voids-2026-12.md): totals and who.
+    voidsBetween(since, until, { take: 1 }),
   ])
   const shiftReports = (await Promise.all(shiftRows.map(s => shiftReport(s.id)))).filter(Boolean) as NonNullable<Awaited<ReturnType<typeof shiftReport>>>[]
   const setters = [...new Set(rates.map(r => r.setById))]
@@ -206,7 +209,7 @@ export async function posDayReport(day: string) {
     ...rateChanges.map(r => ({ at: r.at, kind: 'rate', text: `Rate set to ${r.lbpPerUsd.toLocaleString('en-US')} LBP/$${r.by ? ` by ${r.by}` : ''}`, amount: null })),
   ].sort((a, b) => a.at.localeCompare(b.at))
 
-  return { day, timezone, currency: summary.currency, since: since.toISOString(), until: until.toISOString(), summary, totals: activity.totals, shifts, sales: activity.sales, returns: activity.returns, movements: activity.movements, accountPayments: activity.accountPayments, approvals, rateChanges, timeline }
+  return { voids: { totals: voids.totals, byCashier: voids.byCashier }, day, timezone, currency: summary.currency, since: since.toISOString(), until: until.toISOString(), summary, totals: activity.totals, shifts, sales: activity.sales, returns: activity.returns, movements: activity.movements, accountPayments: activity.accountPayments, approvals, rateChanges, timeline }
 }
 
 const iso = (d: Date | string | null | undefined) => d ? new Date(d).toISOString() : null

@@ -4,12 +4,13 @@ import { getStoreTimezone } from '@/lib/store-timezone'
 import { addCalendarDays, zonedMidnight } from '@/lib/admin-datetime'
 import { DAY_RE, activityTotals, approvalsOf, loadActivity, type ApprovalKind } from '@/lib/pos-activity'
 import { differenceCents } from '@/lib/pos-shift'
+import { voidsBetween } from '@/lib/pos-voids'
 
 // Admin › POS: closed invoices, closed returns, payments and the manager activity log over any dates
 // (docs/pos-hub-2026-12.md). Read only, reports.view. Built on the same rows as the day report (lib/pos-activity.ts),
 // so a day here and the day report always agree.
 export const HISTORY_MAX_DAYS = 92
-export const HISTORY_KINDS = ['invoices', 'returns', 'payments', 'activity'] as const
+export const HISTORY_KINDS = ['invoices', 'returns', 'payments', 'activity', 'voids'] as const
 export type HistoryKind = typeof HISTORY_KINDS[number]
 export type HistoryFilter = { from: string; to: string; cashier?: string; register?: string; method?: string; kind?: string; q?: string }
 
@@ -29,6 +30,16 @@ export async function posHistory(kind: HistoryKind, f: HistoryFilter) {
   historyRange(f.from, f.to)
   const timezone = await getStoreTimezone()
   const since = zonedMidnight(f.from, timezone), until = zonedMidnight(addCalendarDays(f.to, 1), timezone)
+  // Void history (docs/pos-staff-voids-2026-12.md): items taken out of a sale before it was paid.
+  if (kind === 'voids') {
+    const v = await voidsBetween(since, until, { take: 5000 })
+    const q = norm(f.q)
+    const options = { cashiers: [...new Set(v.rows.map(r => r.cashier))].sort(), registers: [...new Set(v.rows.map(r => r.register).filter(Boolean) as string[])].sort() }
+    const rows = v.rows.filter(r => (!f.cashier || r.cashier === f.cashier) && (!f.register || r.register === f.register) && (!f.kind || r.kind === f.kind) && has([r.name, r.sku], q))
+    const byCashier: Record<string, { count: number; items: number; value: number }> = {}
+    for (const r of rows) { const c = (byCashier[r.cashier] ??= { count: 0, items: 0, value: 0 }); c.count++; c.items += r.quantity; c.value += r.value }
+    return { kind, from: f.from, to: f.to, timezone, options, rows, totals: { count: rows.length, items: rows.reduce((n, r) => n + r.quantity, 0), value: rows.reduce((n, r) => n + r.value, 0), byCashier } }
+  }
   const a = await loadActivity({ since, until }, 'admin')
   const q = norm(f.q), cashier = f.cashier || '', register = f.register || '', method = f.method || ''
   const who = (c: string | null) => !cashier || c === cashier
