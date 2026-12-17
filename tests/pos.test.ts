@@ -155,6 +155,35 @@ describe('till hardening (phase 1)', () => {
     const till = read('components/pos-till.tsx')
     assert.match(till, /if \(!exact \|\| !match\) \{ setNotice/)
     assert.doesNotMatch(till, /list\.length === 1 \? list\[0\]/)
-    assert.match(till, /if \(active >= 0 && products\[active\]\) \{ choose\(products\[active\]\)/)
+    // Picked with ↓/↑ only in Name search (docs/pos-invoice-layout-2026-12.md); in Barcode search Enter is always a code.
+    assert.match(till, /if \(mode === 'name' && active >= 0 && products\[active\]\) \{ choose\(products\[active\]\)/)
+  })
+})
+
+describe('POS invoice layout (docs/pos-invoice-layout-2026-12.md)', () => {
+  const till = read('components/pos-till.tsx')
+  it('the invoice is a table with the ERP columns, and the product tiles stay on screen', () => {
+    assert.match(till, /<caption className=\{s\.srOnly\}>Items on this sale<\/caption>/)
+    for (const col of ['Product', 'Barcode', 'Qty.', 'Unit price', 'Disc.%', 'Total']) assert.ok(till.includes(`>${col}</th>`), col)
+    assert.match(till, /<section className=\{s\.items\} aria-label="Products" id="pos-items">/)
+    assert.match(till, /aria-label="Item selection" aria-expanded=\{showItems\}/)
+  })
+  it('the keys on the tiles; F5 never reloads the POS in the middle of a sale', () => {
+    assert.match(till, /const F_KEYS: Record<string, Action> = \{ F1: 'customer', F3: 'discount', F4: 'exchange', F5: 'return', F6: 'lookup', F7: 'pay', F8: 'payments', F9: 'hold', F10: 'comment', F11: 'more' \}/)
+    assert.match(till, /const CTRL_KEYS: Record<string, Action> = \{ h: 'held', i: 'mine', o: 'receipts', p: 'price' \}/)
+    assert.match(till, /if \(e\.key === 'F5'\) e\.preventDefault\(\)/)
+    // A key does nothing while a panel, the payment or a dialog is open.
+    assert.ok(till.indexOf("if (panel) { if (e.key === 'Escape')") < till.indexOf('const shortcut ='))
+    assert.ok(till.indexOf('if (picker || paying || done) return') < till.indexOf('const shortcut ='))
+  })
+  it('Pay keeps its rules: disabled until the cart is checked, and says when a manager must approve', () => {
+    assert.match(till, /const canPay = lines\.length > 0 && total > 0 && !checking && problems\.length === 0/)
+    assert.match(till, /case 'pay': if \(canPay\) openPay\(\)/)
+    assert.match(till, /'manager approves the discount and prices' : hasOverrides \? 'manager approves the new price' : 'manager approves the discount'/)
+  })
+  it('Price check only reads: nothing is added to the sale', () => {
+    const check = till.slice(till.indexOf('const priceCheck = async'), till.indexOf('// Keys anywhere on the POS'))
+    assert.ok(check.length > 100)
+    assert.doesNotMatch(check, /addLine|choose\(|updateLines/)
   })
 })
