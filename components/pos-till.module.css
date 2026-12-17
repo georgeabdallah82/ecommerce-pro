@@ -263,3 +263,10 @@
 .activityList li > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .activityItems { overflow-wrap: anywhere; }
 .activityEnd { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* A discount code in the cart (docs/pos-coupons-loyalty-2026-12.md). */
+.couponRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.couponRow input { flex: 1 1 140px; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 15px; letter-spacing: .04em; }
+.couponRow .fieldError { flex-basis: 100%; margin: 0; }
+.couponOn { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-on-soft); font-weight: 600; }
+.couponOn button { margin-left: auto; color: inherit; }

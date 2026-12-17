@@ -11,6 +11,7 @@ import { lockOpenShift, summarize } from '@/lib/pos-shift'
 import { approverFor, type Approval } from '@/lib/pos-approval'
 import { maskPhone } from '@/lib/pos-receipt'
 import { creditAccount } from '@/lib/pos-accounts'
+import { clawBackEarned, refundCoins } from '@/lib/pos-loyalty'
 import { creditGiftCard, creditStoreCredit } from '@/lib/pos-balances'
 import { MAX_RETURN_LINES, MONEY_LABEL, RETURN_CONDITIONS, lineNetValues, refundPart, unitsRefund, type RefundPart, type ReturnCondition } from '@/lib/pos-returns-shared'
 
@@ -128,26 +129,55 @@ export async function prepareReturn(actor: Actor, input: ReturnInput, approval: 
 }
 export type PreparedReturn = Awaited<ReturnType<typeof prepareReturn>>
 
+// Exchange credit (items swapped for others) is not money given back; coins and on account were never money paid.
+const NOT_MONEY = new Set(['ON_ACCOUNT', 'COINS'])
+const isMoney = (m: string) => !NOT_MONEY.has(m) && m !== 'EXCHANGE'
+
+// A return of a sale paid partly with coins or on account, given back in money: the money part goes back the way the
+// cashier chose, and what was paid with coins or on account goes back there (the account first, then coins). So a
+// one-item sale paid half with coins can still be returned in one go, and coins never turn into cash.
+export async function splitRefund(orderNumber: string, value: number, chosen: { part: RefundPart; usdOut: number; lbpOut: number }, opts: { rate: number | null; lbpStep: number }) {
+  if (!isMoney(chosen.part.method)) return { parts: [chosen.part], usdOut: chosen.usdOut, lbpOut: chosen.lbpOut }
+  const order = await db.order.findFirst({ where: { orderNumber, channel: POS_CHANNEL }, select: { id: true, tendersJson: true } })
+  const paid: any[] = parseJson(order?.tendersJson ?? null)?.tenders ?? []
+  if (!paid.some(t => NOT_MONEY.has(t.method))) return { parts: [chosen.part], usdOut: chosen.usdOut, lbpOut: chosen.lbpOut }
+  const earlier = (await db.returnRequest.findMany({ where: { orderId: order!.id, refundJson: { not: null } }, select: { refundJson: true } })).flatMap(r => parseJson(r.refundJson)?.parts ?? [])
+  const total = (list: any[], keep: (m: string) => boolean) => list.filter(p => keep(p.method)).reduce((n, p) => n + p.amount, 0)
+  const moneyLeft = Math.max(0, total(paid, isMoney) - total(earlier, isMoney))
+  if (value <= moneyLeft) return { parts: [chosen.part], usdOut: chosen.usdOut, lbpOut: chosen.lbpOut }
+  const parts: RefundPart[] = []
+  let usdOut = 0, lbpOut = 0
+  if (moneyLeft > 0) { const money = refundPart(chosen.part.method, moneyLeft, opts); parts.push(money.part); usdOut = money.usdOut; lbpOut = money.lbpOut }
+  let rest = value - moneyLeft
+  for (const method of ['ON_ACCOUNT', 'COINS'] as const) {
+    const left = total(paid, m => m === method) - total(earlier, m => m === method)
+    const take = Math.min(rest, Math.max(0, left))
+    if (take > 0) { parts.push({ method, amount: take }); rest -= take }
+  }
+  if (rest > 0) throw userError('This return is worth more than is left to give back on this sale.', 409)
+  return { parts, usdOut, lbpOut }
+}
+
 // Card and transfer refunds go back the way the customer paid: never more by card than the sale took by card (less
 // what went back by card before), and the same for transfers. Cash may be given back for any sale.
 async function checkRefundRoute(client: any, order: any, parts: RefundPart[]) {
   const paid = parseJson(order.tendersJson)?.tenders ?? []
   const earlier = await client.returnRequest.findMany({ where: { orderId: order.id, refundJson: { not: null } }, select: { refundJson: true } })
   if (parts.some(p => p.method === 'STORE_CREDIT') && !order.userId) throw userError('This sale has no customer account, so store credit cannot be given. Refund another way.', 409)
-  // Paid on account (docs/pos-on-account-2026-12.md): what was not paid cannot come back as money. The part of the sale
-  // paid on account goes back on the account; only what was really paid can be given back another way.
+  // Paid on account or with coins (docs/pos-on-account-2026-12.md, docs/pos-coupons-loyalty-2026-12.md): what was not paid
+  // with money cannot come back as money (coins would turn into cash). Only what was really paid can be given back
+  // another way; the rest goes back where it came from (createPosReturn splits it so).
   const sum = (list: any[], keep: (m: string) => boolean) => list.filter(p => keep(p.method)).reduce((n, p) => n + p.amount, 0)
   const earlierParts = earlier.flatMap((r: any) => parseJson(r.refundJson)?.parts ?? [])
-  if (sum(paid, m => m === 'ON_ACCOUNT') > 0) {
-    // Exchange credit (items swapped for others) is not money given back, so it does not count here.
-    const money = (m: string) => m !== 'ON_ACCOUNT' && m !== 'EXCHANGE'
-    const paidOther = sum(paid, money)
-    const backOther = sum(earlierParts, money)
-    const nowOther = sum(parts, money)
-    if (nowOther > paidOther - backOther) throw userError(paidOther - backOther > 0 ? `This sale was paid on account: only ${((paidOther - backOther) / 100).toFixed(2)} can be given back another way. Put the rest back on the account.` : 'This sale was paid on account: the refund goes back on the account.', 409)
+  if (sum(paid, m => NOT_MONEY.has(m)) > 0) {
+    const paidOther = sum(paid, isMoney)
+    const backOther = sum(earlierParts, isMoney)
+    const nowOther = sum(parts, isMoney)
+    if (nowOther > paidOther - backOther) throw userError(paidOther - backOther > 0 ? `This sale was paid partly with coins or on account: only ${((paidOther - backOther) / 100).toFixed(2)} can be given back as money.` : 'This sale was paid with coins or on account: the refund goes back the same way.', 409)
   }
   if (parts.some(p => p.method === 'ON_ACCOUNT') && !order.userId) throw userError('This sale has no customer account. Refund another way.', 409)
-  for (const method of ['CARD', 'BANK_TRANSFER', 'GIFT_CARD', 'ON_ACCOUNT'] as const) {
+  if (parts.some(p => p.method === 'COINS') && !order.userId) throw userError('This sale has no customer account, so coins cannot be given back. Refund another way.', 409)
+  for (const method of ['CARD', 'BANK_TRANSFER', 'GIFT_CARD', 'ON_ACCOUNT', 'COINS'] as const) {
     const now = parts.filter(p => p.method === method).reduce((sum, p) => sum + p.amount, 0)
     if (!now) continue
     const took = paid.filter((t: any) => t.method === method).reduce((sum: number, t: any) => sum + t.amount, 0)
@@ -207,12 +237,17 @@ export async function writeReturn(tx: any, args: { actor: Actor; shiftId: string
   for (const part of args.parts) {
     if (part.method === 'STORE_CREDIT') await creditStoreCredit(tx, { userId: order.userId, amount: part.amount, currency: order.currency, returnId: returnRequest.id, orderNumber: order.orderNumber })
     if (part.method === 'ON_ACCOUNT') await creditAccount(tx, { userId: order.userId, amount: part.amount, currency: order.currency, returnId: returnRequest.id, orderNumber: order.orderNumber, shiftId: args.shiftId, actorId: actor.id })
+    if (part.method === 'COINS') await refundCoins(tx, { userId: order.userId, coins: part.amount, returnId: returnRequest.id, orderNumber: order.orderNumber })
     if (part.method === 'GIFT_CARD') {
       const card = (parseJson(order.tendersJson)?.tenders ?? []).find((t: any) => t.method === 'GIFT_CARD' && t.giftCardId)
       if (!card) throw userError('This sale was not paid by gift card. Refund another way.', 409)
       await creditGiftCard(tx, { giftCardId: card.giftCardId, amount: part.amount })
     }
   }
+  // Coins earned on this sale (docs/pos-coupons-loyalty-2026-12.md): those earned on the value coming back are taken
+  // off again, never more than were earned and never below the customer's balance.
+  const loyalty = parseJson(order.tendersJson)?.loyalty
+  if (order.userId && loyalty?.earned) await clawBackEarned(tx, { userId: order.userId, returnId: returnRequest.id, orderNumber: order.orderNumber, earned: Number(loyalty.earned) || 0, earnBase: order.grandTotal, returnedValue: value })
   const refundedBefore = order.grandTotal - remainingRefundable(order as ReturnableOrder)
   await tx.paymentTransaction.create({ data: { orderId: order.id, provider: 'pos', externalId: null, status: 'refunded', amount: value, currency: order.currency, rawJson: JSON.stringify({ returnId: returnRequest.id, parts: args.parts, cashierId: actor.id }) } })
   const paymentStatus = refundedBefore + value >= order.grandTotal ? 'REFUNDED' : 'PARTIALLY_REFUNDED'
@@ -240,14 +275,15 @@ export async function createPosReturn(actor: Actor, body: ReturnInput & { client
   const [rate, lbpStep] = await Promise.all([currentRate(), getLbpStep()])
   if (body.refundMethod === 'CASH_LBP' && (!rate || Math.round(Number(body.rate)) !== rate.lbpPerUsd))
     throw userError(rate ? `The exchange rate is now ${rate.lbpPerUsd.toLocaleString('en-US')} LBP per dollar. Check the amount in pounds and try again.` : 'No exchange rate is set: pounds cannot be given back.', 409, 'RATE_CHANGED')
-  const { part, usdOut, lbpOut } = refundPart(body.refundMethod, prepared.value, { rate: rate?.lbpPerUsd ?? null, lbpStep })
+  const chosen = refundPart(body.refundMethod, prepared.value, { rate: rate?.lbpPerUsd ?? null, lbpStep })
+  const { parts, usdOut, lbpOut } = await splitRefund(prepared.orderNumber, prepared.value, chosen, { rate: rate?.lbpPerUsd ?? null, lbpStep })
   try {
     const result = await db.$transaction(async (tx: any) => {
       const shift = await lockOpenShift(tx, actor.id, terminalId)
-      return writeReturn(tx, { actor, shiftId: shift.id, prepared, parts: [part], drawer: { usdOut, lbpOut }, rate: part.method === 'CASH_LBP' ? rate!.lbpPerUsd : null, clientRef })
+      return writeReturn(tx, { actor, shiftId: shift.id, prepared, parts, drawer: { usdOut, lbpOut }, rate: parts.some(p => p.method === 'CASH_LBP') ? rate!.lbpPerUsd : null, clientRef })
     }, { requireTransaction: true } as any)
-    await auditReturn(actor, result, prepared, [part])
-    return { returnRequest: result.returnRequest, replay: false, refund: { parts: [part], drawer: { usdOut, lbpOut } }, restocked: result.restocked }
+    await auditReturn(actor, result, prepared, parts)
+    return { returnRequest: result.returnRequest, replay: false, refund: { parts, drawer: { usdOut, lbpOut } }, restocked: result.restocked }
   } catch (error: any) {
     if (error?.code === 'P2002') {
       const again = await db.returnRequest.findUnique({ where: { clientRef } })

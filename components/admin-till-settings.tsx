@@ -14,7 +14,7 @@ import till from '@/components/pos-till.module.css'
 // Admin > Till (app/admin/pos): registers, the LBP rate, the signed-in manager's PIN, till settings and recent shifts.
 type Props = {
   can: { settings: boolean; rates: boolean; approve: boolean; reports: boolean }
-  settings: { discountLimit: number; lbpStep: number; closeTolerance: number; returnApproval: number }
+  settings: { discountLimit: number; lbpStep: number; closeTolerance: number; returnApproval: number; loyaltyRate: number }
   rate: { lbpPerUsd: number; effectiveAt: string } | null
   history: { id: string; lbpPerUsd: number; effectiveAt: string; by: string; note: string | null }[]
   registers: { id: string; name: string; status: string; open: string | null }[]
@@ -43,9 +43,10 @@ export default function TillSettings({ can, settings, rate, history, registers, 
   const [step, setStep] = useState(String(settings.lbpStep))
   const [tolerance, setTolerance] = useState((settings.closeTolerance / 100).toFixed(2))
   const [returnLimit, setReturnLimit] = useState((settings.returnApproval / 100).toFixed(2))
-  const limitN = Math.round(Number(limit)), stepN = Math.round(Number(step)), tolN = Math.round(Number(tolerance) * 100), retN = Math.round(Number(returnLimit) * 100)
-  const settingsInvalid = limit.trim() === '' || !(limitN >= 0 && limitN <= 100) || !(stepN >= 1) || !(tolN >= 0) || returnLimit.trim() === '' || !(retN >= 0)
-  const saveSettings = (e: FormEvent) => { e.preventDefault(); if (!settingsInvalid) send('settings', '/api/admin/settings', 'PATCH', { settings: { 'pos.discountLimitPercent': String(limitN), 'pos.lbp.step': String(stepN), 'pos.close.toleranceCents': String(tolN), 'pos.returns.approvalCents': String(retN) } }, 'POS settings saved') }
+  const [coinRate, setCoinRate] = useState(String(settings.loyaltyRate))
+  const limitN = Math.round(Number(limit)), stepN = Math.round(Number(step)), tolN = Math.round(Number(tolerance) * 100), retN = Math.round(Number(returnLimit) * 100), coinN = Number(coinRate || 0)
+  const settingsInvalid = limit.trim() === '' || !(limitN >= 0 && limitN <= 100) || !(stepN >= 1) || !(tolN >= 0) || returnLimit.trim() === '' || !(retN >= 0) || !(coinN >= 0 && coinN <= 100)
+  const saveSettings = (e: FormEvent) => { e.preventDefault(); if (!settingsInvalid) send('settings', '/api/admin/settings', 'PATCH', { settings: { 'pos.discountLimitPercent': String(limitN), 'pos.lbp.step': String(stepN), 'pos.close.toleranceCents': String(tolN), 'pos.returns.approvalCents': String(retN), 'loyalty.pos.coinsPerDollar': String(coinN) } }, 'POS settings saved') }
 
   // Rate
   const [newRate, setNewRate] = useState('')
@@ -166,7 +167,10 @@ export default function TillSettings({ can, settings, rate, history, registers, 
         <label className={ui.fieldLabel} htmlFor="till-return-approval">Returns from this amount need a manager ($)</label>
         <input id="till-return-approval" className={`${ui.input} ${p.short}`} inputMode="decimal" value={returnLimit} onChange={e => setReturnLimit(e.target.value.replace(/[^0-9.]/g, ''))} disabled={!can.settings} aria-describedby="till-return-help"/>
         <p id="till-return-help" className={ui.fieldHelp}>A return or exchange worth this much or more needs a manager&apos;s PIN. 0 means every return needs a manager.</p>
-        {settingsInvalid ? <p className={ui.alertDanger} role="alert">Check the values: discount 0 to 100, note at least 1, difference and return amount 0 or more.</p> : null}
+        <label className={ui.fieldLabel} htmlFor="till-coins">Loyalty: coins a customer earns per $1 at the POS</label>
+        <input id="till-coins" className={`${ui.input} ${p.short}`} inputMode="decimal" value={coinRate} onChange={e => setCoinRate(e.target.value.replace(/[^0-9.]/g, ''))} disabled={!can.settings} aria-describedby="till-coins-help"/>
+        <p id="till-coins-help" className={ui.fieldHelp}>A customer whose account is on the sale earns this many coins for each $1 they pay with money (1 coin = $0.01 to spend, at the POS or online). 0 means no coins are earned. For example, 5 gives 5% back.</p>
+        {settingsInvalid ? <p className={ui.alertDanger} role="alert">Check the values: discount 0 to 100, note at least 1, difference and return amount 0 or more, coins 0 to 100.</p> : null}
         {can.settings ? <button type="submit" className={ui.btn} disabled={settingsInvalid || busy === 'settings'}>{busy === 'settings' ? 'Saving…' : 'Save'}</button> : <p className={ui.muted}>Only the owner can change till settings.</p>}
       </form>
       </> : null}
