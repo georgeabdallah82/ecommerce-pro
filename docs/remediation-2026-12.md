@@ -87,3 +87,24 @@ cite this file point at the matching section.
   cancelled and its stock, coupon, coins and gift card come back in one transaction.
 - Proof: `tests/db/order-atomicity.dbtest.ts` (30 numbers at once, a checkout failing part-way, two orders racing for
   the last unit).
+
+## P2 SEO, caching, images, CSP, environment (phase 8)
+
+- **noindex on private pages (fixed).** Cart, checkout, order, order lookup, pay-invoice, account and admin sign-in
+  pages had no noindex, and robots.txt listed only a few of them. `lib/private-paths.ts` now names every private page;
+  the proxy sends `X-Robots-Tag: noindex, nofollow` on them, and robots.txt disallows each one and its `/ar` address
+  (exact paths, so `/cart` never hides a public `/cartoons`).
+- **`.env.example` (fixed).** Added every variable the running store reads that was missing: `ADMIN_HOST`,
+  `POS_HOST`, `DATA_ENCRYPTION_KEY(_PREVIOUS)`, `NEON_DATABASE_URL`, `APP_URL`, the assistant and status-page keys,
+  and the test-only API base overrides (marked as such). Script-only and CI-only variables are not listed.
+- **`force-dynamic` (reviewed, kept).** The storefront pages are rendered per request on purpose: OpenNext here has no
+  incremental cache configured, pages depend on the language, maintenance mode and the signed-in shopper, and the
+  database is not reachable at build time. Repeated reads are already cached by `lib/storefront-cache.ts` and the edge
+  copy of settings (`lib/edge-config.ts`). Turning on ISR would be an architecture change, outside this mission.
+- **Images (reviewed, done earlier).** `docs/speed-images-2026-12.md`: priority and lazy loading, Cloudflare-resized
+  copies; product page LCP 5.9 s to 1.4 s on a throttled phone.
+- **CSP (reviewed, kept).** A nonce per request with `strict-dynamic` (the `https:` and `'unsafe-inline'` entries are
+  only fallbacks for old browsers that ignore nonces), `object-src 'none'`, `base-uri 'self'`, `frame-ancestors
+  'none'`, form posts only to the store and Areeba, plus HSTS, nosniff, X-Frame-Options and Permissions-Policy.
+  Narrowing `connect-src`/`frame-src` from `https:` to a list of hosts needs a browser audit of every tracking and
+  payment integration first; it is listed under follow-ups, not changed blind.

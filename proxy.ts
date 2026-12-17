@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { isPrivatePage } from '@/lib/private-paths'
 import type { NextFetchEvent, NextRequest } from 'next/server'
 import { jwtVerify } from 'jose'
 import { countRedirectHit, findRedirect, getSettingValue, getStaffAccess, readArabicStoreSwitch } from '@/lib/edge-db'
@@ -141,7 +142,8 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   } else if ((configuredAdminHost() && !onAdminHost && hiddenOnStoreHost(requestPath)) || (configuredPosHost() && isTillPath(requestPath))) {
     return applySecurityHeaders(NextResponse.rewrite(new URL('/not-found-page', request.url)))
   }
-  const noIndexOnAdminHost = <R extends Response>(response: R) => { if (onAdminHost || onPosHost) response.headers.set('X-Robots-Tag', 'noindex, nofollow'); return response }
+  // The admin and till addresses, and every private page on the store's address (lib/private-paths.ts), are never indexed.
+  const noIndexOnAdminHost = <R extends Response>(response: R) => { if (onAdminHost || onPosHost || isPrivatePage(pathname)) response.headers.set('X-Robots-Tag', 'noindex, nofollow'); return response }
   const nonce = btoa(crypto.randomUUID())
   const adminMark = onAdminHost ? await signAdminMark(nonce) : null
   const posMark = onPosHost ? await signAdminMark(nonce, 'pos-host') : null

@@ -68,7 +68,7 @@ describe('till: its own address', () => {
     assert.match(proxy, /if \(requestPath === '\/' \|\| \(\/\^\\\/admin\(\\\/\|\$\)\/\.test\(requestPath\) && requestPath !== '\/admin\/login'\)\) return NextResponse\.redirect\(`\$\{protocol\}\/\/\$\{host\}\/pos`, 307\)/)
     assert.match(proxy, /\(configuredPosHost\(\) && isTillPath\(requestPath\)\)/)
     assert.match(proxy, /headers\.delete\(POS_PASS_HEADER\); headers\.delete\(POS_MARK_HEADER\)/)
-    assert.match(proxy, /if \(onAdminHost \|\| onPosHost\) response\.headers\.set\('X-Robots-Tag', 'noindex, nofollow'\)/)
+    assert.match(proxy, /if \(onAdminHost \|\| onPosHost( \|\| isPrivatePage\(pathname\))?\) response\.headers\.set\('X-Robots-Tag', 'noindex, nofollow'\)/)
   })
   it('the store extras stay off the POS, and it is never counted as a visit', () => {
     assert.equal(isTrackedPath('/pos'), false)
