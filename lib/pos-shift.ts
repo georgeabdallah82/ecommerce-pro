@@ -2,6 +2,7 @@ import { db } from '@/lib/prisma'
 import { userError } from '@/lib/user-error'
 import { MAX_LBP, centsToLbp, lbpToCents } from '@/lib/pos-math'
 import { currentRate } from '@/lib/pos-fx'
+import { mayUseRegister } from '@/lib/pos-staff'
 
 // Registers and shifts at the POS (docs/pos-registers-2026-12.md). A cashier opens a register with a counted float in
 // dollars and pounds, sells, puts cash in or takes it out (a manager approves money going out), may suspend the
@@ -42,6 +43,7 @@ export async function openShift(cashierId: string, input: { registerId: unknown;
   const registerId = String(input.registerId ?? '')
   const register = registerId ? await db.posRegister.findUnique({ where: { id: registerId } }) : null
   if (!register || register.status !== 'ACTIVE') throw userError('Choose a register.')
+  if (!(await mayUseRegister(cashierId, registerId))) throw userError('You are not set up to use this register. Ask a manager (Admin › POS › Employees).', 403)
   const openingUsd = validAmount('USD', input.openingUsd), openingLbp = validAmount('LBP', input.openingLbp)
   const rate = await currentRate()
   try {

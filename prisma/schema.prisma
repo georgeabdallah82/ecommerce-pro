@@ -1329,3 +1329,29 @@ model CustomerAccountEntry {
   @@index([shiftId])
   @@index([createdAt])
 }
+
+// Void history (docs/pos-staff-voids-2026-12.md): items taken out of a sale before it was paid (a line removed, a
+// quantity lowered, the whole cart cleared, a held sale deleted). Nothing was charged; this is the record a manager
+// reads. The price is the product's own at the time, looked up on the server.
+model PosVoid {
+  id         String   @id @default(cuid())
+  cashierId  String
+  shiftId    String?
+  terminalId String?
+  // LINE_REMOVED, QTY_REDUCED, CART_CLEARED, HELD_DISCARDED
+  kind       String
+  productId  String?
+  variantId  String?
+  name       String
+  sku        String?
+  quantity   Int
+  unitPrice  Int
+  value      Int
+  currency   String
+  clientRef  String?  @unique
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([cashierId, createdAt])
+  @@index([shiftId])
+}

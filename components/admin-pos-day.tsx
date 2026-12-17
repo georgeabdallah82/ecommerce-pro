@@ -193,6 +193,12 @@ export default function AdminPosDay({ initialDay, today }: { initialDay: string;
         </div>
 
         <section className={`${ui.card} ${s.card}`}>
+          <h2 className={s.h2}>Voids ({r.voids.totals.count})</h2>
+          <p className={ui.muted} style={{ margin: 0 }}>Items taken out of a sale before it was paid. Nothing was charged.{r.voids.totals.count ? <> <Link className={ui.textLink} href={`/admin/pos/voids?from=${r.day}&to=${r.day}`}>See each one</Link></> : null}</p>
+          {r.voids.byCashier.length ? <ul className={s.list}>{r.voids.byCashier.map(x => <li key={x.cashierId}><span>{x.cashier} · {x.count} void{x.count === 1 ? '' : 's'}, {x.items} item{x.items === 1 ? '' : 's'}</span><strong>{m(x.value)}</strong></li>)}</ul> : <p className={ui.muted}>None.</p>}
+        </section>
+
+        <section className={`${ui.card} ${s.card}`}>
           <h2 className={s.h2}>Products</h2>
           {r.summary.products.length ? <div className={ui.tableWrap}><table className={`${ui.table} ${s.dense}`}><caption className={ui.srOnly}>Products</caption>
             <thead><tr><th scope="col">Product</th><th scope="col">Sold</th><th scope="col">Returned</th><th scope="col">Net</th><th scope="col">Profit</th></tr></thead>
