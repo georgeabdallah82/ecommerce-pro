@@ -116,6 +116,21 @@ describe('Areeba: what marks an order paid', () => {
     assert.equal((await state(order.id)).paymentStatus, 'PENDING')
   })
 
+  it('with the secret set, the legacy URL token works only for a payment started in the last day (P1-C)', async () => {
+    const byToken = (o: string, token: string) => webhook.POST(new Request(`http://127.0.0.1:8787/api/payments/areeba/webhook?token=${token}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': `10.2.0.${n}` }, body: JSON.stringify({ order: { id: o } }) }))
+    const fresh = await makeOrder(); gateway.set(fresh.orderNumber, { status: 'CAPTURED', amount: 45, currency: 'USD', totalCapturedAmount: 45 })
+    assert.equal((await byToken(fresh.orderNumber, 'not-the-token')).status, 401)
+    assert.equal((await byToken(fresh.orderNumber, payments.areebaWebhookToken())).status, 200)
+    assert.equal((await state(fresh.order.id)).paymentStatus, 'PAID')
+    const old = await makeOrder(); gateway.set(old.orderNumber, { status: 'CAPTURED', amount: 45, currency: 'USD', totalCapturedAmount: 45 })
+    await db.paymentTransaction.update({ where: { id: old.tx.id }, data: { createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) } })
+    assert.equal((await byToken(old.orderNumber, payments.areebaWebhookToken())).status, 401)
+    assert.equal((await state(old.order.id)).paymentStatus, 'PENDING')
+    // The header still reconciles it.
+    assert.equal((await notify(old.orderNumber)).status, 200)
+    assert.equal((await state(old.order.id)).paymentStatus, 'PAID')
+  })
+
   it('the shopper\'s return link: AUTHORIZED shows "pending", not paid; a captured total shows paid', async () => {
     const a = await makeOrder(); gateway.set(a.orderNumber, { status: 'AUTHORIZED', amount: 45, currency: 'USD', totalAuthorizedAmount: 45 })
     const back = (o: string) => returnRoute.GET(new Request(`http://127.0.0.1:8787/api/payments/areeba/return?order=${o}&token=${payments.paymentReturnToken(o)}`, { headers: { 'x-forwarded-for': '10.1.0.1' } }))

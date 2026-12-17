@@ -1,3 +1,4 @@
+import { assertPublicDestination, checkOutboundUrl } from '@/lib/outbound-url'
 // Turning a supplier's product page (AliExpress, Alibaba, Shein, or any shop) into a draft
 // product. Pages reach us two ways: the store's server fetching a pasted link (works for shops
 // that allow it), or the "Import to store" browser button reading the page the admin is looking
@@ -132,18 +133,10 @@ export function importVariants(options: ImportOption[], baseSku: string, priceCe
 }
 
 // Only public web addresses are fetched for an import (never the store's own network).
+// A public http(s) address: the shared check (lib/outbound-url.ts) - no private, local, internal or metadata host, no
+// other spelling of an IP address, no credentials, a standard port.
 export function isPublicHttpUrl(raw: string) {
-  let u: URL
-  try { u = new URL(raw) } catch { return false }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') return false
-  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '')
-  if (!host.includes('.') || host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return false
-  if (/^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(host)) return false
-  // Other spellings of an IP address (0177.0.0.1, 0x7f.1): refused rather than guessed at.
-  if (/^[\d.]+$/.test(host) && host.split('.').some(part => part.length > 1 && part.startsWith('0'))) return false
-  if (/^0x[\da-f]+(\.|$)/i.test(host) || /\.0x[\da-f]+(\.|$)/i.test(host)) return false
-  if (host.includes(':')) return false // IPv6 literals
-  return true
+  return checkOutboundUrl(raw, { allowHttp: true }).ok
 }
 
 // fetch() for an address someone typed in: every redirect is followed by hand and checked like the first address,
@@ -151,8 +144,11 @@ export function isPublicHttpUrl(raw: string) {
 export async function fetchPublicUrl(raw: string, init: RequestInit = {}, maxRedirects = 5): Promise<Response> {
   let url = raw
   for (let hop = 0; hop <= maxRedirects; hop++) {
-    if (!isPublicHttpUrl(url)) throw new Error('Not a public web address')
-    const res = await fetch(url, { ...init, redirect: 'manual' })
+    const check = checkOutboundUrl(url, { allowHttp: true })
+    if (!check.ok) throw new Error('Not a public web address')
+    // What the name resolves to must be public too, at every hop (a public name can point at a private address).
+    await assertPublicDestination(check.url).catch(() => { throw new Error('Not a public web address') })
+    const res = await fetch(check.url.toString(), { ...init, redirect: 'manual' })
     const location = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null
     if (!location) return res
     url = new URL(location, url).toString()

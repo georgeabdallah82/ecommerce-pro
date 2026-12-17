@@ -128,9 +128,11 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
     await setProductCollections(db,id,b.collectionIds)
     return json({product:await getProduct(id)})
   }catch(e){
-    const message=e instanceof Error?e.message:'Unable to update product'
+    // A duplicate SKU, barcode or handle: the exact field, 409. Anything else through routeError (lib/api-error.ts):
+    // signed out 401, not allowed 403, a message written for the person with its own status, and every other error
+    // logged and answered with a generic message (500), never its text (docs/remediation-2026-12.md).
     const conflictMessage=uniqueConflictMessage(e);if(conflictMessage)return json({error:conflictMessage},{status:409})
-    return json({error:message},{status:400})
+    return routeError(e,'Unable to update product',400)
   }
 }
 

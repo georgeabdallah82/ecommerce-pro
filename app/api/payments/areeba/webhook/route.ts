@@ -23,6 +23,12 @@ async function processPaymentNotification(orderNumber: string) {
   return true
 }
 
+export const LEGACY_TOKEN_GRACE_MS = 24 * 60 * 60 * 1000
+async function startedRecently(orderNumber: string) {
+  const latest = await db.paymentTransaction.findFirst({ where: { order: { orderNumber }, provider: 'areeba_mpgs' }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } })
+  return !!latest && Date.now() - latest.createdAt.getTime() < LEGACY_TOKEN_GRACE_MS
+}
+
 export async function POST(req: Request) {
   try {
     const limit = await consumeDurableRateLimit(`areeba-webhook:${clientIp(req.headers)}`, 60, 60 * 1000)
@@ -42,6 +48,13 @@ export async function POST(req: Request) {
     const body = (() => { try { return JSON.parse(rawBody) } catch { return {} } })() as Record<string, any>
     const orderNumber = typeof body.order?.id === 'string' ? body.order.id.trim() : typeof body.orderId === 'string' ? body.orderId.trim() : ''
     if (!orderNumber || orderNumber.length > 100) return Response.json({ error: 'Invalid payment notification' }, { status: 400 })
+    // Once AREEBA_WEBHOOK_SECRET is set, the URL token is only for payments started before the switch, still in
+    // flight: the order's newest card record must be under a day old. After that only the header lets a call in, so
+    // a token that ever leaked from an old notification URL opens nothing (docs/remediation-2026-12.md, P1-C).
+    if (caller === 'url-token' && areebaWebhookSecret() && !(await startedRecently(orderNumber))) {
+      console.warn('[areeba-webhook] refused a legacy URL token: the secret header is set and this payment is not in flight')
+      return Response.json({ error: 'Unauthorized' }, { status: 401, headers: { 'Cache-Control': 'no-store' } })
+    }
     const processed = await processPaymentNotification(orderNumber)
     if (!processed) return Response.json({ error: 'Payment notification could not be reconciled' }, { status: 409 })
     return Response.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })

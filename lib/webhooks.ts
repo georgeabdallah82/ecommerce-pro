@@ -3,6 +3,7 @@ import { db } from '@/lib/prisma'
 import { runInBackground } from '@/lib/background'
 import { userError } from '@/lib/user-error'
 import { queueRetry, type DeliveryResult } from '@/lib/outbox'
+import { OutboundBlockedError, assertPublicDestination, checkOutboundUrl } from '@/lib/outbound-url'
 
 const MAX_DELIVERY_ATTEMPTS = 3
 const RETRY_DELAY_MS = 200
@@ -28,12 +29,20 @@ async function deliver(endpoint: { id: string; endpointUrl: string; secret: stri
     const timestamp = String(Math.floor(Date.now() / 1000))
     const signatureV2 = createHmac('sha256', endpoint.secret).update(`${timestamp}.${body}`).digest('hex')
     try {
-      const response = await fetch(endpoint.endpointUrl, {
+      // Checked again before every delivery: the address must still be public, by name and by what it resolves to now
+      // (a name re-pointed at a private address after it was saved is refused), and redirects are never followed
+      // (lib/outbound-url.ts, docs/remediation-2026-12.md).
+      const check = checkOutboundUrl(endpoint.endpointUrl)
+      if (!check.ok) throw new OutboundBlockedError(check.reason)
+      await assertPublicDestination(check.url)
+      const response = await fetch(check.url.toString(), {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-webhook-signature': signature, 'x-webhook-timestamp': timestamp, 'x-webhook-signature-v2': signatureV2 },
         body,
+        redirect: 'manual',
         signal: AbortSignal.timeout(10000),
       })
+      if (response.status >= 300 && response.status < 400) throw new OutboundBlockedError(`The endpoint answered with a redirect (HTTP ${response.status}); redirects are not followed.`)
       if (response.ok) {
         await db.webhookEndpoint.update({
           where: { id: endpoint.id },

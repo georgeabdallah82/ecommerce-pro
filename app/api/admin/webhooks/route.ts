@@ -5,16 +5,18 @@ import { audit } from '@/lib/audit'
 import { json } from '@/lib/utils'
 import { cappedJson, LIST_CAP } from '@/lib/admin-list'
 import { routeError } from '@/lib/api-error'
+import { OutboundBlockedError, assertPublicDestination, checkOutboundUrl } from '@/lib/outbound-url'
 
 const webhookStatuses = new Set(['ACTIVE', 'DISABLED'])
 
-function isHttpsUrl(value: string) {
-  try {
-    const url = new URL(value)
-    return url.protocol === 'https:' && !!url.hostname
-  } catch {
-    return false
-  }
+// A webhook only goes to a public HTTPS address: never a private, local, internal or metadata one, by name or by what
+// the name resolves to (lib/outbound-url.ts, docs/remediation-2026-12.md). The reason is shown to the person.
+async function endpointProblem(value: string): Promise<string | null> {
+  if (value.length > 2048) return 'The address is too long.'
+  const check = checkOutboundUrl(value)
+  if (!check.ok) return check.reason
+  try { await assertPublicDestination(check.url) } catch (e) { return e instanceof OutboundBlockedError ? e.message : 'That address could not be checked.' }
+  return null
 }
 
 export async function GET() {
@@ -34,7 +36,8 @@ export async function POST(req: Request) {
     const topic = String(b.topic || '').trim()
     const endpointUrl = String(b.endpointUrl || '').trim()
     if (!topic || topic.length > 120) return json({ error: 'A valid topic is required' }, { status: 400 })
-    if (!isHttpsUrl(endpointUrl) || endpointUrl.length > 2048) return json({ error: 'A valid HTTPS endpointUrl is required' }, { status: 400 })
+    const problem = await endpointProblem(endpointUrl)
+    if (problem) return json({ error: problem }, { status: 400 })
 
     const providedSecret = typeof b.secret === 'string' ? b.secret.trim() : ''
     const secret = providedSecret || randomBytes(24).toString('hex')
@@ -66,7 +69,8 @@ export async function PATCH(req: Request) {
     }
     if (b.endpointUrl !== undefined) {
       const endpointUrl = String(b.endpointUrl).trim()
-      if (!isHttpsUrl(endpointUrl) || endpointUrl.length > 2048) return json({ error: 'A valid HTTPS endpointUrl is required' }, { status: 400 })
+      const problem = await endpointProblem(endpointUrl)
+      if (problem) return json({ error: problem }, { status: 400 })
       data.endpointUrl = endpointUrl
     }
     if (b.topic !== undefined) {

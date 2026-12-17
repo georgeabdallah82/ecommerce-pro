@@ -56,6 +56,10 @@ describe('fetching an address someone typed in', () => {
   it('checks every redirect, so a public page cannot bounce the request to a private address', async () => {
     const { fetchPublicUrl } = await import('@/lib/product-import')
     const realFetch = global.fetch
+    // The names resolve to a public address (the importer checks DNS too, lib/outbound-url.ts).
+    const dns = (await import('node:dns/promises')).default as any
+    const realLookup = dns.lookup
+    dns.lookup = async () => [{ address: '93.184.216.34', family: 4 }]
     const seen: string[] = []
     global.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       seen.push(String(input))
@@ -70,6 +74,6 @@ describe('fetching an address someone typed in', () => {
       const res = await fetchPublicUrl('https://hop.example/start')
       assert.equal(await res.text(), 'ok')
       assert.equal(seen.at(-1), 'https://hop.example/final')
-    } finally { global.fetch = realFetch }
+    } finally { global.fetch = realFetch; dns.lookup = realLookup }
   })
 })
