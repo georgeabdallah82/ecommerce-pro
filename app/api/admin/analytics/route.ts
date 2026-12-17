@@ -90,7 +90,7 @@ async function loadPeriod(range: Range) {
   const [orderRows, customerRows] = await Promise.all([
     db.order.findMany({
       where: { createdAt: { gte: range.since, lt: range.until }, status: { not: OrderStatus.CANCELLED } },
-      select: { createdAt: true, grandTotal: true, discountTotal: true, userId: true, items: { select: { productId: true, quantity: true, totalPrice: true, name: true } }, paymentTransactions: { select: { status: true, amount: true } } },
+      select: { createdAt: true, grandTotal: true, discountTotal: true, userId: true, items: { select: { productId: true, quantity: true, totalPrice: true, name: true, unitCost: true } }, paymentTransactions: { select: { status: true, amount: true } } },
       orderBy: { createdAt: 'asc' },
       take: REPORT_ORDER_CAP + 1,
     }),
@@ -100,11 +100,10 @@ async function loadPeriod(range: Range) {
   const orders = reportRows(orderRows, REPORT_ORDER_CAP, 'This period has more orders than the report can read. Choose a shorter period.')
   const newCustomerRows = reportRows(customerRows, REPORT_CUSTOMER_CAP, 'This period has more new customers than the report can read. Choose a shorter period.')
 
-  // Product.costPrice has no snapshot on OrderItem, so margin is computed against each
-  // product's current cost rather than what it cost at the time of sale -- the same
-  // limitation the rest of this report already lives with (e.g. a product's current
-  // taxable/name fields, not what they were historically).
-  const productIds = [...new Set(orders.flatMap(o => o.items.map(i => i.productId)))]
+  // Margin uses what each unit cost when it was sold (OrderItem.unitCost, recorded at checkout, on manual, draft,
+  // edited and till orders). Lines sold before that was recorded fall back to the product's current cost
+  // (docs/remediation-2026-12.md, P1-D).
+  const productIds = [...new Set(orders.flatMap(o => o.items.filter(i => i.unitCost == null).map(i => i.productId)))]
   const costRows = productIds.length ? await db.product.findMany({ where: { id: { in: productIds } }, select: { id: true, costPrice: true } }) : []
   const costByProduct = new Map(costRows.map(p => [p.id, p.costPrice ?? 0]))
   // Sales of products with no cost entered: their whole price counts as profit above, so the
@@ -122,8 +121,9 @@ async function loadPeriod(range: Range) {
     itemsSold += items
     for (const i of o.items) {
       itemsSalesValue += i.totalPrice
-      costOfGoodsSold += (costByProduct.get(i.productId) || 0) * i.quantity
-      if (!((costByProduct.get(i.productId) || 0) > 0)) salesWithoutCost += i.totalPrice
+      const unitCost = i.unitCost ?? costByProduct.get(i.productId) ?? 0
+      costOfGoodsSold += unitCost * i.quantity
+      if (!(unitCost > 0)) salesWithoutCost += i.totalPrice
     }
     if (o.userId) orderingCustomers.add(o.userId)
     const key = bucketKey(new Date(o.createdAt), range.days)

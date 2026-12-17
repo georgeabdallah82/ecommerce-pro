@@ -83,11 +83,14 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
         }
       }
 
+      // A line added by the edit records what the product costs now, like every other sale (OrderItem.unitCost).
+      const addedIds = [...new Set(edit.items.filter(i => !(i.orderItemId && oldMap.has(i.orderItemId)) && i.quantity > 0).map(i => i.productId))]
+      const addedCost = new Map((addedIds.length ? await tx.product.findMany({ where: { id: { in: addedIds } }, select: { id: true, costPrice: true } }) : []).map(p => [p.id, p.costPrice]))
       for (const item of edit.items) {
         if (item.orderItemId && oldMap.has(item.orderItemId)) {
           await tx.orderItem.update({ where: { id: item.orderItemId }, data: { quantity: item.quantity, unitPrice: item.unitPrice, totalPrice: item.totalPrice } })
         } else if (item.quantity > 0) {
-          await tx.orderItem.create({ data: { orderId: current.id, productId: item.productId, variantId: item.variantId, name: 'Edited item', sku: 'EDITED', quantity: item.quantity, unitPrice: item.unitPrice, totalPrice: item.totalPrice } })
+          await tx.orderItem.create({ data: { orderId: current.id, productId: item.productId, variantId: item.variantId, name: 'Edited item', sku: 'EDITED', quantity: item.quantity, unitPrice: item.unitPrice, totalPrice: item.totalPrice, unitCost: addedCost.get(item.productId) ?? null } })
         }
       }
 

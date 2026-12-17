@@ -30,6 +30,7 @@ export async function freeGiftFor(subtotal: number) {
       quantity: 1,
       unitPrice: 0,
       totalPrice: 0,
+      unitCost: product.costPrice ?? null,
       taxable: false,
     },
   }

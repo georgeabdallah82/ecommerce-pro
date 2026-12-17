@@ -69,7 +69,7 @@ type Column<K extends string> = { key: K; label: string; type: FieldType; aliase
 export type ProductKey =
   | 'sku' | 'name' | 'status' | 'basePrice' | 'compareAtPrice' | 'costPrice' | 'quantity' | 'lowStockThreshold'
   | 'collections' | 'tags' | 'description' | 'shortDescription' | 'brand' | 'vendor' | 'productType' | 'barcode'
-  | 'slug' | 'featured' | 'trackInventory' | 'continueSellingWhenOutOfStock' | 'requiresShipping' | 'taxable'
+  | 'slug' | 'featured' | 'trackInventory' | 'continueSellingWhenOutOfStock' | 'preorder' | 'preorderNote' | 'requiresShipping' | 'taxable'
   | 'weight' | 'weightUnit' | 'seoTitle' | 'seoDescription' | 'seoImageUrl' | 'giftCard'
   | 'variantOf' | 'variantSku' | 'variantName' | 'variantOptions' | 'variantPrice' | 'variantCompareAtPrice'
   | 'variantQuantity' | 'variantLowStockThreshold' | 'variantBarcode'
@@ -96,6 +96,9 @@ export const PRODUCT_COLUMNS: Column<ProductKey>[] = [
   { key: 'featured', label: 'Featured', type: 'bool', legacy: ['featured'] },
   { key: 'trackInventory', label: 'Track stock', type: 'bool', legacy: ['trackInventory'] },
   { key: 'continueSellingWhenOutOfStock', label: 'Sell when out of stock', type: 'bool', legacy: ['continueSellingWhenOutOfStock'] },
+  // Pre-order (product setting): sold out but still sold, marked so on the order (docs/remediation-2026-12.md, P1-E).
+  { key: 'preorder', label: 'Pre-order', type: 'bool', aliases: ['preorder', 'pre order'], legacy: ['preorder'] },
+  { key: 'preorderNote', label: 'Pre-order note', type: 'text', aliases: ['preorder note', 'pre order note'], legacy: ['preorderNote'] },
   { key: 'requiresShipping', label: 'Requires shipping', type: 'bool', legacy: ['requiresShipping'] },
   { key: 'taxable', label: 'Taxable', type: 'bool', legacy: ['taxable'] },
   { key: 'weight', label: 'Weight', type: 'number', legacy: ['weight'] },
@@ -221,7 +224,7 @@ export type StockState = { rows: number; quantity: number; reserved: number }
 export type ExistingProduct = {
   id: string; sku: string; name: string; slug: string; status: string; basePrice: number; compareAtPrice: number | null; costPrice: number | null
   description: string | null; shortDescription: string | null; brand: string | null; vendor: string | null; productType: string | null; barcode: string | null
-  featured: boolean; trackInventory: boolean; continueSellingWhenOutOfStock: boolean; requiresShipping: boolean; taxable: boolean; giftCard: boolean
+  featured: boolean; trackInventory: boolean; continueSellingWhenOutOfStock: boolean; preorder: boolean; preorderNote: string | null; requiresShipping: boolean; taxable: boolean; giftCard: boolean
   weight: number | null; weightUnit: string | null; seoTitle: string | null; seoDescription: string | null; seoImageUrl: string | null
   tags: string[]; collectionIds: string[]; stock: StockState; lowStockThreshold: number | null
 }
@@ -247,6 +250,7 @@ const SIMPLE_PRODUCT_FIELDS: Array<[keyof ExistingProduct & ProductKey, (v: unkn
   ['name', text], ['basePrice', v => money(v as number)], ['compareAtPrice', v => money(v as number)], ['costPrice', v => money(v as number)],
   ['description', shorten], ['shortDescription', shorten], ['brand', text], ['vendor', text], ['productType', text], ['barcode', text], ['slug', text],
   ['featured', v => (v ? 'Yes' : 'No')], ['trackInventory', v => (v ? 'Yes' : 'No')], ['continueSellingWhenOutOfStock', v => (v ? 'Yes' : 'No')],
+  ['preorder', v => (v ? 'Yes' : 'No')], ['preorderNote', shorten],
   ['requiresShipping', v => (v ? 'Yes' : 'No')], ['taxable', v => (v ? 'Yes' : 'No')], ['giftCard', v => (v ? 'Yes' : 'No')],
   ['weight', text], ['weightUnit', text], ['seoTitle', text], ['seoDescription', shorten], ['seoImageUrl', text],
 ]

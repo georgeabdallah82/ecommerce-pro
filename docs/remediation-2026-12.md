@@ -62,3 +62,28 @@ cite this file point at the matching section.
   24 hours old (payments in flight at the switch); after that only the `X-Notification-Secret` header is accepted.
   A notification never decides the outcome anyway: the gateway is always asked.
 - Neither the secret nor the token is logged. Set `AREEBA_WEBHOOK_SECRET` in Cloudflare (see `PRODUCTION-OPS.md`).
+
+## P1-D Historical profit (phase 7)
+
+- Online, manual, draft and edited orders did not record what a unit cost when it was sold (only till sales did), so
+  Reports > Profit and Analytics priced every past sale at today's `Product.costPrice`. Changing a cost rewrote the
+  history. Every order line now records `OrderItem.unitCost` when it is created (checkout, free gift, manual order,
+  draft completion, order edit, till), and both reports use it. Lines sold before this change have no recorded cost
+  and still use the current cost; that cannot be recovered after the fact. No migration: the column already existed.
+- Proof: `tests/historical-cost.test.ts`, `tests/db/order-atomicity.dbtest.ts`.
+
+## P1-E Pre-order in the product spreadsheet (phase 7)
+
+- The CSV export and import had no pre-order columns, so a round trip could not set or keep them. `Pre-order` (Yes/No)
+  and `Pre-order note` are now exported, imported, shown in the import plan, and changed only when the file has them.
+- Proof: `tests/catalog-csv.test.ts`.
+
+## P1-F Order number, payment record, order and stock together (phase 7)
+
+- Verified: every order path (checkout, manual, draft, till) writes the order, its lines, its stock and its payment
+  record in one transaction, and since P0-B a transaction is all or nothing. Order numbers come from one atomic
+  counter statement, so they never repeat; a failed checkout leaves a gap in the numbers, by design. The card session
+  record is written after the gateway call (it cannot be inside a database transaction); if that fails, the order is
+  cancelled and its stock, coupon, coins and gift card come back in one transaction.
+- Proof: `tests/db/order-atomicity.dbtest.ts` (30 numbers at once, a checkout failing part-way, two orders racing for
+  the last unit).

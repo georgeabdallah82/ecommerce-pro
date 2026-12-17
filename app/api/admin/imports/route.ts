@@ -87,7 +87,7 @@ async function loadCatalog(parsed: ParsedFile<ProductKey>): Promise<CatalogLooku
     products: new Map(products.map(p => [p.sku, {
       id: p.id, sku: p.sku, name: p.name, slug: p.slug, status: p.status, basePrice: p.basePrice, compareAtPrice: p.compareAtPrice, costPrice: p.costPrice,
       description: p.description, shortDescription: p.shortDescription, brand: p.brand, vendor: p.vendor, productType: p.productType, barcode: p.barcode,
-      featured: p.featured, trackInventory: p.trackInventory, continueSellingWhenOutOfStock: p.continueSellingWhenOutOfStock, requiresShipping: p.requiresShipping,
+      featured: p.featured, trackInventory: p.trackInventory, continueSellingWhenOutOfStock: p.continueSellingWhenOutOfStock, preorder: p.preorder, preorderNote: p.preorderNote, requiresShipping: p.requiresShipping,
       taxable: p.taxable, giftCard: p.giftCard, weight: p.weight, weightUnit: p.weightUnit, seoTitle: p.seoTitle, seoDescription: p.seoDescription, seoImageUrl: p.seoImageUrl,
       tags: p.tags.map(t => t.value), collectionIds: p.collections.map(c => c.collectionId), stock: stockOf(p.inventory), lowStockThreshold: p.inventory.length === 1 ? p.inventory[0].lowStockThreshold : null,
     }])),
@@ -99,7 +99,7 @@ async function loadCatalog(parsed: ParsedFile<ProductKey>): Promise<CatalogLooku
   }
 }
 
-const PRODUCT_FIELDS = ['name', 'description', 'shortDescription', 'brand', 'vendor', 'productType', 'basePrice', 'compareAtPrice', 'costPrice', 'barcode', 'status', 'featured', 'seoTitle', 'seoDescription', 'seoImageUrl', 'weight', 'weightUnit', 'requiresShipping', 'taxable', 'trackInventory', 'continueSellingWhenOutOfStock', 'giftCard'] as const
+const PRODUCT_FIELDS = ['name', 'description', 'shortDescription', 'brand', 'vendor', 'productType', 'basePrice', 'compareAtPrice', 'costPrice', 'barcode', 'status', 'featured', 'seoTitle', 'seoDescription', 'seoImageUrl', 'weight', 'weightUnit', 'requiresShipping', 'taxable', 'trackInventory', 'continueSellingWhenOutOfStock', 'preorder', 'preorderNote', 'giftCard'] as const
 
 async function applyProducts(parsed: ParsedFile<ProductKey>, plan: PlanEntry[], lookup: CatalogLookup, options: ImportOptions) {
   const byLine = new Map(parsed.rows.map(r => [r.line, r.values]))

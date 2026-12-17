@@ -11,7 +11,7 @@ const products = (lines: string[]) => readRows(parseCsv(csv(lines)), PRODUCT_COL
 const cup: ExistingProduct = {
   id: 'p1', sku: 'CUP-1', name: 'Cup', slug: 'cup', status: 'ACTIVE', basePrice: 4000, compareAtPrice: null, costPrice: 1500,
   description: 'A nice cup', shortDescription: null, brand: null, vendor: null, productType: null, barcode: null,
-  featured: false, trackInventory: true, continueSellingWhenOutOfStock: false, requiresShipping: true, taxable: true, giftCard: false,
+  featured: false, trackInventory: true, continueSellingWhenOutOfStock: false, preorder: false, preorderNote: null, requiresShipping: true, taxable: true, giftCard: false,
   weight: null, weightUnit: null, seoTitle: null, seoDescription: null, seoImageUrl: null,
   tags: ['kitchen'], collectionIds: ['c1'], stock: { rows: 1, quantity: 10, reserved: 2 }, lowStockThreshold: 5,
 }
@@ -130,6 +130,24 @@ test('an export reads back as the same values', () => {
   const back = readRows(parseCsv(text), PRODUCT_COLUMNS).rows[0].values
   assert.deepEqual({ sku: back.sku, name: back.name, status: back.status, basePrice: back.basePrice, description: back.description, featured: back.featured }, { sku: 'CUP-1', name: 'Cup, "large"', status: 'ACTIVE', basePrice: 4000, description: '=1+1', featured: false })
   assert.ok(!text.split('\r\n')[1].includes(',=1+1'), 'a formula is never written as a live formula')
+})
+
+test('pre-order and its note export, read back, and change only when the file says so (P1-E)', () => {
+  const headers = PRODUCT_COLUMNS.map(c => c.label)
+  assert.ok(headers.includes('Pre-order') && headers.includes('Pre-order note'))
+  const row: Record<string, string> = { sku: 'CUP-1', name: 'Cup', preorder: 'Yes', preorderNote: 'Ships in March' }
+  const text = toCsv(headers, [PRODUCT_COLUMNS.map(c => row[c.key] ?? '')])
+  const file = readRows(parseCsv(text), PRODUCT_COLUMNS)
+  assert.equal(file.rows[0].values.preorder, true)
+  assert.equal(file.rows[0].values.preorderNote, 'Ships in March')
+  const plan = planProductImport(file, lookup(), opts())
+  assert.equal(plan[0].action, 'update')
+  assert.deepEqual(plan[0].changes.map(c => c.label).sort(), ['Pre-order', 'Pre-order note'])
+  // A file without the columns leaves pre-order as it is.
+  const without = planProductImport(products(['SKU,Name', 'CUP-1,Cup']), lookup({ products: new Map([['CUP-1', { ...cup, preorder: true, preorderNote: 'Soon' }]]) }), opts())
+  assert.equal(without[0].action, 'unchanged')
+  // The plain spelling of the column is understood too.
+  assert.equal(products(['SKU,preorder', 'A,yes']).rows[0].values.preorder, true)
 })
 
 test('collections: products must exist, and only the given columns change', () => {

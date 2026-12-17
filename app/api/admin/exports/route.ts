@@ -54,7 +54,7 @@ export async function GET(request: Request) {
             quantity: shared.length ? shared.reduce((s, i) => s + i.quantity, 0) : '', lowStockThreshold: shared.length === 1 ? shared[0].lowStockThreshold : '',
             collections: p.collections.map(c => c.collection.name).join(' | '), tags: p.tags.map(t => t.value).join(' | '),
             description: p.description, shortDescription: p.shortDescription, brand: p.brand, vendor: p.vendor, productType: p.productType, barcode: p.barcode, slug: p.slug,
-            featured: yesNo(p.featured), trackInventory: yesNo(p.trackInventory), continueSellingWhenOutOfStock: yesNo(p.continueSellingWhenOutOfStock), requiresShipping: yesNo(p.requiresShipping), taxable: yesNo(p.taxable),
+            featured: yesNo(p.featured), trackInventory: yesNo(p.trackInventory), continueSellingWhenOutOfStock: yesNo(p.continueSellingWhenOutOfStock), preorder: yesNo(p.preorder), preorderNote: p.preorderNote, requiresShipping: yesNo(p.requiresShipping), taxable: yesNo(p.taxable),
             weight: p.weight, weightUnit: p.weightUnit, seoTitle: p.seoTitle, seoDescription: p.seoDescription, seoImageUrl: p.seoImageUrl, giftCard: yesNo(p.giftCard),
           }
           rows.push(PRODUCT_COLUMNS.map(c => product[c.key] ?? ''))
