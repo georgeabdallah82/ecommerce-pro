@@ -30,7 +30,7 @@ the app never hides a product because its stock reached zero.
 
 ## Install on the Samsung Galaxy S26
 
-1. Copy `yallahaul-admin-1.1.0-release.apk` to the phone (or download it from wherever you keep it).
+1. Copy `yallahaul-admin-1.2.0-release.apk` to the phone (or download it from wherever you keep it).
 2. Open it from **My Files**. Android asks to allow installing from that app: **Settings → Allow from
    this source**, go back, tap **Install**.
 3. Open **Yalla Haul Admin**, sign in with your admin email and password, then the 6-digit code
