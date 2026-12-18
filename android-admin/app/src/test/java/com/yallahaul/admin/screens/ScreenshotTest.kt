@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import com.yallahaul.admin.MainActivity
 import com.yallahaul.admin.core.model.MeResponse
@@ -79,6 +80,8 @@ abstract class ScreenshotBase {
         // Screens that make several requests need more than one settle before their content is there.
         repeat(8) { if (compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()) settle() }
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        // Rows further down a scrolling screen (the More list keeps growing) are scrolled into view first.
+        runCatching { compose.onAllNodesWithText(text).onFirst().performScrollTo() }
         compose.onAllNodesWithText(text).onFirst().performClick(); settle()
     }
 
@@ -213,6 +216,13 @@ abstract class ScreenshotBase {
         launch { tab("more"); tap("Reports"); tap("Live visitors"); shot("66-visitors") }
         launch { tab("more"); tap("Reports"); tap("Searches"); shot("67-searches") }
         launch { tab("more"); tap("Marketing"); tap("Customer segments"); shot("68-segments") }
+    }
+
+    @Test fun collectionsAndBundles() {
+        signIn()
+        launch { tab("more"); tap("Collections & bundles"); tap("Collections"); shot("69-collections") }
+        launch { tab("more"); tap("Collections & bundles"); tap("Collections"); tap("Winter gifts"); shot("70-collection-editor") }
+        launch { tab("more"); tap("Collections & bundles"); tap("Bundles"); shot("71-bundles") }
     }
 
     @Test fun productEditor() {

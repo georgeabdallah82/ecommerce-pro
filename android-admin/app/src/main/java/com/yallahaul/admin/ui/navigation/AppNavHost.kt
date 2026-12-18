@@ -8,6 +8,7 @@ import com.yallahaul.admin.ui.operations.*
 import com.yallahaul.admin.ui.marketing.*
 import com.yallahaul.admin.ui.content.*
 import com.yallahaul.admin.ui.moreadmin.*
+import com.yallahaul.admin.ui.catalog.*
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -61,6 +62,10 @@ object Routes {
     const val POS_STAFF = "pos/staff"
     const val POS_RATE = "pos/rate"
     fun posList(kind: String) = "pos/list/$kind"
+    const val CATALOG = "catalog"
+    const val COLLECTIONS = "catalog/collections"
+    fun collection(id: String) = "catalog/collection/$id"
+    const val BUNDLES = "catalog/bundles"
     const val DELIVERIES = "operations/deliveries"
     const val DRIVERS = "operations/drivers"
     const val UNFINISHED = "operations/unfinished"
@@ -168,6 +173,10 @@ fun AppNavHost(nav: NavHostController, user: AppUser, padding: PaddingValues, st
         composable(Routes.POS_REGISTERS) { PosRegistersScreen(user, back) }
         composable(Routes.POS_STAFF) { PosStaffScreen(user, back) }
         composable(Routes.POS_RATE) { PosRateScreen(user, back) }
+        composable(Routes.CATALOG) { CatalogHubScreen(user, back, open) }
+        composable(Routes.COLLECTIONS) { CollectionsScreen(user, back, { open(Routes.collection(it)) }) }
+        composable("catalog/collection/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { CollectionEditorScreen(user, back) }
+        composable(Routes.BUNDLES) { BundlesScreen(user, back) }
         composable(Routes.DELIVERIES) { DeliveriesScreen(user, back, { open("order/$it") }) }
         composable(Routes.DRIVERS) { DriversScreen(user, back) }
         composable(Routes.UNFINISHED) { UnfinishedScreen(user, back) }

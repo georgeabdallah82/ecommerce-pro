@@ -1,0 +1,92 @@
+{
+  "rows": [
+    {
+      "id": "cmxtkay4l0000psp74ehp34fl",
+      "name": "Winter gifts",
+      "slug": "winter-gifts",
+      "description": "Warm ideas",
+      "imageUrl": null,
+      "isActive": true,
+      "sortOrder": 0,
+      "seoTitle": "Winter gifts",
+      "seoDescription": null,
+      "createdAt": "2026-12-18T22:30:49.413Z",
+      "updatedAt": "2026-12-18T22:30:49.607Z",
+      "_count": {
+        "products": 3
+      }
+    },
+    {
+      "id": "cmxqnyczg0025psp7mqur7vhz",
+      "name": "أحذية mxqnxe44",
+      "slug": "ahthya-mxqnxe44",
+      "description": null,
+      "imageUrl": null,
+      "isActive": true,
+      "sortOrder": 0,
+      "seoTitle": null,
+      "seoDescription": null,
+      "createdAt": "2026-12-16T21:49:42.076Z",
+      "updatedAt": "2026-12-16T21:49:42.076Z",
+      "_count": {
+        "products": 0
+      }
+    },
+    {
+      "id": "cmxqnws7k000m1q7d2esh1f13",
+      "name": "Best Sellers",
+      "slug": "best-sellers",
+      "description": "Our most popular essentials",
+      "imageUrl": "/placeholder-product.svg",
+      "isActive": true,
+      "sortOrder": 0,
+      "seoTitle": null,
+      "seoDescription": null,
+      "createdAt": "2026-12-16T21:48:28.495Z",
+      "updatedAt": "2026-12-16T21:48:28.495Z",
+      "_count": {
+        "products": 3
+      }
+    },
+    {
+      "id": "cmxqnws4x00021q7djiqxknyf",
+      "name": "Featured",
+      "slug": "featured",
+      "description": "Curated products",
+      "imageUrl": null,
+      "isActive": true,
+      "sortOrder": 1,
+      "seoTitle": null,
+      "seoDescription": null,
+      "createdAt": "2026-12-16T21:48:28.398Z",
+      "updatedAt": "2026-12-16T21:48:28.398Z",
+      "_count": {
+        "products": 5
+      }
+    },
+    {
+      "id": "cmxqnws5400031q7diwp607oj",
+      "name": "Home Essentials",
+      "slug": "home-essentials",
+      "description": "Practical everyday products",
+      "imageUrl": null,
+      "isActive": true,
+      "sortOrder": 2,
+      "seoTitle": null,
+      "seoDescription": null,
+      "createdAt": "2026-12-16T21:48:28.407Z",
+      "updatedAt": "2026-12-16T21:48:28.407Z",
+      "_count": {
+        "products": 1
+      }
+    }
+  ],
+  "total": 5,
+  "skip": 0,
+  "take": 200,
+  "counts": {
+    "all": 5,
+    "active": 5,
+    "inactive": 0
+  }
+}

@@ -59,6 +59,40 @@ function itemPrice(item: BundleItem, product: PricedProduct | undefined) {
   return { unit: product.basePrice, name: product.name, sku: product.sku }
 }
 
+// Every bundle as staff see it (the staff app's Bundles screen): each item's name and price today, the price of the items
+// bought one by one, and whether the store shows the bundle -- with the reason when it does not, by the same rules as
+// publicBundles below.
+export async function bundlesOverview() {
+  const config = await getBundleConfig()
+  const ids = [...new Set(config.bundles.flatMap(b => b.items.map(i => i.productId)))]
+  const products = ids.length ? await db.product.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, slug: true, sku: true, basePrice: true, status: true, variants: { select: { id: true, name: true, sku: true, price: true } }, images: { select: { url: true }, orderBy: { sortOrder: 'asc' }, take: 1 } } }) as unknown as PricedProduct[] : []
+  const byId = new Map(products.map(p => [p.id, p]))
+  return {
+    enabled: config.enabled,
+    bundles: config.bundles.map(b => {
+      let fullPrice = 0
+      let missing = false
+      let notForSale = false
+      const items = b.items.map(item => {
+        const product = byId.get(item.productId)
+        const priced = itemPrice(item, product)
+        if (!product || !priced) missing = true
+        else if (product.status !== 'ACTIVE') notForSale = true
+        if (priced) fullPrice += priced.unit * item.quantity
+        return { ...item, name: priced?.name || product?.name || 'Product removed', price: priced?.unit ?? null, image: product?.images?.[0]?.url || null, forSale: !!priced && product?.status === 'ACTIVE' }
+      })
+      const hidden = !config.enabled ? 'Bundles are turned off'
+        : !b.active ? 'Turned off'
+        : b.items.length < 2 ? 'Needs at least two products'
+        : missing ? 'A product or option was removed'
+        : notForSale ? 'A product is not for sale'
+        : b.price >= fullPrice ? 'Not cheaper than buying the items separately'
+        : null
+      return { ...b, items, fullPrice, saving: Math.max(0, fullPrice - b.price), shown: hidden === null, hiddenReason: hidden }
+    }),
+  }
+}
+
 // Bundles as the storefront shows them: on, active, every product still for sale, and cheaper
 // than buying the items one by one.
 export async function publicBundles(unpublishedIds: string[] = []) {

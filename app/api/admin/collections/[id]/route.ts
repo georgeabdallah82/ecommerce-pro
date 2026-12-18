@@ -4,6 +4,8 @@ import { requirePermission } from '@/lib/auth'
 import { audit } from '@/lib/audit'
 import { json, slugify } from '@/lib/utils'
 
+const IMAGE_ORDER = { sortOrder: 'asc' } as const
+
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     await requirePermission('collections.view')
@@ -13,7 +15,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       include: {
         products: {
           orderBy: { sortOrder: 'asc' },
-          include: { product: { include: { images: true, inventory: true, variants: { include: { inventory: true } } } } },
+          // Only what the collection editor shows (components/collection-editor-shopify.tsx) and the staff app reads:
+          // never the cost price, stock or anything else a "view collections" permission should not reveal.
+          include: { product: { select: { id: true, name: true, slug: true, sku: true, status: true, basePrice: true, images: { select: { url: true }, orderBy: IMAGE_ORDER, take: 1 } } } },
         },
       },
     })

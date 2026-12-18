@@ -1,0 +1,36 @@
+{
+  "enabled": true,
+  "bundles": [
+    {
+      "id": "bapp1",
+      "name": "Starter pair",
+      "description": "Better together",
+      "active": true,
+      "price": 5000,
+      "items": [
+        {
+          "productId": "cmxqnws7b000j1q7dqmn75jfo",
+          "variantId": null,
+          "quantity": 1,
+          "name": "Signature Value Box",
+          "price": 9900,
+          "image": "/placeholder-product.svg",
+          "forSale": true
+        },
+        {
+          "productId": "cmxqnws6h000a1q7d4hkrbm0c",
+          "variantId": "cmxrbbi9s0000nb7dbxxqumvw",
+          "quantity": 1,
+          "name": "Premium Care Bundle — Red",
+          "price": 7900,
+          "image": "/placeholder-product.svg",
+          "forSale": true
+        }
+      ],
+      "fullPrice": 17800,
+      "saving": 12800,
+      "shown": true,
+      "hiddenReason": null
+    }
+  ]
+}

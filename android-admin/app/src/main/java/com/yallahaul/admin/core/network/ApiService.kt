@@ -186,6 +186,16 @@ interface ApiService {
     @GET("api/admin/customers/segments") suspend fun segments(): List<CustomerSegment>
     @POST("api/admin/customers/segments/{id}/recompute") suspend fun recomputeSegment(@Path("id") id: String): RecomputeResult
 
+    // Collections and bundles
+    @GET("api/admin/collections") suspend fun collectionList(@Query("status") status: String, @Query("q") q: String?, @Query("take") take: Int = 200): CollectionList
+    @GET("api/admin/collections/{id}") suspend fun collection(@Path("id") id: String): CollectionDetailResponse
+    @POST("api/admin/collections") suspend fun createCollection(@Body body: NewCollection): CollectionCreated
+    @PATCH("api/admin/collections/{id}") suspend fun updateCollection(@Path("id") id: String, @Body body: CollectionPatch): JsonObject
+    @DELETE("api/admin/collections/{id}") suspend fun deleteCollection(@Path("id") id: String): JsonObject
+    @POST("api/admin/collections") suspend fun collectionBulk(@Body body: CollectionBulk): JsonObject
+    @GET("api/mobile/v1/bundles") suspend fun bundles(): BundlesOverview
+    @PUT("api/admin/bundles") suspend fun saveBundles(@Body body: BundleConfig): JsonObject
+
     // Products
     @GET("api/admin/products") suspend fun products(
         @Query("q") query: String?,

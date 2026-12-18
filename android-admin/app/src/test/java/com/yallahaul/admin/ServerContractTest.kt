@@ -241,4 +241,16 @@ class ServerContractTest {
         val segment = load("segments", ListSerializer(CustomerSegment.serializer())).first()
         assertEquals("Big spenders", segment.name); assertEquals(1, segment._count.members)
     }
+
+    @Test fun catalog() {
+        val list = load("collection-list", CollectionList.serializer())
+        assertEquals(list.counts.all, list.rows.size); assertTrue(list.rows.any { it.name == "Winter gifts" && it._count.products == 3 })
+        val c = load("collection", CollectionDetailResponse.serializer()).collection
+        assertEquals("winter-gifts", c.slug); assertEquals(3, c.products.size); assertTrue(c.products.all { it.product.name.isNotBlank() && it.product.basePrice > 0 })
+        val bundles = load("bundles", BundlesOverview.serializer())
+        val b = bundles.bundles.first()
+        assertTrue(bundles.enabled); assertTrue(b.shown); assertEquals(b.fullPrice - b.price, b.saving)
+        assertTrue(b.items.any { it.variantId != null && it.name.contains(" — ") })
+        assertEquals(b.items.map { BundleItem(it.productId, it.variantId, it.quantity) }, b.toRecord().items)
+    }
 }

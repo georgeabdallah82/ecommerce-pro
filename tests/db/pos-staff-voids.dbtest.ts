@@ -17,10 +17,13 @@ let productId = '', variantProductId = '', variantId = '', registerA = '', regis
 let seller: any, other: any, owner: any, support: any, customer: any
 let n = 0
 const ref = () => `${stamp}-${++n}`.replace(/[^A-Za-z0-9_-]/g, '')
-const today = () => new Date().toISOString().slice(0, 10)
+// The store's day (its own timezone), as the POS reports count it -- not the UTC date, which differs around midnight.
+let storeZone = 'UTC'
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: storeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  storeZone = await (await import('@/lib/store-timezone')).getStoreTimezone()
   pos = await import('@/lib/pos'); shifts = await import('@/lib/pos-shift'); staff = await import('@/lib/pos-staff'); voids = await import('@/lib/pos-voids')
   history = await import('@/lib/pos-history'); activity = await import('@/lib/pos-activity')
   productId = (await db.product.create({ data: { name: `${stamp} lamp`, slug: stamp.toLowerCase(), sku: stamp, basePrice: 1000, status: 'ACTIVE', inventory: { create: { quantity: 50 } } } })).id

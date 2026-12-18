@@ -324,3 +324,15 @@ class MoreAdminRepository @Inject constructor(private val api: ApiService) {
     suspend fun segments() = apiCall { api.segments() }
     suspend fun recompute(id: String) = apiCall { api.recomputeSegment(id) }
 }
+
+@Singleton
+class CatalogRepository @Inject constructor(private val api: ApiService) {
+    suspend fun collections(status: String, q: String?) = apiCall { api.collectionList(status, q?.takeIf { it.isNotBlank() }) }
+    suspend fun collection(id: String) = apiCall { api.collection(id).collection }
+    suspend fun createCollection(name: String, description: String?) = apiCall { api.createCollection(NewCollection(name, description)).collection }
+    suspend fun saveCollection(id: String, patch: CollectionPatch) = apiCall { api.updateCollection(id, patch) }
+    suspend fun deleteCollection(id: String) = apiCall { api.deleteCollection(id) }
+    suspend fun bulk(ids: List<String>, action: String) = apiCall { api.collectionBulk(CollectionBulk(ids = ids, bulkAction = action)) }
+    suspend fun bundles() = apiCall { api.bundles() }
+    suspend fun saveBundles(config: BundleConfig) = apiCall { api.saveBundles(config) }
+}

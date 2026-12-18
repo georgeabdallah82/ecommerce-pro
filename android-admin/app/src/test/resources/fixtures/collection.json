@@ -1,0 +1,67 @@
+{
+  "collection": {
+    "id": "cmxtkay4l0000psp74ehp34fl",
+    "name": "Winter gifts",
+    "slug": "winter-gifts",
+    "description": "Warm ideas",
+    "imageUrl": null,
+    "isActive": true,
+    "sortOrder": 0,
+    "seoTitle": "Winter gifts",
+    "seoDescription": null,
+    "createdAt": "2026-12-18T22:30:49.413Z",
+    "updatedAt": "2026-12-18T22:30:49.607Z",
+    "products": [
+      {
+        "collectionId": "cmxtkay4l0000psp74ehp34fl",
+        "productId": "cmxqnws7b000j1q7dqmn75jfo",
+        "sortOrder": 0,
+        "product": {
+          "id": "cmxqnws7b000j1q7dqmn75jfo",
+          "name": "Signature Value Box",
+          "slug": "signature-value-box",
+          "sku": "SKU-006",
+          "status": "ACTIVE",
+          "basePrice": 9900,
+          "images": [
+            {
+              "url": "/placeholder-product.svg"
+            }
+          ]
+        }
+      },
+      {
+        "collectionId": "cmxtkay4l0000psp74ehp34fl",
+        "productId": "cmxqnws6h000a1q7d4hkrbm0c",
+        "sortOrder": 1,
+        "product": {
+          "id": "cmxqnws6h000a1q7d4hkrbm0c",
+          "name": "Premium Care Bundle",
+          "slug": "premium-care-bundle",
+          "sku": "SKU-003",
+          "status": "ACTIVE",
+          "basePrice": 7900,
+          "images": [
+            {
+              "url": "/placeholder-product.svg"
+            }
+          ]
+        }
+      },
+      {
+        "collectionId": "cmxtkay4l0000psp74ehp34fl",
+        "productId": "cmxrbbhnq0003m97d80igtaoy",
+        "sortOrder": 2,
+        "product": {
+          "id": "cmxrbbhnq0003m97d80igtaoy",
+          "name": "Gift card $50",
+          "slug": "gift-card-50",
+          "sku": "GIFT-50",
+          "status": "ACTIVE",
+          "basePrice": 5000,
+          "images": []
+        }
+      }
+    ]
+  }
+}

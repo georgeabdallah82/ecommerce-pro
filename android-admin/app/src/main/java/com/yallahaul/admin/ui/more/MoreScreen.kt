@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Discount
 import androidx.compose.material.icons.outlined.Badge
@@ -81,6 +82,7 @@ fun MoreScreen(user: AppUser, padding: PaddingValues, open: (String) -> Unit) {
                         if (user.can("users.view")) add(Triple("Staff & access", Icons.Outlined.Badge, Routes.STAFF))
                         else if (user.can("activity.view")) add(Triple("Activity log", Icons.Outlined.History, Routes.ACTIVITY))
                         if (user.can("customers.view")) add(Triple("Customers", Icons.Outlined.Group, Routes.CUSTOMERS))
+                        if (user.can("collections.view") || user.can("products.view")) add(Triple("Collections & bundles", Icons.Outlined.CollectionsBookmark, Routes.CATALOG))
                         if (user.can("coupons.view")) add(Triple("Discounts", Icons.Outlined.Discount, Routes.DISCOUNTS))
                         if (listOf("giftCards.view", "coupons.view", "customers.view", "customerSegments.view").any(user::can)) add(Triple("Marketing", Icons.Outlined.Campaign, Routes.MARKETING))
                         if (listOf("reviews.view", "content.view", "media.view").any(user::can)) add(Triple("Content", Icons.AutoMirrored.Outlined.Article, Routes.CONTENT))

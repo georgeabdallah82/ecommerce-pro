@@ -16,10 +16,13 @@ let productId = '', registerId = '', cashier: any, manager: any
 let n = 0
 const LIMITS = { canDiscount: false, discountLimit: null }
 const sale = (terminalId: string) => pos.createPosSale(cashier, { clientRef: `${stamp}-${++n}`, terminalId, expectedTotal: 1000, lines: [{ productId, quantity: 1 }], tenders: [{ method: 'CASH', amount: 1000 }] } as any, LIMITS)
-const today = () => new Date().toISOString().slice(0, 10)
+// The store's day (its own timezone), as the POS reports count it -- not the UTC date, which differs around midnight.
+let storeZone = 'UTC'
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: storeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  storeZone = await (await import('@/lib/store-timezone')).getStoreTimezone()
   pos = await import('@/lib/pos'); shifts = await import('@/lib/pos-shift'); activity = await import('@/lib/pos-activity'); history = await import('@/lib/pos-history')
   productId = (await db.product.create({ data: { name: `${stamp} cup`, slug: stamp.toLowerCase(), sku: stamp, basePrice: 1000, status: 'ACTIVE', inventory: { create: { quantity: 50 } } } })).id
   const make = (tag: string, role: string, name: string) => db.user.create({ data: { email: `${stamp.toLowerCase()}-${tag}@example.com`, name, role, passwordHash: 'not-a-real-hash' }, select: { id: true, name: true, email: true, role: true } })
