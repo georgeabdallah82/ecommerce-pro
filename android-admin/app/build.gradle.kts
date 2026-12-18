@@ -34,8 +34,8 @@ android {
         applicationId = "com.yallahaul.admin"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         buildConfigField("boolean", "FIREBASE_ENABLED", hasFirebaseConfig.toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
