@@ -1,0 +1,24 @@
+{
+  "enabled": true,
+  "deals": [
+    {
+      "id": "d1",
+      "name": "Buy more, save more",
+      "active": true,
+      "scope": "all",
+      "productIds": [],
+      "tiers": [
+        {
+          "quantity": 2,
+          "kind": "percent",
+          "value": 10
+        },
+        {
+          "quantity": 3,
+          "kind": "percent",
+          "value": 15
+        }
+      ]
+    }
+  ]
+}

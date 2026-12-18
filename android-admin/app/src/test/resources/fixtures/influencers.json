@@ -1,0 +1,30 @@
+{
+  "rows": [
+    {
+      "id": "cmxt5ftv20003psp7n5d9y2c5",
+      "name": "Nour Beauty",
+      "handle": "@nourbeauty",
+      "phone": "70 111 222",
+      "code": "NOUR10",
+      "customerPercent": 10,
+      "commissionPercent": 8,
+      "isActive": true,
+      "notes": "Instagram",
+      "createdAt": "2026-12-18T15:34:42.926Z",
+      "stats": {
+        "orders": 0,
+        "delivered": 0,
+        "sales": 0,
+        "waitingSales": 0,
+        "earned": 0,
+        "waiting": 0,
+        "paid": 0,
+        "owed": 0,
+        "overpaid": 0
+      },
+      "recentOrders": [],
+      "payouts": []
+    }
+  ],
+  "currency": "USD"
+}

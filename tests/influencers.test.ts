@@ -104,10 +104,14 @@ describe('influencer codes: how it is wired', () => {
   })
 
   it('every change needs the discounts permission and is written to the history', () => {
+    // GET (read only, coupons.view, for the staff app) is the one handler that changes nothing.
     for (const path of ['app/api/admin/influencers/route.ts', 'app/api/admin/influencers/payouts/route.ts']) {
       const source = read(path)
-      assert.equal((source.match(/requirePermission\('coupons\.manage'\)/g) || []).length, (source.match(/export async function/g) || []).length, path)
-      assert.equal((source.match(/await audit\(/g) || []).length, (source.match(/export async function/g) || []).length, path)
+      const writes = (source.match(/export async function (POST|PUT|PATCH|DELETE)/g) || []).length
+      assert.ok(writes > 0, path)
+      assert.equal((source.match(/requirePermission\('coupons\.manage'\)/g) || []).length, writes, path)
+      assert.equal((source.match(/await audit\(/g) || []).length, writes, path)
+      assert.doesNotMatch(source, /export async function GET[^]*?requirePermission\('coupons\.manage'\)[^]*?export async function POST/, path)
     }
     assert.match(read('app/admin/marketing/influencers/page.tsx'), /requirePermission\('coupons\.view'\)/)
   })

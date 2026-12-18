@@ -5,6 +5,7 @@ import com.yallahaul.admin.ui.staff.*
 import com.yallahaul.admin.ui.pos.*
 import com.yallahaul.admin.ui.storesettings.*
 import com.yallahaul.admin.ui.operations.*
+import com.yallahaul.admin.ui.marketing.*
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -58,6 +59,14 @@ object Routes {
     const val POS_STAFF = "pos/staff"
     const val POS_RATE = "pos/rate"
     fun posList(kind: String) = "pos/list/$kind"
+    const val MARKETING = "marketing"
+    const val GIFT_CARDS = "marketing/gift-cards"
+    const val INFLUENCERS = "marketing/influencers"
+    const val QUANTITY_DEALS = "marketing/quantity-deals"
+    const val OCCASIONS = "marketing/occasions"
+    const val REWARDS = "marketing/rewards"
+    const val PUSH = "marketing/push"
+    const val NEWSLETTER = "marketing/newsletter"
     const val OPERATIONS = "operations"
     const val RETURNS = "operations/returns"
     const val DRAFTS = "operations/drafts"
@@ -139,6 +148,14 @@ fun AppNavHost(nav: NavHostController, user: AppUser, padding: PaddingValues, st
         composable(Routes.POS_REGISTERS) { PosRegistersScreen(user, back) }
         composable(Routes.POS_STAFF) { PosStaffScreen(user, back) }
         composable(Routes.POS_RATE) { PosRateScreen(user, back) }
+        composable(Routes.MARKETING) { MarketingHubScreen(user, back, open) }
+        composable(Routes.GIFT_CARDS) { GiftCardsScreen(user, back) }
+        composable(Routes.INFLUENCERS) { InfluencersScreen(user, back) }
+        composable(Routes.QUANTITY_DEALS) { QuantityDealsScreen(user, back) }
+        composable(Routes.OCCASIONS) { OccasionsScreen(user, back) }
+        composable(Routes.REWARDS) { RewardsScreen(user, back) }
+        composable(Routes.PUSH) { PushScreen(back) }
+        composable(Routes.NEWSLETTER) { NewsletterScreen(user, back) }
         composable(Routes.OPERATIONS) { OperationsHubScreen(user, back, open) }
         composable(Routes.RETURNS) { ReturnsScreen(user, back, open) }
         composable(Routes.DRAFTS) { DraftsScreen(user, back, open) }

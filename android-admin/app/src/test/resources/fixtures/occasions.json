@@ -1,0 +1,13 @@
+{
+  "occasions": [
+    {
+      "id": "omxt5ftvx0",
+      "name": "Mother's Day",
+      "nameAr": "عيد الأم",
+      "date": "2027-03-21",
+      "orderBy": "2027-03-18",
+      "showFrom": "2027-03-01",
+      "link": "/shop"
+    }
+  ]
+}

@@ -115,6 +115,27 @@ interface ApiService {
     @PUT("api/admin/suppliers") suspend fun saveSuppliers(@Body body: SuppliersBody): SuppliersBody
     @GET("api/mobile/v1/product-names") suspend fun productNames(@Query("ids") ids: String): ProductNames
 
+    // Marketing (the web admin's Gift cards, Marketing, Push campaigns, Newsletter)
+    @GET("api/admin/gift-cards") suspend fun giftCards(@Query("q") q: String?): List<GiftCard>
+    @POST("api/admin/gift-cards") suspend fun issueGiftCard(@Body body: NewGiftCard): JsonObject
+    @PATCH("api/admin/gift-cards") suspend fun updateGiftCard(@Body body: GiftCardPatch): JsonObject
+    @GET("api/admin/influencers") suspend fun influencers(): InfluencersResponse
+    @POST("api/admin/influencers") suspend fun addInfluencer(@Body body: InfluencerBody): JsonObject
+    @PATCH("api/admin/influencers") suspend fun updateInfluencer(@Body body: InfluencerBody): JsonObject
+    @DELETE("api/admin/influencers") suspend fun deleteInfluencer(@Query("id") id: String): JsonObject
+    @POST("api/admin/influencers/payouts") suspend fun recordPayout(@Body body: PayoutBody): JsonObject
+    @GET("api/admin/marketing/occasions") suspend fun occasions(): OccasionsBody
+    @PUT("api/admin/marketing/occasions") suspend fun saveOccasions(@Body body: OccasionsBody): OccasionsBody
+    @GET("api/admin/rewards") suspend fun rewards(): RewardsResponse
+    @PUT("api/admin/rewards") suspend fun saveRewards(@Body body: RewardsConfig): JsonObject
+    @GET("api/admin/quantity-deals") suspend fun quantityDeals(): QuantityDeals
+    @PUT("api/admin/quantity-deals") suspend fun saveQuantityDeals(@Body body: QuantityDeals): QuantityDeals
+    @GET("api/admin/newsletter") suspend fun newsletter(): SubscribersResponse
+    @DELETE("api/admin/newsletter") suspend fun removeSubscriber(@Query("email") email: String): JsonObject
+    @GET("api/admin/marketing/push-settings") suspend fun pushSettings(): PushSettings
+    @POST("api/admin/marketing/push-settings") suspend fun savePushSettings(@Body body: AskVisitorsBody): JsonObject
+    @POST("api/admin/marketing/push-campaign") suspend fun sendPushCampaign(@Body body: PushCampaign): PushResult
+
     // Products
     @GET("api/admin/products") suspend fun products(
         @Query("q") query: String?,

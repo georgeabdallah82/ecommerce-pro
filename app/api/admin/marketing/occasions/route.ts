@@ -6,6 +6,15 @@ import { json } from '@/lib/utils'
 import { MAX_OCCASIONS, OCCASIONS_KEY, cleanLink, occasionError, readOccasions } from '@/lib/occasions'
 
 // Marketing > Occasions (lib/occasions.ts): save the whole list at once.
+// The saved occasions (lib/occasions.ts), for the Android app; the web page reads them on the server. Read only.
+export async function GET() {
+  try {
+    await requirePermission('coupons.view')
+    const saved = await db.setting.findUnique({ where: { key: OCCASIONS_KEY } })
+    return json({ occasions: readOccasions(saved?.value) }, { headers: { 'Cache-Control': 'private, no-store' } })
+  } catch (error) { return routeError(error, 'Unable to load the occasions', 400) }
+}
+
 export async function PUT(req: Request) {
   try {
     const actor = await requirePermission('coupons.manage')

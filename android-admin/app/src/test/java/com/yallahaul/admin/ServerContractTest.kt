@@ -177,4 +177,19 @@ class ServerContractTest {
         assertEquals("96170123456", suppliers.first().phone)
         assertEquals("Product removed", ProductNames().of("gone", null))
     }
+
+    @Test fun marketing() {
+        val cards = load("gift-cards", ListSerializer(GiftCard.serializer()))
+        val birthday = cards.first { it.note == "Birthday gift" }
+        assertEquals(5000L, birthday.balance); assertEquals("ACTIVE", birthday.status); assertEquals("1CD5", birthday.last4)
+        val inf = load("influencers", InfluencersResponse.serializer())
+        assertEquals("NOUR10", inf.rows.first().code); assertEquals(8.0, inf.rows.first().commissionPercent, 0.0)
+        assertEquals("2027-03-18", load("occasions", OccasionsBody.serializer()).occasions.first().orderBy)
+        assertEquals(RewardsConfig(true, 5, 10, 60), load("rewards", RewardsResponse.serializer()).config)
+        val deals = load("quantity-deals", QuantityDeals.serializer())
+        assertTrue(deals.enabled); assertEquals(listOf(2, 3), deals.deals.first().tiers.map { it.quantity })
+        assertTrue(load("newsletter", SubscribersResponse.serializer()).subscribers.isNotEmpty())
+        val push = load("push-settings", PushSettings.serializer())
+        assertTrue(push.askVisitors); assertFalse(push.configured)
+    }
 }

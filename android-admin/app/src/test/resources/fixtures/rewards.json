@@ -1,0 +1,8 @@
+{
+  "config": {
+    "enabled": true,
+    "everyOrders": 5,
+    "percent": 10,
+    "days": 60
+  }
+}

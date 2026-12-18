@@ -2,7 +2,8 @@ import { requirePermission } from '@/lib/auth'
 import { audit } from '@/lib/audit'
 import { routeError } from '@/lib/api-error'
 import { json } from '@/lib/utils'
-import { createInfluencer, deleteInfluencer, updateInfluencer } from '@/lib/influencers'
+import { createInfluencer, deleteInfluencer, loadInfluencers, updateInfluencer } from '@/lib/influencers'
+import { getStoreCurrency } from '@/lib/store-currency'
 import { validateInfluencer } from '@/lib/influencers-shared'
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' }
@@ -10,6 +11,18 @@ const conflict = (error: unknown) => routeError(error, 'Unable to save', 409, NO
 
 // Admin > Marketing > Influencers: add one (this also makes their discount code), change one,
 // pause or resume one, or remove one that was never used.
+// The list with each influencer's sales, commission and payments, as the web page shows it (lib/influencers.ts), for
+// the Android app. Read only; coupons.view.
+export async function GET() {
+  try {
+    await requirePermission('coupons.view')
+    const [rows, currency] = await Promise.all([loadInfluencers(), getStoreCurrency()])
+    return json({ rows, currency }, { headers: NO_STORE })
+  } catch (error) {
+    return routeError(error, 'Unable to load the influencers', 400)
+  }
+}
+
 export async function POST(req: Request) {
   try {
     const actor = await requirePermission('coupons.manage')

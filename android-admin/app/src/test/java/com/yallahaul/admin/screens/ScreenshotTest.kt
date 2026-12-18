@@ -173,6 +173,18 @@ abstract class ScreenshotBase {
         launch { tab("more"); tap("Operations"); tap("Suppliers"); shot("42-suppliers") }
     }
 
+    @Test fun marketingScreens() {
+        signIn()
+        launch { tab("more"); tap("Marketing"); shot("43-marketing") }
+        launch { tab("more"); tap("Marketing"); tap("Gift cards"); shot("44-gift-cards") }
+        launch { tab("more"); tap("Marketing"); tap("Influencers"); shot("45-influencers") }
+        launch { tab("more"); tap("Marketing"); tap("Quantity deals"); shot("46-quantity-deals") }
+        launch { tab("more"); tap("Marketing"); tap("Occasions"); shot("47-occasions") }
+        launch { tab("more"); tap("Marketing"); tap("Loyalty rewards"); shot("48-rewards") }
+        launch { tab("more"); tap("Marketing"); tap("Push notifications"); shot("49-push") }
+        launch { tab("more"); tap("Marketing"); tap("Newsletter"); shot("50-newsletter") }
+    }
+
     @Test fun productEditor() {
         signIn()
         launch {

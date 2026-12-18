@@ -251,3 +251,25 @@ class OperationsRepository @Inject constructor(private val api: ApiService) {
     suspend fun saveSuppliers(list: List<Supplier>) = apiCall { api.saveSuppliers(SuppliersBody(list)).suppliers }
     private suspend fun names(ids: List<String>): ProductNames = if (ids.isEmpty()) ProductNames() else api.productNames(ids.distinct().take(300).joinToString(","))
 }
+
+@Singleton
+class MarketingRepository @Inject constructor(private val api: ApiService) {
+    suspend fun giftCards(q: String?) = apiCall { api.giftCards(q?.takeIf { it.isNotBlank() }) }
+    suspend fun issueGiftCard(body: NewGiftCard) = apiCall { api.issueGiftCard(body) }
+    suspend fun updateGiftCard(body: GiftCardPatch) = apiCall { api.updateGiftCard(body) }
+    suspend fun influencers() = apiCall { api.influencers() }
+    suspend fun saveInfluencer(body: InfluencerBody) = apiCall { if (body.id == null) api.addInfluencer(body) else api.updateInfluencer(body) }
+    suspend fun deleteInfluencer(id: String) = apiCall { api.deleteInfluencer(id) }
+    suspend fun recordPayout(body: PayoutBody) = apiCall { api.recordPayout(body) }
+    suspend fun occasions() = apiCall { api.occasions().occasions }
+    suspend fun saveOccasions(list: List<Occasion>) = apiCall { api.saveOccasions(OccasionsBody(list)).occasions }
+    suspend fun rewards() = apiCall { api.rewards().config }
+    suspend fun saveRewards(config: RewardsConfig) = apiCall { api.saveRewards(config) }
+    suspend fun quantityDeals() = apiCall { api.quantityDeals() }
+    suspend fun saveQuantityDeals(config: QuantityDeals) = apiCall { api.saveQuantityDeals(config) }
+    suspend fun subscribers() = apiCall { api.newsletter().subscribers }
+    suspend fun removeSubscriber(email: String) = apiCall { api.removeSubscriber(email) }
+    suspend fun pushSettings() = apiCall { api.pushSettings() }
+    suspend fun setAskVisitors(on: Boolean) = apiCall { api.savePushSettings(AskVisitorsBody(on)) }
+    suspend fun sendPush(body: PushCampaign) = apiCall { api.sendPushCampaign(body) }
+}
