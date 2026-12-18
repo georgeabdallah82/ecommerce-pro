@@ -1,0 +1,19 @@
+{
+  "messages": [
+    {
+      "id": "cmxtcuafe000lpsp7vqq3yhfn",
+      "authorId": "cmxqnwrv100001q7duofr9gix",
+      "authorName": "Store Admin",
+      "text": "Morning team, the new stock arrived.",
+      "at": "2026-12-18T19:01:54.886Z"
+    },
+    {
+      "id": "cmxtcuaki000npsp7mjss0f2y",
+      "authorId": "cmxqnwrv100001q7duofr9gix",
+      "authorName": "Store Admin",
+      "text": "",
+      "at": "2026-12-18T19:01:55.072Z",
+      "deleted": true
+    }
+  ]
+}

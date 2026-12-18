@@ -6,6 +6,7 @@ import com.yallahaul.admin.ui.pos.*
 import com.yallahaul.admin.ui.storesettings.*
 import com.yallahaul.admin.ui.operations.*
 import com.yallahaul.admin.ui.marketing.*
+import com.yallahaul.admin.ui.content.*
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -59,6 +60,16 @@ object Routes {
     const val POS_STAFF = "pos/staff"
     const val POS_RATE = "pos/rate"
     fun posList(kind: String) = "pos/list/$kind"
+    const val CONTENT = "content"
+    const val REVIEWS = "content/reviews"
+    const val QUESTIONS = "content/questions"
+    const val BLOG = "content/blog"
+    const val PAGES = "content/pages"
+    const val REDIRECTS = "content/redirects"
+    const val MEDIA = "content/media"
+    const val NOTICES = "team/notices"
+    const val TEAM_CHAT = "team/chat"
+    fun chat(id: String) = "team/chat/$id"
     const val MARKETING = "marketing"
     const val GIFT_CARDS = "marketing/gift-cards"
     const val INFLUENCERS = "marketing/influencers"
@@ -148,6 +159,16 @@ fun AppNavHost(nav: NavHostController, user: AppUser, padding: PaddingValues, st
         composable(Routes.POS_REGISTERS) { PosRegistersScreen(user, back) }
         composable(Routes.POS_STAFF) { PosStaffScreen(user, back) }
         composable(Routes.POS_RATE) { PosRateScreen(user, back) }
+        composable(Routes.CONTENT) { ContentHubScreen(user, back, open) }
+        composable(Routes.REVIEWS) { ReviewsScreen(user, back) }
+        composable(Routes.QUESTIONS) { QuestionsScreen(user, back) }
+        composable(Routes.BLOG) { BlogScreen(user, back) }
+        composable(Routes.PAGES) { PagesScreen(user, back) }
+        composable(Routes.REDIRECTS) { RedirectsScreen(user, back) }
+        composable(Routes.MEDIA) { MediaScreen(user, back) }
+        composable(Routes.NOTICES) { NoticesScreen(user, back) }
+        composable(Routes.TEAM_CHAT) { TeamChatListScreen(back, { open(Routes.chat(it)) }) }
+        composable("team/chat/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { TeamChatScreen(back) }
         composable(Routes.MARKETING) { MarketingHubScreen(user, back, open) }
         composable(Routes.GIFT_CARDS) { GiftCardsScreen(user, back) }
         composable(Routes.INFLUENCERS) { InfluencersScreen(user, back) }

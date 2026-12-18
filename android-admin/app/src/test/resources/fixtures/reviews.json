@@ -1,0 +1,67 @@
+[
+  {
+    "id": "rvlocal1",
+    "productId": "cmxqnws5j00041q7dkkrey331",
+    "userId": null,
+    "orderId": null,
+    "authorName": "Maya K.",
+    "rating": 5,
+    "title": "Love it",
+    "body": "Arrived in two days and the quality is great. Will order again.",
+    "photos": [],
+    "approved": false,
+    "featured": true,
+    "createdAt": "2026-12-18T17:01:38.493Z",
+    "product": {
+      "id": "cmxqnws5j00041q7dkkrey331",
+      "name": "Essential Starter Kit",
+      "slug": "essential-starter-kit"
+    },
+    "user": null,
+    "order": null
+  },
+  {
+    "id": "rvlocal3",
+    "productId": "cmxqnws5j00041q7dkkrey331",
+    "userId": null,
+    "orderId": null,
+    "authorName": "Rana",
+    "rating": 2,
+    "title": null,
+    "body": "The colour was different from the photo.",
+    "photos": [
+      "/api/media/1797620522884-vv9x19.png"
+    ],
+    "approved": false,
+    "featured": false,
+    "createdAt": "2026-12-17T19:01:38.493Z",
+    "product": {
+      "id": "cmxqnws5j00041q7dkkrey331",
+      "name": "Essential Starter Kit",
+      "slug": "essential-starter-kit"
+    },
+    "user": null,
+    "order": null
+  },
+  {
+    "id": "rvlocal2",
+    "productId": "cmxqnws6200071q7den0jzwhv",
+    "userId": null,
+    "orderId": null,
+    "authorName": "Karim",
+    "rating": 4,
+    "title": "Good value",
+    "body": "Nice, a bit smaller than I expected.",
+    "photos": [],
+    "approved": true,
+    "featured": false,
+    "createdAt": "2026-12-15T19:01:38.493Z",
+    "product": {
+      "id": "cmxqnws6200071q7den0jzwhv",
+      "name": "Everyday Home Set",
+      "slug": "everyday-home-set"
+    },
+    "user": null,
+    "order": null
+  }
+]

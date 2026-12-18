@@ -136,6 +136,34 @@ interface ApiService {
     @POST("api/admin/marketing/push-settings") suspend fun savePushSettings(@Body body: AskVisitorsBody): JsonObject
     @POST("api/admin/marketing/push-campaign") suspend fun sendPushCampaign(@Body body: PushCampaign): PushResult
 
+    // Content and community (Reviews, Questions, Blog, Pages, Redirects, Files, Team notices, Team chat)
+    @GET("api/admin/reviews") suspend fun reviews(): List<Review>
+    @PATCH("api/admin/reviews") suspend fun updateReview(@Body body: ReviewPatch): JsonObject
+    @GET("api/admin/questions") suspend fun questions(): QuestionsResponse
+    @PATCH("api/admin/questions") suspend fun updateQuestion(@Body body: QuestionPatch): JsonObject
+    @DELETE("api/admin/questions") suspend fun deleteQuestion(@Query("id") id: String): JsonObject
+    @GET("api/admin/blog-posts") suspend fun blogPosts(): List<BlogPost>
+    @POST("api/admin/blog-posts") suspend fun createBlogPost(@Body body: ContentBody): JsonObject
+    @PATCH("api/admin/blog-posts") suspend fun updateBlogPost(@Body body: ContentBody): JsonObject
+    @HTTP(method = "DELETE", path = "api/admin/blog-posts", hasBody = true) suspend fun deleteBlogPost(@Body body: IdRequest): JsonObject
+    @GET("api/admin/pages") suspend fun pages(): List<StorePage>
+    @POST("api/admin/pages") suspend fun createPage(@Body body: ContentBody): JsonObject
+    @PATCH("api/admin/pages") suspend fun updatePage(@Body body: ContentBody): JsonObject
+    @HTTP(method = "DELETE", path = "api/admin/pages", hasBody = true) suspend fun deletePage(@Body body: IdRequest): JsonObject
+    @GET("api/admin/redirects") suspend fun redirects(): List<Redirect>
+    @POST("api/admin/redirects") suspend fun createRedirect(@Body body: RedirectBody): JsonObject
+    @PATCH("api/admin/redirects") suspend fun updateRedirect(@Body body: RedirectBody): JsonObject
+    @HTTP(method = "DELETE", path = "api/admin/redirects", hasBody = true) suspend fun deleteRedirect(@Body body: IdRequest): JsonObject
+    @GET("api/admin/media") suspend fun media(@Query("q") q: String?, @Query("skip") skip: Int, @Query("take") take: Int = 48): MediaPage
+    @GET("api/admin/media/{id}") suspend fun mediaUsage(@Path("id") id: String): MediaUsage
+    @DELETE("api/admin/media/{id}") suspend fun deleteMedia(@Path("id") id: String): JsonObject
+    @GET("api/admin/notices") suspend fun notices(): TeamNotices
+    @POST("api/admin/notices") suspend fun postNotice(@Body body: NewNotice): JsonObject
+    @HTTP(method = "DELETE", path = "api/admin/notices", hasBody = true) suspend fun removeNotice(@Body body: IdRequest): JsonObject
+    @GET("api/admin/team-chat") suspend fun chatHome(): ChatHome
+    @GET("api/admin/team-chat") suspend fun chatMessages(@Query("c") channelId: String, @Query("before") before: String? = null): ChatMessages
+    @POST("api/admin/team-chat") suspend fun chatAction(@Body body: ChatAction): ChatSent
+
     // Products
     @GET("api/admin/products") suspend fun products(
         @Query("q") query: String?,

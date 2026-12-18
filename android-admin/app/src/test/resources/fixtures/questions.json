@@ -1,0 +1,37 @@
+{
+  "questions": [
+    {
+      "id": "pqlocal1",
+      "productId": "cmxqnws5j00041q7dkkrey331",
+      "name": "Lara",
+      "phone": "70 123 456",
+      "question": "Does it come in a bigger size?",
+      "answer": "Yes, sizes S to XL.",
+      "answeredAt": "2026-12-18T19:01:54.284Z",
+      "published": false,
+      "createdAt": "2026-12-18T14:01:38.496Z",
+      "product": {
+        "id": "cmxqnws5j00041q7dkkrey331",
+        "name": "Essential Starter Kit",
+        "slug": "essential-starter-kit"
+      }
+    },
+    {
+      "id": "pqlocal2",
+      "productId": "cmxqnws6200071q7den0jzwhv",
+      "name": "Omar",
+      "phone": null,
+      "question": "Is delivery to Tripoli available?",
+      "answer": "Yes, we deliver all over Lebanon in 2-3 days.",
+      "answeredAt": "2026-12-17T19:01:38.496Z",
+      "published": true,
+      "createdAt": "2026-12-16T19:01:38.496Z",
+      "product": {
+        "id": "cmxqnws6200071q7den0jzwhv",
+        "name": "Everyday Home Set",
+        "slug": "everyday-home-set"
+      }
+    }
+  ],
+  "enabled": true
+}

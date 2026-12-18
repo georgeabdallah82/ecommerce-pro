@@ -4,6 +4,21 @@ import { routeError } from '@/lib/api-error'
 import { db } from '@/lib/prisma'
 import { json } from '@/lib/utils'
 import { ANSWER_MAX } from '@/lib/product-questions'
+import { getSellingConfig } from '@/lib/selling-config'
+
+// The list the web page reads (app/admin/questions/page.tsx), for the staff app: newest first, with the product.
+export async function GET() {
+  try {
+    await requirePermission('reviews.view')
+    const [questions, selling] = await Promise.all([
+      db.productQuestion.findMany({ orderBy: { createdAt: 'desc' }, take: 500, include: { product: { select: { id: true, name: true, slug: true } } } }),
+      getSellingConfig().catch(() => null),
+    ])
+    return json({ questions, enabled: selling?.questions !== false })
+  } catch (error) {
+    return routeError(error, 'Forbidden', 403)
+  }
+}
 
 // Admin > Content > Questions: answer, show or hide on the product page, or delete a question.
 export async function PATCH(req: Request) {

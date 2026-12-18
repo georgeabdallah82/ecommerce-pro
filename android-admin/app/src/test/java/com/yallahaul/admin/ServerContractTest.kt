@@ -192,4 +192,32 @@ class ServerContractTest {
         val push = load("push-settings", PushSettings.serializer())
         assertTrue(push.askVisitors); assertFalse(push.configured)
     }
+
+    @Test fun content() {
+        val reviews = load("reviews", ListSerializer(Review.serializer()))
+        assertTrue(reviews.all { it.product?.name?.isNotBlank() == true })
+        assertEquals("Maya K.", reviews.first { it.id == "rvlocal1" }.who)
+        assertEquals(1, reviews.first { it.id == "rvlocal3" }.photos.size)
+        val questions = load("questions", QuestionsResponse.serializer())
+        assertTrue(questions.enabled); assertEquals("Lara", questions.questions.first { it.id == "pqlocal1" }.name)
+        val posts = load("blog-posts", ListSerializer(BlogPost.serializer()))
+        assertEquals(listOf("gifts"), posts.first().tags); assertEquals("DRAFT", posts.first().status)
+        assertEquals("about-us", load("pages", ListSerializer(StorePage.serializer())).first().handle)
+        assertEquals("/old-about", load("redirects", ListSerializer(Redirect.serializer())).first().fromPath)
+        val media = load("media", MediaPage.serializer()); assertEquals(media.total, media.rows.size)
+        assertTrue(load("notices", TeamNotices.serializer()).notices.first().text.startsWith("Inventory count"))
+        val home = load("team-chat", ChatHome.serializer())
+        assertTrue(home.me.isOwner); assertEquals("team", home.channels.first().kind); assertTrue(home.staff.isNotEmpty())
+        val messages = load("team-chat-messages", ChatMessages.serializer()).messages
+        assertTrue(messages.any { it.deleted }); assertTrue(messages.any { it.text.startsWith("Morning team") })
+    }
+
+    @Test fun plainTextBodies() {
+        val html = com.yallahaul.admin.ui.content.RichText.toHtml("Hello <world> & you\nsecond line\n\nNew paragraph")
+        assertEquals("<p>Hello &lt;world&gt; &amp; you<br>second line</p><p>New paragraph</p>", html)
+        assertEquals("Hello <world> & you\nsecond line\n\nNew paragraph", com.yallahaul.admin.ui.content.RichText.toText(html))
+        assertTrue(com.yallahaul.admin.ui.content.RichText.isPlain(html))
+        assertFalse(com.yallahaul.admin.ui.content.RichText.isPlain("<h2>Title</h2><p>x</p>"))
+        assertFalse(com.yallahaul.admin.ui.content.RichText.isPlain("<p><a href=\"/x\">link</a></p>"))
+    }
 }

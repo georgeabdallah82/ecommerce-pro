@@ -1,0 +1,46 @@
+{
+  "me": {
+    "id": "cmxqnwrv100001q7duofr9gix",
+    "isOwner": true
+  },
+  "channels": [
+    {
+      "id": "cmxrghddy0002psp7p9pg9kli",
+      "kind": "team",
+      "title": "Team room",
+      "otherUserId": null,
+      "unread": 0,
+      "muted": false,
+      "lastAt": "2026-12-18T19:01:55.072Z",
+      "last": "Message deleted"
+    },
+    {
+      "id": "cmxtcuahu000mpsp7mr0yozlx",
+      "kind": "direct",
+      "title": "Karim (senior)",
+      "otherUserId": "cmxrbbgxm0002l47d43hkodw5",
+      "unread": 0,
+      "muted": false,
+      "lastAt": null,
+      "last": null
+    }
+  ],
+  "staff": [
+    {
+      "id": "cmxrbbgxm0002l47d43hkodw5",
+      "name": "Karim (senior)"
+    },
+    {
+      "id": "cmxrbbgxt0003l47deqz9xg9r",
+      "name": "Maya (manager)"
+    },
+    {
+      "id": "cmxrbbgxe0001l47dod73zo3j",
+      "name": "Rana (cashier)"
+    },
+    {
+      "id": "cmxrbbgxz0004l47dro6fgmgs",
+      "name": "Sami (support)"
+    }
+  ]
+}

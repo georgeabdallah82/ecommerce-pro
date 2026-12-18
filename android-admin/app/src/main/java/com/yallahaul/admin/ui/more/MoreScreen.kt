@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Discount
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Group
@@ -81,7 +83,10 @@ fun MoreScreen(user: AppUser, padding: PaddingValues, open: (String) -> Unit) {
                         if (user.can("customers.view")) add(Triple("Customers", Icons.Outlined.Group, Routes.CUSTOMERS))
                         if (user.can("coupons.view")) add(Triple("Discounts", Icons.Outlined.Discount, Routes.DISCOUNTS))
                         if (listOf("giftCards.view", "coupons.view", "customers.view").any(user::can)) add(Triple("Marketing", Icons.Outlined.Campaign, Routes.MARKETING))
+                        if (listOf("reviews.view", "content.view", "media.view").any(user::can)) add(Triple("Content", Icons.AutoMirrored.Outlined.Article, Routes.CONTENT))
                         if (listOf("settings.view", "shipping.view", "tax.view").any(user::can)) add(Triple("Store settings", Icons.Outlined.Storefront, Routes.STORE_SETTINGS))
+                        add(Triple("Team chat", Icons.Outlined.Forum, Routes.TEAM_CHAT))
+                        add(Triple("Team notices", Icons.Outlined.Campaign, Routes.NOTICES))
                         add(Triple("Alerts", Icons.Outlined.Notifications, Routes.ALERTS))
                         add(Triple("App settings", Icons.Outlined.Settings, Routes.SETTINGS))
                     }

@@ -1,0 +1,18 @@
+{
+  "rows": [
+    {
+      "id": "cmxtcuglo000ppsp75dtwcle8",
+      "url": "/api/media/1797620522884-vv9x19.png",
+      "name": "red.png",
+      "alt": "product-red",
+      "mimeType": "image/png",
+      "width": null,
+      "height": null,
+      "sizeBytes": 180,
+      "createdAt": "2026-12-18T19:02:02.892Z"
+    }
+  ],
+  "total": 1,
+  "skip": 0,
+  "take": 48
+}

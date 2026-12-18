@@ -185,6 +185,24 @@ abstract class ScreenshotBase {
         launch { tab("more"); tap("Marketing"); tap("Newsletter"); shot("50-newsletter") }
     }
 
+    @Test fun contentScreens() {
+        signIn()
+        launch { tab("more"); tap("Content"); shot("51-content") }
+        launch { tab("more"); tap("Content"); tap("Reviews"); shot("52-reviews") }
+        launch { tab("more"); tap("Content"); tap("Questions"); shot("53-questions") }
+        launch { tab("more"); tap("Content"); tap("Blog"); shot("54-blog") }
+        launch { tab("more"); tap("Content"); tap("Pages"); shot("55-pages") }
+        launch { tab("more"); tap("Content"); tap("Redirects"); shot("56-redirects") }
+        launch { tab("more"); tap("Content"); tap("Files"); shot("57-files") }
+    }
+
+    @Test fun teamScreens() {
+        signIn()
+        launch { tab("more"); tap("Team notices"); shot("58-notices") }
+        launch { tab("more"); tap("Team chat"); shot("59-team-chat") }
+        launch { tab("more"); tap("Team chat"); tap("Team room"); shot("60-chat-room") }
+    }
+
     @Test fun productEditor() {
         signIn()
         launch {

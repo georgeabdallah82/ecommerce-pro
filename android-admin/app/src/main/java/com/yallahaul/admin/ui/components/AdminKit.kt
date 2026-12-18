@@ -77,6 +77,15 @@ abstract class LoaderViewModel<T>(private val identity: IdentityRepository? = nu
         }
     }
 
+    /** Fetches again without showing the refresh spinner, and keeps what is on screen if it fails (for polling). */
+    protected suspend fun reloadQuietly() {
+        val result = fetch()
+        if (result is ApiResult.Success) _state.value = LoadState.Ready(result.data)
+    }
+
+    /** Puts [data] on screen as it is (e.g. a longer list after "Show more"). */
+    protected fun replace(data: T) { _state.value = LoadState.Ready(data) }
+
     /** Runs a change; on success shows [done] and reloads, on failure shows the server's message. */
     protected fun <R> act(done: String, reload: Boolean = true, onSuccess: (R) -> Unit = {}, call: suspend () -> ApiResult<R>) {
         if (_busy.value) return

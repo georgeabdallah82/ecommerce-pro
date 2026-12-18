@@ -108,13 +108,13 @@ class ProductsRepository @Inject constructor(
     suspend fun setStatus(id: String, status: String) = apiCall { api.updateProduct(id, ProductPayloads.status(status)) }
 
     /** Uploads a photo from the gallery to the store's media library (the same as the web editor) and returns its address. */
-    suspend fun uploadImage(uri: Uri, alt: String): ApiResult<MediaAsset> {
+    suspend fun uploadImage(uri: Uri, alt: String, prefix: String = "product"): ApiResult<MediaAsset> {
         val bytes = withContext(Dispatchers.IO) {
             runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
         } ?: return ApiResult.Failure(AppError(AppError.Kind.Validation, "That photo couldn't be read."))
         if (bytes.size > 5 * 1024 * 1024) return ApiResult.Failure(AppError(AppError.Kind.Validation, "Photos can be 5 MB at most. Choose a smaller one."))
         val type = context.contentResolver.getType(uri) ?: "image/jpeg"
-        val name = "product-${System.currentTimeMillis()}.${type.substringAfter('/').substringBefore(';').ifBlank { "jpg" }}"
+        val name = "$prefix-${System.currentTimeMillis()}.${type.substringAfter('/').substringBefore(';').ifBlank { "jpg" }}"
         val part = MultipartBody.Part.createFormData("file", name, bytes.toRequestBody(type.toMediaType()))
         return apiCall { api.uploadImage(part, alt.ifBlank { name }.toRequestBody("text/plain".toMediaType())).asset }
     }
@@ -272,4 +272,31 @@ class MarketingRepository @Inject constructor(private val api: ApiService) {
     suspend fun pushSettings() = apiCall { api.pushSettings() }
     suspend fun setAskVisitors(on: Boolean) = apiCall { api.savePushSettings(AskVisitorsBody(on)) }
     suspend fun sendPush(body: PushCampaign) = apiCall { api.sendPushCampaign(body) }
+}
+
+@Singleton
+class ContentRepository @Inject constructor(private val api: ApiService) {
+    suspend fun reviews() = apiCall { api.reviews() }
+    suspend fun updateReview(body: ReviewPatch) = apiCall { api.updateReview(body) }
+    suspend fun questions() = apiCall { api.questions() }
+    suspend fun updateQuestion(body: QuestionPatch) = apiCall { api.updateQuestion(body) }
+    suspend fun deleteQuestion(id: String) = apiCall { api.deleteQuestion(id) }
+    suspend fun blogPosts() = apiCall { api.blogPosts() }
+    suspend fun saveBlogPost(body: ContentBody) = apiCall { if (body.id == null) api.createBlogPost(body) else api.updateBlogPost(body) }
+    suspend fun deleteBlogPost(id: String) = apiCall { api.deleteBlogPost(IdRequest(id)) }
+    suspend fun pages() = apiCall { api.pages() }
+    suspend fun savePage(body: ContentBody) = apiCall { if (body.id == null) api.createPage(body) else api.updatePage(body) }
+    suspend fun deletePage(id: String) = apiCall { api.deletePage(IdRequest(id)) }
+    suspend fun redirects() = apiCall { api.redirects() }
+    suspend fun saveRedirect(body: RedirectBody) = apiCall { if (body.id == null) api.createRedirect(body) else api.updateRedirect(body) }
+    suspend fun deleteRedirect(id: String) = apiCall { api.deleteRedirect(IdRequest(id)) }
+    suspend fun media(q: String?, skip: Int) = apiCall { api.media(q?.takeIf { it.isNotBlank() }, skip) }
+    suspend fun mediaUsage(id: String) = apiCall { api.mediaUsage(id).usedIn }
+    suspend fun deleteMedia(id: String) = apiCall { api.deleteMedia(id) }
+    suspend fun notices() = apiCall { api.notices().notices }
+    suspend fun postNotice(body: NewNotice) = apiCall { api.postNotice(body) }
+    suspend fun removeNotice(id: String) = apiCall { api.removeNotice(IdRequest(id)) }
+    suspend fun chatHome() = apiCall { api.chatHome() }
+    suspend fun chatMessages(channelId: String) = apiCall { api.chatMessages(channelId).messages }
+    suspend fun chatAction(body: ChatAction) = apiCall { api.chatAction(body) }
 }
