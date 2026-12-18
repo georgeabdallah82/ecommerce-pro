@@ -141,6 +141,17 @@ abstract class ScreenshotBase {
         launch { tab("more"); tap("Staff & access"); tap("Activity log"); shot("22-activity") }
     }
 
+    @Test fun posScreens() {
+        signIn()
+        launch { tab("more"); tap("POS"); shot("23-pos") }
+        launch { tab("more"); tap("POS"); tap("End shift"); shot("24-pos-end-shift") }
+        launch { tab("more"); tap("POS"); tap("Day report"); shot("25-pos-day") }
+        launch { tab("more"); tap("POS"); tap("Sales"); tap("#1974"); shot("26-pos-sales") }
+        launch { tab("more"); tap("POS"); tap("On-account customers"); shot("27-pos-accounts") }
+        launch { tab("more"); tap("POS"); tap("Employees"); shot("28-pos-employees") }
+        launch { tab("more"); tap("POS"); tap("Exchange rate"); shot("29-pos-rate") }
+    }
+
     @Test fun productEditor() {
         signIn()
         launch {

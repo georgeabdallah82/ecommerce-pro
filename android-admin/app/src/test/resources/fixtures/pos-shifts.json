@@ -1,0 +1,17 @@
+{
+  "shifts": [
+    {
+      "id": "cmxso51zt0000psp7kury7ich",
+      "register": "Back counter",
+      "cashier": "Rana (cashier)",
+      "status": "OPEN",
+      "openedAt": "2026-12-18T07:30:26.775Z",
+      "closedAt": null,
+      "expectedUsd": null,
+      "countedUsd": null,
+      "expectedLbp": null,
+      "countedLbp": null,
+      "closeRate": null
+    }
+  ]
+}

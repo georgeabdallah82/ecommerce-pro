@@ -199,3 +199,23 @@ class StaffRepository @Inject constructor(private val api: ApiService) {
     suspend fun deleteRole(id: String) = apiCall { api.deleteRole(id) }
     suspend fun activity(skip: Int, query: String?) = apiCall { api.activity(skip, 50, query?.takeIf { it.isNotBlank() }) }
 }
+
+@Singleton
+class PosAdminRepository @Inject constructor(private val api: ApiService) {
+    suspend fun shifts() = apiCall { api.posShifts() }
+    suspend fun closeShift(body: CloseShiftRequest) = apiCall { api.closePosShift(body) }
+    suspend fun registers() = apiCall { api.posRegisters() }
+    suspend fun addRegister(name: String) = apiCall { api.addPosRegister(RegisterRequest(name = name)) }
+    suspend fun updateRegister(body: RegisterRequest) = apiCall { api.updatePosRegister(body) }
+    suspend fun staff() = apiCall { api.posStaff() }
+    suspend fun saveStaff(body: PosStaffRequest) = apiCall { api.savePosStaff(body) }
+    suspend fun rates() = apiCall { api.posRates() }
+    suspend fun setRate(body: PosRateRequest) = apiCall { api.setPosRate(body) }
+    suspend fun accounts() = apiCall { api.posAccounts() }
+    suspend fun day(date: String) = apiCall { api.posDay(date) }
+    suspend fun invoices(from: String, to: String, q: String?) = apiCall { api.posInvoices(from, to, q?.takeIf { it.isNotBlank() }) }
+    suspend fun payments(from: String, to: String, q: String?) = apiCall { api.posPayments(from, to, q?.takeIf { it.isNotBlank() }) }
+    suspend fun returns(from: String, to: String, q: String?) = apiCall { api.posReturns(from, to, q?.takeIf { it.isNotBlank() }) }
+    suspend fun approvals(from: String, to: String, q: String?) = apiCall { api.posApprovals(from, to, q?.takeIf { it.isNotBlank() }) }
+    suspend fun voids(from: String, to: String, q: String?) = apiCall { api.posVoids(from, to, q?.takeIf { it.isNotBlank() }) }
+}

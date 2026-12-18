@@ -69,6 +69,24 @@ interface ApiService {
     @GET("api/mobile/v1/staff-catalog") suspend fun staffCatalog(): StaffCatalog
     @GET("api/admin/activity") suspend fun activity(@Query("skip") skip: Int, @Query("take") take: Int, @Query("q") query: String?): ActivityPage
 
+    // POS management (the web admin's POS pages)
+    @GET("api/admin/pos/shifts") suspend fun posShifts(): PosShiftsResponse
+    @POST("api/admin/pos/shifts") suspend fun closePosShift(@Body body: CloseShiftRequest): CloseShiftResponse
+    @GET("api/admin/pos/registers") suspend fun posRegisters(): PosRegistersResponse
+    @POST("api/admin/pos/registers") suspend fun addPosRegister(@Body body: RegisterRequest): JsonObject
+    @PATCH("api/admin/pos/registers") suspend fun updatePosRegister(@Body body: RegisterRequest): JsonObject
+    @GET("api/admin/pos/staff") suspend fun posStaff(): PosStaffResponse
+    @POST("api/admin/pos/staff") suspend fun savePosStaff(@Body body: PosStaffRequest): PosStaffResponse
+    @GET("api/admin/pos/rates") suspend fun posRates(): PosRatesResponse
+    @POST("api/admin/pos/rates") suspend fun setPosRate(@Body body: PosRateRequest): JsonObject
+    @GET("api/admin/pos/accounts") suspend fun posAccounts(): PosAccountsResponse
+    @GET("api/admin/reports/pos-day") suspend fun posDay(@Query("date") date: String): PosDayResponse
+    @GET("api/admin/pos/history?list=invoices") suspend fun posInvoices(@Query("from") from: String, @Query("to") to: String, @Query("q") q: String?): PosHistory<PosInvoice>
+    @GET("api/admin/pos/history?list=payments") suspend fun posPayments(@Query("from") from: String, @Query("to") to: String, @Query("q") q: String?): PosHistory<PosPayment>
+    @GET("api/admin/pos/history?list=returns") suspend fun posReturns(@Query("from") from: String, @Query("to") to: String, @Query("q") q: String?): PosHistory<PosReturn>
+    @GET("api/admin/pos/history?list=activity") suspend fun posApprovals(@Query("from") from: String, @Query("to") to: String, @Query("q") q: String?): PosHistory<PosApproval>
+    @GET("api/admin/pos/history?list=voids") suspend fun posVoids(@Query("from") from: String, @Query("to") to: String, @Query("q") q: String?): PosHistory<PosVoid>
+
     // Products
     @GET("api/admin/products") suspend fun products(
         @Query("q") query: String?,

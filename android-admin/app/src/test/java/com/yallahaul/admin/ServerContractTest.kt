@@ -119,4 +119,22 @@ class ServerContractTest {
         assertEquals("name: Rent · amount: 30000", com.yallahaul.admin.ui.staff.activityDetail("""{"name":"Rent","amount":30000,"lines":[1]}"""))
         assertEquals(null, com.yallahaul.admin.ui.staff.activityDetail("{}"))
     }
+
+    @Test fun posManagement() {
+        assertTrue(load("pos-shifts", PosShiftsResponse.serializer()).shifts.any { it.open })
+        assertTrue(load("pos-registers", PosRegistersResponse.serializer()).registers.isNotEmpty())
+        val staff = load("pos-staff", PosStaffResponse.serializer())
+        assertTrue(staff.staff.isNotEmpty() && staff.shopLimit > 0)
+        assertTrue(load("pos-rates", PosRatesResponse.serializer()).current!!.lbpPerUsd > 0)
+        val accounts = load("pos-accounts", PosAccountsResponse.serializer())
+        assertEquals(accounts.rows.sumOf { it.balance }, accounts.totals.owed)
+        val invoices = load("pos-invoices", PosHistory.serializer(PosInvoice.serializer()))
+        assertTrue(invoices.rows.first().items.isNotEmpty() && invoices.rows.first().tenders.isNotEmpty())
+        assertTrue(load("pos-payments", PosHistory.serializer(PosPayment.serializer())).rows.isNotEmpty())
+        assertTrue(load("pos-returns", PosHistory.serializer(PosReturn.serializer())).rows.first().refund.isNotEmpty())
+        assertTrue(load("pos-activity", PosHistory.serializer(PosApproval.serializer())).rows.isNotEmpty())
+        load("pos-voids", PosHistory.serializer(PosVoid.serializer()))
+        val day = load("pos-day", PosDayResponse.serializer()).report
+        assertTrue(day.summary.summary.sales > 0 && day.timeline.isNotEmpty())
+    }
 }

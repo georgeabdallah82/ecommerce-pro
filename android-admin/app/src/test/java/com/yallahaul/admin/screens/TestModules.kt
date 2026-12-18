@@ -51,6 +51,13 @@ object FakeStore {
                         path == "/api/admin/roles" && request.method == "GET" -> "roles"
                         path == "/api/mobile/v1/staff-catalog" -> "staff-catalog"
                         path == "/api/admin/activity" -> "activity"
+                        path == "/api/admin/pos/shifts" && request.method == "GET" -> "pos-shifts"
+                        path == "/api/admin/pos/registers" && request.method == "GET" -> "pos-registers"
+                        path == "/api/admin/pos/staff" && request.method == "GET" -> "pos-staff"
+                        path == "/api/admin/pos/rates" && request.method == "GET" -> "pos-rates"
+                        path == "/api/admin/pos/accounts" -> "pos-accounts"
+                        path == "/api/admin/reports/pos-day" -> "pos-day"
+                        path == "/api/admin/pos/history" -> "pos-" + when (request.requestUrl!!.queryParameter("list")) { "invoices" -> "invoices"; "payments" -> "payments"; "returns" -> "returns"; "voids" -> "voids"; else -> "activity" }
                         else -> null
                     }
                     val body = name?.let { javaClass.classLoader!!.getResource("fixtures/$it.json")!!.readText() } ?: "{\"ok\":true}"

@@ -1,0 +1,273 @@
+{
+  "kind": "invoices",
+  "from": "2026-11-18",
+  "to": "2026-12-18",
+  "timezone": "Asia/Beirut",
+  "options": {
+    "cashiers": [
+      "Karim (senior)",
+      "Rana (cashier)"
+    ],
+    "registers": []
+  },
+  "rows": [
+    {
+      "id": "cmxroenbt00d2psp75cs0gxp2",
+      "number": "1974",
+      "at": "2026-12-17T14:50:08.153Z",
+      "status": "DELIVERED",
+      "cashier": "Rana (cashier)",
+      "register": null,
+      "shiftId": null,
+      "items": [
+        {
+          "name": "Smart Organizer",
+          "sku": "SKU-004",
+          "quantity": 1,
+          "unitPrice": 2000,
+          "total": 2000
+        }
+      ],
+      "units": 1,
+      "subtotal": 2000,
+      "discount": 0,
+      "total": 2000,
+      "tenders": [
+        {
+          "method": "CARD",
+          "amount": 2000,
+          "lbp": null
+        }
+      ],
+      "change": {
+        "usd": 0,
+        "lbp": null
+      },
+      "rate": 90000,
+      "discountApprovedBy": null,
+      "overrides": [],
+      "overrideApprovedBy": null,
+      "exchangeFrom": null,
+      "customer": null
+    },
+    {
+      "id": "cmxroemtr00cvpsp7l26no74k",
+      "number": "1973",
+      "at": "2026-12-17T14:50:07.503Z",
+      "status": "DELIVERED",
+      "cashier": "Rana (cashier)",
+      "register": null,
+      "shiftId": null,
+      "items": [
+        {
+          "name": "Smart Organizer",
+          "sku": "SKU-004",
+          "quantity": 1,
+          "unitPrice": 2000,
+          "total": 2000
+        }
+      ],
+      "units": 1,
+      "subtotal": 2000,
+      "discount": 0,
+      "total": 2000,
+      "tenders": [
+        {
+          "method": "CASH",
+          "amount": 2000,
+          "lbp": null
+        }
+      ],
+      "change": {
+        "usd": 0,
+        "lbp": null
+      },
+      "rate": 90000,
+      "discountApprovedBy": null,
+      "overrides": [],
+      "overrideApprovedBy": null,
+      "exchangeFrom": null,
+      "customer": null
+    },
+    {
+      "id": "cmxroe8yq00clpsp7bu8oq4be",
+      "number": "1972",
+      "at": "2026-12-17T14:49:49.538Z",
+      "status": "DELIVERED",
+      "cashier": "Rana (cashier)",
+      "register": null,
+      "shiftId": null,
+      "items": [
+        {
+          "name": "Smart Organizer",
+          "sku": "SKU-004",
+          "quantity": 1,
+          "unitPrice": 2000,
+          "total": 2000
+        }
+      ],
+      "units": 1,
+      "subtotal": 2000,
+      "discount": 0,
+      "total": 2000,
+      "tenders": [
+        {
+          "method": "CARD",
+          "amount": 2000,
+          "lbp": null
+        }
+      ],
+      "change": {
+        "usd": 0,
+        "lbp": null
+      },
+      "rate": 90000,
+      "discountApprovedBy": null,
+      "overrides": [],
+      "overrideApprovedBy": null,
+      "exchangeFrom": null,
+      "customer": null
+    },
+    {
+      "id": "cmxroe8du00cepsp7heo3kcfa",
+      "number": "1971",
+      "at": "2026-12-17T14:49:48.786Z",
+      "status": "DELIVERED",
+      "cashier": "Rana (cashier)",
+      "register": null,
+      "shiftId": null,
+      "items": [
+        {
+          "name": "Smart Organizer",
+          "sku": "SKU-004",
+          "quantity": 1,
+          "unitPrice": 2000,
+          "total": 2000
+        }
+      ],
+      "units": 1,
+      "subtotal": 2000,
+      "discount": 0,
+      "total": 2000,
+      "tenders": [
+        {
+          "method": "CASH",
+          "amount": 2000,
+          "lbp": null
+        }
+      ],
+      "change": {
+        "usd": 0,
+        "lbp": null
+      },
+      "rate": 90000,
+      "discountApprovedBy": null,
+      "overrides": [],
+      "overrideApprovedBy": null,
+      "exchangeFrom": null,
+      "customer": null
+    },
+    {
+      "id": "cmxrodsr300bzpsp7n2dxuzna",
+      "number": "1970",
+      "at": "2026-12-17T14:49:28.527Z",
+      "status": "REFUNDED",
+      "cashier": "Rana (cashier)",
+      "register": null,
+      "shiftId": null,
+      "items": [
+        {
+          "name": "Smart Organizer",
+          "sku": "SKU-004",
+          "quantity": 1,
+          "unitPrice": 2000,
+          "total": 2000
+        }
+      ],
+      "units": 1,
+      "subtotal": 2000,
+      "discount": 0,
+      "total": 2000,
+      "tenders": [
+        {
+          "method": "CASH",
+          "amount": 2000,
+          "lbp": null
+        }
+      ],
+      "change": {
+        "usd": 0,
+        "lbp": null
+      },
+      "rate": 90000,
+      "discountApprovedBy": null,
+      "overrides": [],
+      "overrideApprovedBy": null,
+      "exchangeFrom": null,
+      "customer": null
+    },
+    {
+      "id": "cmxrocxak00bgpsp7y3j51rmx",
+      "number": "1969",
+      "at": "2026-12-17T14:48:47.756Z",
+      "status": "DELIVERED",
+      "cashier": "Rana (cashier)",
+      "register": null,
+      "shiftId": null,
+      "items": [
+        {
+          "name": "Smart Organizer",
+          "sku": "SKU-004",
+          "quantity": 1,
+          "unitPrice": 2000,
+          "total": 2000
+        }
+      ],
+      "units": 1,
+      "subtotal": 2000,
+      "discount": 0,
+      "total": 2000,
+      "tenders": [
+        {
+          "method": "CASH",
+          "amount": 2000,
+          "lbp": null
+        }
+      ],
+      "change": {
+        "usd": 0,
+        "lbp": null
+      },
+      "rate": 90000,
+      "discountApprovedBy": null,
+      "overrides": [],
+      "overrideApprovedBy": null,
+      "exchangeFrom": null,
+      "customer": null
+    }
+  ],
+  "totals": {
+    "sales": 191,
+    "gross": 780880,
+    "discounts": 11520,
+    "refunds": 0,
+    "returns": 0,
+    "net": 780880,
+    "average": 4088,
+    "units": 297,
+    "unitsReturned": 0,
+    "damaged": 0,
+    "lbpTaken": 25700000,
+    "byMethod": {
+      "CARD": 34000,
+      "CASH": 583340,
+      "CASH_LBP": 27000,
+      "GIFT_CARD": 10000,
+      "STORE_CREDIT": 14000,
+      "COINS": 540,
+      "ON_ACCOUNT": 84000,
+      "EXCHANGE": 28000
+    },
+    "refundsByMethod": {}
+  }
+}

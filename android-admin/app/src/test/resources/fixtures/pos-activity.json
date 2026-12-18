@@ -1,0 +1,75 @@
+{
+  "kind": "activity",
+  "from": "2026-11-18",
+  "to": "2026-12-18",
+  "timezone": "Asia/Beirut",
+  "options": {
+    "cashiers": [
+      "Karim (senior)",
+      "Maya (manager)",
+      "Rana (cashier)",
+      "Store Admin"
+    ],
+    "registers": []
+  },
+  "rows": [
+    {
+      "kind": "price",
+      "at": "2026-12-17T14:47:27.706Z",
+      "what": "Price change on sale #1963: Smart Organizer (Damaged box)",
+      "amount": 500,
+      "cashier": "Karim (senior)",
+      "approvedBy": "Maya (manager)"
+    },
+    {
+      "kind": "move",
+      "at": "2026-12-17T14:45:37.010Z",
+      "what": "Moved Front counter to another POS",
+      "amount": null,
+      "cashier": "Rana (cashier)",
+      "approvedBy": "Maya (manager)"
+    },
+    {
+      "kind": "price",
+      "at": "2026-12-17T14:43:25.634Z",
+      "what": "Price change on sale #1944: Smart Organizer (Damaged box)",
+      "amount": 500,
+      "cashier": "Karim (senior)",
+      "approvedBy": "Maya (manager)"
+    },
+    {
+      "kind": "refund",
+      "at": "2026-12-17T14:43:10.067Z",
+      "what": "Refund for sale #1940",
+      "amount": 4000,
+      "cashier": "Rana (cashier)",
+      "approvedBy": "Maya (manager)"
+    },
+    {
+      "kind": "refund",
+      "at": "2026-12-17T14:43:03.673Z",
+      "what": "Refund for sale #1937",
+      "amount": 4000,
+      "cashier": "Rana (cashier)",
+      "approvedBy": "Maya (manager)"
+    },
+    {
+      "kind": "discount",
+      "at": "2026-12-17T14:42:14.786Z",
+      "what": "Discount on sale #1935",
+      "amount": 600,
+      "cashier": "Karim (senior)",
+      "approvedBy": "Maya (manager)"
+    }
+  ],
+  "totals": {
+    "count": 29,
+    "byKind": {
+      "price": 7,
+      "move": 1,
+      "refund": 14,
+      "discount": 6,
+      "rate": 1
+    }
+  }
+}

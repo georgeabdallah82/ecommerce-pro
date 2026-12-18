@@ -1,0 +1,17 @@
+{
+  "kind": "voids",
+  "from": "2026-11-18",
+  "to": "2026-12-18",
+  "timezone": "Asia/Beirut",
+  "options": {
+    "cashiers": [],
+    "registers": []
+  },
+  "rows": [],
+  "totals": {
+    "count": 0,
+    "items": 0,
+    "value": 0,
+    "byCashier": {}
+  }
+}

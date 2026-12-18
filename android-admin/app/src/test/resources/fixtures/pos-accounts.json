@@ -1,0 +1,31 @@
+{
+  "rows": [
+    {
+      "userId": "cmxrbbhme0000m97dvedli0fx",
+      "name": "Layla Haddad",
+      "email": "layla@example.com",
+      "phone": "+961 70 555 888",
+      "limit": 10000,
+      "balance": 4000,
+      "available": 6000,
+      "overLimit": false,
+      "lastPayment": "2026-12-17T14:44:50.047Z",
+      "lastActivity": "2026-12-17T14:44:50.047Z",
+      "aging": {
+        "d30": 4000,
+        "d60": 0,
+        "d90": 0,
+        "over90": 0,
+        "oldest": "2026-12-17T14:44:14.718Z"
+      }
+    }
+  ],
+  "totals": {
+    "owed": 4000,
+    "d30": 4000,
+    "d60": 0,
+    "d90": 0,
+    "over90": 0,
+    "customers": 1
+  }
+}

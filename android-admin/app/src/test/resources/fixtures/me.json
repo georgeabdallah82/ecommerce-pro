@@ -74,7 +74,11 @@
       "analytics.view",
       "reports.view",
       "settings.view",
-      "settings.manage"
+      "settings.manage",
+      "pos.sell",
+      "pos.discount",
+      "pos.approve",
+      "pos.rates"
     ]
   },
   "store": {

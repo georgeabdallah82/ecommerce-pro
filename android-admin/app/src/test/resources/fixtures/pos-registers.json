@@ -1,0 +1,23 @@
+{
+  "registers": [
+    {
+      "id": "cmxrbbh220006l47d2ie53k4a",
+      "name": "Back counter",
+      "status": "ACTIVE",
+      "shifts": [
+        {
+          "id": "cmxso51zt0000psp7kury7ich",
+          "status": "OPEN",
+          "cashierId": "cmxrbbgxe0001l47dod73zo3j",
+          "openedAt": "2026-12-18T07:30:26.775Z"
+        }
+      ]
+    },
+    {
+      "id": "cmxrbbh220005l47diybf6uai",
+      "name": "Front counter",
+      "status": "ACTIVE",
+      "shifts": []
+    }
+  ]
+}

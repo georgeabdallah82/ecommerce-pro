@@ -1,0 +1,159 @@
+{
+  "kind": "payments",
+  "from": "2026-11-18",
+  "to": "2026-12-18",
+  "timezone": "Asia/Beirut",
+  "options": {
+    "cashiers": [
+      "Karim (senior)",
+      "Rana (cashier)"
+    ],
+    "registers": []
+  },
+  "rows": [
+    {
+      "id": "cmxroenbt00d2psp75cs0gxp2-0",
+      "at": "2026-12-17T14:50:08.153Z",
+      "type": "Payment",
+      "sale": "1974",
+      "cashier": "Rana (cashier)",
+      "register": null,
+      "customer": null,
+      "method": "CARD",
+      "amount": 2000,
+      "lbp": null
+    },
+    {
+      "id": "cmxroemtr00cvpsp7l26no74k-0",
+      "at": "2026-12-17T14:50:07.503Z",
+      "type": "Payment",
+      "sale": "1973",
+      "cashier": "Rana (cashier)",
+      "register": null,
+      "customer": null,
+      "method": "CASH",
+      "amount": 2000,
+      "lbp": null
+    },
+    {
+      "id": "cmxroe8yq00clpsp7bu8oq4be-0",
+      "at": "2026-12-17T14:49:49.538Z",
+      "type": "Payment",
+      "sale": "1972",
+      "cashier": "Rana (cashier)",
+      "register": null,
+      "customer": null,
+      "method": "CARD",
+      "amount": 2000,
+      "lbp": null
+    },
+    {
+      "id": "cmxroe8du00cepsp7heo3kcfa-0",
+      "at": "2026-12-17T14:49:48.786Z",
+      "type": "Payment",
+      "sale": "1971",
+      "cashier": "Rana (cashier)",
+      "register": null,
+      "customer": null,
+      "method": "CASH",
+      "amount": 2000,
+      "lbp": null
+    },
+    {
+      "id": "cmxrodtty00c5psp72fvl9ytf-0",
+      "at": "2026-12-17T14:49:29.926Z",
+      "type": "Refund",
+      "sale": "1970",
+      "cashier": "Rana (cashier)",
+      "register": null,
+      "customer": null,
+      "method": "CASH",
+      "amount": -2000,
+      "lbp": null
+    },
+    {
+      "id": "cmxrodsr300bzpsp7n2dxuzna-0",
+      "at": "2026-12-17T14:49:28.527Z",
+      "type": "Payment",
+      "sale": "1970",
+      "cashier": "Rana (cashier)",
+      "register": null,
+      "customer": null,
+      "method": "CASH",
+      "amount": 2000,
+      "lbp": null
+    }
+  ],
+  "totals": {
+    "count": 292,
+    "taken": 702880,
+    "refunded": 134000,
+    "net": 568880,
+    "onAccount": 70000,
+    "byMethod": {
+      "CARD": {
+        "taken": 34000,
+        "refunded": 0,
+        "net": 34000,
+        "lbp": 0,
+        "count": 17
+      },
+      "CASH": {
+        "taken": 588340,
+        "refunded": 67460,
+        "net": 520880,
+        "lbp": 0,
+        "count": 162
+      },
+      "CASH_LBP": {
+        "taken": 27000,
+        "refunded": 28000,
+        "net": -1000,
+        "lbp": 500000,
+        "count": 34
+      },
+      "STORE_CREDIT": {
+        "taken": 14000,
+        "refunded": 10000,
+        "net": 4000,
+        "lbp": 0,
+        "count": 12
+      },
+      "GIFT_CARD": {
+        "taken": 10000,
+        "refunded": 0,
+        "net": 10000,
+        "lbp": 0,
+        "count": 5
+      },
+      "COINS": {
+        "taken": 540,
+        "refunded": 540,
+        "net": 0,
+        "lbp": 0,
+        "count": 12
+      },
+      "BANK_TRANSFER": {
+        "taken": 1000,
+        "refunded": 0,
+        "net": 1000,
+        "lbp": 0,
+        "count": 1
+      },
+      "ON_ACCOUNT": {
+        "taken": 84000,
+        "refunded": 14000,
+        "net": 70000,
+        "lbp": 0,
+        "count": 21
+      },
+      "EXCHANGE": {
+        "taken": 28000,
+        "refunded": 28000,
+        "net": 0,
+        "lbp": 0,
+        "count": 28
+      }
+    }
+  }
+}

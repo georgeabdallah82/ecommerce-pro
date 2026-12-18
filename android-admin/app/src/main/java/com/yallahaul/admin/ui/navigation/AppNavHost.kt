@@ -2,6 +2,7 @@ package com.yallahaul.admin.ui.navigation
 
 import com.yallahaul.admin.ui.reports.*
 import com.yallahaul.admin.ui.staff.*
+import com.yallahaul.admin.ui.pos.*
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -47,6 +48,14 @@ object Routes {
     const val STAFF = "staff"
     const val ROLES = "staff-roles"
     const val ACTIVITY = "activity"
+    const val POS = "pos"
+    const val POS_SESSIONS = "pos/sessions"
+    const val POS_DAY = "pos/day"
+    const val POS_ACCOUNTS = "pos/accounts"
+    const val POS_REGISTERS = "pos/registers"
+    const val POS_STAFF = "pos/staff"
+    const val POS_RATE = "pos/rate"
+    fun posList(kind: String) = "pos/list/$kind"
     fun staff(id: String) = "staff/$id"
     fun role(id: String) = "staff-role/$id"
     fun order(id: String) = "order/$id"
@@ -109,5 +118,13 @@ fun AppNavHost(nav: NavHostController, user: AppUser, padding: PaddingValues, st
         composable(Routes.ROLES) { RolesScreen(user, back, open) }
         composable("staff-role/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { RoleEditorScreen(back) }
         composable(Routes.ACTIVITY) { ActivityScreen(back) }
+        composable(Routes.POS) { PosHubScreen(user, back, open) }
+        composable(Routes.POS_SESSIONS) { PosSessionsScreen(user, back) }
+        composable(Routes.POS_DAY) { PosDayScreen(back) }
+        composable("pos/list/{kind}", arguments = listOf(navArgument("kind") { type = NavType.StringType })) { PosHistoryScreen(back) }
+        composable(Routes.POS_ACCOUNTS) { PosAccountsScreen(back) }
+        composable(Routes.POS_REGISTERS) { PosRegistersScreen(user, back) }
+        composable(Routes.POS_STAFF) { PosStaffScreen(user, back) }
+        composable(Routes.POS_RATE) { PosRateScreen(user, back) }
     }
 }

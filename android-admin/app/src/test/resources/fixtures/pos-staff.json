@@ -1,0 +1,61 @@
+{
+  "registers": [
+    {
+      "id": "cmxrbbh220006l47d2ie53k4a",
+      "name": "Back counter",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "cmxrbbh220005l47diybf6uai",
+      "name": "Front counter",
+      "status": "ACTIVE"
+    }
+  ],
+  "staff": [
+    {
+      "id": "cmxrbbgxm0002l47d43hkodw5",
+      "name": "Karim (senior)",
+      "email": "senior@example.com",
+      "role": "Senior cashier",
+      "canDiscount": true,
+      "canApprove": false,
+      "owner": false,
+      "discountLimit": null,
+      "registers": []
+    },
+    {
+      "id": "cmxrbbgxt0003l47deqz9xg9r",
+      "name": "Maya (manager)",
+      "email": "manager@example.com",
+      "role": "Manager",
+      "canDiscount": true,
+      "canApprove": true,
+      "owner": false,
+      "discountLimit": null,
+      "registers": []
+    },
+    {
+      "id": "cmxrbbgxe0001l47dod73zo3j",
+      "name": "Rana (cashier)",
+      "email": "cashier@example.com",
+      "role": "Cashier",
+      "canDiscount": false,
+      "canApprove": false,
+      "owner": false,
+      "discountLimit": null,
+      "registers": []
+    },
+    {
+      "id": "cmxqnwrv100001q7duofr9gix",
+      "name": "Store Admin",
+      "email": "admin@example.com",
+      "role": "Owner (super admin)",
+      "canDiscount": true,
+      "canApprove": true,
+      "owner": true,
+      "discountLimit": null,
+      "registers": []
+    }
+  ],
+  "shopLimit": 20
+}

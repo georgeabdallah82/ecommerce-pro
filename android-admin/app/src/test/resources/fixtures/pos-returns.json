@@ -1,0 +1,203 @@
+{
+  "kind": "returns",
+  "from": "2026-11-18",
+  "to": "2026-12-18",
+  "timezone": "Asia/Beirut",
+  "options": {
+    "cashiers": [
+      "Karim (senior)",
+      "Rana (cashier)"
+    ],
+    "registers": []
+  },
+  "rows": [
+    {
+      "id": "cmxrodtty00c5psp72fvl9ytf",
+      "at": "2026-12-17T14:49:29.926Z",
+      "orderNumber": "1970",
+      "reason": "Wrong size",
+      "amount": 2000,
+      "cashier": "Rana (cashier)",
+      "approvedBy": null,
+      "register": null,
+      "shiftId": null,
+      "items": [
+        {
+          "name": "Smart Organizer",
+          "quantity": 1,
+          "condition": "SELLABLE"
+        }
+      ],
+      "refund": [
+        {
+          "method": "CASH",
+          "amount": 2000,
+          "lbp": null
+        }
+      ],
+      "exchangeOrderNumber": null
+    },
+    {
+      "id": "cmxrob1xb0094psp7llexq0qj",
+      "at": "2026-12-17T14:47:20.447Z",
+      "orderNumber": "1960",
+      "reason": "Changed mind",
+      "amount": 2000,
+      "cashier": "Rana (cashier)",
+      "approvedBy": null,
+      "register": null,
+      "shiftId": null,
+      "items": [
+        {
+          "name": "Smart Organizer",
+          "quantity": 1,
+          "condition": "SELLABLE"
+        }
+      ],
+      "refund": [
+        {
+          "method": "STORE_CREDIT",
+          "amount": 2000,
+          "lbp": null
+        }
+      ],
+      "exchangeOrderNumber": null
+    },
+    {
+      "id": "cmxro7zo2006rpsp76k8lt3n1",
+      "at": "2026-12-17T14:44:57.554Z",
+      "orderNumber": "1954",
+      "reason": "Changed mind",
+      "amount": 2000,
+      "cashier": "Rana (cashier)",
+      "approvedBy": null,
+      "register": null,
+      "shiftId": null,
+      "items": [
+        {
+          "name": "Smart Organizer",
+          "quantity": 1,
+          "condition": "SELLABLE"
+        }
+      ],
+      "refund": [
+        {
+          "method": "CASH",
+          "amount": 1910,
+          "lbp": null
+        },
+        {
+          "method": "COINS",
+          "amount": 90,
+          "lbp": null
+        }
+      ],
+      "exchangeOrderNumber": null
+    },
+    {
+      "id": "cmxro73re005ypsp7tujfx6b9",
+      "at": "2026-12-17T14:44:16.202Z",
+      "orderNumber": "1951",
+      "reason": "Changed mind",
+      "amount": 2000,
+      "cashier": "Rana (cashier)",
+      "approvedBy": null,
+      "register": null,
+      "shiftId": null,
+      "items": [
+        {
+          "name": "Smart Organizer",
+          "quantity": 1,
+          "condition": "SELLABLE"
+        }
+      ],
+      "refund": [
+        {
+          "method": "ON_ACCOUNT",
+          "amount": 2000,
+          "lbp": null
+        }
+      ],
+      "exchangeOrderNumber": null
+    },
+    {
+      "id": "cmxro5oqb002tpsp7419ncobo",
+      "at": "2026-12-17T14:43:10.067Z",
+      "orderNumber": "1940",
+      "reason": "Changed mind",
+      "amount": 4000,
+      "cashier": "Rana (cashier)",
+      "approvedBy": "Maya (manager)",
+      "register": null,
+      "shiftId": null,
+      "items": [
+        {
+          "name": "Smart Organizer",
+          "quantity": 2,
+          "condition": "SELLABLE"
+        }
+      ],
+      "refund": [
+        {
+          "method": "EXCHANGE",
+          "amount": 2000,
+          "lbp": null
+        },
+        {
+          "method": "CASH_LBP",
+          "amount": 2000,
+          "lbp": 1800000
+        }
+      ],
+      "exchangeOrderNumber": "1941"
+    },
+    {
+      "id": "cmxro5lwk0028psp7xif8i8iu",
+      "at": "2026-12-17T14:43:06.404Z",
+      "orderNumber": "1938",
+      "reason": "Changed mind",
+      "amount": 2000,
+      "cashier": "Rana (cashier)",
+      "approvedBy": null,
+      "register": null,
+      "shiftId": null,
+      "items": [
+        {
+          "name": "Smart Organizer",
+          "quantity": 1,
+          "condition": "SELLABLE"
+        }
+      ],
+      "refund": [
+        {
+          "method": "EXCHANGE",
+          "amount": 2000,
+          "lbp": null
+        }
+      ],
+      "exchangeOrderNumber": "1939"
+    }
+  ],
+  "totals": {
+    "sales": 0,
+    "gross": 0,
+    "discounts": 0,
+    "refunds": 148000,
+    "returns": 60,
+    "net": -148000,
+    "average": 0,
+    "units": 0,
+    "unitsReturned": 74,
+    "damaged": 7,
+    "lbpTaken": 0,
+    "byMethod": {},
+    "refundsByMethod": {
+      "CASH": 67460,
+      "STORE_CREDIT": 10000,
+      "COINS": 540,
+      "ON_ACCOUNT": 14000,
+      "EXCHANGE": 28000,
+      "CASH_LBP": 28000
+    }
+  }
+}

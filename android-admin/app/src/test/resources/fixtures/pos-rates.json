@@ -1,0 +1,17 @@
+{
+  "current": {
+    "id": "cmxrbbh250007l47dc1dihwy6",
+    "lbpPerUsd": 90000,
+    "effectiveAt": "2026-12-17T08:43:45.053Z"
+  },
+  "history": [
+    {
+      "id": "cmxrbbh250007l47dc1dihwy6",
+      "lbpPerUsd": 90000,
+      "effectiveAt": "2026-12-17T08:43:45.053Z",
+      "setById": "cmxqnwrv100001q7duofr9gix",
+      "note": "test",
+      "createdAt": "2026-12-17T08:43:45.053Z"
+    }
+  ]
+}
