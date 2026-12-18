@@ -137,4 +137,26 @@ class ServerContractTest {
         val day = load("pos-day", PosDayResponse.serializer()).report
         assertTrue(day.summary.summary.sales > 0 && day.timeline.isNotEmpty())
     }
+
+    @Test fun storeSettings() {
+        val saved = load("settings", ListSerializer(SettingRow.serializer())).associate { it.key to it.value }
+        val f = com.yallahaul.admin.ui.storesettings.SETTING_SECTIONS.flatMap { it.fields }.associateBy { it.key }
+        // A toggle never saved shows its website default; saved values win.
+        assertEquals("true", com.yallahaul.admin.ui.storesettings.displayValue(f.getValue("payment.cod"), saved))
+        assertEquals("false", com.yallahaul.admin.ui.storesettings.displayValue(f.getValue("payment.bank"), saved))
+        assertEquals("false", com.yallahaul.admin.ui.storesettings.displayValue(f.getValue("welcome.enabled"), emptyMap()))
+        assertEquals("true", com.yallahaul.admin.ui.storesettings.displayValue(f.getValue("maintenance.enabled"), saved))
+        // Cents are shown as an amount and saved as cents; a bad number is refused.
+        assertEquals("3.00", com.yallahaul.admin.ui.storesettings.displayValue(f.getValue("profit.deliveryCostPerOrder"), saved))
+        assertEquals("250", com.yallahaul.admin.ui.storesettings.storedValue(f.getValue("profit.packagingCostPerOrder"), "2.50"))
+        assertEquals("", com.yallahaul.admin.ui.storesettings.storedValue(f.getValue("profit.packagingCostPerOrder"), ""))
+        assertEquals(null, com.yallahaul.admin.ui.storesettings.storedValue(f.getValue("checkout.freeShippingThreshold"), "abc"))
+        // The app never edits private keys (the server refuses them too).
+        assertTrue(f.keys.none { it.startsWith("payment.areeba") || it.startsWith("whatsapp.cloud.accessToken") || it.startsWith("tracking.metaCapiToken") })
+        val zones = load("shipping", ListSerializer(ShippingZone.serializer()))
+        assertTrue(zones.first().rates.isNotEmpty())
+        assertEquals(11.0, load("tax-rates", ListSerializer(TaxRate.serializer())).first().rate, 0.001)
+        val health = load("system-health", SystemHealth.serializer())
+        assertTrue(health.checks.isNotEmpty())
+    }
 }

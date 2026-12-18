@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PointOfSale
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -76,8 +77,9 @@ fun MoreScreen(user: AppUser, padding: PaddingValues, open: (String) -> Unit) {
                         else if (user.can("activity.view")) add(Triple("Activity log", Icons.Outlined.History, Routes.ACTIVITY))
                         if (user.can("customers.view")) add(Triple("Customers", Icons.Outlined.Group, Routes.CUSTOMERS))
                         if (user.can("coupons.view")) add(Triple("Discounts", Icons.Outlined.Discount, Routes.DISCOUNTS))
+                        if (listOf("settings.view", "shipping.view", "tax.view").any(user::can)) add(Triple("Store settings", Icons.Outlined.Storefront, Routes.STORE_SETTINGS))
                         add(Triple("Alerts", Icons.Outlined.Notifications, Routes.ALERTS))
-                        add(Triple("Settings", Icons.Outlined.Settings, Routes.SETTINGS))
+                        add(Triple("App settings", Icons.Outlined.Settings, Routes.SETTINGS))
                     }
                     entries.forEachIndexed { index, (label, icon, route) ->
                         if (index > 0) HorizontalDivider(Modifier.padding(start = 70.dp), color = MaterialTheme.colorScheme.outlineVariant)

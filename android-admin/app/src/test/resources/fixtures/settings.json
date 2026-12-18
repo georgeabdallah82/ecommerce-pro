@@ -1,0 +1,56 @@
+[
+  {
+    "id": "cmxqnws80000q1q7d6ea08mm6",
+    "key": "checkout.freeShippingThreshold",
+    "value": "100",
+    "updatedAt": "2026-12-16T21:48:28.512Z"
+  },
+  {
+    "id": "cmxqnws82000r1q7d6vysweum",
+    "key": "checkout.taxRatePercent",
+    "value": "0",
+    "updatedAt": "2026-12-16T21:48:28.514Z"
+  },
+  {
+    "id": "cmxqnws7z000p1q7d8ok4ysos",
+    "key": "store.country",
+    "value": "Lebanon",
+    "updatedAt": "2026-12-16T21:48:28.511Z"
+  },
+  {
+    "id": "cmxqnws7x000o1q7d15sxdlzy",
+    "key": "store.currency",
+    "value": "USD",
+    "updatedAt": "2026-12-16T21:48:28.509Z"
+  },
+  {
+    "id": "cmxqnws7v000n1q7dga3xmc8l",
+    "key": "store.name",
+    "value": "Your Brand",
+    "updatedAt": "2026-12-16T21:48:28.507Z"
+  },
+  {
+    "id": "cmxqnyf6i004upsp7svfx5ffg",
+    "key": "store.tagline",
+    "value": "Postgres test mxqnxe44",
+    "updatedAt": "2026-12-16T21:49:44.922Z"
+  },
+  {
+    "id": "x1",
+    "key": "maintenance.enabled",
+    "value": "true",
+    "updatedAt": "2026-12-18T00:00:00.000Z"
+  },
+  {
+    "id": "x2",
+    "key": "payment.bank",
+    "value": "false",
+    "updatedAt": "2026-12-18T00:00:00.000Z"
+  },
+  {
+    "id": "x3",
+    "key": "profit.deliveryCostPerOrder",
+    "value": "300",
+    "updatedAt": "2026-12-18T00:00:00.000Z"
+  }
+]

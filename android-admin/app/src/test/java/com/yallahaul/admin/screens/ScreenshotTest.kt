@@ -119,7 +119,7 @@ abstract class ScreenshotBase {
             tab("more"); tap("Alerts"); shot("10-alerts")
         }
         launch {
-            tab("more"); tap("Settings"); shot("11-settings")
+            tab("more"); tap("App settings"); shot("11-settings")
         }
     }
 
@@ -150,6 +150,17 @@ abstract class ScreenshotBase {
         launch { tab("more"); tap("POS"); tap("On-account customers"); shot("27-pos-accounts") }
         launch { tab("more"); tap("POS"); tap("Employees"); shot("28-pos-employees") }
         launch { tab("more"); tap("POS"); tap("Exchange rate"); shot("29-pos-rate") }
+    }
+
+    @Test fun storeSettingsScreens() {
+        signIn()
+        launch { tab("more"); tap("Store settings"); shot("30-store-settings") }
+        launch { tab("more"); tap("Store settings"); tap("Maintenance mode"); shot("31-maintenance") }
+        launch { tab("more"); tap("Store settings"); tap("Payment methods"); shot("32-payment-methods") }
+        launch { tab("more"); tap("Store settings"); tap("Costs for the profit report"); shot("33-costs") }
+        launch { tab("more"); tap("Store settings"); tap("Delivery zones and rates"); shot("34-shipping") }
+        launch { tab("more"); tap("Store settings"); tap("Tax rates"); shot("35-tax") }
+        launch { tab("more"); tap("Store settings"); tap("System health"); shot("36-health") }
     }
 
     @Test fun productEditor() {

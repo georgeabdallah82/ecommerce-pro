@@ -219,3 +219,17 @@ class PosAdminRepository @Inject constructor(private val api: ApiService) {
     suspend fun approvals(from: String, to: String, q: String?) = apiCall { api.posApprovals(from, to, q?.takeIf { it.isNotBlank() }) }
     suspend fun voids(from: String, to: String, q: String?) = apiCall { api.posVoids(from, to, q?.takeIf { it.isNotBlank() }) }
 }
+
+@Singleton
+class StoreSettingsRepository @Inject constructor(private val api: ApiService) {
+    suspend fun settings() = apiCall { api.storeSettings().associate { it.key to it.value } }
+    suspend fun save(changed: Map<String, String>) = apiCall { api.saveStoreSettings(SettingsPatch(changed)) }
+    suspend fun zones() = apiCall { api.shippingZones() }
+    suspend fun addZone(body: NewZoneRequest) = apiCall { api.addShippingZone(body) }
+    suspend fun updateZone(body: ZonePatch) = apiCall { api.updateShippingZone(body) }
+    suspend fun deleteZone(id: String) = apiCall { api.deleteShippingZone(IdRequest(id)) }
+    suspend fun taxRates() = apiCall { api.taxRates() }
+    suspend fun saveTaxRate(body: TaxRateRequest) = apiCall { if (body.id == null) api.addTaxRate(body) else api.updateTaxRate(body) }
+    suspend fun deleteTaxRate(id: String) = apiCall { api.deleteTaxRate(IdRequest(id)) }
+    suspend fun health() = apiCall { api.systemHealth() }
+}

@@ -87,6 +87,19 @@ interface ApiService {
     @GET("api/admin/pos/history?list=activity") suspend fun posApprovals(@Query("from") from: String, @Query("to") to: String, @Query("q") q: String?): PosHistory<PosApproval>
     @GET("api/admin/pos/history?list=voids") suspend fun posVoids(@Query("from") from: String, @Query("to") to: String, @Query("q") q: String?): PosHistory<PosVoid>
 
+    // Store settings (the web admin's Settings, Shipping, Tax and System pages)
+    @GET("api/admin/settings") suspend fun storeSettings(): List<SettingRow>
+    @PATCH("api/admin/settings") suspend fun saveStoreSettings(@Body body: SettingsPatch): JsonObject
+    @GET("api/admin/shipping") suspend fun shippingZones(): List<ShippingZone>
+    @POST("api/admin/shipping") suspend fun addShippingZone(@Body body: NewZoneRequest): JsonObject
+    @PATCH("api/admin/shipping") suspend fun updateShippingZone(@Body body: ZonePatch): JsonObject
+    @HTTP(method = "DELETE", path = "api/admin/shipping", hasBody = true) suspend fun deleteShippingZone(@Body body: IdRequest): JsonObject
+    @GET("api/admin/tax-rates") suspend fun taxRates(): List<TaxRate>
+    @POST("api/admin/tax-rates") suspend fun addTaxRate(@Body body: TaxRateRequest): JsonObject
+    @PATCH("api/admin/tax-rates") suspend fun updateTaxRate(@Body body: TaxRateRequest): JsonObject
+    @HTTP(method = "DELETE", path = "api/admin/tax-rates", hasBody = true) suspend fun deleteTaxRate(@Body body: IdRequest): JsonObject
+    @GET("api/admin/system/health") suspend fun systemHealth(): SystemHealth
+
     // Products
     @GET("api/admin/products") suspend fun products(
         @Query("q") query: String?,

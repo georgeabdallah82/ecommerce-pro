@@ -1,0 +1,21 @@
+[
+  {
+    "id": "cmxqnws8b000u1q7dm4wf6hlh",
+    "name": "Lebanon",
+    "countries": "LB,LEBANON",
+    "regions": null,
+    "isActive": true,
+    "createdAt": "2026-12-16T21:48:28.522Z",
+    "rates": [
+      {
+        "id": "cmxqnws8c000v1q7d1rhohne2",
+        "zoneId": "cmxqnws8b000u1q7dm4wf6hlh",
+        "name": "Standard delivery",
+        "price": 500,
+        "freeAbove": 10000,
+        "estimatedDays": 2,
+        "isActive": true
+      }
+    ]
+  }
+]

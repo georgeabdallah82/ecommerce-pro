@@ -1,0 +1,235 @@
+{
+  "status": "warning",
+  "checks": [
+    {
+      "key": "database",
+      "label": "Database",
+      "severity": "ok",
+      "message": "The database is reachable."
+    },
+    {
+      "key": "auth",
+      "label": "Authentication",
+      "severity": "ok",
+      "message": "AUTH_SECRET is configured."
+    },
+    {
+      "key": "data-encryption-key",
+      "label": "Encryption key for stored secrets",
+      "severity": "warning",
+      "message": "DATA_ENCRYPTION_KEY is not set: stored secrets are encrypted with a key derived from AUTH_SECRET, so AUTH_SECRET cannot be rotated without re-entering them (PRODUCTION-OPS.md)."
+    },
+    {
+      "key": "site-url",
+      "label": "Store URL",
+      "severity": "ok",
+      "message": "NEXT_PUBLIC_SITE_URL is configured."
+    },
+    {
+      "key": "email",
+      "label": "Customer emails",
+      "severity": "warning",
+      "message": "Email sending is not set up (RESEND_API_KEY and EMAIL_FROM): customers get no order confirmations or password-reset emails."
+    },
+    {
+      "key": "staff",
+      "label": "Staff access",
+      "severity": "ok",
+      "message": "5 active staff account(s) available.",
+      "count": 5
+    },
+    {
+      "key": "catalog",
+      "label": "Catalog",
+      "severity": "ok",
+      "message": "8 product(s), 2 variant(s), 7 active.",
+      "meta": {
+        "products": 8,
+        "variants": 2,
+        "activeProducts": 7
+      }
+    },
+    {
+      "key": "inventory-negative",
+      "label": "Negative inventory",
+      "severity": "ok",
+      "message": "No negative inventory balances.",
+      "count": 0
+    },
+    {
+      "key": "inventory-reserved",
+      "label": "Reservation integrity",
+      "severity": "ok",
+      "message": "Reserved quantities are within on-hand balances.",
+      "count": 0
+    },
+    {
+      "key": "low-stock",
+      "label": "Stock monitoring",
+      "severity": "warning",
+      "message": "3 inventory record(s) are at or below threshold.",
+      "count": 3
+    },
+    {
+      "key": "locations",
+      "label": "Locations",
+      "severity": "warning",
+      "message": "0 active location(s) out of 0 total.",
+      "meta": {
+        "locations": 0,
+        "activeLocations": 0
+      }
+    },
+    {
+      "key": "transfers",
+      "label": "Inventory transfers",
+      "severity": "ok",
+      "message": "0 transfer record(s).",
+      "count": 0
+    },
+    {
+      "key": "orders",
+      "label": "Orders",
+      "severity": "warning",
+      "message": "205 total order(s); 6 pending.",
+      "meta": {
+        "orders": 205,
+        "pendingOrders": 6
+      }
+    },
+    {
+      "key": "draft-orders",
+      "label": "Draft orders",
+      "severity": "ok",
+      "message": "0 open draft order(s); 0 total.",
+      "count": 0
+    },
+    {
+      "key": "fulfillment",
+      "label": "Fulfillment",
+      "severity": "ok",
+      "message": "2 fulfillment record(s).",
+      "count": 2
+    },
+    {
+      "key": "purchase-orders",
+      "label": "Purchase orders",
+      "severity": "ok",
+      "message": "0 procurement order(s) require attention; 0 total.",
+      "count": 0
+    },
+    {
+      "key": "gift-cards",
+      "label": "Gift cards",
+      "severity": "ok",
+      "message": "6 active gift card(s).",
+      "count": 6
+    },
+    {
+      "key": "order-edits",
+      "label": "Order edits",
+      "severity": "ok",
+      "message": "0 open order edit(s); 0 total.",
+      "count": 0
+    },
+    {
+      "key": "coupons",
+      "label": "Discounts",
+      "severity": "warning",
+      "message": "1 expired coupon(s) are still active.",
+      "count": 1
+    },
+    {
+      "key": "shipping",
+      "label": "Shipping",
+      "severity": "ok",
+      "message": "1 active zone(s), 1 active rate(s).",
+      "meta": {
+        "shippingZones": 1,
+        "shippingRates": 1
+      }
+    },
+    {
+      "key": "product-publishing",
+      "label": "Publishing integrity",
+      "severity": "warning",
+      "message": "6 active product(s) have no publishedAt timestamp.",
+      "count": 6
+    },
+    {
+      "key": "sales-channels",
+      "label": "Sales channels",
+      "severity": "warning",
+      "message": "0 active sales channel(s) out of 0 total."
+    },
+    {
+      "key": "webhooks",
+      "label": "Webhooks",
+      "severity": "warning",
+      "message": "0 active webhook endpoint(s) out of 0 total."
+    },
+    {
+      "key": "api-credentials",
+      "label": "API credentials",
+      "severity": "ok",
+      "message": "0 active credential(s) out of 0 total."
+    },
+    {
+      "key": "abandoned-checkouts",
+      "label": "Abandoned checkouts",
+      "severity": "ok",
+      "message": "0 open abandoned checkout(s) out of 1 total.",
+      "count": 0
+    },
+    {
+      "key": "storefront-content",
+      "label": "Storefront content",
+      "severity": "warning",
+      "message": "0 page(s), 0 blog post(s), 0 media asset(s).",
+      "meta": {
+        "pages": 0,
+        "blogPosts": 0,
+        "media": 0
+      }
+    },
+    {
+      "key": "theme",
+      "label": "Theme system",
+      "severity": "ok",
+      "message": "Theme has been customized from defaults."
+    },
+    {
+      "key": "navigation",
+      "label": "Navigation",
+      "severity": "ok",
+      "message": "Navigation has been customized from defaults."
+    },
+    {
+      "key": "customer-base",
+      "label": "Customers",
+      "severity": "ok",
+      "message": "2 customer account(s).",
+      "count": 2
+    },
+    {
+      "key": "payments",
+      "label": "Payments",
+      "severity": "warning",
+      "message": "Manual/COD payments are active; configure a real gateway before live card payments."
+    },
+    {
+      "key": "push",
+      "label": "Order alerts",
+      "severity": "warning",
+      "message": "VAPID configuration is incomplete."
+    },
+    {
+      "key": "audit",
+      "label": "Audit trail",
+      "severity": "ok",
+      "message": "1858 audit event(s) stored.",
+      "count": 1858
+    }
+  ],
+  "generatedAt": "2026-12-18T07:59:52.416Z"
+}

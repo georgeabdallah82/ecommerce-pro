@@ -56,6 +56,10 @@ object FakeStore {
                         path == "/api/admin/pos/staff" && request.method == "GET" -> "pos-staff"
                         path == "/api/admin/pos/rates" && request.method == "GET" -> "pos-rates"
                         path == "/api/admin/pos/accounts" -> "pos-accounts"
+                        path == "/api/admin/settings" && request.method == "GET" -> "settings"
+                        path == "/api/admin/shipping" && request.method == "GET" -> "shipping"
+                        path == "/api/admin/tax-rates" && request.method == "GET" -> "tax-rates"
+                        path == "/api/admin/system/health" -> "system-health"
                         path == "/api/admin/reports/pos-day" -> "pos-day"
                         path == "/api/admin/pos/history" -> "pos-" + when (request.requestUrl!!.queryParameter("list")) { "invoices" -> "invoices"; "payments" -> "payments"; "returns" -> "returns"; "voids" -> "voids"; else -> "activity" }
                         else -> null

@@ -3,6 +3,7 @@ package com.yallahaul.admin.ui.navigation
 import com.yallahaul.admin.ui.reports.*
 import com.yallahaul.admin.ui.staff.*
 import com.yallahaul.admin.ui.pos.*
+import com.yallahaul.admin.ui.storesettings.*
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -56,6 +57,11 @@ object Routes {
     const val POS_STAFF = "pos/staff"
     const val POS_RATE = "pos/rate"
     fun posList(kind: String) = "pos/list/$kind"
+    const val STORE_SETTINGS = "store-settings"
+    const val SHIPPING = "store-settings/shipping"
+    const val TAX = "store-settings/tax"
+    const val HEALTH = "store-settings/health"
+    fun settingsSection(id: String) = "store-settings/section/$id"
     fun staff(id: String) = "staff/$id"
     fun role(id: String) = "staff-role/$id"
     fun order(id: String) = "order/$id"
@@ -126,5 +132,10 @@ fun AppNavHost(nav: NavHostController, user: AppUser, padding: PaddingValues, st
         composable(Routes.POS_REGISTERS) { PosRegistersScreen(user, back) }
         composable(Routes.POS_STAFF) { PosStaffScreen(user, back) }
         composable(Routes.POS_RATE) { PosRateScreen(user, back) }
+        composable(Routes.STORE_SETTINGS) { StoreSettingsHubScreen(user, back, open) }
+        composable("store-settings/section/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry -> SettingsSectionScreen(user, entry.arguments?.getString("id") ?: "store", back) }
+        composable(Routes.SHIPPING) { ShippingScreen(user, back) }
+        composable(Routes.TAX) { TaxScreen(user, back) }
+        composable(Routes.HEALTH) { HealthScreen(back) }
     }
 }
