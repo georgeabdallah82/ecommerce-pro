@@ -1,0 +1,35 @@
+{
+  "generatedAt": "2026-12-18T20:48:49.398Z",
+  "windowSeconds": 120,
+  "online": 1,
+  "byStage": {
+    "browsing": 0,
+    "product": 0,
+    "cart": 1,
+    "checkout": 0,
+    "ordered": 0
+  },
+  "withCart": 1,
+  "cartValue": 4800,
+  "currency": "USD",
+  "visitors": [
+    {
+      "id": "e84506f5bafa40e1bc273b39c29a5704",
+      "page": "Cart",
+      "stage": "cart",
+      "stageLabel": "In the cart",
+      "place": "Council Bluffs, US",
+      "source": "Instagram",
+      "agent": "Android phone, Chrome",
+      "onSite": "0 s",
+      "pageViews": 3,
+      "cartItems": 2,
+      "cartValue": 4800,
+      "cameBefore": false,
+      "name": null,
+      "lat": 41.3,
+      "lng": -95.9
+    }
+  ],
+  "pins": []
+}

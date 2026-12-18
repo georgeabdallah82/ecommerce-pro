@@ -12,12 +12,8 @@ import s from './bring-back.module.css'
 import ui from './admin-ui.module.css'
 import { fetchRead } from '@/lib/retry-fetch'
 
-export type DriverRow = {
-  id: string; name: string; phone: string; active: boolean; link: string; expiresAt: string | null
-  outCount: number; outCollect: number
-  cash: Array<{ id: string; orderNumber: string; amount: number; deliveredAt: string }>
-  delivered30: number; currency: string
-}
+import type { DriverRow } from '@/lib/delivery-overview'
+export type { DriverRow }
 
 async function api(path: string, method: string, body: unknown) {
   const r = await fetchRead(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })

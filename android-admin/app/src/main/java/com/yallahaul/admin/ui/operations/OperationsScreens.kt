@@ -11,9 +11,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AssignmentReturn
+import androidx.compose.material.icons.automirrored.outlined.AssignmentReturn
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Factory
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.outlined.RemoveShoppingCart
+import androidx.compose.material.icons.outlined.TwoWheeler
+import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Inventory
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.rounded.Add
@@ -77,11 +82,18 @@ import com.yallahaul.admin.ui.staff.plural
 fun OperationsHubScreen(user: AppUser, onBack: () -> Unit, open: (String) -> Unit) {
     data class E(val title: String, val subtitle: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val route: String)
     val entries = buildList {
-        if (user.can("returns.view")) add(E("Returns", "Approve, decline, receive and refund", Icons.Outlined.AssignmentReturn, Routes.RETURNS))
+        if (user.can("returns.view")) add(E("Returns", "Approve, decline, receive and refund", Icons.AutoMirrored.Outlined.AssignmentReturn, Routes.RETURNS))
         if (user.can("orders.view")) add(E("Draft orders", "Invoices for orders taken by phone or WhatsApp", Icons.Outlined.EditNote, Routes.DRAFTS))
         if (user.can("purchaseOrders.view")) add(E("Purchase orders", "Stock ordered from suppliers; receive it here", Icons.Outlined.Inventory, Routes.PURCHASE_ORDERS))
         if (user.can("transfers.view")) add(E("Stock transfers", "Move stock between locations", Icons.Outlined.SwapHoriz, Routes.TRANSFERS))
         if (user.can("inventory.view")) add(E("Suppliers", "Who you buy from, with WhatsApp numbers", Icons.Outlined.Factory, Routes.SUPPLIERS))
+        if (user.can("orders.view")) {
+            add(E("Delivery sheet", "Today's run by area; give orders to a driver", Icons.Outlined.LocalShipping, Routes.DELIVERIES))
+            add(E("Drivers", "Their links, what they carry, cash to hand over", Icons.Outlined.TwoWheeler, Routes.DRIVERS))
+        }
+        if (user.can("abandonedCheckouts.view")) add(E("Unfinished checkouts", "Left checkout without ordering; remind them", Icons.Outlined.RemoveShoppingCart, Routes.UNFINISHED))
+        if (user.can("customers.view")) add(E("Wholesale inquiries", "Shops asking to buy in quantity", Icons.Outlined.Storefront, Routes.WHOLESALE))
+        if (user.can("orders.view")) add(E("Blocked numbers", "Phone numbers that can't place orders", Icons.Outlined.Block, Routes.BLOCKED))
     }
     AdminScreen("Operations", onBack) {
         LoadedList(LoadState.Ready(Unit), {}) {

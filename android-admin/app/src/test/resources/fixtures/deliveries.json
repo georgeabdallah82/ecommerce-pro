@@ -1,0 +1,49 @@
+{
+  "dayLabel": "Fri 18 Dec",
+  "orders": [
+    {
+      "id": "ord_webhdr-1797544094",
+      "orderNumber": "webhdr-1797544094",
+      "status": "CONFIRMED",
+      "paymentMethod": "COD",
+      "paymentStatus": "PAID",
+      "total": 1500,
+      "collect": 0,
+      "currency": "USD",
+      "driverId": "cmxtgmzib0000psp7a9onugv1",
+      "area": "No area",
+      "address": "",
+      "customer": "buyer@example.com",
+      "phone": "",
+      "items": "No items",
+      "mapsUrl": null,
+      "createdAt": "2026-12-17T21:48:14.223Z"
+    },
+    {
+      "id": "cmxsx9n4x0013psp7ifh03k0n",
+      "orderNumber": "4021",
+      "status": "CONFIRMED",
+      "paymentMethod": "COD",
+      "paymentStatus": "UNPAID",
+      "total": 8100,
+      "collect": 8100,
+      "currency": "USD",
+      "driverId": null,
+      "area": "No area",
+      "address": "",
+      "customer": "layla@example.com",
+      "phone": "+96170555888",
+      "items": "Essential Starter Kit × 2",
+      "mapsUrl": null,
+      "createdAt": "2026-12-18T11:45:57.345Z"
+    }
+  ],
+  "drivers": [
+    {
+      "id": "cmxtgmzib0000psp7a9onugv1",
+      "name": "Ali H",
+      "phone": "96170555666"
+    }
+  ],
+  "deliveredToday": []
+}

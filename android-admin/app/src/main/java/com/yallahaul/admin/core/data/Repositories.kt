@@ -300,3 +300,27 @@ class ContentRepository @Inject constructor(private val api: ApiService) {
     suspend fun chatMessages(channelId: String) = apiCall { api.chatMessages(channelId).messages }
     suspend fun chatAction(body: ChatAction) = apiCall { api.chatAction(body) }
 }
+
+@Singleton
+class MoreAdminRepository @Inject constructor(private val api: ApiService) {
+    suspend fun deliveries() = apiCall { api.deliveries() }
+    suspend fun assign(orderIds: List<String>, driverId: String?) = apiCall { api.assignDriver(AssignBody(orderIds, driverId)) }
+    suspend fun drivers() = apiCall { api.drivers().drivers }
+    suspend fun saveDriver(body: DriverBody) = apiCall { if (body.id == null) api.addDriver(body) else api.updateDriver(body) }
+    suspend fun deleteDriver(id: String) = apiCall { api.deleteDriver(id) }
+    suspend fun settle(driver: Driver) = apiCall { api.settleDriver(SettleBody(driver.id, driver.cash.map { it.id })) }
+    suspend fun unfinished() = apiCall { api.unfinishedCheckouts() }
+    suspend fun checkoutAction(id: String, action: String) = apiCall { api.checkoutAction(CheckoutAction(id, action)) }
+    suspend fun checkoutEmail(id: String) = apiCall { api.checkoutEmail(IdRequest(id)) }
+    suspend fun wholesale() = apiCall { api.wholesale().rows }
+    suspend fun setWholesaleStatus(id: String, status: String) = apiCall { api.setWholesaleStatus(id, StatusBody(status)) }
+    suspend fun deleteWholesale(id: String) = apiCall { api.deleteWholesale(id) }
+    suspend fun blocked() = apiCall { api.blockedPhones().blocked }
+    suspend fun block(phone: String, note: String?) = apiCall { api.blockPhone(BlockBody(phone, note)) }
+    suspend fun unblock(phone: String) = apiCall { api.blockPhone(BlockBody(phone, unblock = true)) }
+    suspend fun live() = apiCall { api.liveVisitors() }
+    suspend fun today() = apiCall { api.todayVisitors() }
+    suspend fun searches(days: Int) = apiCall { api.searches(days) }
+    suspend fun segments() = apiCall { api.segments() }
+    suspend fun recompute(id: String) = apiCall { api.recomputeSegment(id) }
+}

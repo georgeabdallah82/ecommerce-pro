@@ -1,0 +1,30 @@
+{
+  "rows": [
+    {
+      "id": "wslocal1",
+      "businessName": "Cedar Cafe",
+      "contactName": "Nadim",
+      "email": "orders@cedarcafe.example",
+      "phone": "70 222 333",
+      "city": "Jounieh",
+      "interest": "Mugs and gift boxes",
+      "message": "About 50 pieces a month for our shop.",
+      "status": "CONTACTED",
+      "handledAt": "2026-12-18T20:48:13.391Z",
+      "createdAt": "2026-12-18T17:46:55.929Z"
+    },
+    {
+      "id": "wslocal2",
+      "businessName": "Office Hub",
+      "contactName": "Lina",
+      "email": "lina@officehub.example",
+      "phone": "71 444 555",
+      "city": "Beirut",
+      "interest": "Corporate gifts",
+      "message": null,
+      "status": "CONTACTED",
+      "handledAt": null,
+      "createdAt": "2026-12-14T20:46:55.929Z"
+    }
+  ]
+}

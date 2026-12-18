@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Loyalty
 import androidx.compose.material.icons.outlined.MarkEmailRead
 import androidx.compose.material.icons.outlined.Percent
@@ -90,6 +91,7 @@ fun MarketingHubScreen(user: AppUser, onBack: () -> Unit, open: (String) -> Unit
         }
         if (user.can("customers.view")) add(E("Loyalty rewards", "A discount after every few orders", Icons.Outlined.Loyalty, Routes.REWARDS))
         if (user.can("customers.manage")) add(E("Push notifications", "Send a notification to customers' phones", Icons.Outlined.Campaign, Routes.PUSH))
+        if (user.can("customerSegments.view")) add(E("Customer segments", "Groups of customers by what they bought", Icons.Outlined.Groups, Routes.SEGMENTS))
         if (user.can("customers.view")) add(E("Newsletter", "Who signed up for emails", Icons.Outlined.MarkEmailRead, Routes.NEWSLETTER))
     }
     AdminScreen("Marketing", onBack) {

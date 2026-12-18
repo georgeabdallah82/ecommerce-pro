@@ -164,6 +164,28 @@ interface ApiService {
     @GET("api/admin/team-chat") suspend fun chatMessages(@Query("c") channelId: String, @Query("before") before: String? = null): ChatMessages
     @POST("api/admin/team-chat") suspend fun chatAction(@Body body: ChatAction): ChatSent
 
+    // Deliveries, drivers, unfinished checkouts, wholesale, blocked numbers, visitors, searches, segments
+    @GET("api/mobile/v1/deliveries") suspend fun deliveries(): DeliverySheet
+    @POST("api/admin/drivers/assign") suspend fun assignDriver(@Body body: AssignBody): AssignResult
+    @GET("api/mobile/v1/drivers") suspend fun drivers(): DriversResponse
+    @POST("api/admin/drivers") suspend fun addDriver(@Body body: DriverBody): JsonObject
+    @PATCH("api/admin/drivers") suspend fun updateDriver(@Body body: DriverBody): JsonObject
+    @DELETE("api/admin/drivers") suspend fun deleteDriver(@Query("id") id: String): JsonObject
+    @POST("api/admin/drivers/settle") suspend fun settleDriver(@Body body: SettleBody): SettleResult
+    @GET("api/mobile/v1/unfinished-checkouts") suspend fun unfinishedCheckouts(): UnfinishedCheckouts
+    @PATCH("api/admin/abandoned-checkouts") suspend fun checkoutAction(@Body body: CheckoutAction): JsonObject
+    @POST("api/admin/abandoned-checkouts/send-email") suspend fun checkoutEmail(@Body body: IdRequest): JsonObject
+    @GET("api/mobile/v1/wholesale") suspend fun wholesale(): WholesaleList
+    @PATCH("api/admin/wholesale/{id}") suspend fun setWholesaleStatus(@Path("id") id: String, @Body body: StatusBody): JsonObject
+    @DELETE("api/admin/wholesale/{id}") suspend fun deleteWholesale(@Path("id") id: String): JsonObject
+    @GET("api/admin/blocked-phones") suspend fun blockedPhones(): BlockedPhones
+    @POST("api/admin/blocked-phones") suspend fun blockPhone(@Body body: BlockBody): BlockedPhones
+    @GET("api/admin/visitors") suspend fun liveVisitors(@Query("scope") scope: String = "live"): LiveReport
+    @GET("api/admin/visitors") suspend fun todayVisitors(@Query("scope") scope: String = "today"): TodayReport
+    @GET("api/mobile/v1/searches") suspend fun searches(@Query("days") days: Int): SearchReport
+    @GET("api/admin/customers/segments") suspend fun segments(): List<CustomerSegment>
+    @POST("api/admin/customers/segments/{id}/recompute") suspend fun recomputeSegment(@Path("id") id: String): RecomputeResult
+
     // Products
     @GET("api/admin/products") suspend fun products(
         @Query("q") query: String?,

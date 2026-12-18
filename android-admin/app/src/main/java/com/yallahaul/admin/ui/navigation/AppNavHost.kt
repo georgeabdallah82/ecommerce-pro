@@ -7,6 +7,7 @@ import com.yallahaul.admin.ui.storesettings.*
 import com.yallahaul.admin.ui.operations.*
 import com.yallahaul.admin.ui.marketing.*
 import com.yallahaul.admin.ui.content.*
+import com.yallahaul.admin.ui.moreadmin.*
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -60,6 +61,14 @@ object Routes {
     const val POS_STAFF = "pos/staff"
     const val POS_RATE = "pos/rate"
     fun posList(kind: String) = "pos/list/$kind"
+    const val DELIVERIES = "operations/deliveries"
+    const val DRIVERS = "operations/drivers"
+    const val UNFINISHED = "operations/unfinished"
+    const val WHOLESALE = "operations/wholesale"
+    const val BLOCKED = "operations/blocked"
+    const val VISITORS = "reports/visitors"
+    const val SEARCHES = "reports/searches"
+    const val SEGMENTS = "marketing/segments"
     const val CONTENT = "content"
     const val REVIEWS = "content/reviews"
     const val QUESTIONS = "content/questions"
@@ -159,6 +168,14 @@ fun AppNavHost(nav: NavHostController, user: AppUser, padding: PaddingValues, st
         composable(Routes.POS_REGISTERS) { PosRegistersScreen(user, back) }
         composable(Routes.POS_STAFF) { PosStaffScreen(user, back) }
         composable(Routes.POS_RATE) { PosRateScreen(user, back) }
+        composable(Routes.DELIVERIES) { DeliveriesScreen(user, back, { open("order/$it") }) }
+        composable(Routes.DRIVERS) { DriversScreen(user, back) }
+        composable(Routes.UNFINISHED) { UnfinishedScreen(user, back) }
+        composable(Routes.WHOLESALE) { WholesaleScreen(user, back) }
+        composable(Routes.BLOCKED) { BlockedScreen(user, back) }
+        composable(Routes.VISITORS) { VisitorsScreen(back) }
+        composable(Routes.SEARCHES) { SearchesScreen(back) }
+        composable(Routes.SEGMENTS) { SegmentsScreen(user, back) }
         composable(Routes.CONTENT) { ContentHubScreen(user, back, open) }
         composable(Routes.REVIEWS) { ReviewsScreen(user, back) }
         composable(Routes.QUESTIONS) { QuestionsScreen(user, back) }

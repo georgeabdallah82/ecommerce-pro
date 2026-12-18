@@ -76,13 +76,13 @@ fun MoreScreen(user: AppUser, padding: PaddingValues, open: (String) -> Unit) {
                 SectionCard(contentPadding = PaddingValues(vertical = 6.dp)) {
                     val entries = buildList {
                         if (user.can("reports.view") || user.can("orders.view")) add(Triple("Reports", Icons.Outlined.Insights, Routes.REPORTS))
-                        if (listOf("returns.view", "orders.view", "purchaseOrders.view", "transfers.view", "inventory.view").any(user::can)) add(Triple("Operations", Icons.Outlined.LocalShipping, Routes.OPERATIONS))
+                        if (listOf("returns.view", "orders.view", "purchaseOrders.view", "transfers.view", "inventory.view", "abandonedCheckouts.view", "customers.view").any(user::can)) add(Triple("Operations", Icons.Outlined.LocalShipping, Routes.OPERATIONS))
                         if (listOf("reports.view", "pos.approve", "settings.view", "pos.rates", "customers.view").any(user::can)) add(Triple("POS", Icons.Outlined.PointOfSale, Routes.POS))
                         if (user.can("users.view")) add(Triple("Staff & access", Icons.Outlined.Badge, Routes.STAFF))
                         else if (user.can("activity.view")) add(Triple("Activity log", Icons.Outlined.History, Routes.ACTIVITY))
                         if (user.can("customers.view")) add(Triple("Customers", Icons.Outlined.Group, Routes.CUSTOMERS))
                         if (user.can("coupons.view")) add(Triple("Discounts", Icons.Outlined.Discount, Routes.DISCOUNTS))
-                        if (listOf("giftCards.view", "coupons.view", "customers.view").any(user::can)) add(Triple("Marketing", Icons.Outlined.Campaign, Routes.MARKETING))
+                        if (listOf("giftCards.view", "coupons.view", "customers.view", "customerSegments.view").any(user::can)) add(Triple("Marketing", Icons.Outlined.Campaign, Routes.MARKETING))
                         if (listOf("reviews.view", "content.view", "media.view").any(user::can)) add(Triple("Content", Icons.AutoMirrored.Outlined.Article, Routes.CONTENT))
                         if (listOf("settings.view", "shipping.view", "tax.view").any(user::can)) add(Triple("Store settings", Icons.Outlined.Storefront, Routes.STORE_SETTINGS))
                         add(Triple("Team chat", Icons.Outlined.Forum, Routes.TEAM_CHAT))

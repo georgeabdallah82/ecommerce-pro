@@ -203,6 +203,18 @@ abstract class ScreenshotBase {
         launch { tab("more"); tap("Team chat"); tap("Team room"); shot("60-chat-room") }
     }
 
+    @Test fun lastModules() {
+        signIn()
+        launch { tab("more"); tap("Operations"); tap("Delivery sheet"); shot("61-delivery-sheet") }
+        launch { tab("more"); tap("Operations"); tap("Drivers"); shot("62-drivers") }
+        launch { tab("more"); tap("Operations"); tap("Unfinished checkouts"); shot("63-unfinished") }
+        launch { tab("more"); tap("Operations"); tap("Wholesale inquiries"); shot("64-wholesale") }
+        launch { tab("more"); tap("Operations"); tap("Blocked numbers"); shot("65-blocked") }
+        launch { tab("more"); tap("Reports"); tap("Live visitors"); shot("66-visitors") }
+        launch { tab("more"); tap("Reports"); tap("Searches"); shot("67-searches") }
+        launch { tab("more"); tap("Marketing"); tap("Customer segments"); shot("68-segments") }
+    }
+
     @Test fun productEditor() {
         signIn()
         launch {

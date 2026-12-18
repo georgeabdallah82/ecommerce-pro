@@ -14,6 +14,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.automirrored.outlined.ManageSearch
+import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material.icons.outlined.PointOfSale
 import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material.icons.outlined.Savings
@@ -74,6 +76,10 @@ fun ReportsHubScreen(user: AppUser, onBack: () -> Unit, open: (String) -> Unit) 
                             add(Entry("Overview", "Sales, orders, customers and margin over time", Icons.Outlined.Insights, Routes.REPORT_OVERVIEW))
                             add(Entry("Profit", "What is left after costs, delivery, expenses and ads", Icons.Outlined.Savings, Routes.REPORT_PROFIT))
                             add(Entry("Shop sales", "The counter: cashiers, payment methods, products, hours", Icons.Outlined.PointOfSale, Routes.REPORT_SHOP))
+                        }
+                        if (user.can("reports.view")) {
+                            add(Entry("Live visitors", "Who is on the store now, and today so far", Icons.Outlined.Sensors, Routes.VISITORS))
+                            add(Entry("Searches", "What shoppers searched for, and what found nothing", Icons.AutoMirrored.Outlined.ManageSearch, Routes.SEARCHES))
                         }
                         if (user.can("orders.view")) add(Entry("Payments to review", "Card payments the gateway did not fully capture", Icons.Outlined.ReportProblem, Routes.PAYMENT_REVIEWS, Tone.Warning))
                     }

@@ -1,0 +1,104 @@
+{
+  "generatedAt": "2026-12-18T20:48:49.439Z",
+  "dayStart": "2026-12-17T22:00:00.439Z",
+  "timezone": "Asia/Beirut",
+  "currency": "USD",
+  "visitors": 1,
+  "pageViews": 3,
+  "pagesPerVisit": "3.0",
+  "returningPercent": 0,
+  "ordersToday": 2,
+  "salesToday": 12600,
+  "conversionPercent": 0,
+  "hourly": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0
+  ],
+  "funnel": [
+    {
+      "stage": "browsing",
+      "count": 1,
+      "ofAll": 100,
+      "ofPrevious": 100
+    },
+    {
+      "stage": "product",
+      "count": 1,
+      "ofAll": 100,
+      "ofPrevious": 100
+    },
+    {
+      "stage": "cart",
+      "count": 1,
+      "ofAll": 100,
+      "ofPrevious": 100
+    },
+    {
+      "stage": "checkout",
+      "count": 0,
+      "ofAll": 0,
+      "ofPrevious": 0
+    },
+    {
+      "stage": "ordered",
+      "count": 0,
+      "ofAll": 0,
+      "ofPrevious": 0
+    }
+  ],
+  "topPages": [
+    {
+      "path": "/cart",
+      "title": "Cart",
+      "views": 1
+    },
+    {
+      "path": "/product/essential-starter-kit",
+      "title": "Essential Starter Kit",
+      "views": 1
+    },
+    {
+      "path": "/",
+      "title": "Home",
+      "views": 1
+    }
+  ],
+  "sources": [
+    {
+      "key": "instagram",
+      "count": 1,
+      "label": "Instagram",
+      "percent": 100
+    }
+  ],
+  "devices": [
+    {
+      "key": "mobile",
+      "count": 1,
+      "percent": 100
+    }
+  ],
+  "truncated": false
+}

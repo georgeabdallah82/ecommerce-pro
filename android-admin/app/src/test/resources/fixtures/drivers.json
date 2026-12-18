@@ -1,0 +1,24 @@
+{
+  "drivers": [
+    {
+      "id": "cmxtgmzib0000psp7a9onugv1",
+      "name": "Ali H",
+      "phone": "96170555666",
+      "active": true,
+      "link": "http://127.0.0.1:8787/driver/local-test-link",
+      "expiresAt": "2027-03-18T20:48:12.933Z",
+      "outCount": 0,
+      "outCollect": 0,
+      "cash": [
+        {
+          "id": "cmxqnyf0c004kpsp7lh3rizh6",
+          "orderNumber": "1008",
+          "amount": 3000,
+          "deliveredAt": "2026-12-18T20:48:23.816Z"
+        }
+      ],
+      "delivered30": 1,
+      "currency": "USD"
+    }
+  ]
+}

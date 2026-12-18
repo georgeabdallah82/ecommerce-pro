@@ -1,0 +1,13 @@
+[
+  {
+    "id": "cmxtgn0al000fpsp7rpqj7gn7",
+    "name": "Big spenders",
+    "description": "Spent over $100",
+    "ruleJson": "{\"conditions\":[{\"field\":\"totalSpent\",\"operator\":\"gte\",\"value\":10000}]}",
+    "createdAt": "2026-12-18T20:48:13.629Z",
+    "updatedAt": "2026-12-18T20:48:13.629Z",
+    "_count": {
+      "members": 1
+    }
+  }
+]

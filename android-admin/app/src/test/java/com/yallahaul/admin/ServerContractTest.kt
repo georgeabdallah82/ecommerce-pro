@@ -220,4 +220,25 @@ class ServerContractTest {
         assertFalse(com.yallahaul.admin.ui.content.RichText.isPlain("<h2>Title</h2><p>x</p>"))
         assertFalse(com.yallahaul.admin.ui.content.RichText.isPlain("<p><a href=\"/x\">link</a></p>"))
     }
+
+    @Test fun lastModules() {
+        val sheet = load("deliveries", DeliverySheet.serializer())
+        assertTrue(sheet.dayLabel.isNotBlank()); assertTrue(sheet.orders.isNotEmpty() && sheet.orders.all { it.area.isNotBlank() })
+        assertTrue(sheet.orders.any { it.driverId != null }); assertTrue(sheet.drivers.isNotEmpty())
+        val driver = load("drivers", DriversResponse.serializer()).drivers.first()
+        assertEquals(3000L, driver.cashTotal); assertEquals("1008", driver.cash.first().orderNumber)
+        val unfinished = load("unfinished-checkouts", UnfinishedCheckouts.serializer())
+        val hiba = unfinished.rows.first { it.name == "Hiba" }
+        assertTrue(hiba.whatsappUrl!!.startsWith("https://wa.me/96171234567")); assertNotNull(hiba.whatsappAt); assertEquals(2, hiba.lines.size)
+        assertTrue(unfinished.rows.any { it.whatsappUrl == null && it.email != null })
+        assertEquals(listOf("CONTACTED", "CONTACTED"), load("wholesale", WholesaleList.serializer()).rows.map { it.status })
+        assertEquals("Fake orders", load("blocked-phones", BlockedPhones.serializer()).blocked.first().note)
+        val live = load("visitors-live", LiveReport.serializer())
+        assertEquals(1, live.online); assertEquals("cart", live.visitors.first().stage); assertEquals(4800L, live.visitors.first().cartValue)
+        val today = load("visitors-today", TodayReport.serializer())
+        assertTrue(today.funnel.isNotEmpty()); assertEquals(24, today.hourly.size)
+        val searches = load("searches", SearchReport.serializer()); assertEquals(searches.total, searches.found + searches.noResults)
+        val segment = load("segments", ListSerializer(CustomerSegment.serializer())).first()
+        assertEquals("Big spenders", segment.name); assertEquals(1, segment._count.members)
+    }
 }
