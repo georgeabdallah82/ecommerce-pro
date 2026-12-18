@@ -159,4 +159,22 @@ class ServerContractTest {
         val health = load("system-health", SystemHealth.serializer())
         assertTrue(health.checks.isNotEmpty())
     }
+
+    @Test fun operations() {
+        val returns = load("returns", ListSerializer(ReturnRequestRow.serializer()))
+        val requested = returns.first { it.status == "REQUESTED" }
+        assertEquals("Essential Starter Kit", requested.order!!.items.first { it.id == requested.items.first().orderItemId }.name)
+        assertTrue(returns.any { it.fromTill })
+        val drafts = load("draft-orders", ListSerializer(DraftOrder.serializer()))
+        assertEquals(drafts.first().subtotal - drafts.first().discountTotal + drafts.first().shippingTotal + drafts.first().taxTotal, drafts.first().grandTotal)
+        val pos = load("purchase-orders", ListSerializer(PurchaseOrder.serializer()))
+        val names = load("product-names", ProductNames.serializer())
+        assertTrue(pos.first().items.all { names.of(it.productId, it.variantId) != "Product removed" })
+        assertEquals(pos.first().items.sumOf { it.totalCost }, pos.first().totalCost)
+        val transfers = load("transfers", ListSerializer(StockTransfer.serializer()))
+        assertTrue(transfers.first().fromLocation != null && transfers.first().toLocation != null)
+        val suppliers = load("suppliers", SuppliersBody.serializer()).suppliers
+        assertEquals("96170123456", suppliers.first().phone)
+        assertEquals("Product removed", ProductNames().of("gone", null))
+    }
 }

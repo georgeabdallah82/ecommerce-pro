@@ -233,3 +233,21 @@ class StoreSettingsRepository @Inject constructor(private val api: ApiService) {
     suspend fun deleteTaxRate(id: String) = apiCall { api.deleteTaxRate(IdRequest(id)) }
     suspend fun health() = apiCall { api.systemHealth() }
 }
+
+@Singleton
+class OperationsRepository @Inject constructor(private val api: ApiService) {
+    suspend fun returns(status: String?) = apiCall { api.returns(status) }
+    suspend fun returnAction(id: String, body: ReturnAction) = apiCall { api.returnAction(id, body) }
+    suspend fun drafts() = apiCall { api.draftOrders() }
+    suspend fun completeDraft(id: String) = apiCall { api.completeDraft(id) }
+    suspend fun sendInvoice(id: String) = apiCall { api.sendDraftInvoice(id) }
+    suspend fun cancelDraft(id: String) = apiCall { api.cancelDraft(id) }
+    /** Purchase orders with the names of what is on them. */
+    suspend fun purchaseOrders() = apiCall { val rows = api.purchaseOrders(); rows to names(rows.flatMap { po -> po.items.flatMap { listOfNotNull(it.productId, it.variantId) } }) }
+    suspend fun updatePurchaseOrder(id: String, body: PurchaseOrderPatch) = apiCall { api.updatePurchaseOrder(id, body) }
+    suspend fun transfers() = apiCall { val rows = api.transfers(); rows to names(rows.flatMap { t -> t.items.flatMap { listOfNotNull(it.productId, it.variantId) } }) }
+    suspend fun updateTransfer(id: String, status: String) = apiCall { api.updateTransfer(id, StatusPatch(status)) }
+    suspend fun suppliers() = apiCall { api.suppliers().suppliers }
+    suspend fun saveSuppliers(list: List<Supplier>) = apiCall { api.saveSuppliers(SuppliersBody(list)).suppliers }
+    private suspend fun names(ids: List<String>): ProductNames = if (ids.isEmpty()) ProductNames() else api.productNames(ids.distinct().take(300).joinToString(","))
+}

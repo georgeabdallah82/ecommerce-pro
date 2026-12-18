@@ -1,0 +1,182 @@
+[
+  {
+    "id": "rr1797594132",
+    "orderId": "cmxrx01c90005psp7cybefjq0",
+    "customerId": null,
+    "status": "REQUESTED",
+    "reason": "Wrong colour",
+    "notes": null,
+    "refundAmount": 0,
+    "restock": true,
+    "receivedAt": null,
+    "refundedAt": null,
+    "createdAt": "2026-12-18T11:42:12.524Z",
+    "updatedAt": "2026-12-18T11:42:12.524Z",
+    "posShiftId": null,
+    "cashierId": null,
+    "approvedById": null,
+    "refundJson": null,
+    "exchangeOrderId": null,
+    "clientRef": null,
+    "items": [
+      {
+        "id": "rr1797594132i",
+        "returnRequestId": "rr1797594132",
+        "orderItemId": "cmxrx01cb0006psp7auuamoka",
+        "productId": "cmxqnws5j00041q7dkkrey331",
+        "variantId": null,
+        "quantity": 1,
+        "condition": null
+      }
+    ],
+    "order": {
+      "id": "cmxrx01c90005psp7cybefjq0",
+      "orderNumber": "3690",
+      "email": "unitcost-check@example.com",
+      "grandTotal": 4400,
+      "currency": "USD",
+      "status": "DELIVERED",
+      "items": [
+        {
+          "id": "cmxrx01cb0006psp7auuamoka",
+          "name": "Essential Starter Kit"
+        }
+      ]
+    }
+  },
+  {
+    "id": "cmxrodtty00c5psp72fvl9ytf",
+    "orderId": "cmxrodsr300bzpsp7n2dxuzna",
+    "customerId": null,
+    "status": "REFUNDED",
+    "reason": "Wrong size",
+    "notes": null,
+    "refundAmount": 2000,
+    "restock": true,
+    "receivedAt": "2026-12-17T14:49:29.924Z",
+    "refundedAt": "2026-12-17T14:49:29.924Z",
+    "createdAt": "2026-12-17T14:49:29.926Z",
+    "updatedAt": "2026-12-17T14:49:29.926Z",
+    "posShiftId": null,
+    "cashierId": "cmxrbbgxe0001l47dod73zo3j",
+    "approvedById": null,
+    "refundJson": "{\"parts\":[{\"method\":\"CASH\",\"amount\":2000}],\"drawer\":{\"usdOut\":2000,\"lbpOut\":0},\"rate\":null,\"exchangeOrderNumber\":null}",
+    "exchangeOrderId": null,
+    "clientRef": "76a5ab47-0484-4a63-85e8-e68df8716878",
+    "items": [
+      {
+        "id": "cmxrodtu200c6psp7i6yyy7lk",
+        "returnRequestId": "cmxrodtty00c5psp72fvl9ytf",
+        "orderItemId": "cmxrodsr400c0psp7yllj20u4",
+        "productId": "cmxqnws6r000d1q7dmfmpvtyl",
+        "variantId": null,
+        "quantity": 1,
+        "condition": "SELLABLE"
+      }
+    ],
+    "order": {
+      "id": "cmxrodsr300bzpsp7n2dxuzna",
+      "orderNumber": "1970",
+      "email": "",
+      "grandTotal": 2000,
+      "currency": "USD",
+      "status": "REFUNDED",
+      "items": [
+        {
+          "id": "cmxrodsr400c0psp7yllj20u4",
+          "name": "Smart Organizer"
+        }
+      ]
+    }
+  },
+  {
+    "id": "cmxrob1xb0094psp7llexq0qj",
+    "orderId": "cmxroayfl008mpsp72cyy7s9t",
+    "customerId": "cmxrbbhme0000m97dvedli0fx",
+    "status": "REFUNDED",
+    "reason": "Changed mind",
+    "notes": null,
+    "refundAmount": 2000,
+    "restock": true,
+    "receivedAt": "2026-12-17T14:47:20.446Z",
+    "refundedAt": "2026-12-17T14:47:20.446Z",
+    "createdAt": "2026-12-17T14:47:20.447Z",
+    "updatedAt": "2026-12-17T14:47:20.447Z",
+    "posShiftId": null,
+    "cashierId": "cmxrbbgxe0001l47dod73zo3j",
+    "approvedById": null,
+    "refundJson": "{\"parts\":[{\"method\":\"STORE_CREDIT\",\"amount\":2000}],\"drawer\":{\"usdOut\":0,\"lbpOut\":0},\"rate\":null,\"exchangeOrderNumber\":null}",
+    "exchangeOrderId": null,
+    "clientRef": "f4d49e56-7a61-44fe-86b5-ab4e0ced0212",
+    "items": [
+      {
+        "id": "cmxrob1xc0095psp70qzzshnh",
+        "returnRequestId": "cmxrob1xb0094psp7llexq0qj",
+        "orderItemId": "cmxroayfn008npsp7lymgkn08",
+        "productId": "cmxqnws6r000d1q7dmfmpvtyl",
+        "variantId": null,
+        "quantity": 1,
+        "condition": "SELLABLE"
+      }
+    ],
+    "order": {
+      "id": "cmxroayfl008mpsp72cyy7s9t",
+      "orderNumber": "1960",
+      "email": "layla@example.com",
+      "grandTotal": 2000,
+      "currency": "USD",
+      "status": "REFUNDED",
+      "items": [
+        {
+          "id": "cmxroayfn008npsp7lymgkn08",
+          "name": "Smart Organizer"
+        }
+      ]
+    }
+  },
+  {
+    "id": "cmxro7zo2006rpsp76k8lt3n1",
+    "orderId": "cmxro7z19006kpsp7x57oj69a",
+    "customerId": "cmxrbbhme0000m97dvedli0fx",
+    "status": "REFUNDED",
+    "reason": "Changed mind",
+    "notes": null,
+    "refundAmount": 2000,
+    "restock": true,
+    "receivedAt": "2026-12-17T14:44:57.553Z",
+    "refundedAt": "2026-12-17T14:44:57.553Z",
+    "createdAt": "2026-12-17T14:44:57.554Z",
+    "updatedAt": "2026-12-17T14:44:57.554Z",
+    "posShiftId": null,
+    "cashierId": "cmxrbbgxe0001l47dod73zo3j",
+    "approvedById": null,
+    "refundJson": "{\"parts\":[{\"method\":\"CASH\",\"amount\":1910},{\"method\":\"COINS\",\"amount\":90}],\"drawer\":{\"usdOut\":1910,\"lbpOut\":0},\"rate\":null,\"exchangeOrderNumber\":null}",
+    "exchangeOrderId": null,
+    "clientRef": "8b3dbe25-a16f-4e71-8ae9-90c89bf61c0e",
+    "items": [
+      {
+        "id": "cmxro7zo2006spsp74pez5w0p",
+        "returnRequestId": "cmxro7zo2006rpsp76k8lt3n1",
+        "orderItemId": "cmxro7z1a006lpsp77ka5wlz7",
+        "productId": "cmxqnws6r000d1q7dmfmpvtyl",
+        "variantId": null,
+        "quantity": 1,
+        "condition": "SELLABLE"
+      }
+    ],
+    "order": {
+      "id": "cmxro7z19006kpsp7x57oj69a",
+      "orderNumber": "1954",
+      "email": "layla@example.com",
+      "grandTotal": 2000,
+      "currency": "USD",
+      "status": "REFUNDED",
+      "items": [
+        {
+          "id": "cmxro7z1a006lpsp77ka5wlz7",
+          "name": "Smart Organizer"
+        }
+      ]
+    }
+  }
+]

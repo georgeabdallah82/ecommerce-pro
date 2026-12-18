@@ -1,0 +1,36 @@
+[
+  {
+    "id": "cmxsx45od000dpsp763ilt5bm",
+    "orderNumber": "DRAFT-MXSX45O8-H7EI",
+    "customerId": null,
+    "email": "layla@example.com",
+    "phone": "+96170555888",
+    "subtotal": 7800,
+    "discountTotal": 0,
+    "shippingTotal": 300,
+    "taxTotal": 0,
+    "grandTotal": 8100,
+    "currency": "USD",
+    "status": "DRAFT",
+    "shippingAddressJson": null,
+    "billingAddressJson": null,
+    "notes": "WhatsApp order",
+    "invoiceSentAt": null,
+    "completedOrderId": null,
+    "createdAt": "2026-12-18T11:41:41.437Z",
+    "updatedAt": "2026-12-18T11:41:41.437Z",
+    "items": [
+      {
+        "id": "cmxsx45oe000epsp7u6j3c9hx",
+        "draftOrderId": "cmxsx45od000dpsp763ilt5bm",
+        "productId": "cmxqnws5j00041q7dkkrey331",
+        "variantId": null,
+        "name": "Essential Starter Kit",
+        "sku": "SKU-001",
+        "quantity": 2,
+        "unitPrice": 3900,
+        "totalPrice": 7800
+      }
+    ]
+  }
+]

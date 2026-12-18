@@ -1,0 +1,49 @@
+[
+  {
+    "id": "cmxsx45lq0006psp7sxiwysvp",
+    "number": "PO-MXSX45LH",
+    "supplierName": "Organizer Wholesale",
+    "locationId": "cmxsx45ce0000psp7cdfjndor",
+    "status": "DRAFT",
+    "currency": "USD",
+    "totalCost": 31000,
+    "orderedAt": null,
+    "receivedAt": null,
+    "notes": null,
+    "createdAt": "2026-12-18T11:41:41.341Z",
+    "updatedAt": "2026-12-18T11:41:41.341Z",
+    "items": [
+      {
+        "id": "cmxsx45ls0007psp705gobwuw",
+        "purchaseOrderId": "cmxsx45lq0006psp7sxiwysvp",
+        "productId": "cmxqnws5j00041q7dkkrey331",
+        "variantId": null,
+        "quantityOrdered": 20,
+        "quantityReceived": 0,
+        "unitCost": 800,
+        "totalCost": 16000
+      },
+      {
+        "id": "cmxsx45ls0008psp74m8y0zu1",
+        "purchaseOrderId": "cmxsx45lq0006psp7sxiwysvp",
+        "productId": "cmxqnws6r000d1q7dmfmpvtyl",
+        "variantId": null,
+        "quantityOrdered": 10,
+        "quantityReceived": 0,
+        "unitCost": 1500,
+        "totalCost": 15000
+      }
+    ],
+    "location": {
+      "id": "cmxsx45ce0000psp7cdfjndor",
+      "name": "Main warehouse",
+      "handle": "main-warehouse",
+      "addressJson": null,
+      "phone": null,
+      "status": "ACTIVE",
+      "isDefault": false,
+      "createdAt": "2026-12-18T11:41:41.006Z",
+      "updatedAt": "2026-12-18T11:41:41.006Z"
+    }
+  }
+]

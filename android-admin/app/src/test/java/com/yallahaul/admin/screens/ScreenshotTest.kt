@@ -163,6 +163,16 @@ abstract class ScreenshotBase {
         launch { tab("more"); tap("Store settings"); tap("System health"); shot("36-health") }
     }
 
+    @Test fun operationsScreens() {
+        signIn()
+        launch { tab("more"); tap("Operations"); shot("37-operations") }
+        launch { tab("more"); tap("Operations"); tap("Returns"); shot("38-returns") }
+        launch { tab("more"); tap("Operations"); tap("Draft orders"); shot("39-drafts") }
+        launch { tab("more"); tap("Operations"); tap("Purchase orders"); shot("40-purchase-orders") }
+        launch { tab("more"); tap("Operations"); tap("Stock transfers"); shot("41-transfers") }
+        launch { tab("more"); tap("Operations"); tap("Suppliers"); shot("42-suppliers") }
+    }
+
     @Test fun productEditor() {
         signIn()
         launch {

@@ -7,6 +7,15 @@ import { getStoreIdentity } from '@/lib/store-identity'
 import { MAX_SUPPLIERS, SUPPLIERS_KEY, readSuppliers, supplierKey } from '@/lib/suppliers'
 import { json } from '@/lib/utils'
 
+// The list, for the Android app (the web page reads it on the server). Read only; inventory.view.
+export async function GET() {
+  try {
+    await requirePermission('inventory.view')
+    const row = await db.setting.findUnique({ where: { key: SUPPLIERS_KEY } })
+    return json({ suppliers: readSuppliers(row?.value) }, { headers: { 'Cache-Control': 'private, no-store' } })
+  } catch (error) { return routeError(error, 'Unable to load the suppliers', 400) }
+}
+
 // Products > Suppliers (lib/suppliers.ts): save the whole list at once.
 export async function PUT(req: Request) {
   try {

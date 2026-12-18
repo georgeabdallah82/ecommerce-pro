@@ -100,6 +100,21 @@ interface ApiService {
     @HTTP(method = "DELETE", path = "api/admin/tax-rates", hasBody = true) suspend fun deleteTaxRate(@Body body: IdRequest): JsonObject
     @GET("api/admin/system/health") suspend fun systemHealth(): SystemHealth
 
+    // Operations (the web admin's Returns, Draft orders, Purchase orders, Transfers, Suppliers)
+    @GET("api/admin/returns") suspend fun returns(@Query("status") status: String?): List<ReturnRequestRow>
+    @PATCH("api/admin/returns/{id}") suspend fun returnAction(@Path("id") id: String, @Body body: ReturnAction): JsonObject
+    @GET("api/admin/draft-orders") suspend fun draftOrders(): List<DraftOrder>
+    @POST("api/admin/draft-orders/{id}") suspend fun completeDraft(@Path("id") id: String): CompletedDraft
+    @POST("api/admin/draft-orders/{id}/send-invoice") suspend fun sendDraftInvoice(@Path("id") id: String): JsonObject
+    @DELETE("api/admin/draft-orders/{id}") suspend fun cancelDraft(@Path("id") id: String): JsonObject
+    @GET("api/admin/purchase-orders") suspend fun purchaseOrders(): List<PurchaseOrder>
+    @PATCH("api/admin/purchase-orders/{id}") suspend fun updatePurchaseOrder(@Path("id") id: String, @Body body: PurchaseOrderPatch): JsonObject
+    @GET("api/admin/inventory/transfers") suspend fun transfers(): List<StockTransfer>
+    @PATCH("api/admin/inventory/transfers/{id}") suspend fun updateTransfer(@Path("id") id: String, @Body body: StatusPatch): JsonObject
+    @GET("api/admin/suppliers") suspend fun suppliers(): SuppliersBody
+    @PUT("api/admin/suppliers") suspend fun saveSuppliers(@Body body: SuppliersBody): SuppliersBody
+    @GET("api/mobile/v1/product-names") suspend fun productNames(@Query("ids") ids: String): ProductNames
+
     // Products
     @GET("api/admin/products") suspend fun products(
         @Query("q") query: String?,

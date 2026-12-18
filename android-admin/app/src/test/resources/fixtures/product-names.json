@@ -1,0 +1,13 @@
+{
+  "products": {
+    "cmxqnws5j00041q7dkkrey331": {
+      "name": "Essential Starter Kit",
+      "sku": "SKU-001"
+    },
+    "cmxqnws6r000d1q7dmfmpvtyl": {
+      "name": "Smart Organizer",
+      "sku": "SKU-004"
+    }
+  },
+  "variants": {}
+}

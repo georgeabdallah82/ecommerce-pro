@@ -4,6 +4,7 @@ import com.yallahaul.admin.ui.reports.*
 import com.yallahaul.admin.ui.staff.*
 import com.yallahaul.admin.ui.pos.*
 import com.yallahaul.admin.ui.storesettings.*
+import com.yallahaul.admin.ui.operations.*
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -57,6 +58,12 @@ object Routes {
     const val POS_STAFF = "pos/staff"
     const val POS_RATE = "pos/rate"
     fun posList(kind: String) = "pos/list/$kind"
+    const val OPERATIONS = "operations"
+    const val RETURNS = "operations/returns"
+    const val DRAFTS = "operations/drafts"
+    const val PURCHASE_ORDERS = "operations/purchase-orders"
+    const val TRANSFERS = "operations/transfers"
+    const val SUPPLIERS = "operations/suppliers"
     const val STORE_SETTINGS = "store-settings"
     const val SHIPPING = "store-settings/shipping"
     const val TAX = "store-settings/tax"
@@ -132,6 +139,12 @@ fun AppNavHost(nav: NavHostController, user: AppUser, padding: PaddingValues, st
         composable(Routes.POS_REGISTERS) { PosRegistersScreen(user, back) }
         composable(Routes.POS_STAFF) { PosStaffScreen(user, back) }
         composable(Routes.POS_RATE) { PosRateScreen(user, back) }
+        composable(Routes.OPERATIONS) { OperationsHubScreen(user, back, open) }
+        composable(Routes.RETURNS) { ReturnsScreen(user, back, open) }
+        composable(Routes.DRAFTS) { DraftsScreen(user, back, open) }
+        composable(Routes.PURCHASE_ORDERS) { PurchaseOrdersScreen(user, back) }
+        composable(Routes.TRANSFERS) { TransfersScreen(user, back) }
+        composable(Routes.SUPPLIERS) { SuppliersScreen(user, back) }
         composable(Routes.STORE_SETTINGS) { StoreSettingsHubScreen(user, back, open) }
         composable("store-settings/section/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry -> SettingsSectionScreen(user, entry.arguments?.getString("id") ?: "store", back) }
         composable(Routes.SHIPPING) { ShippingScreen(user, back) }

@@ -1,0 +1,16 @@
+{
+  "suppliers": [
+    {
+      "name": "Beirut Packaging Co",
+      "phone": "96170123456",
+      "contact": "Ziad",
+      "note": "Boxes and tape, weekly"
+    },
+    {
+      "name": "Organizer Wholesale",
+      "phone": "",
+      "contact": "",
+      "note": ""
+    }
+  ]
+}

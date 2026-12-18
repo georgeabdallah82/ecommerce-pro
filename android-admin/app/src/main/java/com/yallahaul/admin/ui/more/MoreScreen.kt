@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PointOfSale
 import androidx.compose.material.icons.outlined.OpenInBrowser
@@ -72,6 +73,7 @@ fun MoreScreen(user: AppUser, padding: PaddingValues, open: (String) -> Unit) {
                 SectionCard(contentPadding = PaddingValues(vertical = 6.dp)) {
                     val entries = buildList {
                         if (user.can("reports.view") || user.can("orders.view")) add(Triple("Reports", Icons.Outlined.Insights, Routes.REPORTS))
+                        if (listOf("returns.view", "orders.view", "purchaseOrders.view", "transfers.view", "inventory.view").any(user::can)) add(Triple("Operations", Icons.Outlined.LocalShipping, Routes.OPERATIONS))
                         if (listOf("reports.view", "pos.approve", "settings.view", "pos.rates", "customers.view").any(user::can)) add(Triple("POS", Icons.Outlined.PointOfSale, Routes.POS))
                         if (user.can("users.view")) add(Triple("Staff & access", Icons.Outlined.Badge, Routes.STAFF))
                         else if (user.can("activity.view")) add(Triple("Activity log", Icons.Outlined.History, Routes.ACTIVITY))

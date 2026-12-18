@@ -1,0 +1,47 @@
+[
+  {
+    "id": "cmxsx45mw000apsp7fe8hc1l1",
+    "reference": "TR-MXSX45MU-E0IL",
+    "fromLocationId": "cmxsx45ce0000psp7cdfjndor",
+    "toLocationId": "cmxsx45dn0002psp7fwqiahdr",
+    "status": "PENDING",
+    "notes": "Restock the shop",
+    "shippedAt": null,
+    "receivedAt": null,
+    "createdAt": "2026-12-18T11:41:41.383Z",
+    "updatedAt": "2026-12-18T11:41:41.383Z",
+    "items": [
+      {
+        "id": "cmxsx45mx000bpsp7hgbla1k1",
+        "transferId": "cmxsx45mw000apsp7fe8hc1l1",
+        "inventoryId": null,
+        "productId": "cmxqnws5j00041q7dkkrey331",
+        "variantId": null,
+        "quantity": 3,
+        "received": 0
+      }
+    ],
+    "fromLocation": {
+      "id": "cmxsx45ce0000psp7cdfjndor",
+      "name": "Main warehouse",
+      "handle": "main-warehouse",
+      "addressJson": null,
+      "phone": null,
+      "status": "ACTIVE",
+      "isDefault": false,
+      "createdAt": "2026-12-18T11:41:41.006Z",
+      "updatedAt": "2026-12-18T11:41:41.006Z"
+    },
+    "toLocation": {
+      "id": "cmxsx45dn0002psp7fwqiahdr",
+      "name": "Hamra shop",
+      "handle": "hamra-shop",
+      "addressJson": null,
+      "phone": null,
+      "status": "ACTIVE",
+      "isDefault": false,
+      "createdAt": "2026-12-18T11:41:41.051Z",
+      "updatedAt": "2026-12-18T11:41:41.051Z"
+    }
+  }
+]
