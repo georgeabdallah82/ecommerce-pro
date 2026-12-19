@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { freeDeliveryFrom, firstDeliveryArea } from '@/lib/free-delivery-shared'
 import { applyCartValidation } from '@/lib/cart-sync'
+import { stockLeft } from '@/lib/card-stock'
 
 // Bugs found in the December 2026 storefront audit (browser-tested on a phone and a desktop), kept fixed.
 const read = (path: string) => readFileSync(path, 'utf8')
@@ -34,6 +35,52 @@ describe('cart and stock', () => {
   it('Buy now checks out this product only; the rest of the cart stays, unticked', () => {
     assert.match(read('components/aliexpress-product.tsx'), /addItem\(item, false\)\n    selectOnly\(keyOf\(item\)\)/)
     assert.match(read('components/cart-provider.tsx'), /selectOnly: key => setSelected\(\{ \.\.\.Object\.fromEntries\(items\.map\(x => \[keyOf\(x\), false\]\)\), \[key\]: true \}\)/)
+  })
+})
+
+describe('options that share the product\'s stock', () => {
+  // Red and Blue with no stock rows of their own sell from the product's 3. Each line passed the stock check on
+  // its own (3 Red, 3 Blue) and checkout then refused the order, because it counts both against the same 3.
+  const line = (variantId: string, quantity: number, extra: Record<string, unknown> = {}) => ({ productId: 'p1', variantId, name: `Kit ${variantId}`, price: 10, quantity, ...extra })
+  const shared = (variantId: string) => ({ productId: 'p1', variantId, status: 'ok' as const, price: 10, available: 3, pool: 'p1:shared' })
+
+  it('lines from one pool share its stock in cart order: the first keeps its quantity, the next is cut back', () => {
+    const { items, changes } = applyCartValidation([line('red', 2), line('blue', 3)], [shared('red'), shared('blue')])
+    assert.deepEqual(items.map(i => [i.variantId, i.quantity]), [['red', 2], ['blue', 1]])
+    assert.deepEqual(changes, ['Only 1 more of Kit blue can be added: the rest of our stock is already in your cart. Your quantity was updated.'])
+  })
+
+  it('a line whose pool is already used up is removed, saying why', () => {
+    const { items, changes } = applyCartValidation([line('red', 3), line('blue', 3)], [shared('red'), shared('blue')])
+    assert.deepEqual(items.map(i => [i.variantId, i.quantity]), [['red', 3]])
+    assert.deepEqual(changes, ['The rest of our stock of Kit blue is already in your cart, so it was removed.'])
+  })
+
+  it('an option with its own stock is not limited by the shared pool, and lines that fit are left alone', () => {
+    const own = { productId: 'p1', variantId: 'green', status: 'ok' as const, price: 10, available: 2, pool: 'p1:variant:green' }
+    const { items, changes } = applyCartValidation([line('red', 3), line('green', 2)], [shared('red'), own])
+    assert.deepEqual(items.map(i => [i.variantId, i.quantity]), [['red', 3], ['green', 2]])
+    assert.deepEqual(changes, [])
+  })
+
+  it('the same option alone and inside a bundle draws from one pool', () => {
+    const { items } = applyCartValidation([line('red', 2), line('red', 2, { bundleId: 'b1' })], [shared('red')])
+    assert.deepEqual(items.map(i => i.quantity), [2, 1])
+  })
+
+  it('a response without pools still checks each line on its own', () => {
+    const { items } = applyCartValidation([line('red', 2), line('blue', 3)], [{ ...shared('red'), pool: undefined }, { ...shared('blue'), pool: undefined }])
+    assert.deepEqual(items.map(i => i.quantity), [2, 3])
+  })
+
+  it('the stock check names each line\'s pool by checkout\'s rule, and the product page knows which options share', () => {
+    const route = read('app/api/cart/validate/route.ts')
+    assert.match(route, /pool = dedicated\.length \? `\$\{product\.id\}:variant:\$\{line\.variantId\}` : `\$\{product\.id\}:shared`/)
+    const stock = stockLeft({ inventory: [{ variantId: null, quantity: 3, reserved: 0 }, { variantId: 'green', quantity: 2, reserved: 0 }], variants: [{ id: 'red' }, { id: 'green' }] })
+    assert.deepEqual(stock.variants, [{ id: 'red', available: 3, shared: true }, { id: 'green', available: 2, shared: false }])
+    const page = read('components/aliexpress-product.tsx')
+    assert.match(page, /const inCart = cartItems\.filter\(i => i\.productId === product\.id && \(ownStock \? i\.variantId === selectedVariant\.id : !i\.variantId \|\| sharedIds\.has\(i\.variantId\)\)\)/)
+    assert.match(read('app/product/[slug]/page.tsx'), /shared: stock\.variants\[index\]\?\.shared \?\? true/)
   })
 })
 

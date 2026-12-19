@@ -210,7 +210,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
   // What each option and the product can still sell (lib/card-stock.ts, the same rule checkout uses).
   const stock = stockLeft(product)
-  const variantAvailability = product.variants.map((variant, index) => ({ name: variant.name, sku: variant.sku, available: stock.variants[index]?.available ?? 0 }))
+  const variantAvailability = product.variants.map((variant, index) => ({ name: variant.name, sku: variant.sku, available: stock.variants[index]?.available ?? 0, shared: stock.variants[index]?.shared ?? true }))
   const productAvailable = stock.product
   const productState = stockState({ available: productAvailable, trackInventory: product.trackInventory, continueSellingWhenOutOfStock: product.continueSellingWhenOutOfStock, preorder: product.preorder })
 

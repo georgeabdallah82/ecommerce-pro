@@ -41,7 +41,8 @@ export function withCardStock<T extends CardSource>(products: T[]): Array<Omit<T
 // checkout uses. withCardStock only counts stock while it is limited; a pre-order needs the real count.
 export function stockLeft(source: { inventory?: StockRow[] | null; variants?: Array<{ id: string }> | null }) {
   const rows = source.inventory || []
-  const variants = (source.variants || []).map(v => ({ id: v.id, available: Math.max(0, unitsLeft(rows, v.id)) }))
+  // `shared`: the option has no stock rows of its own, so it sells from the product's rows like every other such option.
+  const variants = (source.variants || []).map(v => ({ id: v.id, available: Math.max(0, unitsLeft(rows, v.id)), shared: !rows.some(r => r.variantId === v.id) }))
   const product = variants.length ? Math.max(0, ...variants.map(v => v.available)) : Math.max(0, unitsLeft(rows, null))
   return { product, variants }
 }

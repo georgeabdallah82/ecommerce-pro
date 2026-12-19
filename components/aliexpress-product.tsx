@@ -90,7 +90,7 @@ function ReviewForm({ productId }: { productId: string }) {
   )
 }
 
-export default function AliExpressProduct({ theme, product, related, variantAvailability, productAvailable, trackInventory, continueSellingWhenOutOfStock, reviewEligibility, sections = [], collections = [], vapidPublicKey, customerEmail, boughtTogether = [], flashSale = null, lbpRate = 0, storeWhatsapp = '', questionsEnabled = false, quantityDeals = [], lowStockThreshold = 0 }: { theme: AnyMap; product: AnyMap; related: AnyMap[]; boughtTogether?: Suggestion[]; variantAvailability: Array<{ name: string; sku: string; available: number }>; productAvailable: number; trackInventory: boolean; continueSellingWhenOutOfStock: boolean; reviewEligibility: ReviewEligibility; sections?: AnyMap[]; collections?: AnyMap[]; vapidPublicKey?: string; customerEmail?: string; flashSale?: { percent: number; endsAt: string } | null; lbpRate?: number; storeWhatsapp?: string; questionsEnabled?: boolean; quantityDeals?: PublicDeal[]; lowStockThreshold?: number }) {
+export default function AliExpressProduct({ theme, product, related, variantAvailability, productAvailable, trackInventory, continueSellingWhenOutOfStock, reviewEligibility, sections = [], collections = [], vapidPublicKey, customerEmail, boughtTogether = [], flashSale = null, lbpRate = 0, storeWhatsapp = '', questionsEnabled = false, quantityDeals = [], lowStockThreshold = 0 }: { theme: AnyMap; product: AnyMap; related: AnyMap[]; boughtTogether?: Suggestion[]; variantAvailability: Array<{ name: string; sku: string; available: number; shared?: boolean }>; productAvailable: number; trackInventory: boolean; continueSellingWhenOutOfStock: boolean; reviewEligibility: ReviewEligibility; sections?: AnyMap[]; collections?: AnyMap[]; vapidPublicKey?: string; customerEmail?: string; flashSale?: { percent: number; endsAt: string } | null; lbpRate?: number; storeWhatsapp?: string; questionsEnabled?: boolean; quantityDeals?: PublicDeal[]; lowStockThreshold?: number }) {
   const { t, lang, count: plural } = useI18n()
   const { addItem, items: cartItems, selectOnly } = useCart()
   const { wishlist, toggleWish } = useWishlist()
@@ -191,7 +191,11 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
   // Units of this option already in the cart count against the stock: the page used to allow 3 more of something with
   // 3 left even when the cart already held them, and the order was only refused at the end of checkout.
   const stockLimited = trackInventory && !continueSellingWhenOutOfStock
-  const inCart = cartItems.find(i => i.productId === product.id && (i.variantId || null) === (selectedVariant?.id || null) && !i.bundleId)?.quantity || 0
+  // Everything in the cart that sells from the same stock as the chosen option, as checkout counts it: options
+  // without their own stock share the product's (3 between Red and Blue), and bundle lines take from it too.
+  const sharedIds = new Set(variants.filter((_: AnyMap, i: number) => variantAvailability[i]?.shared !== false).map((v: AnyMap) => v.id))
+  const ownStock = !!selectedVariant && !sharedIds.has(selectedVariant.id)
+  const inCart = cartItems.filter(i => i.productId === product.id && (ownStock ? i.variantId === selectedVariant.id : !i.variantId || sharedIds.has(i.variantId))).reduce((sum, i) => sum + i.quantity, 0)
   const roomLeft = stockLimited ? Math.max(0, available - inCart) : Infinity
   const purchaseAllowed = canSell && (!stockLimited || qty <= roomLeft)
   const cartFull = canSell && stockLimited && inCart > 0 && roomLeft < qty

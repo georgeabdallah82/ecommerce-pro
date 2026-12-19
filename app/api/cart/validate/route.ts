@@ -31,12 +31,15 @@ export async function POST(req: Request) {
     const variant = line.variantId ? product.variants.find(v => v.id === line.variantId) : null
     if (line.variantId && !variant) return { ...line, status: 'unavailable' }
     let available: number | null = null
+    let pool: string | undefined
     if (product.trackInventory && !product.continueSellingWhenOutOfStock) {
       const dedicated = line.variantId ? product.inventory.filter(x => x.variantId === line.variantId) : []
       const rows = dedicated.length ? dedicated : product.inventory.filter(x => !x.variantId)
       available = Math.max(0, rows.reduce((sum, x) => sum + x.quantity - x.reserved, 0))
+      // Same pools as checkout (lib/inventory.ts): options without their own rows share the product's.
+      pool = dedicated.length ? `${product.id}:variant:${line.variantId}` : `${product.id}:shared`
     }
-    return { ...line, status: 'ok', price: variant?.price ?? product.basePrice, available }
+    return { ...line, status: 'ok', price: variant?.price ?? product.basePrice, available, pool }
   })
   return json({ items }, { headers: { 'Cache-Control': 'no-store' } })
 }

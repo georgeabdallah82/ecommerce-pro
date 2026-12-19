@@ -11,7 +11,7 @@ describe('lib/card-stock stockLeft', () => {
       ],
       variants: [{ id: 'a' }, { id: 'b' }],
     })
-    assert.deepEqual(left.variants, [{ id: 'a', available: 3 }, { id: 'b', available: 3 }])
+    assert.deepEqual(left.variants, [{ id: 'a', available: 3, shared: false }, { id: 'b', available: 3, shared: true }])
     assert.equal(left.product, 3)
   })
 

@@ -614,6 +614,8 @@ export const AR: Record<string, string> = {
   "{name} is no longer available and was removed.": "{name} لم يعد متوفراً وتمت إزالته.",
   "The price of {name} changed.": "تغيّر سعر {name}.",
   "Only {n} of {name} left. Your quantity was updated.": "بقي {n} فقط من {name}، وتم تعديل الكمية.",
+  "Only {n} more of {name} can be added: the rest of our stock is already in your cart. Your quantity was updated.": "يمكن إضافة {n} فقط من {name}: باقي المخزون موجود في سلتك بالفعل. تم تعديل الكمية.",
+  "The rest of our stock of {name} is already in your cart, so it was removed.": "باقي مخزوننا من {name} موجود في سلتك بالفعل، لذلك تمت إزالته.",
   "Pending": "قيد الانتظار",
   "Confirmed": "مؤكَّد",
   "Processing": "قيد التجهيز",
