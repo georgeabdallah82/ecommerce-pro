@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { freeDeliveryFrom, firstDeliveryArea } from '@/lib/free-delivery-shared'
+import { couponEstimateFromQuote, freeDeliveryFrom, freeDeliveryProgress, firstDeliveryArea } from '@/lib/free-delivery-shared'
 import { applyCartValidation } from '@/lib/cart-sync'
 import { stockLeft } from '@/lib/card-stock'
 
@@ -96,7 +96,7 @@ describe('free delivery is promised exactly as checkout charges it', () => {
   it('the cart, its drawer, the product delivery line and the delivery note use it, not the store-wide amount alone', () => {
     for (const path of ['components/aliexpress-cart.tsx', 'components/store-nav-fixed.tsx']) {
       const source = read(path)
-      assert.match(source, /useFreeDeliveryFrom\(useShopperArea\(firstDeliveryArea\(theme\)\)/, path)
+      assert.match(source, /const shopperArea = useShopperArea\(firstDeliveryArea\(theme\)\)\n  const freeShippingThreshold = useFreeDeliveryFrom\(shopperArea/, path)
       assert.doesNotMatch(source, /checkout\?\.freeShippingThreshold/, path)
     }
     assert.match(read('components/delivery-promise.tsx'), /const freeAbove = rate \? \(freeDeliveryFrom\(rate\) \?\? 0\)/)
@@ -104,17 +104,66 @@ describe('free delivery is promised exactly as checkout charges it', () => {
     assert.match(read('components/store-nav-fixed.tsx'), /const free = useFreeDeliveryAmount\(firstDeliveryArea\(theme\)\)/)
     // The rates endpoint is limited per visitor and checkout needs it: the drawer in every page's header asks only
     // while it is open, and answers are kept for a few minutes (a crawl of the store hit the limit before this).
-    assert.match(read('components/store-nav-fixed.tsx'), /useFreeDeliveryFrom\(useShopperArea\(firstDeliveryArea\(theme\)\), isCartOpen\)/)
+    assert.match(read('components/store-nav-fixed.tsx'), /useFreeDeliveryFrom\(shopperArea, isCartOpen\)/)
     const helper = read('components/free-delivery.ts')
     assert.match(helper, /if \(area === null \|\| !enabled\) return/)
     assert.match(helper, /localStorage\.setItem\(`ecom-rate:\$\{key\}`/)
     // Like checkout, after the quantity-deal saving: $105 with 10% off is $94.50, not free from $100.
-    assert.match(read('components/aliexpress-cart.tsx'), /freeShippingThreshold - \(selectedSubtotal - dealSaving\)/)
-    assert.match(read('components/store-nav-fixed.tsx'), /const afterDeals = subtotal - dealSaving/)
+    assert.equal(freeDeliveryProgress(10000, 10500, 1050, null).remaining, 550)
+    assert.match(read('components/aliexpress-cart.tsx'), /freeDeliveryProgress\(freeShippingThreshold, selectedSubtotal, dealSaving, couponEstimate\)/)
+    assert.match(read('components/store-nav-fixed.tsx'), /freeDeliveryProgress\(freeShippingThreshold, subtotal, dealSaving, useCouponEstimate/)
     assert.match(read('lib/pricing.ts'), /calculateShipping\(country: string, subtotalAfterDiscount: number/)
     // The rule mirrored: a matching zone's rate wins, the store-wide amount only when none matches.
     const pricing = read('lib/pricing.ts')
     assert.match(pricing, /if \(rate\.freeAbove !== null && subtotalAfterDiscount >= rate\.freeAbove\) return \{ total: 0/)
+  })
+})
+
+describe('a saved discount code in the free-delivery estimate', () => {
+  // Free above $100; a $110 cart. Checkout uses a code instead of the automatic discounts (quantity deals) and compares
+  // the free-delivery amount with the subtotal after the code: with a 20% code that is $88, so delivery is charged.
+  it('an accepted code decides the subtotal checkout compares, in place of the deal saving', () => {
+    const withCode = freeDeliveryProgress(10000, 11000, 1100, { afterDiscounts: 8800, freeShipping: false })
+    assert.deepEqual([withCode.free, withCode.remaining, withCode.progress], [false, 1200, 88])
+    // A small code that takes less off than the deal did: the deal no longer counts, the code does.
+    const smallCode = freeDeliveryProgress(10000, 10500, 1050, { afterDiscounts: 10000, freeShipping: false })
+    assert.deepEqual([smallCode.free, smallCode.remaining], [true, 0])
+  })
+
+  it('a free-delivery code makes delivery free whatever the amount, and says it is the code', () => {
+    const free = freeDeliveryProgress(10000, 2000, 0, { afterDiscounts: 2000, freeShipping: true })
+    assert.deepEqual([free.known, free.free, free.remaining, free.byCode], [true, true, 0, true])
+    // Even when the store has no free-delivery amount.
+    assert.equal(freeDeliveryProgress(null, 2000, 0, { afterDiscounts: 2000, freeShipping: true }).free, true)
+  })
+
+  it('without a code, or with one checkout would turn down, the deal saving counts as before', () => {
+    for (const coupon of [null, { error: 'This coupon has expired' }]) {
+      const p = freeDeliveryProgress(10000, 10500, 1050, coupon)
+      assert.deepEqual([p.free, p.remaining, p.byCode], [false, 550, false])
+    }
+    assert.deepEqual(freeDeliveryProgress(null, 5000, 0, null).known, false)
+    assert.equal(freeDeliveryProgress(10000, 0, 0, null).free, false)
+  })
+
+  it('reads checkout\'s quote: subtotal less every discount, the free-delivery flag, or the reason a code is refused', () => {
+    assert.deepEqual(couponEstimateFromQuote({ subtotal: 11000, discount: 2200, freeShipping: false }), { afterDiscounts: 8800, freeShipping: false })
+    assert.deepEqual(couponEstimateFromQuote({ subtotal: 3000, discount: 0, freeShipping: true }), { afterDiscounts: 3000, freeShipping: true })
+    assert.deepEqual(couponEstimateFromQuote({ subtotal: 3000, discount: 0, couponError: 'Minimum order is required for this coupon' }), { error: 'Minimum order is required for this coupon' })
+    assert.equal(couponEstimateFromQuote({ error: 'Too many requests' }), null)
+  })
+
+  it('the cart page and drawer use it; the quote is only asked while a code is saved, and the drawer only when open', () => {
+    const hook = read('components/free-delivery.ts')
+    assert.match(hook, /if \(!code \|\| !signature \|\| area === null \|\| !enabled\) return/)
+    assert.match(hook, /fetch\('\/api\/checkout\/quote'/)
+    const cart = read('components/aliexpress-cart.tsx')
+    assert.match(cart, /useCouponEstimate\(selectedItems, shopperArea\)/)
+    assert.match(cart, /freeDeliveryProgress\(freeShippingThreshold, selectedSubtotal, dealSaving, couponEstimate\)/)
+    assert.match(cart, /window\.dispatchEvent\(new Event\(COUPON_EVENT\)\)/)
+    assert.match(cart, /<span>\{delivery\.free \? t\('Free'\) : t\('Calculated at checkout'\)\}<\/span>/)
+    assert.match(cart, /couponProblem && <p className="aliCouponNote" role="status">/)
+    assert.match(read('components/store-nav-fixed.tsx'), /useCouponEstimate\(items, shopperArea, isCartOpen\)/)
   })
 })
 

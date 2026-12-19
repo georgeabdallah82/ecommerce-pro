@@ -10,7 +10,7 @@ import StorefrontSections, { ProductCard, QuickView } from '@/components/storefr
 import { useWishlist } from '@/components/use-wishlist'
 import { CartNotices } from '@/components/cart-notices'
 import { NumInput } from './num-input'
-import { firstDeliveryArea, useFreeDeliveryFrom, useShopperArea } from '@/components/free-delivery'
+import { COUPON_EVENT, firstDeliveryArea, freeDeliveryProgress, useCouponEstimate, useFreeDeliveryFrom, useShopperArea } from '@/components/free-delivery'
 import { FreeGiftBar, LbpNote, OccasionNote, QuantityDealBar, useQuantityDealSaving, useSelling } from '@/components/selling-client'
 import { saleFor } from '@/lib/flash-sale-shared'
 import { Zap } from 'lucide-react'
@@ -27,7 +27,8 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
   const [quickProduct, setQuickProduct] = useState<AnyMap | null>(null)
   // Free delivery as checkout will charge it for this shopper's area (components/free-delivery.ts), not the store-wide
   // amount alone, which a delivery zone's own "free above" overrides.
-  const freeShippingThreshold = useFreeDeliveryFrom(useShopperArea(firstDeliveryArea(theme)))
+  const shopperArea = useShopperArea(firstDeliveryArea(theme))
+  const freeShippingThreshold = useFreeDeliveryFrom(shopperArea)
   const [couponCode, setCouponCode] = useState('')
   const [couponSaved, setCouponSaved] = useState(false)
   const cartSettings = theme?.cart || {}
@@ -50,13 +51,17 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
       if (couponCode.trim()) localStorage.setItem('ecom-coupon-code', couponCode.trim().toUpperCase())
       else localStorage.removeItem('ecom-coupon-code')
     } catch {}
+    window.dispatchEvent(new Event(COUPON_EVENT))
     setCouponSaved(true)
     setTimeout(() => setCouponSaved(false), 1500)
   }
 
-  // Checkout compares the free-delivery amount with the subtotal after discounts: the quantity-deal saving counts.
+  // Checkout compares the free-delivery amount with the subtotal after discounts: the quantity-deal saving counts, or,
+  // with a saved code, what checkout's quote says the code does (it replaces the deals, and can make delivery free).
   const dealSaving = useQuantityDealSaving(selectedItems)
-  const remainingForFreeShipping = freeShippingThreshold ? Math.max(0, freeShippingThreshold - (selectedSubtotal - dealSaving)) : 0
+  const couponEstimate = useCouponEstimate(selectedItems, shopperArea)
+  const delivery = freeDeliveryProgress(freeShippingThreshold, selectedSubtotal, dealSaving, couponEstimate)
+  const couponProblem = couponEstimate && 'error' in couponEstimate ? couponEstimate.error : ''
 
   if (!items.length) {
     return (
@@ -98,11 +103,12 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
         <OccasionNote />
         {flashInCart && <div className="aliShippingBanner"><Zap size={16} /><span>{t('Flash sale prices are taken off at checkout.')}</span></div>}
 
-        {showFreeShippingBar && freeShippingThreshold !== null && (
-          <div className={`aliShippingBanner${remainingForFreeShipping > 0 ? '' : ' isFree'}`}>
+        {showFreeShippingBar && delivery.known && (
+          <div className={`aliShippingBanner${delivery.remaining > 0 ? '' : ' isFree'}`}>
             <Truck size={16} />
-            {remainingForFreeShipping > 0
-              ? <span>{t('Add {amount} more to your selected items for free delivery', { amount: money(remainingForFreeShipping) })}</span>
+            {delivery.remaining > 0
+              ? <span>{t('Add {amount} more to your selected items for free delivery', { amount: money(delivery.remaining) })}</span>
+              : delivery.byCode ? <span>{t('Your discount code gives you free delivery')}</span>
               : <span>{t('Your selected items get free delivery')}</span>}
           </div>
         )}
@@ -152,13 +158,15 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
               <input type="text" placeholder={t('Enter coupon code')} value={couponCode} onChange={e => setCouponCode(e.target.value)} maxLength={40} />
               <button type="button" className="focalButton secondary" onClick={saveCoupon}>{couponSaved ? t('Saved') : t('Apply at checkout')}</button>
             </div>
+            {/* Checkout would turn the code down (and take it off): say so here, before the shopper counts on it. */}
+            {couponProblem && <p className="aliCouponNote" role="status">{t(couponProblem)}</p>}
           </section>
 
           <aside className="summaryUX" aria-label={t('Order summary')}>
             <h2>{t('Order summary')}</h2>
             <div className="summaryLineUX"><span>{t('Selected items ({count})', { count: selectedCount })}</span><strong>{money(selectedSubtotal)}</strong></div>
             {/* Same rule as the free-delivery banner above, so the summary doesn't contradict it. */}
-            <div className="summaryLineUX"><span>{t('Delivery')}</span><span>{freeShippingThreshold !== null && selectedSubtotal > 0 && remainingForFreeShipping === 0 ? t('Free') : t('Calculated at checkout')}</span></div>
+            <div className="summaryLineUX"><span>{t('Delivery')}</span><span>{delivery.free ? t('Free') : t('Calculated at checkout')}</span></div>
             <div className="summaryTotalUX"><span>{t('Estimated total')}</span><strong>{money(selectedSubtotal)}<LbpNote cents={selectedSubtotal} /></strong></div>
             <p className="summaryNoteUX">{t('Delivery, discounts and the final total are worked out at checkout.')}</p>
             <div className="cartActionUX">

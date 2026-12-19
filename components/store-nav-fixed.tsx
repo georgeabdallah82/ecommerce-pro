@@ -11,7 +11,7 @@ import { LanguageSwitch, useI18n } from './lang-provider'
 import CartSuggestions from './cart-suggestions'
 import { useShopper } from './use-shopper'
 import SearchSuggestions from './search-suggestions'
-import { firstDeliveryArea, useFreeDeliveryFrom, useShopperArea } from './free-delivery'
+import { firstDeliveryArea, freeDeliveryProgress, useCouponEstimate, useFreeDeliveryFrom, useShopperArea } from './free-delivery'
 import { useQuantityDealSaving } from './selling-client'
 import CartAddedBar from './cart-added-bar'
 import { money as formatMoney } from '@/lib/config'
@@ -359,7 +359,8 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
   // Free delivery as checkout charges it for this shopper's area (components/free-delivery.ts): a delivery zone's own
   // "free above" wins over the store-wide amount, so the drawer used to say "free delivery unlocked" for carts
   // checkout still charged delivery on.
-  const freeShippingThreshold = useFreeDeliveryFrom(useShopperArea(firstDeliveryArea(theme)), isCartOpen)
+  const shopperArea = useShopperArea(firstDeliveryArea(theme))
+  const freeShippingThreshold = useFreeDeliveryFrom(shopperArea, isCartOpen)
   const [cashOnDelivery, setCashOnDelivery] = useState(false)
   useEffect(() => {
     let active = true
@@ -371,12 +372,13 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
       .catch(() => {})
     return () => { active = false }
   }, [])
-  // Checkout compares the free-delivery amount with the subtotal after discounts: the quantity-deal saving counts.
+  // Checkout compares the free-delivery amount with the subtotal after discounts: the quantity-deal saving counts, or,
+  // with a saved code, what checkout's quote says the code does (asked only while the drawer is open).
   const dealSaving = useQuantityDealSaving(items)
-  const afterDeals = subtotal - dealSaving
-  const remainingForFreeShipping = freeShippingThreshold ? Math.max(0, freeShippingThreshold - afterDeals) : 0
-  const shippingProgress = freeShippingThreshold ? Math.min(100, Math.round((afterDeals / freeShippingThreshold) * 100)) : 0
-  const freeShippingUnlocked = freeShippingThreshold !== null && afterDeals >= freeShippingThreshold
+  const delivery = freeDeliveryProgress(freeShippingThreshold, subtotal, dealSaving, useCouponEstimate(items, shopperArea, isCartOpen))
+  const remainingForFreeShipping = delivery.remaining
+  const shippingProgress = delivery.progress
+  const freeShippingUnlocked = delivery.known && delivery.remaining === 0
 
   const announcementDismissible = announcementSection?.settings?.dismissible ?? theme.announcement?.dismissible ?? true
   useEffect(() => {
@@ -592,7 +594,7 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
 
         {/* FREE SHIPPING PROGRESS BAR -- hidden until the real threshold has loaded, so it
             never flashes a wrong (hardcoded) state before the actual setting is known. */}
-        {freeShippingThreshold !== null && (
+        {delivery.known && (
           <div className={`focalShippingMeter ${freeShippingUnlocked ? 'isUnlocked' : ''}`}>
             <div className={`focalShippingText ${freeShippingUnlocked ? 'isUnlocked' : ''}`}>
               {freeShippingUnlocked ? (

@@ -3733,6 +3733,7 @@ body > .footer {
 .cartRowUX.aliCartRow.unselected{opacity:.5}
 .aliCouponRow{display:flex;align-items:center;gap:10px;padding:16px 20px;border-top:1px solid var(--focal-line)}
 .aliCouponRow svg{flex-shrink:0;color:var(--focal-muted)}
+.focalStorefront .aliCouponNote{margin:-8px 20px 14px;font-size:13px;color:#b42318}
 .aliCouponRow input{flex:1;min-width:0;height:42px;border:1px solid var(--focal-line);border-radius:10px;padding:0 12px;background:#fff;font-size:13px;text-transform:uppercase}
 .aliCouponRow input::placeholder{text-transform:none}
 .focalButton.disabled,a.focalButton[aria-disabled="true"]{opacity:.45;pointer-events:none}
@@ -3793,7 +3794,7 @@ body > .footer {
 
 .aliBuyRow{display:flex;gap:10px;margin-bottom:20px}
 /* "You have 3 in your cart, all we have in stock": why Add to cart is greyed out (a tooltip is not seen on phones). */
-.aliCartFull{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:13px;line-height:1.4}
+.focalStorefront .aliCartFull{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:13px;line-height:1.4}
 .aliBuyNow{flex:1;min-height:50px;background:#fff;color:var(--store-primary,#d42a2a);border-color:var(--store-primary,#d42a2a)}
 .aliAddToCart{flex:1;min-height:50px}
 .aliBuyRow .focalButton:disabled,.aliBuyRow .focalButton:disabled:hover{opacity:.5;cursor:not-allowed;transform:none}

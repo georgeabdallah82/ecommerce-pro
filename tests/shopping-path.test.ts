@@ -64,7 +64,7 @@ describe('shopping path fixes', () => {
     const cart = read('components/aliexpress-cart.tsx')
     assert.ok(!cart.includes("t('Ready to checkout?')"))
     assert.ok(cart.includes('<span className="cartHeaderCount">'))
-    assert.ok(cart.includes("aliShippingBanner${remainingForFreeShipping > 0 ? '' : ' isFree'}"))
+    assert.ok(cart.includes("aliShippingBanner${delivery.remaining > 0 ? '' : ' isFree'}"))
     assert.ok(cart.includes('{items.length > 1 && <div className="cartItemsHead">'))
     const css = read('app/storefront-brand.css')
     assert.ok(css.includes('html body.mk .aliShippingBanner { background: #fff1e6 !important;'))
