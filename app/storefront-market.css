@@ -753,11 +753,6 @@ html body.mk .aliCartRowCheckHit { display: grid; place-items: center; width: 44
 html body.mk .aliFilterToggle { min-height: 44px; }
 html body.mk .mkDeliveryInner select { min-height: 40px; }
 html body.mk :is(.aliProductReviewsLink, .aliReviewSignInAlt, a.muted, .aliBreadcrumbs a) { display: inline-block; padding-block: 13px; padding-inline: 6px; margin-block: -13px; margin-inline: -6px; }
-@media (max-width: 560px) {
-  html body.mk .aliCouponRow { flex-wrap: wrap; }
-  html body.mk .aliCouponRow input { flex: 1 1 calc(100% - 34px); min-height: 44px; font-size: 16px; }
-  html body.mk .aliCouponRow .focalButton { flex: 1 1 100%; min-height: 44px; }
-}
 
 /* "Only 3 left" (Settings > Selling tools): the stock line turns amber and bold, same size so nothing jumps. */
 html body.mk .focalStorefront .focalStock.isLow { color: #92400e; font-weight: 700; }

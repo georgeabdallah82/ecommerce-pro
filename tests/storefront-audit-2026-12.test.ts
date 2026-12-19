@@ -167,6 +167,19 @@ describe('a saved discount code in the free-delivery estimate', () => {
   })
 })
 
+describe('the other storefront design (not "market")', () => {
+  // Browser-checked on that design: the cart's code box was squeezed to ~90px beside its button on phones, with 13px
+  // text (iPhones zoom in on focus), because the phone rule only applied under body.mk. It now applies to both.
+  it('the coupon row wraps on phones in every design, with a 16px field and full-width button', () => {
+    const base = read('app/storefront-legacy.css')
+    assert.ok(base.includes('@media(max-width:560px){.aliCouponRow{flex-wrap:wrap}.aliCouponRow input{flex:1 1 calc(100% - 34px);min-height:44px;font-size:16px}.aliCouponRow .focalButton{flex:1 1 100%;min-height:44px}}'))
+    assert.doesNotMatch(read('app/storefront-market.css'), /body\.mk \.aliCouponRow/)
+  })
+  it('product-card labels are readable on their tinted pill (#5c5f62 on #ffecdf is 5.6:1; #6d7175 was 4.29:1)', () => {
+    assert.ok(read('app/storefront-legacy.css').includes('.focalEyebrow{font-size:10px!important;letter-spacing:.06em!important;font-weight:700!important;color:#5c5f62!important}'))
+  })
+})
+
 describe('keyboard and screen readers', () => {
   it('search suggestions can be reached with the keyboard (combobox: arrows, Enter, Escape)', () => {
     const nav = read('components/store-nav-fixed.tsx')
