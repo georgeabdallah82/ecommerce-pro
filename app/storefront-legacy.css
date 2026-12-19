@@ -3792,6 +3792,8 @@ body > .footer {
 .aliQtyRow > span{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--store-muted,#746b64)}
 
 .aliBuyRow{display:flex;gap:10px;margin-bottom:20px}
+/* "You have 3 in your cart, all we have in stock": why Add to cart is greyed out (a tooltip is not seen on phones). */
+.aliCartFull{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:13px;line-height:1.4}
 .aliBuyNow{flex:1;min-height:50px;background:#fff;color:var(--store-primary,#d42a2a);border-color:var(--store-primary,#d42a2a)}
 .aliAddToCart{flex:1;min-height:50px}
 .aliBuyRow .focalButton:disabled,.aliBuyRow .focalButton:disabled:hover{opacity:.5;cursor:not-allowed;transform:none}

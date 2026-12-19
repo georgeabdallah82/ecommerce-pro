@@ -317,10 +317,25 @@ export default function Checkout() {
   const lbpRate = settings?.selling?.lbp?.show ? settings.selling.lbp.rate : 0
   useEffect(() => { if (quote?.couponError) setCodeMessage(quote.couponError) }, [quote?.couponError])
 
+  // Apply is disabled while the total is worked out again, and the box is replaced by the applied code when it
+  // works: either way the focused element went away and keyboard / screen-reader shoppers were sent back to the top
+  // of the page. Focus waits in the box, then goes to "Remove" (applied) or stays in the box with the error read out.
+  const focusAfterQuote = useRef<'code' | 'gift' | null>(null)
+  useEffect(() => {
+    if (quoting || !focusAfterQuote.current) return
+    const which = focusAfterQuote.current
+    focusAfterQuote.current = null
+    const target = which === 'code'
+      ? document.getElementById('co-discount-remove') || document.getElementById('co-discount')
+      : document.getElementById('co-gift-remove') || document.getElementById('co-gift')
+    target?.focus()
+  }, [quoting, quote])
   function applyCode() {
     const code = codeInput.trim().toUpperCase()
     setCodeMessage('')
     if (!code) return
+    focusAfterQuote.current = 'code'
+    document.getElementById('co-discount')?.focus()
     setAppliedCode(code)
     try { localStorage.setItem('ecom-coupon-code', code) } catch {}
   }
@@ -332,6 +347,7 @@ export default function Checkout() {
     const code = giftCardInput.trim().toUpperCase()
     setGiftCardMessage('')
     if (!code) return
+    focusAfterQuote.current = 'gift'
     setAppliedGiftCard(code)
     setGiftCardInput('')
   }
@@ -576,16 +592,16 @@ export default function Checkout() {
         {authenticated && coinBalance > 0 && <div className={s.note}><strong>{t('Use loyalty coins')}</strong><span className={s.small}>{t('1 coin = 0.01 in store currency.')}</span><div className={s.code} style={{ marginTop: 8 }}><input className={s.input} type="number" min="0" max={coinLimit} step="1" inputMode="numeric" value={coinsToUse || ''} onChange={e => setCoinsToUse(Math.max(0, Math.min(coinLimit, Number(e.target.value) || 0)))} placeholder={t('Coins to use')} aria-label={t('Coins to use')} /><button className={s.codeBtn} type="button" onClick={() => setCoinsToUse(coinLimit)} disabled={coinLimit <= 0}>{t('Use all')}</button></div><span className={s.small}>{t('Up to {amount} on this order.', { amount: money(coinLimit) })}</span>{quote?.coinsError && <p className={s.codeError} role="alert">{t(quote.coinsError)}</p>}</div>}
         <div className={s.field}>
           {appliedCode && quote?.discountCode
-            ? <span className={s.applied}><Check size={14} /> {quote.discountCode}<button type="button" onClick={removeCode} aria-label={t('Remove discount code')}><X size={14} /></button></span>
+            ? <span className={s.applied}><Check size={14} /> {quote.discountCode}<button type="button" id="co-discount-remove" onClick={removeCode} aria-label={t('Remove discount code')}><X size={14} /></button></span>
             : codeOpen
               ? <div className={s.code}><input id="co-discount" className={s.input} value={codeInput} onChange={e => { setCodeInput(e.target.value); setCodeMessage('') }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyCode() } }} autoCapitalize="characters" autoFocus placeholder={t('Discount code')} aria-label={t('Discount code')} /><button type="button" className={s.codeBtn} onClick={applyCode} disabled={!codeInput.trim() || quoting}>{t('Apply')}</button></div>
               : <button type="button" className={s.linkBtn} onClick={() => setCodeOpen(true)}>{t('Have a discount code?')}</button>}
           {codeMessage && !appliedCode && <p className={s.codeError} role="alert">{t(codeMessage)}</p>}
         </div>
         {appliedGiftCard
-          ? <span className={s.applied}><Check size={14} /> {t('Gift card ending {last} applied', { last: appliedGiftCard.slice(-4) })}<button type="button" onClick={removeGiftCard} aria-label={t('Remove gift card')}><X size={14} /></button></span>
+          ? <span className={s.applied}><Check size={14} /> {t('Gift card ending {last} applied', { last: appliedGiftCard.slice(-4) })}<button type="button" id="co-gift-remove" onClick={removeGiftCard} aria-label={t('Remove gift card')}><X size={14} /></button></span>
           : giftOpen
-            ? <div className={s.field}><span className={s.label}>{t('Gift card')}</span><div className={s.code}><input className={s.input} value={giftCardInput} onChange={e => { setGiftCardInput(e.target.value); setGiftCardMessage('') }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyGiftCard() } }} autoCapitalize="characters" autoFocus placeholder={t('Gift card code')} aria-label={t('Gift card code')} /><button type="button" className={s.codeBtn} onClick={applyGiftCard} disabled={!giftCardInput.trim() || quoting}>{t('Apply')}</button></div>{giftCardMessage && <span className={s.error} role="alert">{t(giftCardMessage)}</span>}</div>
+            ? <div className={s.field}><span className={s.label}>{t('Gift card')}</span><div className={s.code}><input id="co-gift" className={s.input} value={giftCardInput} onChange={e => { setGiftCardInput(e.target.value); setGiftCardMessage('') }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyGiftCard() } }} autoCapitalize="characters" autoFocus placeholder={t('Gift card code')} aria-label={t('Gift card code')} /><button type="button" className={s.codeBtn} onClick={applyGiftCard} disabled={!giftCardInput.trim() || quoting}>{t('Apply')}</button></div>{giftCardMessage && <span className={s.error} role="alert">{t(giftCardMessage)}</span>}</div>
             : <button type="button" className={s.linkBtn} onClick={() => setGiftOpen(true)}>{t('Have a gift card?')}</button>}
         {settings?.selling?.giftOption !== false && <div className={s.giftBox}>
           <label className={s.check}><input type="checkbox" checked={isGift} onChange={e => setIsGift(e.target.checked)} /> <span><Gift size={16} aria-hidden="true" /> {t('This is a gift')}</span></label>

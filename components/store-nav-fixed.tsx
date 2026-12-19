@@ -11,6 +11,8 @@ import { LanguageSwitch, useI18n } from './lang-provider'
 import CartSuggestions from './cart-suggestions'
 import { useShopper } from './use-shopper'
 import SearchSuggestions from './search-suggestions'
+import { firstDeliveryArea, useFreeDeliveryFrom, useShopperArea } from './free-delivery'
+import { useQuantityDealSaving } from './selling-client'
 import CartAddedBar from './cart-added-bar'
 import { money as formatMoney } from '@/lib/config'
 import { fontCssStack } from '@/lib/font-options'
@@ -47,7 +49,8 @@ function AnnouncementBar({ theme, announcementSection, closed, onDismiss }: { th
   const messages = blocks.length
     ? blocks.map((b: any) => ({ text: b.settings?.text || '', link: b.settings?.link || '' }))
     : [{ text: s.text || g.text || t('Free shipping on orders over $50'), link: s.link || g.link || '' }]
-  const free = useFreeDeliveryAmount()
+  // The amount checkout applies for this shopper's area, so the bar and the cart agree (components/free-delivery.ts).
+  const free = useFreeDeliveryAmount(firstDeliveryArea(theme))
   const [index, setIndex] = useState(0)
   useEffect(() => {
     if (!autoplay || messages.length < 2) return
@@ -168,7 +171,7 @@ const css = `
 .focalSearchChip:hover{border-color:var(--focal-primary);color:var(--focal-primary);background:var(--focal-soft)}
 .focalSearchResults{max-height:420px;overflow-y:auto;padding:12px 20px}
 .focalSearchItem{display:grid;grid-template-columns:52px 1fr auto;gap:14px;align-items:center;padding:10px 8px;border-radius:12px;text-decoration:none;color:inherit;transition:background-color .15s ease}
-.focalSearchItem:hover{background:var(--focal-soft)}
+.focalSearchItem:hover,.focalSearchItem.isActive{background:var(--focal-soft)}.focalSearchItem.isActive{outline:2px solid var(--focal-primary,#111);outline-offset:-2px}
 .focalSearchItem img{width:52px;height:52px;border-radius:8px;object-fit:cover;background:#f4efe9}
 .focalSearchItemInfo{display:grid;gap:2px}
 .focalSearchItemInfo strong{font-size:13.5px;font-weight:800;color:var(--focal-ink)}
@@ -347,31 +350,33 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
   const [activeRootId, setActiveRootId] = useState<string | null>(null)
   const [announcementClosed, setAnnouncementClosed] = useState(false)
   const [desktopSearchOpen, setDesktopSearchOpen] = useState(false)
+  // The highlighted suggestion while the shopper moves through them with ↑ / ↓ (the search box keeps focus, as in a
+  // combobox); -1: none, so Enter searches as before.
+  const [activeResult, setActiveResult] = useState(-1)
   const router = useRouter()
   const desktopSearchBlurTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // Reads the store's actual configured threshold (checkout.freeShippingThreshold, in dollars)
-  // the same way components/aliexpress-cart.tsx already does, rather than a hardcoded value --
-  // this drawer previously always used $50 regardless of what the merchant actually configured
-  // (seeded default is $100), so it could tell a customer they'd unlocked free shipping only
-  // for checkout to still charge them, or vice versa.
-  const [freeShippingThreshold, setFreeShippingThreshold] = useState<number | null>(null)
+  // Free delivery as checkout charges it for this shopper's area (components/free-delivery.ts): a delivery zone's own
+  // "free above" wins over the store-wide amount, so the drawer used to say "free delivery unlocked" for carts
+  // checkout still charged delivery on.
+  const freeShippingThreshold = useFreeDeliveryFrom(useShopperArea(firstDeliveryArea(theme)), isCartOpen)
   const [cashOnDelivery, setCashOnDelivery] = useState(false)
   useEffect(() => {
     let active = true
     loadStoreSettings()
       .then(data => {
         if (!active) return
-        const threshold = Number(data?.settings?.checkout?.freeShippingThreshold)
-        if (Number.isFinite(threshold) && threshold > 0) setFreeShippingThreshold(Math.round(threshold * 100))
         setCashOnDelivery(!!data?.settings?.payment?.cod)
       })
       .catch(() => {})
     return () => { active = false }
   }, [])
-  const remainingForFreeShipping = freeShippingThreshold ? Math.max(0, freeShippingThreshold - subtotal) : 0
-  const shippingProgress = freeShippingThreshold ? Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100)) : 0
-  const freeShippingUnlocked = freeShippingThreshold !== null && subtotal >= freeShippingThreshold
+  // Checkout compares the free-delivery amount with the subtotal after discounts: the quantity-deal saving counts.
+  const dealSaving = useQuantityDealSaving(items)
+  const afterDeals = subtotal - dealSaving
+  const remainingForFreeShipping = freeShippingThreshold ? Math.max(0, freeShippingThreshold - afterDeals) : 0
+  const shippingProgress = freeShippingThreshold ? Math.min(100, Math.round((afterDeals / freeShippingThreshold) * 100)) : 0
+  const freeShippingUnlocked = freeShippingThreshold !== null && afterDeals >= freeShippingThreshold
 
   const announcementDismissible = announcementSection?.settings?.dismissible ?? theme.announcement?.dismissible ?? true
   useEffect(() => {
@@ -415,6 +420,7 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
         if (res.ok) {
           const data = await res.json()
           setSearchResults(Array.isArray(data) ? data.slice(0, 6) : [])
+          setActiveResult(-1)
         }
       } catch {
         setSearchResults([])
@@ -441,7 +447,7 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
 
     <header className={`focalNav${market ? ` mkHeader${lightHeader ? ' mkHeaderLight' : ''}${pathname === '/checkout' ? ' mkHeaderCheckout' : ''}${pathname.startsWith('/product/') ? ' mkHeaderProduct' : ''}` : transparent ? ' focalNavTransparent' : ''}`} style={market ? { position: headerSettings.sticky === false ? 'relative' : 'sticky', top: 0, ...(theme.header?.background ? { '--mk-header-bg': theme.header.background } : {}) } as React.CSSProperties : { background: transparent ? 'transparent' : theme.colors.surface, borderColor: theme.colors.border, position: headerSettings.sticky ? 'sticky' : 'relative', top: 0 }}>
       <div className="focalNavInner focalContainer">
-        <button className="focalNavMobile" aria-label={t('Menu')} onClick={() => setMenu(true)}><Menu size={19}/></button>
+        <button className="focalNavMobile" aria-label={t('Menu')} aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)}><Menu size={19}/></button>
         <Link href="/" className="focalLogo" style={{ fontFamily: fontCssStack(theme.typography.heading) }}>{logoSrc ? <img src={logoSrc} alt={theme.brandName} className={logoWhite ? 'mkLogoWhite' : undefined} style={{ maxWidth: headerSettings.logoWidth || 160 }} /> : <span>{theme.brandName}</span>}</Link>
         {headerSettings.showSearch !== false && (
           <form className="aliNavSearchWrap" action="/shop" method="GET" role="search" onSubmit={() => setDesktopSearchOpen(false)}>
@@ -450,9 +456,32 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
               <input
                 name="q"
                 value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
+                onChange={e => { setSearchQuery(e.target.value); setActiveResult(-1) }}
                 onFocus={openDesktopSearch}
                 onBlur={closeDesktopSearchDeferred}
+                // Keyboard: ↓ / ↑ move through the suggestions, Enter opens the highlighted one, Escape closes the list.
+                // Before, Tab left the box, the list closed and the suggestions could not be reached without a mouse.
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={desktopSearchOpen && searchResults.length > 0}
+                aria-controls="nav-search-results"
+                aria-activedescendant={desktopSearchOpen && activeResult >= 0 && searchResults[activeResult] ? `nav-search-result-${activeResult}` : undefined}
+                onKeyDown={e => {
+                  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    if (!searchResults.length) return
+                    e.preventDefault()
+                    if (!desktopSearchOpen) setDesktopSearchOpen(true)
+                    setActiveResult(i => e.key === 'ArrowDown' ? (i + 1) % searchResults.length : (i <= 0 ? searchResults.length - 1 : i - 1))
+                  } else if (e.key === 'Enter' && activeResult >= 0 && searchResults[activeResult]) {
+                    e.preventDefault()
+                    setDesktopSearchOpen(false)
+                    router.push(`/product/${searchResults[activeResult].slug}`)
+                  } else if (e.key === 'Escape' && desktopSearchOpen) {
+                    e.preventDefault()
+                    setDesktopSearchOpen(false)
+                    setActiveResult(-1)
+                  }
+                }}
                 placeholder={market ? (headerSettings.searchPlaceholder || t('Search products…')) : t('Search products, collections, or materials...')}
                 aria-label={t('Search store')}
               />
@@ -460,20 +489,21 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
             </div>
             {desktopSearchOpen && (
               <div className="aliNavSearchDropdown" onMouseDown={e => e.preventDefault()}>
+                <span className="srOnly" role="status" aria-live="polite">{!searchLoading && searchQuery.trim() ? (searchResults.length ? t('{count} suggestions, use the up and down arrows', { count: searchResults.length }) : '') : ''}</span>
                 {searchLoading && <div style={{ padding: '18px 8px', textAlign: 'center', fontSize: 13, color: 'var(--focal-muted)' }}>{t('Searching catalog…')}</div>}
                 {!searchLoading && searchQuery.trim() && searchResults.length === 0 && (
                   <div style={{ padding: '18px 8px', textAlign: 'center', fontSize: 13, color: 'var(--focal-muted)' }}>{t('No products found for "{query}".', { query: searchQuery })}</div>
                 )}
-                {!searchLoading && searchResults.map(p => (
-                  <Link key={p.id} href={`/product/${p.slug}`} className="focalSearchItem" onClick={() => setDesktopSearchOpen(false)}>
-                    <img src={p.images?.[0]?.url || '/placeholder-product.svg'} alt={p.name} />
+                {!searchLoading && searchResults.length > 0 && <div id="nav-search-results" role="listbox" aria-label={t('Search suggestions')}>{searchResults.map((p, i) => (
+                  <Link key={p.id} id={`nav-search-result-${i}`} role="option" aria-selected={i === activeResult} tabIndex={-1} href={`/product/${p.slug}`} className={`focalSearchItem${i === activeResult ? ' isActive' : ''}`} onClick={() => setDesktopSearchOpen(false)} onMouseEnter={() => setActiveResult(i)}>
+                    <img src={p.images?.[0]?.url || '/placeholder-product.svg'} alt="" />
                     <div className="focalSearchItemInfo">
                       <strong>{p.name}</strong>
                       <small>{p.vendor || t('In stock')}</small>
                     </div>
                     <div className="focalSearchItemPrice">{money(p.basePrice || 0)}</div>
                   </Link>
-                ))}
+                ))}</div>}
                 {/* Nothing typed yet: recent searches and categories (empty when there are neither, and then the box hides). */}
                 {!searchQuery.trim() && <SearchSuggestions onPick={() => setDesktopSearchOpen(false)}/>}
               </div>

@@ -10,8 +10,8 @@ import StorefrontSections, { ProductCard, QuickView } from '@/components/storefr
 import { useWishlist } from '@/components/use-wishlist'
 import { CartNotices } from '@/components/cart-notices'
 import { NumInput } from './num-input'
-import { loadStoreSettings } from '@/lib/store-settings-client'
-import { FreeGiftBar, LbpNote, OccasionNote, QuantityDealBar, useSelling } from '@/components/selling-client'
+import { firstDeliveryArea, useFreeDeliveryFrom, useShopperArea } from '@/components/free-delivery'
+import { FreeGiftBar, LbpNote, OccasionNote, QuantityDealBar, useQuantityDealSaving, useSelling } from '@/components/selling-client'
 import { saleFor } from '@/lib/flash-sale-shared'
 import { Zap } from 'lucide-react'
 
@@ -25,7 +25,9 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
   const selling = useSelling()
   const flashInCart = items.some(item => !!saleFor(selling?.flashSales, item.productId))
   const [quickProduct, setQuickProduct] = useState<AnyMap | null>(null)
-  const [freeShippingThreshold, setFreeShippingThreshold] = useState<number | null>(null)
+  // Free delivery as checkout will charge it for this shopper's area (components/free-delivery.ts), not the store-wide
+  // amount alone, which a delivery zone's own "free above" overrides.
+  const freeShippingThreshold = useFreeDeliveryFrom(useShopperArea(firstDeliveryArea(theme)))
   const [couponCode, setCouponCode] = useState('')
   const [couponSaved, setCouponSaved] = useState(false)
   const cartSettings = theme?.cart || {}
@@ -34,19 +36,10 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
   const showRecommendations = cartSettings.recommendations !== false
 
   useEffect(() => {
-    let active = true
-    loadStoreSettings()
-      .then(data => {
-        if (!active) return
-        const threshold = Number(data?.settings?.checkout?.freeShippingThreshold)
-        if (Number.isFinite(threshold) && threshold > 0) setFreeShippingThreshold(Math.round(threshold * 100))
-      })
-      .catch(() => {})
     try {
       const saved = localStorage.getItem('ecom-coupon-code')
       if (saved) setCouponCode(saved)
     } catch {}
-    return () => { active = false }
   }, [])
 
   const allSelected = items.length > 0 && items.every(item => isSelected(keyOf(item)))
@@ -61,7 +54,9 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
     setTimeout(() => setCouponSaved(false), 1500)
   }
 
-  const remainingForFreeShipping = freeShippingThreshold ? Math.max(0, freeShippingThreshold - selectedSubtotal) : 0
+  // Checkout compares the free-delivery amount with the subtotal after discounts: the quantity-deal saving counts.
+  const dealSaving = useQuantityDealSaving(selectedItems)
+  const remainingForFreeShipping = freeShippingThreshold ? Math.max(0, freeShippingThreshold - (selectedSubtotal - dealSaving)) : 0
 
   if (!items.length) {
     return (
@@ -162,7 +157,8 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
           <aside className="summaryUX" aria-label={t('Order summary')}>
             <h2>{t('Order summary')}</h2>
             <div className="summaryLineUX"><span>{t('Selected items ({count})', { count: selectedCount })}</span><strong>{money(selectedSubtotal)}</strong></div>
-            <div className="summaryLineUX"><span>{t('Delivery')}</span><span>{t('Calculated at checkout')}</span></div>
+            {/* Same rule as the free-delivery banner above, so the summary doesn't contradict it. */}
+            <div className="summaryLineUX"><span>{t('Delivery')}</span><span>{freeShippingThreshold !== null && selectedSubtotal > 0 && remainingForFreeShipping === 0 ? t('Free') : t('Calculated at checkout')}</span></div>
             <div className="summaryTotalUX"><span>{t('Estimated total')}</span><strong>{money(selectedSubtotal)}<LbpNote cents={selectedSubtotal} /></strong></div>
             <p className="summaryNoteUX">{t('Delivery, discounts and the final total are worked out at checkout.')}</p>
             <div className="cartActionUX">

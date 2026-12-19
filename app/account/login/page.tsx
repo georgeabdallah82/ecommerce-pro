@@ -47,7 +47,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             <form action={login} className="authForm">
               <input type="hidden" name="next" value={next} />
               <label className="fieldLabel" htmlFor="email">{t('Email')}</label>
-              <input className="input" id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
+              {/* After a failed attempt the page comes back with the message: the cursor waits in the form again. */}
+              <input className="input" id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required autoFocus={invalid || rateLimited} />
               <div className="authFieldHead">
                 <label className="fieldLabel" htmlFor="password">{t('Password')}</label>
                 <Link href="/account/forgot-password" className="authForgot">{t('Forgot password?')}</Link>

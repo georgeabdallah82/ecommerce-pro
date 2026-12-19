@@ -8,24 +8,12 @@ import { loadStoreSettings } from '@/lib/store-settings-client'
 import { money } from '@/components/storefront-sections'
 import { useArrival } from '@/components/use-arrival'
 
-type Rate = { price: number; freeAbove?: number | null }
+import { cheapestShippingRate, freeDeliveryFrom, type ShippingQuote } from '@/components/free-delivery'
 
-// One quote per area per page load: the product page asks again only when the shopper picks
-// another area in the delivery bar.
-const quotes = new Map<string, Promise<Rate | null>>()
-function cheapestRate(country: string, area: string): Promise<Rate | null> {
-  const key = `${country}|${area}`
-  if (!quotes.has(key)) {
-    quotes.set(key, fetch(`/api/checkout/shipping-rates?country=${encodeURIComponent(country)}&region=${encodeURIComponent(area)}`)
-      .then(r => (r.ok ? r.json() : null))
-      .then(data => {
-        const rates: Rate[] = Array.isArray(data?.rates) ? data.rates : []
-        return rates.length ? rates.reduce((a, b) => (Number(b.price) < Number(a.price) ? b : a)) : null
-      })
-      .catch(() => { quotes.delete(key); return null }))
-  }
-  return quotes.get(key)!
-}
+type Rate = ShippingQuote
+// One quote per area per page load (components/free-delivery.ts): the product page asks again only when the shopper
+// picks another area in the delivery bar.
+const cheapestRate = cheapestShippingRate
 
 // The product page's answer to "what will delivery cost, how do I pay, can I send it back",
 // under the buy buttons. Every line comes from the store's own settings: the delivery rate the
@@ -48,7 +36,9 @@ export default function DeliveryPromise({ area, eta, orderValue, currency, retur
   const pay = settings?.payment || {}
   const others = [pay.bank && (pay.details?.bank?.label || t('Bank transfer')), pay.card && t('Card')].filter(Boolean) as string[]
   const threshold = Number(settings?.checkout?.freeShippingThreshold)
-  const freeAbove = Number(rate?.freeAbove) > 0 ? Number(rate?.freeAbove) : Number.isFinite(threshold) && threshold > 0 ? Math.round(threshold * 100) : 0
+  // As checkout charges it: the matching rate decides (a rate without a free-above amount is never free); the
+  // store-wide amount only applies before the rate is known (components/free-delivery.ts).
+  const freeAbove = rate ? (freeDeliveryFrom(rate) ?? 0) : Number.isFinite(threshold) && threshold > 0 ? Math.round(threshold * 100) : 0
 
   let fee = ''
   if (rate) {

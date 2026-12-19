@@ -44,6 +44,8 @@ type CartContextValue = {
   toggleSelected: (key: string) => void
   selectAll: () => void
   deselectAll: () => void
+  // Checkout just this line (Buy now): every other line stays in the cart, unticked.
+  selectOnly: (key: string) => void
   selectedItems: CartItem[]
   selectedCount: number
   selectedSubtotal: number
@@ -111,27 +113,31 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (ready) localStorage.setItem('ecom-cart-v1', JSON.stringify(items))
   }, [items, ready])
 
-  // Check the saved cart against current prices and stock: on load, and whenever lines are
-  // added or removed (not on quantity changes, which checkout re-checks anyway).
+  // Check the saved cart against current prices and stock: on load, and whenever a line or a quantity changes.
+  // Quantities count too: adding a product that is already in the cart only raises its quantity, and without this
+  // a shopper could reach 9 of something with 3 in stock and only find out when placing the order. A short pause
+  // lets a run of taps on + make one request.
   const [notices, setNotices] = useState<string[]>([])
   const { t } = useI18n()
-  const lineSignature = items.map(keyOf).sort().join('|')
+  const lineSignature = items.map(i => `${keyOf(i)}=${i.quantity}`).sort().join('|')
   useEffect(() => {
     if (!ready || !lineSignature) return
     let active = true
-    const lines = items.map(i => ({ productId: i.productId, variantId: i.variantId || null }))
-    fetch('/api/cart/validate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items: lines }) })
-      .then(res => (res.ok ? res.json() : null))
-      .then((data: { items?: CartLineCheck[] } | null) => {
-        if (!active || !Array.isArray(data?.items)) return
-        setItems(prev => {
-          const { items: next, changes } = applyCartValidation(prev, data.items!, t)
-          if (changes.length) setNotices(current => [...new Set([...current, ...changes])])
-          return changes.length ? next : prev
+    const timer = setTimeout(() => {
+      const lines = items.map(i => ({ productId: i.productId, variantId: i.variantId || null }))
+      fetch('/api/cart/validate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items: lines }) })
+        .then(res => (res.ok ? res.json() : null))
+        .then((data: { items?: CartLineCheck[] } | null) => {
+          if (!active || !Array.isArray(data?.items)) return
+          setItems(prev => {
+            const { items: next, changes } = applyCartValidation(prev, data.items!, t)
+            if (changes.length) setNotices(current => [...new Set([...current, ...changes])])
+            return changes.length ? next : prev
+          })
         })
-      })
-      .catch(() => {})
-    return () => { active = false }
+        .catch(() => {})
+    }, 350)
+    return () => { active = false; clearTimeout(timer) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, lineSignature])
 
@@ -208,6 +214,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     toggleSelected: key => setSelected(prev => ({ ...prev, [key]: prev[key] === false })),
     selectAll: () => setSelected(Object.fromEntries(items.map(x => [keyOf(x), true]))),
     deselectAll: () => setSelected(Object.fromEntries(items.map(x => [keyOf(x), false]))),
+    selectOnly: key => setSelected({ ...Object.fromEntries(items.map(x => [keyOf(x), false])), [key]: true }),
     selectedItems: items.filter(x => selected[keyOf(x)] !== false),
     selectedCount: items.filter(x => selected[keyOf(x)] !== false).reduce((a, b) => a + b.quantity, 0),
     selectedSubtotal: items.filter(x => selected[keyOf(x)] !== false).reduce((a, b) => a + b.price * b.quantity, 0),

@@ -158,6 +158,16 @@ export function QuantityDealsBox({ deals }: { deals: PublicDeal[] }) {
 
 // Cart: how close the shopper is to the next offer, or what they already save. The price itself
 // is worked out at checkout from the same rules (lib/checkout-discounts.ts).
+// What the quantity deals take off these lines at checkout (the same bestDeal the bar above uses), so a "free delivery"
+// promise can compare like checkout does: the subtotal after discounts (lib/pricing.ts calculateShipping).
+export function useQuantityDealSaving(items: Array<{ productId: string; quantity: number; price: number }>): number {
+  const selling = useSelling()
+  const deals = selling?.quantityDeals || []
+  if (!deals.length || !items.length) return 0
+  const lines = items.map(i => ({ productId: i.productId, quantity: i.quantity, unitPrice: i.price, totalPrice: i.price * i.quantity, taxable: true }))
+  return bestDeal({ enabled: true, deals: deals.map(d => ({ ...d, name: '', active: true })) }, lines)?.split.total || 0
+}
+
 export function QuantityDealBar({ items }: { items: Array<{ productId: string; quantity: number; price: number }> }) {
   const { t } = useI18n()
   const selling = useSelling()

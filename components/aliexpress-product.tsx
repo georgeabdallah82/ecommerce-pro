@@ -7,7 +7,7 @@ import { useI18n } from '@/components/lang-provider'
 import { localePath } from '@/lib/lang-path'
 import { dateLocale } from '@/lib/i18n'
 import { BadgeCheck, CalendarClock, Check, ChevronDown, ChevronRight, Heart, MessageCircle, MessageSquareText, Minus, Plus, Share2, ShoppingBag, Star, X, ZoomIn } from 'lucide-react'
-import { useCart } from '@/components/cart-provider'
+import { keyOf, useCart } from '@/components/cart-provider'
 import { useWishlist } from '@/components/use-wishlist'
 import StorefrontSections, { ProductCard, QuickView, StarRow, StoreImage, formatSold, img, money } from '@/components/storefront-sections'
 import { ShippingNote, merchantShippingText } from '@/components/shipping-note'
@@ -92,7 +92,7 @@ function ReviewForm({ productId }: { productId: string }) {
 
 export default function AliExpressProduct({ theme, product, related, variantAvailability, productAvailable, trackInventory, continueSellingWhenOutOfStock, reviewEligibility, sections = [], collections = [], vapidPublicKey, customerEmail, boughtTogether = [], flashSale = null, lbpRate = 0, storeWhatsapp = '', questionsEnabled = false, quantityDeals = [], lowStockThreshold = 0 }: { theme: AnyMap; product: AnyMap; related: AnyMap[]; boughtTogether?: Suggestion[]; variantAvailability: Array<{ name: string; sku: string; available: number }>; productAvailable: number; trackInventory: boolean; continueSellingWhenOutOfStock: boolean; reviewEligibility: ReviewEligibility; sections?: AnyMap[]; collections?: AnyMap[]; vapidPublicKey?: string; customerEmail?: string; flashSale?: { percent: number; endsAt: string } | null; lbpRate?: number; storeWhatsapp?: string; questionsEnabled?: boolean; quantityDeals?: PublicDeal[]; lowStockThreshold?: number }) {
   const { t, lang, count: plural } = useI18n()
-  const { addItem } = useCart()
+  const { addItem, items: cartItems, selectOnly } = useCart()
   const { wishlist, toggleWish } = useWishlist()
   const router = useRouter()
   // Preselect the first option still for sale.
@@ -188,7 +188,13 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
   const canSell = !trackInventory || continueSellingWhenOutOfStock || available > 0
   // Pre-order (product setting): sold out but still for sale, with the expected delivery.
   const isPreorder = !!product.preorder && trackInventory && available <= 0
-  const purchaseAllowed = canSell && (!trackInventory || continueSellingWhenOutOfStock || qty <= available)
+  // Units of this option already in the cart count against the stock: the page used to allow 3 more of something with
+  // 3 left even when the cart already held them, and the order was only refused at the end of checkout.
+  const stockLimited = trackInventory && !continueSellingWhenOutOfStock
+  const inCart = cartItems.find(i => i.productId === product.id && (i.variantId || null) === (selectedVariant?.id || null) && !i.bundleId)?.quantity || 0
+  const roomLeft = stockLimited ? Math.max(0, available - inCart) : Infinity
+  const purchaseAllowed = canSell && (!stockLimited || qty <= roomLeft)
+  const cartFull = canSell && stockLimited && inCart > 0 && roomLeft < qty
   // The delivery time for the area picked in the delivery bar (Theme settings › Delivery bar),
   // instead of a fixed promise. "0 available" never shows for items sold while out of stock.
   const deliveryAreas = theme.design === 'market' && theme.delivery?.enabled !== false ? parseDeliveryAreas(theme.delivery?.areas) : []
@@ -202,7 +208,7 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
   const area = deliveryAreas.find(a => a.name === deliveryArea) || deliveryAreas[0]
   const deliveryLabel = area?.eta ? t('Delivery to {area}: {eta}', { area: area.name, eta: area.eta }) : ''
   const lowLeft = canSell && !isPreorder ? lowStockLeft({ threshold: lowStockThreshold, available, trackInventory, continueSelling: continueSellingWhenOutOfStock }) : 0
-  const stockLabel = !canSell ? t('Out of stock') : isPreorder ? t('Pre-order') : [lowLeft ? t('Only {n} left', { n: lowLeft }) : trackInventory && available > 0 ? t('{n} available', { n: available }) : t('In stock'), showTrustBadges ? '' : deliveryLabel].filter(Boolean).join(' · ')
+  const stockLabel = !canSell ? t('Out of stock') : isPreorder ? t('Pre-order') : [lowLeft ? t('Only {n} left', { n: lowLeft }) : trackInventory && available > 0 ? t('{n} available', { n: available }) : t('In stock'), inCart > 0 && stockLimited ? t('{n} in your cart', { n: inCart }) : '', showTrustBadges ? '' : deliveryLabel].filter(Boolean).join(' · ')
 
   const buildItem = () => ({
     productId: product.id,
@@ -221,8 +227,11 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
     setTimeout(() => setAdded(false), 1500)
   }
 
+  // Buy now checks out this product only: anything else in the cart stays there, unticked, for later.
   const buyNow = () => {
-    addItem(buildItem(), false)
+    const item = buildItem()
+    addItem(item, false)
+    selectOnly(keyOf(item))
     router.push(localePath('/checkout', lang))
   }
 
@@ -333,11 +342,12 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
               <div className="focalQty">
                 <button onClick={() => setQty(Math.max(1, qty - 1))} aria-label={t('Decrease quantity')}><Minus size={14} /></button>
                 <span>{qty}</span>
-                <button onClick={() => setQty(Math.min(99, qty + 1))} aria-label={t('Increase quantity')}><Plus size={14} /></button>
+                <button onClick={() => setQty(Math.min(stockLimited ? Math.max(1, roomLeft) : 99, qty + 1))} disabled={stockLimited && qty >= roomLeft} aria-label={t('Increase quantity')}><Plus size={14} /></button>
               </div>
             </div>
           )}
 
+          {cartFull && <p className="aliCartFull" role="status">{roomLeft > 0 ? t('You have {n} in your cart; {left} more can be added.', { n: inCart, left: roomLeft }) : t('You have {n} in your cart, all we have in stock.', { n: inCart })}</p>}
           <div className="aliBuyRow">
             {canSell ? <>
               <button className="focalButton aliBuyNow" onClick={buyNow} disabled={!purchaseAllowed} title={purchaseAllowed ? undefined : t('This quantity is not available')}>{isPreorder ? t('Pre-order now') : t('Buy now')}</button>
