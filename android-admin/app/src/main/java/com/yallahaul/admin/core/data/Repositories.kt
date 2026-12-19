@@ -299,6 +299,9 @@ class ContentRepository @Inject constructor(private val api: ApiService) {
     suspend fun chatHome() = apiCall { api.chatHome() }
     suspend fun chatMessages(channelId: String) = apiCall { api.chatMessages(channelId).messages }
     suspend fun chatAction(body: ChatAction) = apiCall { api.chatAction(body) }
+    suspend fun navigation() = apiCall { api.navigation() }
+    suspend fun saveNavigation(items: List<MenuItem>) = apiCall { api.saveNavigation(MenuBody(items)) }
+    suspend fun publishTheme() = apiCall { api.publishTheme() }
 }
 
 @Singleton

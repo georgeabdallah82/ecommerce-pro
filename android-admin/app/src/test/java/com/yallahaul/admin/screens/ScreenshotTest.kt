@@ -225,6 +225,11 @@ abstract class ScreenshotBase {
         launch { tab("more"); tap("Collections & bundles"); tap("Bundles"); shot("71-bundles") }
     }
 
+    @Test fun storeMenu() {
+        signIn()
+        launch { tab("more"); tap("Content"); tap("Store menu"); shot("72-store-menu") }
+    }
+
     @Test fun productEditor() {
         signIn()
         launch {

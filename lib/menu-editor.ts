@@ -193,6 +193,24 @@ export function describeMenuItem(item: MenuItem, collections: MenuCollection[], 
   return page ? `Page: ${page.label}` : url
 }
 
+// Things in a menu that will look wrong on the store, one line each (the web editor checks them live; the staff app's
+// menu endpoint sends them with the menu): no name, a picture with no image, a link with no address, a deleted
+// collection, and the link problems above.
+export function menuProblems(items: MenuItem[], collections: MenuCollection[], pages?: StorePage[]): { id: string; text: string }[] {
+  const collectionIds = new Set(collections.map(c => c.id))
+  const out: { id: string; text: string }[] = []
+  for (const item of items) {
+    if (!item.label.trim()) out.push({ id: item.id, text: 'Has no name, so customers see “Untitled”' })
+    if (isPicture(item) && !item.imageUrl) out.push({ id: item.id, text: 'Picture has no image and will not be saved' })
+    if (item.parentId && item.type === 'custom' && (!String(item.url || '').trim() || String(item.url).trim() === '#')) out.push({ id: item.id, text: 'Link has no address' })
+    if (item.type === 'collection' && item.resourceId && !collectionIds.has(item.resourceId)) out.push({ id: item.id, text: 'Points to a collection that was deleted' })
+    // A section that isn't there, /pages/…, or a page that is still a draft.
+    const link = item.type !== 'collection' ? linkProblem(item.url, pages) : null
+    if (link) out.push({ id: item.id, text: link })
+  }
+  return out
+}
+
 // Headings already used under the same parent, for the heading field's suggestions.
 export function headingsUnder(items: MenuItem[], parentId: string | null): string[] {
   const names: string[] = []

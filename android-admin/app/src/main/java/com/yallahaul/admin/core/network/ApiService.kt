@@ -186,6 +186,11 @@ interface ApiService {
     @GET("api/admin/customers/segments") suspend fun segments(): List<CustomerSegment>
     @POST("api/admin/customers/segments/{id}/recompute") suspend fun recomputeSegment(@Path("id") id: String): RecomputeResult
 
+    // Store menu
+    @GET("api/mobile/v1/navigation") suspend fun navigation(): NavigationState
+    @PUT("api/mobile/v1/navigation") suspend fun saveNavigation(@Body body: MenuBody): NavigationState
+    @POST("api/admin/theme/publish") suspend fun publishTheme(): JsonObject
+
     // Collections and bundles
     @GET("api/admin/collections") suspend fun collectionList(@Query("status") status: String, @Query("q") q: String?, @Query("take") take: Int = 200): CollectionList
     @GET("api/admin/collections/{id}") suspend fun collection(@Path("id") id: String): CollectionDetailResponse

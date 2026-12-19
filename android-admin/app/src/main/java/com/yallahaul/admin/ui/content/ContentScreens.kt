@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.automirrored.outlined.ForwardToInbox
 import androidx.compose.material.icons.outlined.PermMedia
 import androidx.compose.material.icons.outlined.QuestionAnswer
@@ -88,6 +89,7 @@ fun ContentHubScreen(user: AppUser, onBack: () -> Unit, open: (String) -> Unit) 
         if (user.can("content.view")) {
             add(E("Blog", "Write, publish and unpublish posts", Icons.AutoMirrored.Outlined.Article, Routes.BLOG))
             add(E("Pages", "About us, FAQ and other store pages", Icons.Outlined.Description, Routes.PAGES))
+            add(E("Store menu", "The links at the top of the store and their dropdowns", Icons.Outlined.Menu, Routes.NAVIGATION))
             add(E("Redirects", "Send an old address to a new one", Icons.AutoMirrored.Outlined.ForwardToInbox, Routes.REDIRECTS))
         }
         if (user.can("media.view")) add(E("Files", "Photos in the store's library", Icons.Outlined.PermMedia, Routes.MEDIA))
@@ -104,7 +106,7 @@ fun ContentHubScreen(user: AppUser, onBack: () -> Unit, open: (String) -> Unit) 
                     }
                 }
             }
-            item { ConstrainedColumn { MutedText("Menus, the theme and policies are edited on the website.") } }
+            item { ConstrainedColumn { MutedText("The theme and policies are edited on the website.") } }
         }
     }
 }

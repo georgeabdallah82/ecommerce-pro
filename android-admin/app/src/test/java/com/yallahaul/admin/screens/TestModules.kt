@@ -71,6 +71,7 @@ object FakeStore {
                         path == "/api/admin/reviews" && request.method == "GET" -> "reviews"
                         path.startsWith("/api/admin/collections/") && request.method == "GET" -> "collection"
                         path == "/api/mobile/v1/bundles" -> "bundles"
+                        path == "/api/mobile/v1/navigation" && request.method == "GET" -> "navigation"
                         path == "/api/mobile/v1/deliveries" -> "deliveries"
                         path == "/api/mobile/v1/drivers" -> "drivers"
                         path == "/api/mobile/v1/unfinished-checkouts" -> "unfinished-checkouts"

@@ -253,4 +253,15 @@ class ServerContractTest {
         assertTrue(b.items.any { it.variantId != null && it.name.contains(" — ") })
         assertEquals(b.items.map { BundleItem(it.productId, it.variantId, it.quantity) }, b.toRecord().items)
     }
+
+    @Test fun storeMenu() {
+        val nav = load("navigation", NavigationState.serializer())
+        assertTrue(nav.draft); assertEquals(3, nav.maxDepth); assertTrue(nav.links.any { it.path == "/shop" })
+        val shop = nav.items.first { it.id == "shop" }
+        assertEquals("تسوق", shop.labelAr)
+        val featured = nav.items.first { it.id == "nav-app-2" }
+        assertEquals("shop", featured.parentId); assertEquals("collection", featured.type); assertEquals("Popular", featured.group)
+        assertTrue(nav.collections.any { it.id == featured.resourceId })
+        assertTrue(nav.problems.single().text.contains("/pages/old"))
+    }
 }

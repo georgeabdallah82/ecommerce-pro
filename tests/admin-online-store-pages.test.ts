@@ -142,7 +142,9 @@ test('menu links: a page on the store by name, and links that would let visitors
   assert.match(menu, /<option value="page">A page on your store<\/option>/)
   assert.match(menu, /placeholder="\/about-us or https:\/\/…"/)
   assert.doesNotMatch(menu, /\/pages\/about-us/)
-  assert.match(menu, /const link = item\.type !== 'collection' \? linkProblem\(item\.url, pages\) : null/)
+  // The checks live in lib/menu-editor.ts menuProblems (shared with the staff app's menu endpoint); the editor uses them.
+  assert.match(menu, /menuProblems\(items, collections, pages\)/)
+  assert.match(readFileSync('lib/menu-editor.ts', 'utf8'), /const link = item\.type !== 'collection' \? linkProblem\(item\.url, pages\) : null/)
   assert.match(read('app/admin/online-store/navigation/page.tsx'), /db\.page\.findMany\(\{orderBy:\{title:'asc'\},select:\{title:true,handle:true,status:true\},take:500\}\)/)
 })
 

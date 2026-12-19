@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AlertTriangle, ArrowDown, ArrowUp, ChevronDown, ChevronRight, ChevronsUpDown, Copy, ExternalLink, ImagePlus, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
 import {
-  MAX_MENU_DEPTH, childrenOf, collectionFor, describeMenuItem, descendantIds, headingGroups, headingsUnder, isPicture, linkProblem, moveHeading, moveMenuItem, normalizeMenu,
-  pageLinks, removeMenuItem, renameHeading, siblingsOf, type MenuItem, type StorePage,
+  MAX_MENU_DEPTH, childrenOf, collectionFor, describeMenuItem, descendantIds, headingGroups, headingsUnder, isPicture, moveHeading, moveMenuItem, normalizeMenu,
+  menuProblems, pageLinks, removeMenuItem, renameHeading, siblingsOf, type MenuItem, type StorePage,
 } from '@/lib/menu-editor'
 import { useConfirm } from './admin-confirm'
 import styles from './admin-navigation-editor.module.css'
@@ -46,21 +46,8 @@ export default function NavigationEditorPro({ initial, collections, pages = [], 
   const roots = childrenOf(items, null)
   const links = items.filter(x => x.parentId).length
   const pictures = items.filter(isPicture).length
-  const collectionIds = useMemo(() => new Set(collections.map(c => c.id)), [collections])
-  // Things that will look wrong on the store. Checked live, so they clear as soon as they are fixed.
-  const problems = useMemo(() => {
-    const out: { id: string; text: string }[] = []
-    for (const item of items) {
-      if (!item.label.trim()) out.push({ id: item.id, text: 'Has no name, so customers see “Untitled”' })
-      if (isPicture(item) && !item.imageUrl) out.push({ id: item.id, text: 'Picture has no image and will not be saved' })
-      if (item.parentId && item.type === 'custom' && (!String(item.url || '').trim() || String(item.url).trim() === '#')) out.push({ id: item.id, text: 'Link has no address' })
-      if (item.type === 'collection' && item.resourceId && !collectionIds.has(item.resourceId)) out.push({ id: item.id, text: 'Points to a collection that was deleted' })
-      // A section that isn't there, /pages/…, or a page that is still a draft (lib/menu-editor.ts).
-      const link = item.type !== 'collection' ? linkProblem(item.url, pages) : null
-      if (link) out.push({ id: item.id, text: link })
-    }
-    return out
-  }, [items, collectionIds, pages])
+  // Things that will look wrong on the store (lib/menu-editor.ts). Checked live, so they clear as soon as they are fixed.
+  const problems = useMemo(() => menuProblems(items, collections, pages), [items, collections, pages])
 
   // Warn before leaving with unsaved changes, and save with Ctrl+S / Cmd+S.
   // Asks before leaving with unsaved changes: admin links, Back, reload (components/use-leave-guard.ts).

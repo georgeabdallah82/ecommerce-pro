@@ -75,3 +75,19 @@ data class ChatAction(
     val messageId: String? = null, val muted: Boolean? = null,
 )
 @Serializable data class ChatSent(val message: ChatMessage? = null, val channelId: String? = null)
+
+// The store's top menu (Admin > Online store > Navigation). One flat list; parentId makes the dropdowns.
+@Serializable
+data class MenuItem(
+    val id: String, val label: String = "", val labelAr: String? = null, val url: String? = null, val type: String = "custom",
+    val parentId: String? = null, val resourceId: String? = null, val group: String? = null, val imageUrl: String? = null,
+)
+@Serializable data class MenuCollection(val id: String, val name: String = "", val slug: String = "")
+@Serializable data class MenuLink(val path: String, val label: String = "", val custom: Boolean = false)
+@Serializable data class MenuProblem(val id: String, val text: String = "")
+@Serializable
+data class NavigationState(
+    val items: List<MenuItem> = emptyList(), val collections: List<MenuCollection> = emptyList(), val links: List<MenuLink> = emptyList(),
+    val problems: List<MenuProblem> = emptyList(), val draft: Boolean = false, val otherChanges: Boolean = false, val grouped: Boolean = true, val maxDepth: Int = 3,
+)
+@Serializable data class MenuBody(val items: List<MenuItem>)

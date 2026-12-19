@@ -80,6 +80,7 @@ object Routes {
     const val BLOG = "content/blog"
     const val PAGES = "content/pages"
     const val REDIRECTS = "content/redirects"
+    const val NAVIGATION = "content/navigation"
     const val MEDIA = "content/media"
     const val NOTICES = "team/notices"
     const val TEAM_CHAT = "team/chat"
@@ -191,6 +192,7 @@ fun AppNavHost(nav: NavHostController, user: AppUser, padding: PaddingValues, st
         composable(Routes.BLOG) { BlogScreen(user, back) }
         composable(Routes.PAGES) { PagesScreen(user, back) }
         composable(Routes.REDIRECTS) { RedirectsScreen(user, back) }
+        composable(Routes.NAVIGATION) { NavigationScreen(user, back) }
         composable(Routes.MEDIA) { MediaScreen(user, back) }
         composable(Routes.NOTICES) { NoticesScreen(user, back) }
         composable(Routes.TEAM_CHAT) { TeamChatListScreen(back, { open(Routes.chat(it)) }) }
