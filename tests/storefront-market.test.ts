@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { STOREFRONT_VERSION, parseDeliveryAreas, switchToMarket } from '@/lib/storefront-market'
@@ -41,6 +42,26 @@ describe('lib/storefront-market switchToMarket', () => {
     assert.equal(again.switched, false)
     assert.equal(again.theme.colors.primary, '#123456')
     assert.deepEqual(again.sections, [{ id: 'h', type: 'header' }])
+  })
+
+  it('always keeps an already switched store on the market design, changing nothing else', () => {
+    // A theme saved with another design (not offered by the admin; a hand-made request or an old version) used to show
+    // the market homepage sections without their styles: an invisible selected tab, arrows over the heading.
+    const first = switchToMarket(oldTheme, oldHome)
+    const other = { ...first.theme, design: 'classic', colors: { ...first.theme.colors, primary: '#123456' } }
+    const again = switchToMarket(other, [{ id: 'h', type: 'header' }])
+    assert.equal(again.switched, false)
+    assert.equal(again.theme.design, 'market')
+    assert.equal(again.theme.colors.primary, '#123456')
+    assert.deepEqual(again.sections, [{ id: 'h', type: 'header' }])
+    assert.equal(other.design, 'classic', 'the stored object is not changed in place')
+    assert.equal(switchToMarket({ ...first.theme, design: undefined }, []).theme.design, 'market')
+    // A market theme is returned as it is.
+    assert.equal(switchToMarket(first.theme, []).theme, first.theme)
+  })
+
+  it('the theme draft is always saved on the market design', () => {
+    assert.match(readFileSync('app/api/admin/theme/route.ts', 'utf8'), /const theme = \{ \.\.\.incomingTheme, design: 'market', editorTemplateKey: templateKey, editorTemplates: templates \}/)
   })
 })
 

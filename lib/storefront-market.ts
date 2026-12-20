@@ -97,9 +97,12 @@ const SITE_WIDE = new Set(['header', 'announcement', 'footer'])
 // Moves a theme (and its homepage sections) onto the market storefront, once. Brand name,
 // logos, social links, announcement messages, navigation and every non-home template are
 // kept; colours, fonts, buttons and the homepage content are replaced. Returns the input
-// untouched when the store has already been switched.
+// untouched when the store has already been switched, except that the design is always the market one: the homepage
+// sections only exist in market form (the defaults too), and on the older design they break (an invisible selected tab,
+// arrows over the hero heading, overlapping badges). The admin never offers another design; this also covers a theme
+// saved some other way, or restored from an old version.
 export function switchToMarket<T extends Record<string, any>>(theme: T, homeSections: any[]): { theme: T; sections: any[]; switched: boolean } {
-  if (Number(theme?.storefrontVersion || 0) >= STOREFRONT_VERSION) return { theme, sections: homeSections, switched: false }
+  if (Number(theme?.storefrontVersion || 0) >= STOREFRONT_VERSION) return { theme: isMarket(theme) ? theme : { ...theme, design: 'market' }, sections: homeSections, switched: false }
   const next: any = { ...theme }
   next.colors = { ...(theme.colors || {}), ...MARKET_COLORS }
   next.typography = { ...(theme.typography || {}), heading: 'dmSans', body: 'dmSans', headingWeight: '800', bodyWeight: '400' }

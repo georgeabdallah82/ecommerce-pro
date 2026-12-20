@@ -26,7 +26,8 @@ export async function PATCH(req: Request) {
     const activeSections = normalizeSections(Object.prototype.hasOwnProperty.call(incomingTemplates, templateKey) ? incomingTemplates[templateKey] : body.sections)
     const templates = normalizeTemplates({ ...incomingTemplates, [templateKey]: activeSections })
     if (!Object.prototype.hasOwnProperty.call(templates, 'Home page')) templates['Home page'] = normalizeSections(body.homeSections || defaultSections)
-    const theme = { ...incomingTheme, editorTemplateKey: templateKey, editorTemplates: templates }
+    // The store is always on the market design (lib/storefront-market.ts switchToMarket); never save another one.
+    const theme = { ...incomingTheme, design: 'market', editorTemplateKey: templateKey, editorTemplates: templates }
     const homeSections = templates['Home page']
     const navigationProvided = Array.isArray(body.navigation)
     const currentNavigation = navigationProvided ? body.navigation : parseSetting((await db.setting.findUnique({ where: { key: 'navigation.draft' } }))?.value, defaultNavigation)
