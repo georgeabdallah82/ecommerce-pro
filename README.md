@@ -1,174 +1,157 @@
-# Production-Ready E-commerce Foundation
+# Yalla Haul
 
-A full-stack Next.js + Prisma ecommerce platform with a clean storefront and an operations-focused Control Center. The brand stays configurable through environment settings.
+The code behind the Yalla Haul online store: the shop customers use, the admin the team runs it from, the
+shop till (POS), and the delivery drivers' page. One Next.js app serves all of them from one database. The
+team's Android app lives in [`android-admin/`](android-admin/README.md) and uses the same backend.
 
-## Included
+| Address | What it is |
+| --- | --- |
+| `yallahaul.com` | The store |
+| `admin.yallahaul.com` | The admin (`/admin`), when `ADMIN_HOST` is set |
+| `pos.yallahaul.com` | The shop till (`/pos`), when `POS_HOST` is set |
 
-### Storefront
-- Responsive homepage, shop and collections
-- Search, collection filtering and price sorting
-- Product pages with variants and stock visibility
-- LocalStorage cart with quantity management
-- Checkout with server-side revalidation
-- Cash on delivery, bank transfer, wallet and payment-provider abstraction
-- Coupon support
-- Shipping zones and rates
-- Tax setting
-- Customer accounts, saved addresses and order history
-- Wishlist
-- Verified-purchase review submission and moderation
+## What it does
 
-### Control Center
-- Dashboard with live KPIs and action queues
-- Product catalog and archive flow
-- Inventory, reservations and adjustment history
-- Orders, statuses, fulfillment and tracking
-- Customers
-- Staff users and role-based permissions
-- Collections
-- Coupons
-- Reviews moderation
-- Shipping zones/rates
-- Homepage content blocks
-- Media library plus local image upload endpoint
-- Reports
-- Settings
-- Audit log
+**Store** (English and Arabic, with right-to-left layout in Arabic)
+- Home page built from sections the team arranges in the theme editor; shop, collections, search with
+  suggestions, product pages with options and live stock.
+- Cart kept in the browser and checked against the server: prices, stock (including options that share one
+  stock count), and an estimate of free delivery that matches what checkout will charge.
+- Checkout with cash on delivery, card (Areeba), bank transfer and wallet; discount codes, gift cards, loyalty
+  coins, quantity deals, bundles, flash sales and free gifts. Prices, stock, delivery and tax are always
+  worked out again on the server.
+- Customer accounts, order history and tracking, wishlist, reviews and product questions, back-in-stock
+  alerts, web push notifications, newsletter, blog and custom pages, and a WhatsApp button.
+- An optional AI shopping assistant (Anthropic or Cloudflare Workers AI) in a chat window, which the team
+  can join to answer shoppers live.
 
-### Core engineering
-- Prisma schema with commerce entities
-- JWT session cookie authentication
-- bcrypt password hashing
-- Server-side role/permission enforcement
-- Zod checkout validation
-- Transactional checkout flow with inventory reservation
-- Audit logging for admin mutations
-- Payment-provider abstraction
-- Configurable brand, currency, locale and country
+**Admin**
+- Orders, returns, draft orders and invoices; products, collections, bundles, inventory, purchase orders,
+  transfers and suppliers; customers and segments.
+- Discounts, gift cards, marketing tools, push campaigns, reviews and questions.
+- Theme editor and menu editor (save a draft, then publish), pages, blog and media.
+- Shipping zones, tax, payments and store settings; reports and profit; staff, roles and permissions; activity
+  log, team chat, live chat with shoppers, live visitors and website status.
 
-## Local setup
+**Till (POS)**: registers and shifts, cash drawer counts, USD and LBP with the exchange rate locked per sale,
+receipts, returns and exchanges, manager approvals, and customers on account.
 
-Requires Node.js 22+ and a PostgreSQL database (production uses Neon; any local PostgreSQL works for development).
+**Drivers**: each driver gets a private link (`/driver/<token>`) listing their deliveries and the cash to
+collect.
 
-```powershell
+## How it is built
+
+- **App**: Next.js 16 (App Router) and React, written in TypeScript. This Next.js version differs from older
+  ones; see [AGENTS.md](AGENTS.md) before changing framework code.
+- **Hosting**: Cloudflare Workers through OpenNext (`@opennextjs/cloudflare`), with R2 for uploaded media,
+  a Durable Object for live chat, and Cron Triggers for scheduled jobs (`wrangler.jsonc`, `worker.ts`).
+- **Database**: PostgreSQL on Neon, through Prisma (`prisma/schema.prisma`, migrations in
+  `prisma/migrations`). The Worker connects with Prisma's Neon driver adapter using `NEON_DATABASE_URL`.
+- **Email** through Resend, **WhatsApp** messages and **Meta/Google** conversion events through their APIs,
+  **push** through Web Push (store) and Firebase Cloud Messaging (Android app).
+
+## Folders
+
+| Folder | What is in it |
+| --- | --- |
+| `app/` | Pages and API routes: the store, `admin/`, `pos/`, `driver/`, `api/` |
+| `components/` | React components for the store, admin and till |
+| `lib/` | Server and shared code: pricing, checkout, payments, inventory, auth, theme, messages |
+| `prisma/` | Database schema, migrations and the seed script |
+| `tests/` | Unit tests (`*.test.ts`) and database tests (`tests/db/*.dbtest.ts`) |
+| `scripts/` | Build checks, the backend audit, admin and migration helpers |
+| `docs/` | Notes on each piece of work: what changed, why, and how it was checked |
+| `android-admin/` | The Android staff app (Kotlin, Jetpack Compose) |
+| `shopify-theme/`, `shopify-import/` | A Shopify version of the store's theme and a product export, kept for a possible move; not used by the app |
+
+## Run it on your computer
+
+You need Node.js 22 or newer and a PostgreSQL database (any local PostgreSQL works).
+
+```bash
 npm ci
-Copy-Item .env.example .env   # then set DATABASE_URL to your PostgreSQL database
-npx prisma migrate deploy
-npx prisma generate
-npx tsx prisma/seed.ts
-npm run dev
+cp .env.example .env
 ```
 
-Open:
-- Storefront: http://localhost:3000
-- Control Center: http://localhost:3000/admin
-- Login: http://localhost:3000/account/login
-
-### Seed accounts
-
-Admin:
-- Email: `admin@example.com`
-- Password: value of `SEED_ADMIN_PASSWORD` (defaults to `ChangeMe123!`)
-
-Demo customer:
-- Email: `customer@example.com`
-- Password: `Customer123!`
-
-### Configuration
-
-Set these in `.env` before deployment:
+In `.env`, set at least:
 
 ```env
-DATABASE_URL="postgresql://USER:PASSWORD@HOST/DATABASE"
-AUTH_SECRET="replace-with-a-long-random-secret-at-least-32-characters"
-NEXT_PUBLIC_BRAND_NAME="Your Brand"
-NEXT_PUBLIC_CURRENCY="USD"
-NEXT_PUBLIC_COUNTRY="Lebanon"
-NEXT_PUBLIC_LOCALE="en-US"
-NEXT_PUBLIC_WHATSAPP_NUMBER=""
-NEXT_PUBLIC_SUPPORT_EMAIL=""
-NEXT_PUBLIC_BUSINESS_ADDRESS=""
-SEED_ADMIN_PASSWORD="ChangeMe123!"
-PAYMENT_PROVIDER="manual"
+DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/DATABASE"
+AUTH_SECRET="a long random value, 32 characters or more"
 ```
 
-## Production notes
+Then create the tables, add the starter data and start the app:
 
-The application includes a payment-provider adapter and manual payment methods, but a live card gateway still needs the merchant credentials and webhook configuration for the provider you choose. Production media uploads use the Cloudflare R2 binding configured in `wrangler.jsonc`; local development falls back to `public/uploads`.
-
-The production runtime is Cloudflare Workers with a Neon PostgreSQL database, reached through Prisma's Neon driver adapter (`NEON_DATABASE_URL`, uploaded with each deploy from the GitHub secret of the same name). See [PRODUCTION-OPS.md](PRODUCTION-OPS.md) for the complete required secrets, scheduled worker, rollout, and smoke-test procedure.
-
-## Verification
-
-The production CI pipeline installs dependencies, generates the Prisma client, runs TypeScript checks, unit tests and the backend audit, then builds and deploys the Cloudflare Worker after a successful merge to `main`.
-
-Recommended verification after install:
-
-```powershell
-npm ci
-Copy-Item .env.example .env
-npm run db:push
-npm run db:ensure-admin
-npm run typecheck
-npm test
-npm run backend:audit
-npm run build:cloudflare
+```bash
+npm run db:deploy        # applies the migrations
+npx tsx prisma/seed.ts   # starter products, settings and two accounts
 npm run dev
 ```
 
-## Shopify-style v3 refinement
+- Store: http://localhost:3000
+- Admin: http://localhost:3000/admin
+- Sign in: http://localhost:3000/account/login
 
-This revision adds a visual Theme Studio and a full product editor designed around the same core workflows found in modern Shopify admin without copying Shopify source or assets.
+The seed creates two accounts:
 
-### Theme Studio
-- Visual section tree with reorder, visibility, template preview, desktop/mobile preview modes
-- Global brand identity: name, logo, favicon
-- Colors, typography, max width, section spacing, card/button radius
-- Header layout, sticky header, search/account/cart controls
-- Announcement bar
-- Hero, featured products, collection list, rich text, newsletter sections
-- Navigation editor with custom links and collection links, plus nested dropdown parents
-- Theme configuration stored in the database and rendered by the storefront
+| Account | Email | Password |
+| --- | --- | --- |
+| Owner (full admin) | `admin@example.com` | the value of `SEED_ADMIN_PASSWORD`, or `ChangeMe123!` if it is not set |
+| Customer | `customer@example.com` | `Customer123!` |
 
-### Product editor
-- Shopify-style multi-tab editor: General, Inventory, Shipping, Variants, Metafields, Search & SEO
-- Title/description, media gallery and alt text
-- Vendor/brand, product type, status, tags
-- Price, compare-at price and cost/margin
-- SKU, barcode, inventory tracking, reservations and locations
-- Physical product, tax, gift card, shipping weight, template
-- Up to three option dimensions in the editor and editable variants
-- Custom metafield definitions and product metafield values
-- Search title, description, SEO image, handle/URL
-- Publishing channel controls and preview
+Card payments, email, WhatsApp, push and the assistant stay off until their keys are set; the store works
+without them (cash on delivery and bank transfer need no keys).
 
-### Admin operations
-- Dedicated Online Store hub
-- Navigation management
-- Stronger Settings center with store details, payments, checkout, localization, notifications, security and custom data
-- Order detail view with items, financial summary, timeline, fulfillment, tracking, payment and customer information
-- Product list with status, inventory and quick access to the full editor
+## Settings
 
-## v6 Theme Editor enhancements
-- Shopify-style image banner media editor with desktop/mobile images, focal point, fit, overlay, content positioning, and live preview.
-- Announcement bar can be positioned above or below the header and configured from Theme Studio.
+Every setting the app reads is listed in [`.env.example`](.env.example), with a note on what each optional
+one is for. The main ones:
 
-## Theme Studio Pro v7
+| Setting | What it is for |
+| --- | --- |
+| `DATABASE_URL` | The database, for Prisma commands and local development |
+| `NEON_DATABASE_URL` | The database the Worker uses in production |
+| `AUTH_SECRET` | Signs sign-in sessions and other tokens; use a long random value |
+| `CRON_SECRET` | Protects the scheduled-job endpoints |
+| `NEXT_PUBLIC_SITE_URL`, `APP_URL` | The store's address, used in links in emails and messages |
+| `ADMIN_HOST`, `POS_HOST` | Serve the admin and the till on their own addresses |
+| `AREEBA_WEBHOOK_SECRET` | Checks that card payment notifications really come from Areeba |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Sending email |
+| `VAPID_*`, `FCM_SERVICE_ACCOUNT_JSON` | Push notifications for the store and for the Android app |
+| `DATA_ENCRYPTION_KEY` | Encrypts keys stored in the database; read PRODUCTION-OPS.md before setting or changing it |
 
-This version replaces the previous theme editor with a hardened, Shopify-style editing workspace focused on reliability and no-code control.
+Most store settings (payment methods, delivery, tax, emails, theme) are not environment variables: the team
+changes them in the admin, and they are saved in the database.
 
-Highlights:
-- Stable draft snapshot history with 50-step undo/redo.
-- Debounced autosave after edits, plus explicit Save and Preview actions.
-- Separate Content / Design / Motion inspector tabs.
-- Section tree with add, hide/show, reorder, duplicate, and delete.
-- Template switcher for Home, Product, Collection, Cart, Pages, Blog and catalog templates.
-- Global theme system for brand, colors, typography, layout, buttons, cards and motion.
-- Premium live canvas with desktop/tablet/mobile previews and section selection overlays.
-- Banner media studio with desktop/mobile art direction, media library, focal-point controls and fit settings.
-- Defensive media loading with graceful empty/error states.
-- No side-effect fetching during render; media is loaded in `useEffect`.
-- No nested interactive controls inside preview section wrappers.
-- Responsive studio layout that collapses cleanly on narrower screens.
+## Checks
 
-Theme Studio: `http://localhost:3000/admin/online-store/theme-editor`
+```bash
+npm run lint             # oxlint
+npm run typecheck        # TypeScript
+npm test                 # unit tests, no database needed
+npm run test:db          # database tests; needs a throwaway PostgreSQL in NEON_DATABASE_URL or DATABASE_URL
+npm run backend:audit    # every admin API route that changes data must check permissions, plus payment and checkout rules
+npm run build:cloudflare # the production build
+```
+
+Run the database tests only against a throwaway database, never production.
+
+## Deployment
+
+Every push to `main` runs the GitHub Actions workflow in `.github/workflows/ci.yml`:
+
+1. **quality**: lint, type check, unit tests, backend audit, dependency audit and the Cloudflare build;
+2. **PostgreSQL staging**: applies the migrations, seeds the starter store and runs the database tests on a
+   temporary PostgreSQL;
+3. **Deploy to Cloudflare Workers**: applies new database migrations to Neon, then deploys the Worker.
+
+Scheduled jobs run from the Worker's Cron Triggers: a daily morning summary and reminders, and every 15
+minutes order alerts plus hourly clean-up (expired stock reservations, refund checks, retrying failed emails
+and webhooks). Other GitHub workflows back up the database every night, test restoring a backup every month,
+check Neon usage daily, and report on Cloudflare when run by hand.
+
+More detail:
+- [PRODUCTION-OPS.md](PRODUCTION-OPS.md): secrets, scheduled jobs, payments, email, push, inventory rules,
+  and what to check after a release.
+- [CLOUDFLARE-DEPLOY.md](CLOUDFLARE-DEPLOY.md): Worker settings and deploying by hand.
+- [android-admin/README.md](android-admin/README.md): building, signing and installing the Android app.
