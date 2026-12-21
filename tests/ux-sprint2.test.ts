@@ -24,7 +24,7 @@ test('checkout: the form comes first in the page, the order summary follows it, 
 test('the delivery area is one chip: in the header row on computers, at the start of the search bar on phones, and never its own row', () => {
   const nav = read('components/store-nav-fixed.tsx')
   assert.match(nav, /<DeliveryBar theme=\{theme\} variant="header" \/>/)
-  assert.match(nav, /<div className="aliNavSearchBar">\n\s*\{market && <DeliveryBar theme=\{theme\} variant="search" \/>\}/)
+  assert.match(nav, /<div className="aliNavSearchBar">\n\s*<DeliveryBar theme=\{theme\} variant="search" \/>/)
   assert.doesNotMatch(nav, /\{market && <DeliveryBar theme=\{theme\} \/>\}/)
   const chrome = read('components/market-chrome.tsx')
   assert.match(chrome, /className=\{`mkDeliveryChip mkDeliveryChip--\$\{variant\}`\}/)

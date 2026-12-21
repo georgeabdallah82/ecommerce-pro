@@ -14,7 +14,7 @@ export function freeDeliveryFrom(rate: ShippingQuote | null): number | null {
 
 // The store's first delivery area (Theme settings > Delivery bar), which the product page assumes until one is picked.
 export function firstDeliveryArea(theme: any): string {
-  if (theme?.design !== 'market' || theme?.delivery?.enabled === false) return ''
+  if (theme?.delivery?.enabled === false) return ''
   return parseDeliveryAreas(theme?.delivery?.areas)[0]?.name || ''
 }
 

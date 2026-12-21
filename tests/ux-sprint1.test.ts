@@ -65,8 +65,8 @@ test('the slide dots keep their look, and each dot has a 44 px button', () => {
 test('the shop page is one main landmark, with its heading first', () => {
   const shop = read('components/aliexpress-shop.tsx')
   const main = shop.indexOf('<main className="focalStorefront aliShopPage">')
-  // Market stores show the title (tests/storefront-uplift.test.ts); the classic design keeps it for screen readers.
-  const heading = shop.indexOf("<h1 className={market ? 'aliContainer aliShopTitle' : 'srOnly'}>")
+  // A visible title (tests/storefront-uplift.test.ts).
+  const heading = shop.indexOf('<h1 className="aliContainer aliShopTitle">')
   assert.ok(main !== -1 && main < heading && heading < shop.indexOf('<aside'), 'the heading sits inside the main landmark, before the sidebar')
   assert.match(shop, /<div className="aliShopMain">/)
   assert.doesNotMatch(shop, /<main className="aliShopMain">/)
@@ -85,8 +85,9 @@ test('the signed-in account link names the visible "Hi, name" text, and product 
 
 test('the cart badge is drawn by CSS, so the button name is the only name text', () => {
   const nav = read('components/store-nav-fixed.tsx')
-  // The header's badge also takes "isBumped" when something is added (tests/home-redesign.test.ts).
-  assert.equal((nav.match(/className=(?:"focalCartCount"|\{bump \? 'focalCartCount isBumped' : 'focalCartCount'\}) aria-hidden="true" data-count=\{/g) || []).length, 2)
+  // The header's badge also takes "isBumped" when something is added (tests/home-redesign.test.ts). The older design's
+  // phone menu had a second one; it was removed with that design.
+  assert.equal((nav.match(/className=(?:"focalCartCount"|\{bump \? 'focalCartCount isBumped' : 'focalCartCount'\}) aria-hidden="true" data-count=\{/g) || []).length, 1)
   assert.doesNotMatch(nav, /focalCartCount" aria-hidden="true">\{/)
   assert.match(nav, /\.focalCartCount::before\{content:attr\(data-count\)\}/)
   assert.match(nav, /aria-label=\{t\('Cart with \{count\}', \{ count: plural\(count, 'item'\) \}\)\}/)

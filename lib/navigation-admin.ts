@@ -1,6 +1,5 @@
 import { db } from '@/lib/prisma'
 import { defaultNavigation, getThemeEditorState } from '@/lib/theme'
-import { isMarket } from '@/lib/storefront-market'
 import { MAX_MENU_DEPTH, depthOf, menuProblems, normalizeMenu, pageLinks, type MenuItem } from '@/lib/menu-editor'
 
 // The store's top menu for the staff app (app/api/mobile/v1/navigation): the same list Admin > Online store >
@@ -27,7 +26,8 @@ export async function navigationForApp() {
     problems: menuProblems(items, collections, pages),
     draft: state.draft,
     otherChanges: Boolean(otherChanges),
-    grouped: !isMarket(state.theme),
+    // The staff app (android-admin) still reads this: the store's dropdown has no headings or picture tiles.
+    grouped: false,
     maxDepth: MAX_MENU_DEPTH,
   }
 }

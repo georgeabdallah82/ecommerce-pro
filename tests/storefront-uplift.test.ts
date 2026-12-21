@@ -57,8 +57,7 @@ test('the phone menu and the photo zoom lock the page itself, which keeps the he
 
 test('shop: a visible title on market stores, a small "Collections" label, and the count beside the sort menu', () => {
   const shop = read('components/aliexpress-shop.tsx')
-  assert.match(shop, /const market = theme\.design === 'market'/)
-  assert.match(shop, /<h1 className=\{market \? 'aliContainer aliShopTitle' : 'srOnly'\}>/)
+  assert.match(shop, /<h1 className="aliContainer aliShopTitle">/)
   const sheet = css()
   assert.match(sheet, /@media \(min-width: 901px\) \{\n  html body\.mk \.aliShopCollections h2 \{ margin: 0 0 10px; font-family: inherit; font-size: 13px;/)
   assert.match(sheet, /html body\.mk \.aliShopMain > \.aliResultCount \{ grid-column: 1; grid-row: 1; margin: 0; \}/)

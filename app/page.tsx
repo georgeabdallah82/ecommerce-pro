@@ -58,7 +58,7 @@ export default async function Home(){
     {/* Returning shoppers only (signed in, ordered before): their recent products, one tap from the cart. */}
     <HomeOrderAgain currency={theme.currency||'USD'}/>
     <StorefrontSections theme={theme} sections={sections} products={products} collections={collections}/>
-    {theme.design==='market'&&<ScrollReveal/>}
+    <ScrollReveal/>
     {trustItems.length>0&&(
       <section className="aliTrustStrip">
         <div className="aliContainer aliTrustRow">

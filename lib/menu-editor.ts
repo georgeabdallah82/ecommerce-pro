@@ -1,11 +1,8 @@
 // The store menu as Admin > Online Store > Navigation edits it: a flat list where each item names
 // its parent (null for the top row of the menu). The order of the list is the order on the store.
-// How a top-level item's dropdown shows its links depends on the store design:
-// - "grouped" (components/store-nav-fixed.tsx, DeptContent): pictures (imageUrl) as a row of tiles
-//   first, then the links with a heading (group), heading by heading in the order each heading
-//   first appears, then the links without one;
-// - the Deals Market design (components/market-chrome.tsx): every link in list order, a picture
-//   being a small image next to its link, and no headings.
+// The store's dropdown (components/market-chrome.tsx) shows every link in list order, a picture being a small image
+// next to its link. (An older design grouped links under headings, with pictures as tiles; it has been removed, and a
+// saved item's `group` is no longer shown.)
 // Pure functions, so the editor (components/navigation-editor-pro.tsx) and the tests share them.
 
 // labelAr: the item's name on the Arabic version of the store (lib/i18n.ts), optional.
@@ -58,65 +55,17 @@ export function depthOf(items: MenuItem[], id: string): number {
 // A picture tile: has an imageUrl field, even while its picture isn't chosen yet ('').
 export const isPicture = (item: MenuItem) => item.imageUrl != null
 
-const headingOf = (item: MenuItem) => item.group?.trim() || ''
-
-// Whether the store groups this item's links under headings: only a top-level item's dropdown does.
-const groupsByHeading = (items: MenuItem[], parentId: string | null) =>
-  parentId != null && items.some(item => item.id === parentId && !item.parentId)
-
-// The items that ↑ / ↓ moves an item among, i.e. the ones it is shown next to on the store: same
-// parent, and with the grouped design, pictures only among pictures (they show as their own row
-// above the links) and, in a dropdown, links only among the links under the same heading.
-export function siblingsOf(items: MenuItem[], item: MenuItem, grouped = true): MenuItem[] {
-  const parentId = item.parentId ?? null
-  if (!grouped) return childrenOf(items, parentId)
-  const byHeading = groupsByHeading(items, parentId) && !isPicture(item)
-  return childrenOf(items, parentId).filter(other => isPicture(other) === isPicture(item) && (!byHeading || headingOf(other) === headingOf(item)))
-}
-
-// A dropdown's links the way the store shows them: each heading with its links, then the rest.
-export function headingGroups(items: MenuItem[], parentId: string): { groups: { name: string; items: MenuItem[] }[]; ungrouped: MenuItem[] } {
-  const groups: { name: string; items: MenuItem[] }[] = []
-  const ungrouped: MenuItem[] = []
-  for (const child of childrenOf(items, parentId)) {
-    if (isPicture(child)) continue
-    const name = headingOf(child)
-    if (!name) { ungrouped.push(child); continue }
-    let group = groups.find(g => g.name === name)
-    if (!group) groups.push(group = { name, items: [] })
-    group.items.push(child)
-  }
-  return { groups, ungrouped }
-}
-
-// Moves a whole heading (with its links) before or after the heading next to it. A heading's place
-// on the store is where its first link is in the list, so the links that have a heading are put
-// back into the same slots, heading by heading in the new order.
-export function moveHeading(items: MenuItem[], parentId: string, name: string, direction: -1 | 1): MenuItem[] {
-  const { groups } = headingGroups(items, parentId)
-  const index = groups.findIndex(g => g.name === name)
-  const other = index + direction
-  if (index < 0 || other < 0 || other >= groups.length) return items
-  const order = groups.slice()
-  ;[order[index], order[other]] = [order[other], order[index]]
-  const queue = order.flatMap(g => g.items)
-  const ids = new Set(queue.map(item => item.id))
-  let next = 0
-  return items.map(item => (ids.has(item.id) ? queue[next++] : item))
-}
-
-// Renames a heading on all the links under it (an empty name takes their heading away).
-export function renameHeading(items: MenuItem[], parentId: string, from: string, to: string): MenuItem[] {
-  const name = to.trim()
-  return items.map(item => ((item.parentId ?? null) === parentId && !isPicture(item) && headingOf(item) === from ? { ...item, group: name || null } : item))
+// The items that ↑ / ↓ moves an item among, i.e. the ones it is shown next to on the store: same parent.
+export function siblingsOf(items: MenuItem[], item: MenuItem): MenuItem[] {
+  return childrenOf(items, item.parentId ?? null)
 }
 
 // Swaps the item with the one before (-1) or after (+1) it. The list's order is the store's order,
 // so swapping their places in the list is all it takes.
-export function moveMenuItem(items: MenuItem[], id: string, direction: -1 | 1, grouped = true): MenuItem[] {
+export function moveMenuItem(items: MenuItem[], id: string, direction: -1 | 1): MenuItem[] {
   const item = items.find(x => x.id === id)
   if (!item) return items
-  const siblings = siblingsOf(items, item, grouped)
+  const siblings = siblingsOf(items, item)
   const index = siblings.findIndex(x => x.id === id)
   const other = siblings[index + direction]
   if (!other) return items
@@ -209,14 +158,4 @@ export function menuProblems(items: MenuItem[], collections: MenuCollection[], p
     if (link) out.push({ id: item.id, text: link })
   }
   return out
-}
-
-// Headings already used under the same parent, for the heading field's suggestions.
-export function headingsUnder(items: MenuItem[], parentId: string | null): string[] {
-  const names: string[] = []
-  for (const child of childrenOf(items, parentId)) {
-    const name = child.group?.trim()
-    if (name && !names.includes(name)) names.push(name)
-  }
-  return names
 }

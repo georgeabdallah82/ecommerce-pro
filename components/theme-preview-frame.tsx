@@ -141,7 +141,7 @@ export default function ThemePreviewFrame() {
       if (value === undefined) return
       root.style.setProperty(key, String(value))
     })
-    document.body.classList.toggle('mk', state.theme.design === 'market')
+    document.body.classList.add('mk')
   }, [state?.theme])
 
   // Every visible section renders exactly one top-level node inside the StorefrontSections

@@ -92,29 +92,6 @@
 
 .children { margin-left: 22px; padding-left: 14px; border-left: 2px solid var(--admin-border-soft); display: grid; gap: 8px; }
 /* A heading inside a dropdown, with the links under it. */
-.group { display: grid; gap: 8px; padding: 8px; border-radius: 14px; background: var(--admin-border-soft); }
-.groupHead { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 2px 2px 2px 0; }
-.groupHeadPlain { min-height: 0; padding: 4px 4px 0; }
-.groupHead > .arrows button { background: var(--admin-surface); }
-.group .row { background: var(--admin-surface); }
-.groupTitle { flex: 1 1 auto; min-width: 0; display: grid; gap: 1px; padding-left: 4px; }
-.groupTitle small { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--admin-muted); }
-.groupTitle strong { font-size: 15px; color: var(--admin-ink); overflow-wrap: anywhere; }
-.rename { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.rename input {
-  flex: 1 1 180px;
-  min-width: 0;
-  height: 42px;
-  padding: 0 12px;
-  border: 1px solid var(--admin-border);
-  border-radius: 10px;
-  background: var(--admin-surface);
-  color: var(--admin-ink);
-  font: inherit;
-  font-size: 15px;
-}
-.rename input:focus { outline: 0; border-color: var(--admin-accent); box-shadow: 0 0 0 3px var(--admin-focus, var(--admin-accent-soft)); }
-.group .addChild { background: var(--admin-surface); }
 
 .childEmpty { margin: 4px 0; font-size: 13px; color: var(--admin-muted); }
 .addRow { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -163,7 +140,6 @@
 }
 .field input:focus, .field select:focus { outline: 0; border-color: var(--admin-accent); box-shadow: 0 0 0 3px var(--admin-focus, var(--admin-accent-soft)); }
 .field small, .hint { font-size: 12.5px; font-weight: 500; line-height: 1.5; color: var(--admin-muted); margin: 0; }
-.more { justify-self: start; padding: 0; border: 0; background: none; color: var(--admin-ink-soft); font: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .formActions { display: flex; flex-wrap: wrap; gap: 8px; }
 .formActions > button { min-width: 110px; justify-content: center; }
 

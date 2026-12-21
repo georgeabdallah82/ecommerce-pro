@@ -7,8 +7,9 @@ import { readFileSync } from 'node:fs'
 
 const read = (path: string) => readFileSync(path, 'utf8')
 const source = read('components/storefront-sections.tsx')
-const start = source.indexOf("if(theme.design==='market'){")
-const marketCard = source.slice(start, source.indexOf('\n  return (', start))
+// The card's markup: from its settings to the end of its return (the only card since the older design was removed).
+const start = source.indexOf("  const card=theme.productCardMarket||{};")
+const marketCard = source.slice(start, source.indexOf('\nexport function CollectionCard', start))
 
 test('the market card is not a link; its name is', () => {
   assert.notEqual(start, -1)

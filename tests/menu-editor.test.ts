@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  childrenOf, collectionFor, depthOf, describeMenuItem, headingGroups, headingsUnder, moveHeading, moveMenuItem, normalizeMenu, removeMenuItem, renameHeading,
+  childrenOf, collectionFor, depthOf, describeMenuItem, moveMenuItem, normalizeMenu, removeMenuItem,
   type MenuItem,
 } from '../lib/menu-editor'
 
@@ -32,31 +32,7 @@ test('the first item cannot go up and the last cannot go down', () => {
   assert.equal(moveMenuItem(menu, 'missing', 1), menu)
 })
 
-test('in a dropdown, links move among the links under the same heading, and pictures among pictures', () => {
-  const kitchen: MenuItem[] = [
-    { id: 'kitchen', label: 'Kitchenware', url: '#', parentId: null },
-    { id: 'cups', label: 'Cups', parentId: 'kitchen', group: 'Drink' },
-    { id: 'tile1', label: 'New in', parentId: 'kitchen', imageUrl: '/a.jpg' },
-    { id: 'plates', label: 'Plates', parentId: 'kitchen' },
-    { id: 'jugs', label: 'Jugs', parentId: 'kitchen', group: 'Drink ' },
-    { id: 'tile2', label: 'Sale', parentId: 'kitchen', imageUrl: '/b.jpg' },
-    { id: 'bowls', label: 'Bowls', parentId: 'kitchen' },
-  ]
-  const under = (items: MenuItem[]) => ids(childrenOf(items, 'kitchen'))
-  // Cups' neighbour is Jugs (same heading), not the picture or Plates between them in the list.
-  assert.deepEqual(under(moveMenuItem(kitchen, 'cups', 1)), ['jugs', 'tile1', 'plates', 'cups', 'tile2', 'bowls'])
-  assert.deepEqual(under(moveMenuItem(kitchen, 'bowls', -1)), ['cups', 'tile1', 'bowls', 'jugs', 'tile2', 'plates'])
-  assert.deepEqual(under(moveMenuItem(kitchen, 'tile2', -1)), ['cups', 'tile2', 'plates', 'jugs', 'tile1', 'bowls'])
-  // Plates is the first link without a heading, Jugs the last one under Drink.
-  assert.equal(moveMenuItem(kitchen, 'plates', -1), kitchen)
-  assert.equal(moveMenuItem(kitchen, 'jugs', 1), kitchen)
-  // Below a dropdown link the store ignores headings, so neither does ↑ / ↓.
-  const deeper: MenuItem[] = [...kitchen, { id: 'mugs', label: 'Mugs', parentId: 'cups', group: 'A' }, { id: 'glasses', label: 'Glasses', parentId: 'cups' }]
-  assert.deepEqual(ids(childrenOf(moveMenuItem(deeper, 'glasses', -1), 'cups')), ['glasses', 'mugs'])
-  assert.equal(moveMenuItem(menu, 'mugs', -1), menu, 'Mugs is the only link under Cups')
-})
-
-test('with the Deals Market design, links move in plain list order, headings and pictures included', () => {
+test('links move in plain list order, as the store shows them, whatever their heading or picture', () => {
   const kitchen: MenuItem[] = [
     { id: 'kitchen', label: 'Kitchenware', url: '#', parentId: null },
     { id: 'cups', label: 'Cups', parentId: 'kitchen', group: 'Drink' },
@@ -64,34 +40,9 @@ test('with the Deals Market design, links move in plain list order, headings and
     { id: 'plates', label: 'Plates', parentId: 'kitchen' },
   ]
   const under = (items: MenuItem[]) => ids(childrenOf(items, 'kitchen'))
-  assert.deepEqual(under(moveMenuItem(kitchen, 'cups', 1, false)), ['tile', 'cups', 'plates'])
-  assert.deepEqual(under(moveMenuItem(kitchen, 'plates', -1, false)), ['cups', 'plates', 'tile'])
-  assert.equal(moveMenuItem(kitchen, 'cups', -1, false), kitchen)
-})
-
-test('a dropdown is listed heading by heading, like the store shows it', () => {
-  const items: MenuItem[] = [
-    { id: 'kitchen', label: 'Kitchenware', parentId: null },
-    { id: 'plates', label: 'Plates', parentId: 'kitchen' },
-    { id: 'cups', label: 'Cups', parentId: 'kitchen', group: 'Drink' },
-    { id: 'tile', label: 'Tile', parentId: 'kitchen', imageUrl: '/a.jpg', group: 'Drink' },
-    { id: 'pans', label: 'Pans', parentId: 'kitchen', group: 'Cook' },
-    { id: 'jugs', label: 'Jugs', parentId: 'kitchen', group: ' Drink' },
-  ]
-  const { groups, ungrouped } = headingGroups(items, 'kitchen')
-  assert.deepEqual(groups.map(g => [g.name, ids(g.items)]), [['Drink', ['cups', 'jugs']], ['Cook', ['pans']]])
-  assert.deepEqual(ids(ungrouped), ['plates'])
-
-  // Moving Cook up puts its links before Drink's, without touching the others' places.
-  const moved = moveHeading(items, 'kitchen', 'Cook', -1)
-  assert.deepEqual(headingGroups(moved, 'kitchen').groups.map(g => [g.name, ids(g.items)]), [['Cook', ['pans']], ['Drink', ['cups', 'jugs']]])
-  assert.deepEqual(ids(moved), ['kitchen', 'plates', 'pans', 'tile', 'cups', 'jugs'])
-  assert.equal(moveHeading(items, 'kitchen', 'Drink', -1), items)
-  assert.equal(moveHeading(items, 'kitchen', 'Cook', 1), items)
-  assert.equal(moveHeading(items, 'kitchen', 'Missing', 1), items)
-
-  const renamed = renameHeading(items, 'kitchen', 'Drink', '  Drinks ')
-  assert.deepEqual(renamed.map(x => x.group ?? null), [null, null, 'Drinks', 'Drink', 'Cook', 'Drinks'], 'the picture keeps its own field')
+  assert.deepEqual(under(moveMenuItem(kitchen, 'cups', 1)), ['tile', 'cups', 'plates'])
+  assert.deepEqual(under(moveMenuItem(kitchen, 'plates', -1)), ['cups', 'plates', 'tile'])
+  assert.equal(moveMenuItem(kitchen, 'cups', -1), kitchen)
 })
 
 test('deleting an item deletes the links under it, and nothing else', () => {
@@ -132,10 +83,4 @@ test('the collection picker shows the collection a link points to', () => {
   assert.equal(collectionFor({ id: 'x', label: 'X', resourceId: 'c1', url: '/collections/home-goods' }, collections)?.id, 'c1')
   assert.equal(collectionFor({ id: 'x', label: 'X', resourceId: null, url: '/collections/home-goods' }, collections)?.id, 'c2')
   assert.equal(collectionFor({ id: 'x', label: 'X', resourceId: null, url: '/collections/home-goods-2' }, collections), undefined)
-})
-
-test('heading suggestions come from the headings already used under the same item', () => {
-  const items = [...menu, { id: 'bowls', label: 'Bowls', parentId: 'kitchen', group: ' Eat ' }, { id: 'jugs', label: 'Jugs', parentId: 'kitchen', group: 'Drink' }]
-  assert.deepEqual(headingsUnder(items, 'kitchen'), ['Drink', 'Eat'])
-  assert.deepEqual(headingsUnder(items, null), [])
 })

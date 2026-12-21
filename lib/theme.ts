@@ -7,7 +7,7 @@ import {normalizeNavUrl} from '@/lib/links'
 import {parseJson} from '@/lib/utils'
 import {defaultTheme,defaultSections,defaultNavigation} from './theme-defaults'
 import { setThemeTemplates } from '@/lib/theme-templates'
-import { switchToMarket, isMarket, MARKET_COLORS } from '@/lib/storefront-market'
+import { switchToMarket, MARKET_COLORS } from '@/lib/storefront-market'
 import { siteHeaderSections } from '@/lib/site-header'
 export type ThemeConfig=typeof defaultTheme
 export {defaultTheme,defaultSections,defaultNavigation}
@@ -40,15 +40,6 @@ function normalizeSections(raw:any, fallback:any[]){
 // but any install whose theme.sections predates these types just won't have
 // them -- append the missing ones from defaultSections so they show up as
 // real, editable rows instead of requiring the admin to know to add them.
-function ensureHomeExtras(list:any[]):any[]{
-  const extraTypes=['category_strip','flash_deals','new_arrivals','best_sellers']
-  const have=new Set(list.map((s:any)=>s.type))
-  const missing=extraTypes.filter(t=>!have.has(t))
-  if(!missing.length) return list
-  const extras=missing.map(t=>defaultSections.find(s=>s.type===t)).filter(Boolean)
-  return [...list,...extras]
-}
-
 function headerFirst(list:any[]){
   const normalized=normalizeSections(list,[])
   const headers=normalized.filter((s:any)=>s.type==='header')
@@ -137,7 +128,7 @@ export function resolveStoredTheme(themeValue:string|null|undefined,sectionsValu
   // saves it); the market homepage never gets the old AliExpress rows appended back.
   const switched=switchToMarket(merged,storedSections)
   const theme:any=updatePresetAccent(switched.theme)
-  const sections=isMarket(theme)?normalizeSections(switched.sections,[]):ensureHomeExtras(storedSections)
+  const sections=normalizeSections(switched.sections,[])
 
   const editorTemplates=(theme.editorTemplates&&typeof theme.editorTemplates==='object')?structuredClone(theme.editorTemplates):{}
   editorTemplates['Home page']=headerFirst(sections)
@@ -210,7 +201,7 @@ export async function getThemeEditorState() {
   // Same one-time switch as the live store, so the studio opens on what customers see.
   const switched=switchToMarket(storedTheme,storedTheme?.editorTemplates?.['Home page']||storedHome)
   const rawTheme:any=updatePresetAccent(switched.theme)
-  const home=switched.switched?headerFirstEditor(normalizeEditorSections(switched.sections)):(isMarket(rawTheme)?storedHome:ensureHomeExtras(storedHome))
+  const home=switched.switched?headerFirstEditor(normalizeEditorSections(switched.sections)):storedHome
   const editorTemplates=normalizeEditorTemplates(rawTheme.editorTemplates)
   if(switched.switched||!Object.prototype.hasOwnProperty.call(editorTemplates,'Home page')) editorTemplates['Home page']=home
   dropSeededZoneSections(editorTemplates)

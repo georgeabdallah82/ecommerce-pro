@@ -193,7 +193,6 @@ export function ProductCard({p,theme,onQuickView,preview,onSelect,wishlist,toggl
   const compare=flash?Math.max(basePrice,Number(p.compareAtPrice||0)):Number(p.compareAtPrice||0);
   const discountPct=compare>price?Math.round((1-price/compare)*100):0;
   const reviewCount=Number(p.reviewCount||0);
-  const soldLabel=formatSold(Number(p.soldCount||0)).replace(' sold',' '+t('sold'));
   const quickAdd=(e:React.MouseEvent)=>{
     e.preventDefault();
     e.stopPropagation();
@@ -203,64 +202,34 @@ export function ProductCard({p,theme,onQuickView,preview,onSelect,wishlist,toggl
     addItem({productId:p.id,variantId:null,name:p.name,sku:p.sku||p.slug,price:basePrice,image:img(primaryImage),quantity:1});
     setTimeout(()=>setAdded(false),1400);
   };
-  const quickView=(e:React.MouseEvent)=>{e.preventDefault();e.stopPropagation();onQuickView(p)};
   const wished=Boolean(wishlist?.[p.id]);
   const wish=(e:React.MouseEvent)=>{e.preventDefault();e.stopPropagation();toggleWish?.(p.id)};
-  if(theme.design==='market'){
-    const card=theme.productCardMarket||{};
-    const hasOptions=Array.isArray(p.variants)&&p.variants.length>0;
-    // The card is not one big link: a link may not hold buttons. The product's name is the link, and the link covers
-    // the card (app/storefront-cards.css), so a click anywhere on the card still opens the product. The heart and
-    // "Add to cart" sit above it as buttons of their own, described by the product's name.
-    // The photo repeats the name right below it, so it is read only when it has a description of its own.
-    const photoAlt=p.images?.[0]?.alt&&p.images[0].alt!==p.name?p.images[0].alt:'';
-    return (
-      <div className="mkCard" onPointerEnter={secondaryImage&&!peek?e=>{if(e.pointerType==='mouse')setPeek(true)}:undefined}>
-        <div className="mkCardMedia">
-          <StoreImage src={primaryImage} alt={photoAlt} eager={eager} priority={priority}/>
-          {peek&&secondaryImage&&<img className={`mkCardAlt${peekReady?' isReady':''}`} src={img(secondaryImage)} alt="" decoding="async" onLoad={()=>setPeekReady(true)}/>}
-          {discountPct>0&&<span className="mkCardBadge">-{discountPct}%</span>}
-          {toggleWish&&<button type="button" className={`mkCardWish ${wished?'active':''}`} onClick={wish} aria-label={wished?t('Remove from wishlist'):t('Add to wishlist')} aria-describedby={nameId}><Heart size={15} fill={wished?'currentColor':'none'}/></button>}
-        </div>
-        <div className="mkCardBody">
-          <h3 id={nameId}><Link href={`/product/${p.slug}`} onClick={preview?e=>{e.preventDefault();e.stopPropagation();onSelect?.()}:undefined} className="mkCardLink">{p.name}</Link></h3>
-          {reviewCount>0&&<div className="mkCardRating"><StarRow rating={Number(p.rating||0)} size={12}/><span>({reviewCount})</span></div>}
-          <div className="mkCardPrice"><strong>{money(price,theme.currency||'USD')}</strong>{compare>price&&<del>{money(compare,theme.currency||'USD')}</del>}</div>
-          {flash&&<FlashCountdown endsAt={flash.endsAt} compact/>}
-          {card.deliveryText!==''&&<span className="mkCardNote"><Truck size={13}/> {card.deliveryText||t('Cash on delivery')}</span>}
-          {card.showAddToCart!==false&&(p.soldOut
-            ?<button type="button" className="mkCardAdd soldOut" disabled aria-describedby={nameId}>{t('Sold out')}</button>
-            :<button type="button" className={`mkCardAdd ${added?'done':''}`} onClick={quickAdd} aria-describedby={nameId}>{added?<><Check size={16} className="mkCardAddIcon" aria-hidden="true"/> {t('Added')}</>:<><ShoppingBag size={16} className="mkCardAddIcon" aria-hidden="true"/> {hasOptions?t('Choose options'):t('Add to cart')}</>}</button>)}
-        </div>
-      </div>
-    );
-  }
+  const card=theme.productCardMarket||{};
+  const hasOptions=Array.isArray(p.variants)&&p.variants.length>0;
+  // The card is not one big link: a link may not hold buttons. The product's name is the link, and the link covers
+  // the card (app/storefront-cards.css), so a click anywhere on the card still opens the product. The heart and
+  // "Add to cart" sit above it as buttons of their own, described by the product's name.
+  // The photo repeats the name right below it, so it is read only when it has a description of its own.
+  const photoAlt=p.images?.[0]?.alt&&p.images[0].alt!==p.name?p.images[0].alt:'';
   return (
-    <Link href={`/product/${p.slug}`} onClick={preview?e=>{e.preventDefault();e.stopPropagation();onSelect?.()}:undefined} className="focalProductCard">
-      <div className={`focalProductMedia ${secondaryImage?'hasHoverImage':''}`}>
-        <StoreImage className="focalProductImagePrimary" src={primaryImage} alt={p.images?.[0]?.alt||p.name} eager={eager} priority={priority}/>
-        {secondaryImage&&<StoreImage className="focalProductImageSecondary" src={secondaryImage} alt={p.images?.[1]?.alt||p.name}/>}
-        {discountPct>0?<span className="focalBadge">-{discountPct}%</span>:p.featured&&<span className="focalBadge">{t('Featured')}</span>}
-        {toggleWish&&<button type="button" className={`focalWishlist cardWishlist ${wished?'active':''}`} onClick={wish} aria-label={wished?t('Remove from wishlist'):t('Add to wishlist')}><Heart size={15} fill={wished?'currentColor':'none'}/></button>}
-        <div className="focalProductActions">
-          <button type="button" onClick={quickView} aria-label={t('Quick view')}><Search size={14}/></button>
-          <button type="button" onClick={quickAdd} aria-label={added?t('Added to cart'):t('Quick add')} className={added?'focalQuickAddDone':''}>
-            {added ? <Check size={14}/> : <ShoppingBag size={14}/>}
-          </button>
-        </div>
+    <div className="mkCard" onPointerEnter={secondaryImage&&!peek?e=>{if(e.pointerType==='mouse')setPeek(true)}:undefined}>
+      <div className="mkCardMedia">
+        <StoreImage src={primaryImage} alt={photoAlt} eager={eager} priority={priority}/>
+        {peek&&secondaryImage&&<img className={`mkCardAlt${peekReady?' isReady':''}`} src={img(secondaryImage)} alt="" decoding="async" onLoad={()=>setPeekReady(true)}/>}
+        {discountPct>0&&<span className="mkCardBadge">-{discountPct}%</span>}
+        {toggleWish&&<button type="button" className={`mkCardWish ${wished?'active':''}`} onClick={wish} aria-label={wished?t('Remove from wishlist'):t('Add to wishlist')} aria-describedby={nameId}><Heart size={15} fill={wished?'currentColor':'none'}/></button>}
       </div>
-      <div className="focalProductBody">
-        <span className="focalEyebrow">{p.vendor||t('Shop')}</span>
-        <h3>{p.name}</h3>
-        {reviewCount>0&&<div className="focalCardRating"><StarRow rating={Number(p.rating||0)}/><span>({reviewCount})</span></div>}
-        <div className="focalPrice">
-          <strong>{money(price,theme.currency||'USD')}</strong>
-          {compare>price&&<del>{money(compare,theme.currency||'USD')}</del>}
-        </div>
+      <div className="mkCardBody">
+        <h3 id={nameId}><Link href={`/product/${p.slug}`} onClick={preview?e=>{e.preventDefault();e.stopPropagation();onSelect?.()}:undefined} className="mkCardLink">{p.name}</Link></h3>
+        {reviewCount>0&&<div className="mkCardRating"><StarRow rating={Number(p.rating||0)} size={12}/><span>({reviewCount})</span></div>}
+        <div className="mkCardPrice"><strong>{money(price,theme.currency||'USD')}</strong>{compare>price&&<del>{money(compare,theme.currency||'USD')}</del>}</div>
         {flash&&<FlashCountdown endsAt={flash.endsAt} compact/>}
-        {soldLabel&&<span className="focalSoldCount">{soldLabel}</span>}
+        {card.deliveryText!==''&&<span className="mkCardNote"><Truck size={13}/> {card.deliveryText||t('Cash on delivery')}</span>}
+        {card.showAddToCart!==false&&(p.soldOut
+          ?<button type="button" className="mkCardAdd soldOut" disabled aria-describedby={nameId}>{t('Sold out')}</button>
+          :<button type="button" className={`mkCardAdd ${added?'done':''}`} onClick={quickAdd} aria-describedby={nameId}>{added?<><Check size={16} className="mkCardAddIcon" aria-hidden="true"/> {t('Added')}</>:<><ShoppingBag size={16} className="mkCardAddIcon" aria-hidden="true"/> {hasOptions?t('Choose options'):t('Add to cart')}</>}</button>)}
       </div>
-    </Link>
+    </div>
   );
 }
 export function CollectionCard({c,preview,onSelect}:{c:AnyMap;preview?:boolean;onSelect?:()=>void}){const {t}=useI18n();return <Link href={`/collections/${c.slug}`} onClick={preview?e=>{e.preventDefault();e.stopPropagation();onSelect?.()}:undefined} className="focalCollectionCard"><div className="focalCollectionMedia"><StoreImage src={c.imageUrl||'/placeholder-product.svg'} alt={c.name||t('Collection')}/></div><div className="focalCollectionCopy"><span className="focalCollectionName">{c.name}</span></div></Link>}

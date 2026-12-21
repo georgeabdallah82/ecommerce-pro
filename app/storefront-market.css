@@ -574,8 +574,6 @@ html[dir="rtl"] body.mk .aliTrustItem { text-align: right !important; }
 [dir="rtl"] .aliLegalPage blockquote { padding: 4px 16px 4px 0; border-left: 0; border-right: 3px solid var(--focal-line, #e5e7eb); }
 /* Product pages and cart (older styles) */
 [dir="rtl"] .focalStorefront .focalBadge { left: auto !important; right: 12px !important; }
-[dir="rtl"] .focalStorefront .focalProductActions { right: auto !important; left: 12px !important; }
-[dir="rtl"] .focalProductCard .cardWishlist { right: auto; left: 10px; }
 [dir="rtl"] .focalStorefront .focalQuickClose { right: auto; left: 14px; }
 [dir="rtl"] .focalStorefront .focalVariantList button, [dir="rtl"] .aliSpecTable th, [dir="rtl"] .aliSpecTable td { text-align: right; }
 [dir="rtl"] .aliSpecTable th, [dir="rtl"] .aliSpecTable td { padding: 10px 0 10px 12px; }

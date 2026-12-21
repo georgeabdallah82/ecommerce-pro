@@ -64,7 +64,7 @@ test('scroll reveal: market home only, never what is already on screen, never fo
   assert.match(src, /if \(typeof IntersectionObserver === 'undefined' \|\| window\.matchMedia\?\.\('\(prefers-reduced-motion: reduce\)'\)\.matches\) return/)
   assert.match(src, /const fold = window\.innerHeight\n/)
   assert.match(src, /if \(!el\.getClientRects\(\)\.length \|\| el\.getBoundingClientRect\(\)\.top < fold\) return/)
-  assert.match(read('app/page.tsx'), /\{theme\.design==='market'&&<ScrollReveal\/>\}/)
+  assert.match(read('app/page.tsx'), /\n    <ScrollReveal\/>\n/)
   // Every class the reveal looks for is still rendered by a homepage section.
   const markup = read('components/market-sections.tsx') + read('components/storefront-sections.tsx')
   for (const sel of `${REVEAL_BLOCKS}, ${REVEAL_GROUPS}`.split(',').map(s => s.trim().slice(1))) {

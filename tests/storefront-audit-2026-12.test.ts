@@ -91,7 +91,7 @@ describe('free delivery is promised exactly as checkout charges it', () => {
     assert.equal(freeDeliveryFrom({ price: 0, freeAbove: null }), 0)
     assert.equal(freeDeliveryFrom(null), null)
     assert.equal(firstDeliveryArea({ design: 'market', delivery: { areas: 'Beirut | 2–3 days\nMetn | 3–5 days' } }), 'Beirut')
-    assert.equal(firstDeliveryArea({ design: 'classic', delivery: { areas: 'Beirut | 2 days' } }), '')
+    assert.equal(firstDeliveryArea({ design: 'market', delivery: { enabled: false, areas: 'Beirut | 2 days' } }), '')
   })
   it('the cart, its drawer, the product delivery line and the delivery note use it, not the store-wide amount alone', () => {
     for (const path of ['components/aliexpress-cart.tsx', 'components/store-nav-fixed.tsx']) {

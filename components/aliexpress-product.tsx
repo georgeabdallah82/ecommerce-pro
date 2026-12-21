@@ -201,7 +201,7 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
   const cartFull = canSell && stockLimited && inCart > 0 && roomLeft < qty
   // The delivery time for the area picked in the delivery bar (Theme settings › Delivery bar),
   // instead of a fixed promise. "0 available" never shows for items sold while out of stock.
-  const deliveryAreas = theme.design === 'market' && theme.delivery?.enabled !== false ? parseDeliveryAreas(theme.delivery?.areas) : []
+  const deliveryAreas = theme.delivery?.enabled !== false ? parseDeliveryAreas(theme.delivery?.areas) : []
   const [deliveryArea, setDeliveryArea] = useState('')
   useEffect(() => {
     const read = () => setDeliveryArea(readDeliveryArea())

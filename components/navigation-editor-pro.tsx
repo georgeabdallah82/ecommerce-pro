@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowDown, ArrowUp, ChevronDown, ChevronRight, ChevronsUpDown, Copy, ExternalLink, ImagePlus, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
 import {
-  MAX_MENU_DEPTH, childrenOf, collectionFor, describeMenuItem, descendantIds, headingGroups, headingsUnder, isPicture, moveHeading, moveMenuItem, normalizeMenu,
-  menuProblems, pageLinks, removeMenuItem, renameHeading, siblingsOf, type MenuItem, type StorePage,
+  MAX_MENU_DEPTH, childrenOf, collectionFor, describeMenuItem, descendantIds, isPicture, moveMenuItem, normalizeMenu,
+  menuProblems, pageLinks, removeMenuItem, siblingsOf, type MenuItem, type StorePage,
 } from '@/lib/menu-editor'
 import { useConfirm } from './admin-confirm'
 import styles from './admin-navigation-editor.module.css'
@@ -15,19 +15,17 @@ import { useLeaveGuard } from './use-leave-guard'
 import { fetchRead } from '@/lib/retry-fetch'
 
 type Collection = { id: string; name: string; slug: string }
-// grouped: the store design shows dropdown links by heading with pictures as tiles (false for the
-// Deals Market design, which shows them in plain order; see lib/menu-editor.ts).
 // pages: the store's custom pages (Admin > Online store > Pages), to open one by name.
-type Props = { initial: MenuItem[]; collections: Collection[]; pages?: StorePage[]; initialDraft: boolean; grouped?: boolean }
+type Props = { initial: MenuItem[]; collections: Collection[]; pages?: StorePage[]; initialDraft: boolean }
 
 const newId = () => `nav-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
 // Admin > Online Store > Navigation: the store's top menu as one list. Each item has ↑ / ↓ to
-// change its place, opens to show the links under it (by heading, as the store's dropdown shows
+// change its place, opens to show the links under it (in the order the store's dropdown shows
 // them), and is edited right where it is. The data is the same flat list the store reads
 // (lib/menu-editor.ts); Save writes it to the theme draft and Publish puts it live, like the theme
 // editor.
-export default function NavigationEditorPro({ initial, collections, pages = [], initialDraft, grouped = true }: Props) {
+export default function NavigationEditorPro({ initial, collections, pages = [], initialDraft }: Props) {
   const confirm = useConfirm()
   const [items, setItems] = useState<MenuItem[]>(() => normalizeMenu(initial || []))
   const savedJson = useRef(JSON.stringify(normalizeMenu(initial || [])))
@@ -111,11 +109,9 @@ export default function NavigationEditorPro({ initial, collections, pages = [], 
     setEditing(null)
   }
 
-  function add(parentId: string | null, picture = false, group: string | null = null) {
+  function add(parentId: string | null) {
     if (editing) finishEdit()
-    const item: MenuItem = picture
-      ? { id: newId(), label: '', type: 'collection', url: '', parentId, resourceId: null, imageUrl: '' }
-      : { id: newId(), label: '', type: parentId ? 'collection' : 'custom', url: parentId ? '' : '#', parentId, resourceId: null, group }
+    const item: MenuItem = { id: newId(), label: '', type: parentId ? 'collection' : 'custom', url: parentId ? '' : '#', parentId, resourceId: null }
     setItems(cur => [...cur, item])
     if (parentId) setOpen(cur => new Set(cur).add(parentId))
     setEditing({ id: item.id, before: null })
@@ -185,10 +181,8 @@ export default function NavigationEditorPro({ initial, collections, pages = [], 
   }
 
   const rowProps = {
-    items, collections, pages, grouped, open, editing, toggle, startEdit, finishEdit, cancelEdit, add, remove, patch, duplicate,
-    move: (id: string, d: -1 | 1) => setItems(cur => moveMenuItem(cur, id, d, grouped)),
-    moveHeading: (parentId: string, name: string, d: -1 | 1) => setItems(cur => moveHeading(cur, parentId, name, d)),
-    renameHeading: (parentId: string, from: string, to: string) => setItems(cur => renameHeading(cur, parentId, from, to)),
+    items, collections, pages, open, editing, toggle, startEdit, finishEdit, cancelEdit, add, remove, patch, duplicate,
+    move: (id: string, d: -1 | 1) => setItems(cur => moveMenuItem(cur, id, d)),
   }
 
   return (
@@ -264,40 +258,31 @@ type RowProps = {
   items: MenuItem[]
   collections: Collection[]
   pages: StorePage[]
-  grouped: boolean
   open: Set<string>
   editing: { id: string; before: MenuItem | null } | null
   toggle: (id: string) => void
   startEdit: (item: MenuItem) => void
   finishEdit: () => void
   cancelEdit: () => void
-  add: (parentId: string | null, picture?: boolean, group?: string | null) => void
+  add: (parentId: string | null) => void
   remove: (item: MenuItem) => void
   patch: (id: string, data: Partial<MenuItem>) => void
   move: (id: string, direction: -1 | 1) => void
-  moveHeading: (parentId: string, name: string, direction: -1 | 1) => void
-  renameHeading: (parentId: string, from: string, to: string) => void
   duplicate: (id: string) => void
 }
 
 function MenuRow(props: RowProps) {
-  const { item, depth, items, collections, pages, grouped, open, editing, toggle, startEdit, finishEdit, cancelEdit, add, remove, patch, move } = props
+  const { item, depth, items, collections, pages, open, editing, toggle, startEdit, finishEdit, cancelEdit, add, remove, patch, move } = props
+  // The links under it, as one plain list in the store's order (pictures included).
   const kids = childrenOf(items, item.id)
-  // Grouped design: a top-level item's dropdown shows its picture tiles, then its links heading by
-  // heading. Otherwise (and below the dropdown) the links are one plain list, pictures included.
-  const tiles = grouped ? kids.filter(isPicture) : []
-  const links = grouped ? kids.filter(k => !isPicture(k)) : kids
-  const { groups, ungrouped } = grouped && depth === 0 ? headingGroups(items, item.id) : { groups: [], ungrouped: links }
   const row = (child: MenuItem) => <MenuRow key={child.id} {...props} item={child} depth={depth + 1} />
-  const siblings = siblingsOf(items, item, grouped)
+  const siblings = siblingsOf(items, item)
   const index = siblings.findIndex(s => s.id === item.id)
   const picture = isPicture(item)
-  // A grouped design's picture tile is a single link; anything else can have links under it.
-  const tile = grouped && picture
-  const canNest = depth < MAX_MENU_DEPTH - 1 && !tile
+  const canNest = depth < MAX_MENU_DEPTH - 1
   const isOpen = open.has(item.id)
   const isEditing = editing?.id === item.id
-  const label = item.label.trim() || (tile ? 'New picture' : 'New item')
+  const label = item.label.trim() || 'New item'
 
   return (
     <li id={`nav-item-${item.id}`} className={`${styles.item} ${depth ? styles.child : ''}`}>
@@ -312,9 +297,8 @@ function MenuRow(props: RowProps) {
           <span className={styles.text}>
             <strong>{label}</strong>
             <small>
-              {tile ? 'Picture at the top of the dropdown' : describeMenuItem(item, collections, kids.length, pages)}
-              {canNest && links.length > 0 ? <span className={styles.count}>{links.length} link{links.length === 1 ? '' : 's'} inside</span> : null}
-              {canNest && tiles.length > 0 ? <span className={styles.count}>{tiles.length} picture{tiles.length === 1 ? '' : 's'}</span> : null}
+              {describeMenuItem(item, collections, kids.length, pages)}
+              {canNest && kids.length > 0 ? <span className={styles.count}>{kids.length} link{kids.length === 1 ? '' : 's'} inside</span> : null}
             </small>
           </span>
         </button>
@@ -329,10 +313,8 @@ function MenuRow(props: RowProps) {
         <EditForm
           item={item}
           depth={depth}
-          grouped={grouped}
           collections={collections}
           pages={pages}
-          headings={headingsUnder(items, item.parentId ?? null)}
           hasChildren={kids.length > 0}
           isNew={!editing?.before}
           onChange={data => patch(item.id, data)}
@@ -343,32 +325,10 @@ function MenuRow(props: RowProps) {
 
       {canNest && isOpen && (
         <div className={styles.children}>
-          {tiles.length > 0 && <ol className={styles.list}>{tiles.map(row)}</ol>}
-          {groups.map((group, i) => (
-            <HeadingSection
-              key={group.name}
-              name={group.name}
-              first={i === 0}
-              last={i === groups.length - 1}
-              onMove={d => props.moveHeading(item.id, group.name, d)}
-              onRename={to => props.renameHeading(item.id, group.name, to)}
-              onAdd={() => add(item.id, false, group.name)}
-            >
-              <ol className={styles.list}>{group.items.map(row)}</ol>
-            </HeadingSection>
-          ))}
-          {ungrouped.length > 0 && (
-            groups.length > 0 ? (
-              <section className={styles.group}>
-                <div className={`${styles.groupHead} ${styles.groupHeadPlain}`}><span className={styles.groupTitle}><small>Links without a heading</small></span></div>
-                <ol className={styles.list}>{ungrouped.map(row)}</ol>
-              </section>
-            ) : <ol className={styles.list}>{ungrouped.map(row)}</ol>
-          )}
+          {kids.length > 0 && <ol className={styles.list}>{kids.map(row)}</ol>}
           {kids.length === 0 && <p className={styles.childEmpty}>No links under “{label}” yet.</p>}
           <div className={styles.addRow}>
             <button type="button" className={styles.addChild} onClick={() => add(item.id)}><Plus size={15} /> Add link under “{label}”</button>
-            {grouped && depth === 0 && <button type="button" className={styles.addChild} onClick={() => add(item.id, true)}><ImagePlus size={15} /> Add picture</button>}
           </div>
         </div>
       )}
@@ -376,65 +336,20 @@ function MenuRow(props: RowProps) {
   )
 }
 
-// One heading in a dropdown: its name, ↑ / ↓ to move it with all its links, and Rename.
-function HeadingSection({ name, first, last, onMove, onRename, onAdd, children }: {
-  name: string
-  first: boolean
-  last: boolean
-  onMove: (direction: -1 | 1) => void
-  onRename: (to: string) => void
-  onAdd: () => void
-  children: ReactNode
-}) {
-  const [renaming, setRenaming] = useState(false)
-  const [value, setValue] = useState(name)
-  return (
-    <section className={styles.group}>
-      <div className={styles.groupHead}>
-        <div className={styles.arrows}>
-          <button type="button" aria-label={`Move heading “${name}” up`} disabled={first} onClick={() => onMove(-1)}><ArrowUp size={16} /></button>
-          <button type="button" aria-label={`Move heading “${name}” down`} disabled={last} onClick={() => onMove(1)}><ArrowDown size={16} /></button>
-        </div>
-        {renaming ? (
-          <form className={styles.rename} onSubmit={e => { e.preventDefault(); if (value.trim()) { onRename(value); setRenaming(false) } }}>
-            <input autoFocus value={value} onChange={e => setValue(e.target.value)} aria-label="Heading name" />
-            <button type="submit" className={ui.btn} disabled={!value.trim()}>Done</button>
-            <button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => setRenaming(false)}>Cancel</button>
-          </form>
-        ) : (
-          <>
-            <span className={styles.groupTitle}><small>Heading</small><strong>{name}</strong></span>
-            <button type="button" className={styles.iconBtn} onClick={() => { setValue(name); setRenaming(true) }} aria-label={`Rename heading “${name}”`}><Pencil size={15} /><span>Rename</span></button>
-          </>
-        )}
-      </div>
-      {children}
-      <div className={styles.addRow}>
-        <button type="button" className={styles.addChild} onClick={onAdd}><Plus size={15} /> Add link under “{name}”</button>
-      </div>
-    </section>
-  )
-}
-
-function EditForm({ item, depth, grouped, collections, pages, headings, hasChildren, isNew, onChange, onDone, onCancel }: {
+function EditForm({ item, depth, collections, pages, hasChildren, isNew, onChange, onDone, onCancel }: {
   item: MenuItem
   depth: number
-  grouped: boolean
   collections: Collection[]
   pages: StorePage[]
-  headings: string[]
   hasChildren: boolean
   isNew: boolean
   onChange: (data: Partial<MenuItem>) => void
   onDone: () => void
   onCancel: () => void
 }) {
-  const tile = grouped && isPicture(item)
   // What it opens: kept as chosen (a page not picked yet has no address, which would otherwise read as "nothing").
   const links = pageLinks(pages)
   const [target, setTargetState] = useState(() => item.type === 'collection' ? 'collection' : links.some(link => link.path === item.url) ? 'page' : (!item.url || item.url === '#') && depth === 0 ? 'none' : 'custom')
-  const [showMore, setShowMore] = useState(!!item.group?.trim())
-  const listId = `menu-headings-${item.id}`
 
   function setTarget(next: string) {
     setTargetState(next)
@@ -455,14 +370,8 @@ function EditForm({ item, depth, grouped, collections, pages, headings, hasChild
         <input dir="rtl" lang="ar" value={item.labelAr || ''} onChange={e => onChange({ labelAr: e.target.value || null })} placeholder={item.label || ''} />
       </label>
 
-      {tile && (
-        <div className={styles.field}>
-          <span>Picture</span>
-          <NavImageField value={item.imageUrl || ''} onChange={imageUrl => onChange({ imageUrl })} />
-        </div>
-      )}
-      {/* Deals Market: a link in a dropdown can show a small picture next to its name. */}
-      {!grouped && depth === 1 && (
+      {/* A link in a dropdown can show a small picture next to its name. */}
+      {depth === 1 && (
         <div className={styles.field}>
           <span>Picture (optional)</span>
           <NavImageField value={item.imageUrl || ''} onChange={imageUrl => onChange({ imageUrl })} onRemove={() => onChange({ imageUrl: null })} />
@@ -509,21 +418,8 @@ function EditForm({ item, depth, grouped, collections, pages, headings, hasChild
       )}
       {target === 'none' && !hasChildren && <p className={styles.hint}>Add links under it after Done, or it will open an empty dropdown.</p>}
 
-      {grouped && depth === 1 && !tile && (
-        showMore ? (
-          <label className={styles.field}>
-            <span>Heading (optional)</span>
-            <input value={item.group || ''} onChange={e => onChange({ group: e.target.value || null })} placeholder="e.g. New in" list={listId} />
-            <datalist id={listId}>{headings.map(h => <option key={h} value={h} />)}</datalist>
-            <small>Links with the same heading are shown together, under that heading, in the dropdown.</small>
-          </label>
-        ) : (
-          <button type="button" className={styles.more} onClick={() => setShowMore(true)}>+ Put it under a heading</button>
-        )
-      )}
-
       <div className={styles.formActions}>
-        <button type="button" className={ui.btn} onClick={onDone} disabled={tile && !item.imageUrl}>Done</button>
+        <button type="button" className={ui.btn} onClick={onDone}>Done</button>
         <button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={onCancel}><X size={15} /> {isNew ? 'Remove' : 'Cancel'}</button>
       </div>
     </div>
