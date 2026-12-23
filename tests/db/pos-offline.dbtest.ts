@@ -87,7 +87,10 @@ describe('offline cash sales', () => {
     assert.match(flags.join(' '), /above the 20%/)
     assert.match(flags.join(' '), /2 sold that the shop's stock no longer had/)
     assert.equal(await shelf(), 0, 'the 3 left were taken; never below zero')
-    const audit = await db.auditLog.findFirst({ where: { action: 'pos.offline_sale', entityId: order.id } })
+    // The activity log is written in the background (lib/audit.ts), so the request never waits on it: wait for the row.
+    let audit: any = null
+    for (let i = 0; i < 50 && !audit; i++) { audit = await db.auditLog.findFirst({ where: { action: 'pos.offline_sale', entityId: order.id } }); if (!audit) await new Promise(r => setTimeout(r, 100)) }
+    assert.ok(audit, 'the offline sale is in the activity log')
     assert.equal(JSON.parse(audit.metadataJson).flags.length, 3)
   })
 
