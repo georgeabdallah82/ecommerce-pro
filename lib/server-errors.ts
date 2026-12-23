@@ -7,6 +7,8 @@
 // proxy's 502/504 (an outside image host failing).
 // Requests Cloudflare stops or that crash the Worker are counted by the store error check
 // (.github/workflows/store-errors.yml). Docs: docs/server-error-alerts-2026-11.md.
+import { DAYS_KEPT, tallyDay } from './production-watch'
+
 export const SERVER_ERRORS_KEY = 'ops/server-errors.json'
 export const SERVER_ERROR_WINDOW_MS = 10 * 60_000
 export const SERVER_ERROR_THRESHOLD = 5
@@ -22,6 +24,8 @@ export type ServerErrorState = {
   // window has passed, so an outage cannot make every error call the store again).
   alertedAt: number | null
   triedAt: number | null
+  // Errors per UTC day, the last two weeks, for the weekly report (lib/production-watch.ts). Older files have none.
+  days?: Record<string, number>
 }
 
 export function countsAsServerError(status: number, pathname: string, internalJob: boolean) {
@@ -41,7 +45,8 @@ export function parseServerErrors(text: string | null | undefined): ServerErrorS
   try {
     const raw = JSON.parse(String(text ?? ''))
     if (!raw || typeof raw !== 'object' || typeof raw.windowStart !== 'number' || typeof raw.count !== 'number') return null
-    return { windowStart: raw.windowStart, count: Math.max(0, Math.floor(raw.count)), paths: counts(raw.paths), statuses: counts(raw.statuses), alertedAt: time(raw.alertedAt), triedAt: time(raw.triedAt) }
+    const days = Object.fromEntries(Object.entries(counts(raw.days)).filter(([day]) => /^\d{4}-\d{2}-\d{2}$/.test(day)).slice(-(DAYS_KEPT + 5)))
+    return { windowStart: raw.windowStart, count: Math.max(0, Math.floor(raw.count)), paths: counts(raw.paths), statuses: counts(raw.statuses), alertedAt: time(raw.alertedAt), triedAt: time(raw.triedAt), ...(Object.keys(days).length ? { days } : {}) }
   } catch {
     return null
   }
@@ -52,7 +57,7 @@ export function parseServerErrors(text: string | null | undefined): ServerErrorS
 export function noteServerError(state: ServerErrorState | null, now: number, path: string, status: number): { state: ServerErrorState; alert: boolean } {
   const fresh = !state || now - state.windowStart >= SERVER_ERROR_WINDOW_MS || now < state.windowStart
   const base: ServerErrorState = fresh
-    ? { windowStart: now, count: 0, paths: {}, statuses: {}, alertedAt: state?.alertedAt ?? null, triedAt: state?.triedAt ?? null }
+    ? { windowStart: now, count: 0, paths: {}, statuses: {}, alertedAt: state?.alertedAt ?? null, triedAt: state?.triedAt ?? null, days: state?.days }
     : state
   const key = (path || '/').slice(0, 120)
   // The page that just failed always stays, with the others that failed most: a page that is failing now must
@@ -65,7 +70,7 @@ export function noteServerError(state: ServerErrorState | null, now: number, pat
   const quiet = !base.alertedAt || now - base.alertedAt >= SERVER_ERROR_ALERT_EVERY_MS
   const notTrying = !base.triedAt || now - base.triedAt >= SERVER_ERROR_WINDOW_MS
   const alert = count >= SERVER_ERROR_THRESHOLD && quiet && notTrying
-  return { state: { ...base, count, paths, statuses, triedAt: alert ? now : base.triedAt }, alert }
+  return { state: { ...base, count, paths, statuses, triedAt: alert ? now : base.triedAt, days: tallyDay(base.days, now) }, alert }
 }
 
 // What the owner reads, e.g. "7 requests failed with a server error in 10 minutes: /shop (5), /api/products (2).

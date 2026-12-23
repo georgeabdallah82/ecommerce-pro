@@ -38,11 +38,14 @@ async function tell(message: { title: string; body: string; subject: string; pat
 // A customer's order failed with an unexpected error (app/api/checkout). At most one alert per
 // CHECKOUT_ALERT_WINDOW_MS, shared by every server instance.
 export async function alertCheckoutFailure(error: unknown) {
+  const kind = checkoutFailureKind(error)
+  // Every failure is kept, for the weekly report's "Store health" (lib/weekly-report-job.ts).
+  await audit(null, 'checkout.failed', 'Checkout', 'checkout', { kind }).catch(logError => console.error('[order-alerts] checkout failure not logged', logError))
   try {
     if (!(await orderProblemAlertsOn())) return false
     const gate = await consumeDurableRateLimit('alert:checkout-failure', 1, CHECKOUT_ALERT_WINDOW_MS)
     if (!gate.allowed) return false
-    const text = checkoutAlertText(checkoutFailureKind(error))
+    const text = checkoutAlertText(kind)
     await tell({ ...text, path: '/admin/website-status', button: 'Open website status' })
     return true
   } catch (alertError) {
@@ -110,6 +113,39 @@ export async function alertJobFailure(path: string, status: number, detail: stri
     return true
   } catch (error) {
     console.error('[order-alerts] job failure alert failed', error)
+    return false
+  }
+}
+
+// The production watch (lib/production-watch.ts, counted by worker.ts): requests that got no answer within 20 seconds,
+// and tries to order that checkout kept refusing while no order went through. Same rules as server errors: every
+// report goes in the activity log; the owner is told at most once every 6 hours per kind, and only while "Tell me
+// about order problems" is on (Settings > Notifications).
+export const WATCH_ALERT_WINDOW_MS = 6 * 60 * 60 * 1000
+export async function alertHungRequests(summary: string, count: number) {
+  await audit(null, 'store.hung_requests', 'Store', 'hung-requests', { count, summary }).catch(error => console.error('[order-alerts] hung requests not logged', error))
+  try {
+    if (!(await orderProblemAlertsOn())) return false
+    const gate = await consumeDurableRateLimit('alert:hung-requests', 1, WATCH_ALERT_WINDOW_MS)
+    if (!gate.allowed) return false
+    await tell({ title: 'The store is slow to answer', body: `${summary} Shoppers waited or gave up there. Open Website status; if it keeps happening, the database or a service the store calls may be stuck, so send this to your developer.`, subject: 'The store is slow to answer', path: '/admin/website-status', button: 'Open website status' })
+    return true
+  } catch (error) {
+    console.error('[order-alerts] hung request alert failed', error)
+    return false
+  }
+}
+
+export async function alertCheckoutRefusals(summary: string, count: number) {
+  await audit(null, 'store.checkout_refusals', 'Store', 'checkout-refusals', { count, summary }).catch(error => console.error('[order-alerts] checkout refusals not logged', error))
+  try {
+    if (!(await orderProblemAlertsOn())) return false
+    const gate = await consumeDurableRateLimit('alert:checkout-refusals', 1, WATCH_ALERT_WINDOW_MS)
+    if (!gate.allowed) return false
+    await tell({ title: 'Customers may not be able to order', body: `${summary} Try placing an order yourself. If you are refused too, a setting (payment methods, delivery countries, guest checkout) or a recent change may be blocking orders: tell your developer.`, subject: 'Customers may not be able to order', path: '/admin/orders/unfinished', button: 'Open unfinished checkouts' })
+    return true
+  } catch (error) {
+    console.error('[order-alerts] checkout refusal alert failed', error)
     return false
   }
 }

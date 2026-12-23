@@ -70,7 +70,9 @@ describe('the Worker counts them and the store tells the owner', () => {
     assert.match(worker, /noteStatus\(500\)\n\s+ctx\.waitUntil\(finish\(\)\)\n\s+throw error/)
     assert.match(worker, /noteStatus\(response\.status\)/)
     assert.match(worker, /countsAsServerError\(status, url\.pathname, request\.headers\.has\('x-internal-job'\)\)\) ctx\.waitUntil\(recordServerError/)
-    assert.match(worker, /if \(response\.ok\) await bucket\.put\(SERVER_ERRORS_KEY, JSON\.stringify\(\{ \.\.\.state, alertedAt: now \}\)\)/)
+    // Counted one after another per file, told outside that queue, and only a try that worked is written back as told.
+    assert.match(worker, /countAndMaybeAlert\(SERVER_ERRORS_KEY, \(text, now\) => noteServerError\(text \? parseServerErrors\(text\) : null, now, path, status\), '\/api\/internal\/server-errors'/)
+    assert.match(worker, /if \(!response\.ok\) return\n\s+await oneAtATime\(key, async \(\) => \{\n\s+const object = await bucket\.get\(key\)\n\s+const latest = object \? JSON\.parse\(await object\.text\(\)\) : state\n\s+await bucket\.put\(key, JSON\.stringify\(\{ \.\.\.latest, alertedAt: now \}\)\)/)
   })
   it('the alert route takes only the Worker\'s key or the bearer, and a real record', async () => {
     process.env.CRON_SECRET = 'test-cron-secret'

@@ -17,7 +17,8 @@ describe('a scheduled job that fails tells the owner', () => {
     const worker = read('worker.ts')
     for (const path of worker.match(/'\/api\/internal\/[a-z-]+'/g) || []) {
       const job = path.slice(1, -1)
-      if (job !== '/api/internal/job-failed') assert.ok(Object.prototype.hasOwnProperty.call(SCHEDULED_JOBS, job), job)
+      // The routes the Worker reports to (a failed job, server errors, the production watch) are not jobs themselves.
+      if (!['/api/internal/job-failed', '/api/internal/server-errors', '/api/internal/production-watch'].includes(job)) assert.ok(Object.prototype.hasOwnProperty.call(SCHEDULED_JOBS, job), job)
     }
   })
   it('logs each failure, and alerts at most once per job every 6 hours, only with order-problem alerts on', () => {

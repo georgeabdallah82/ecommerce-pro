@@ -14,6 +14,10 @@ import { verifyTicket } from './lib/live-chat/ticket'
 import { ORDER_WATCH_CRON, ORDER_WATCH_KEY, inQuietHours, parseWatch, reconcileDue } from './lib/order-watch'
 import { HOURLY_JOBS_KEY, hourlyJobsDue, parseHourlyJobs } from './lib/hourly-jobs'
 import { SERVER_ERRORS_KEY, countsAsServerError, noteServerError, parseServerErrors } from './lib/server-errors'
+import {
+  CHECKOUT_REFUSALS_KEY, HANGS_KEY, HANG_AFTER_MS, countsAsCheckoutRefusal, countsAsHang, noteCheckout, noteHang, parseWatchState, visitorTag,
+  type WatchKind, type WatchState,
+} from './lib/production-watch'
 
 type ExecutionContext = { waitUntil(promise: Promise<unknown>): void; passThroughOnException(): void }
 
@@ -27,6 +31,43 @@ const requestCounts: { started: number; finished: number } = ((globalThis as any
 // made once per Worker instance and only ever in its memory.
 const INTERNAL_JOB_KEY = Symbol.for('yallahaul.internalJobKey')
 const internalJobKey = (): string => ((globalThis as any)[INTERNAL_JOB_KEY] ??= `${crypto.randomUUID()}${crypto.randomUUID()}`)
+
+// Updates to one counter file (server errors, hung requests, checkouts) run one after another in this Worker
+// instance: each reads the file, adds one and writes it back, so two at the same moment would lose one. Hangs and
+// errors come in bursts (a stuck database stalls every request at once), which is exactly when a count must not drop.
+const counterQueues: Map<string, Promise<unknown>> = ((globalThis as any)[Symbol.for('yallahaul.counterQueues')] ??= new Map())
+function oneAtATime<T>(key: string, task: () => Promise<T>): Promise<T> {
+  const run = (counterQueues.get(key) ?? Promise.resolve()).then(task, task)
+  const settled = run.catch(() => undefined)
+  counterQueues.set(key, settled)
+  settled.then(() => { if (counterQueues.get(key) === settled) counterQueues.delete(key) })
+  return run
+}
+
+// Adds one to a counter file, in the queue above. When the rules say the owner should be told, the store is asked
+// (`alertPath`) after the queue is free again, so a slow or stuck answer never holds up the next count; only a try
+// that worked is written back as told. Losing a count only loses the alert.
+async function countAndMaybeAlert<S>(key: string, note: (text: string | null, now: number) => { state: S; alert: boolean }, alertPath: string, body: (state: S) => unknown, origin: string, env: any, ctx: ExecutionContext) {
+  const bucket = env?.MEDIA_BUCKET
+  if (!bucket) return
+  const now = Date.now()
+  const { state, alert } = await oneAtATime(key, async () => {
+    const object = await bucket.get(key)
+    const next = note(object ? await object.text() : null, now)
+    await bucket.put(key, JSON.stringify(next.state))
+    return next
+  })
+  if (!alert) return
+  const request = new Request(`${origin}${alertPath}`, { method: 'POST', headers: { 'x-internal-job': internalJobKey(), 'content-type': 'application/json' }, body: JSON.stringify(body(state)) })
+  const response = await worker.fetch(request, env, ctx)
+  await response.text().catch(() => '')
+  if (!response.ok) return
+  await oneAtATime(key, async () => {
+    const object = await bucket.get(key)
+    const latest = object ? JSON.parse(await object.text()) : state
+    await bucket.put(key, JSON.stringify({ ...latest, alertedAt: now }))
+  })
+}
 
 // A scheduled job that answered with an error: app/api/internal/job-failed keeps it in the activity log and tells
 // the owner (lib/order-alerts.ts). Failing to report it only loses the alert; the cron run still records the error.
@@ -44,20 +85,37 @@ async function reportJobFailure(site: string, path: string, status: number, deta
 // (app/api/internal/server-errors); only a try that worked counts as told. Losing a count only loses the alert.
 async function recordServerError(origin: string, path: string, status: number, env: any, ctx: ExecutionContext) {
   try {
-    const bucket = env?.MEDIA_BUCKET
-    if (!bucket) return
-    const now = Date.now()
-    const object = await bucket.get(SERVER_ERRORS_KEY)
-    const { state, alert } = noteServerError(object ? parseServerErrors(await object.text()) : null, now, path, status)
-    await bucket.put(SERVER_ERRORS_KEY, JSON.stringify(state))
-    if (!alert) return
-    const request = new Request(`${origin}/api/internal/server-errors`, { method: 'POST', headers: { 'x-internal-job': internalJobKey(), 'content-type': 'application/json' }, body: JSON.stringify({ state }) })
-    const response = await worker.fetch(request, env, ctx)
-    await response.text().catch(() => '')
-    if (response.ok) await bucket.put(SERVER_ERRORS_KEY, JSON.stringify({ ...state, alertedAt: now }))
+    await countAndMaybeAlert(SERVER_ERRORS_KEY, (text, now) => noteServerError(text ? parseServerErrors(text) : null, now, path, status), '/api/internal/server-errors', state => ({ state }), origin, env, ctx)
   } catch (error) {
     console.error('[server-errors] not recorded', error)
   }
+}
+
+// A hung request or a checkout's outcome (lib/production-watch.ts): counted in the media bucket like server errors.
+// When the rules say so, the store is asked to tell the owner (app/api/internal/production-watch); only a try that
+// worked counts as told. Losing a count only loses the alert.
+async function recordWatch(kind: WatchKind, key: string, note: (state: WatchState | null, now: number) => { state: WatchState; alert: boolean }, origin: string, env: any, ctx: ExecutionContext) {
+  try {
+    await countAndMaybeAlert(key, (text, now) => note(text ? parseWatchState(text) : null, now), '/api/internal/production-watch', state => ({ kind, state }), origin, env, ctx)
+  } catch (error) {
+    console.error('[production-watch] not recorded', kind, error)
+  }
+}
+
+// What placing an order answered (app/api/checkout): an order, or a refusal with the message the shopper read.
+function noteCheckoutAnswer(request: Request, response: Response, url: URL, env: any, ctx: ExecutionContext) {
+  if (request.method !== 'POST' || url.pathname !== '/api/checkout' || request.headers.has('x-internal-job')) return
+  if (response.status >= 200 && response.status < 300) {
+    ctx.waitUntil(recordWatch('checkout', CHECKOUT_REFUSALS_KEY, (state, now) => noteCheckout(state, now, { ok: true }), url.origin, env, ctx))
+    return
+  }
+  if (!countsAsCheckoutRefusal(response.status)) return
+  const copy = response.clone()
+  ctx.waitUntil((async () => {
+    const reason = await copy.json().then((body: any) => String(body?.error || '')).catch(() => '') || `Refused (${response.status})`
+    const visitor = await visitorTag(request.headers.get('cf-connecting-ip') || '', Date.now())
+    await recordWatch('checkout', CHECKOUT_REFUSALS_KEY, (state, now) => noteCheckout(state, now, { ok: false, reason, visitor }), url.origin, env, ctx)
+  })())
 }
 
 // A live chat connection (components/assistant-widget.tsx, Admin › Live chat): only with a signed ticket
@@ -103,19 +161,31 @@ const worker = {
       requestCounts.finished++
     }
 
+    const url = new URL(request.url)
     const noteStatus = (status: number) => {
-      const url = new URL(request.url)
       if (countsAsServerError(status, url.pathname, request.headers.has('x-internal-job'))) ctx.waitUntil(recordServerError(url.origin, url.pathname, status, env, ctx))
+    }
+    // A request that has not started to answer after HANG_AFTER_MS is counted as hung (lib/production-watch.ts), even
+    // if the visitor gave up and the request was cancelled: the timer runs in waitUntil, which outlives both.
+    let answered = () => {}
+    if (countsAsHang(url.pathname, request.headers.has('x-internal-job'))) {
+      ctx.waitUntil(new Promise<boolean>(resolve => {
+        const timer = setTimeout(() => resolve(true), HANG_AFTER_MS)
+        answered = () => { clearTimeout(timer); resolve(false) }
+      }).then(hung => (hung ? recordWatch('hangs', HANGS_KEY, (state, now) => noteHang(state, now, url.pathname), url.origin, env, ctx) : undefined)))
     }
     let response: Response
     try {
       response = await handler.fetch(request, env, requestCtx)
     } catch (error) {
+      answered()
       noteStatus(500)
       ctx.waitUntil(finish())
       throw error
     }
+    answered()
     noteStatus(response.status)
+    noteCheckoutAnswer(request, response, url, env, ctx)
     if (response.body) {
       // Pages stream: database queries can still run while the body is being sent.
       const { readable, writable } = new TransformStream()
