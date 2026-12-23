@@ -6,6 +6,7 @@ import { Footer } from '@/components/footer'
 import CustomPageView from '@/components/custom-page-view'
 import { pageSections } from '@/lib/custom-pages'
 import { loadZoneData } from '@/lib/zone-data'
+import { storeAlternates } from '@/lib/lang-alternates'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -20,6 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   return {
     title: page.seoTitle || page.title,
     description: page.seoDescription || undefined,
+    alternates: await storeAlternates(`/${handle}`),
   }
 }
 

@@ -91,7 +91,7 @@ export const STORE_LINKS: Array<{ path: string; label: string }> = [
   { path: '/shop', label: 'All products' },
   { path: '/collections', label: 'All collections' },
   { path: '/blog', label: 'Blog' },
-  { path: '/track', label: 'Track an order' },
+  { path: '/orders/lookup', label: 'Track an order' },
   { path: '/stores', label: 'Our stores' },
   { path: '/wholesale', label: 'Wholesale' },
   { path: '/wishlist', label: 'Wishlist' },

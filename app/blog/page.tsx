@@ -8,11 +8,12 @@ import StorefrontSections from '@/components/storefront-sections'
 import { BLOG_TEMPLATE_KEY, zoneSections } from '@/lib/custom-pages'
 import { loadZoneData } from '@/lib/zone-data'
 import { translator } from '@/lib/i18n'
+import { storeAlternates } from '@/lib/lang-alternates'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
-export const metadata: Metadata = { title: 'Blog' }
+export async function generateMetadata(): Promise<Metadata> { return { title: 'Blog', alternates: await storeAlternates('/blog') } }
 
 function readTags(tagsJson: string | null) {
   const parsed = parseJson<unknown>(tagsJson, [])

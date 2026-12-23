@@ -4,7 +4,7 @@ import { hasPushSubscription } from '@/lib/push'
 import { HEAVY_PHOTO_KB, LAUNCH_MANUAL_KEY, MANUAL_IDS, type LaunchFacts } from '@/lib/launch-checklist'
 import { loadDatabaseHoursAdvice } from '@/lib/database-hours-server'
 
-const KEYS = ['contact.phone', 'payment.cod', 'payment.card', 'checkout.freeShippingThreshold', 'maintenance.enabled', LAUNCH_MANUAL_KEY, 'tracking.metaPixelId', 'tracking.gaMeasurementId', 'tracking.googleAdsId', 'tracking.tiktokPixelId', 'whatsapp.cloud.enabled', 'whatsapp.cloud.phoneNumberId', 'whatsapp.cloud.accessToken']
+const KEYS = ['contact.phone', 'payment.cod', 'payment.card', 'payment.bank', 'payment.wallet', 'payment.areeba.merchantId', 'payment.areeba.apiPassword', 'checkout.freeShippingThreshold', 'maintenance.enabled', LAUNCH_MANUAL_KEY, 'tracking.metaPixelId', 'tracking.gaMeasurementId', 'tracking.googleAdsId', 'tracking.tiktokPixelId', 'whatsapp.cloud.enabled', 'whatsapp.cloud.phoneNumberId', 'whatsapp.cloud.accessToken']
 
 // Active products' photos that are heavier than HEAVY_PHOTO_KB, from the sizes Files recorded
 // at upload. Photos linked from elsewhere have no recorded size and are not counted.
@@ -28,7 +28,7 @@ export function parseManual(raw: string | null | undefined): Record<string, stri
 // Everything the checklist looks at, read from the store as it is right now (Admin > Launch
 // checklist). Nothing here writes, and nothing leaves the database or the environment.
 export async function launchFacts(user: { id: string; totpEnabledAt: Date | null }): Promise<LaunchFacts> {
-  const [settings, themeState, shippingZones, activeProducts, productsWithoutPhoto, productsWithoutPrice, orderCount, phoneAlertsOn, hoursAdvice, heavyPhotos] = await Promise.all([
+  const [settings, themeState, shippingZones, activeProducts, productsWithoutPhoto, productsWithoutPrice, orderCount, phoneAlertsOn, hoursAdvice, heavyPhotos, paidCardOrders] = await Promise.all([
     db.setting.findMany({ where: { key: { in: KEYS } }, select: { key: true, value: true } }),
     getThemeState(),
     db.shippingZone.count({ where: { isActive: true, rates: { some: { isActive: true } } } }),
@@ -39,6 +39,7 @@ export async function launchFacts(user: { id: string; totpEnabledAt: Date | null
     hasPushSubscription(user.id).catch(() => false),
     loadDatabaseHoursAdvice(4000),
     heavyProductPhotos().catch(() => undefined),
+    db.order.count({ where: { paymentMethod: 'CARD', paymentStatus: { in: ['PAID', 'REFUNDED', 'PARTIALLY_REFUNDED'] } } }).catch(() => 0),
   ])
   const map = new Map(settings.map(s => [s.key, s.value]))
   const theme: any = themeState.theme || {}
@@ -52,6 +53,10 @@ export async function launchFacts(user: { id: string; totpEnabledAt: Date | null
     whatsappNumber: String(theme.whatsapp?.number || ''),
     codOn: map.get('payment.cod') !== 'false',
     cardOn: map.get('payment.card') === 'true',
+    bankOn: map.get('payment.bank') === 'true',
+    walletOn: map.get('payment.wallet') === 'true',
+    // Only whether each is there: the API password stays sealed, and the secret is never read out.
+    card: { merchant: !!(map.get('payment.areeba.merchantId') || '').trim() && !!(map.get('payment.areeba.apiPassword') || '').trim(), webhookSecret: !!(process.env.AREEBA_WEBHOOK_SECRET || '').trim(), paidOrders: paidCardOrders },
     freeShippingThreshold: Number.isFinite(threshold) && threshold > 0 ? threshold : null,
     announcementText,
     shippingZones,

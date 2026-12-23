@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { PolicyPage } from '@/components/legal-page'
+import { storeAlternates } from '@/lib/lang-alternates'
 
-export const metadata: Metadata = { title: 'Terms of service' }
+export async function generateMetadata(): Promise<Metadata> { return { title: 'Terms of service', alternates: await storeAlternates('/terms-of-service') } }
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0

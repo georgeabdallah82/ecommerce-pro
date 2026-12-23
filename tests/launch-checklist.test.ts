@@ -127,3 +127,55 @@ describe('launch checklist: heavy product photos', () => {
     assert.equal(buildChecklist(ready).items.find(i => i.id === 'photosize')!.status, 'ok')
   })
 })
+
+describe('launch checklist: ways to pay and card payments (R4 launch walkthrough)', () => {
+  it('a store taking only bank transfer or wallet payments can take orders', () => {
+    assert.equal(item({ ...ready, codOn: false, cardOn: false, bankOn: true }, 'payments').status, 'ok')
+    assert.equal(item({ ...ready, codOn: false, cardOn: false, bankOn: true }, 'payments').detail, 'Bank transfer')
+    assert.equal(item({ ...ready, codOn: false, cardOn: false, walletOn: true }, 'payments').status, 'ok')
+    assert.equal(item({ ...ready, codOn: true, bankOn: true }, 'payments').detail, 'Cash on delivery · Bank transfer')
+    const none = item({ ...ready, codOn: false, cardOn: false, bankOn: false, walletOn: false }, 'payments')
+    assert.equal(none.status, 'todo')
+    assert.match(none.detail, /nobody can order/)
+  })
+
+  it('card payments: no item while card is off; then merchant details, one real payment, the notification secret', () => {
+    assert.equal(buildChecklist({ ...ready, cardOn: false, card: { merchant: false, webhookSecret: false, paidOrders: 0 } }).items.some(i => i.id === 'card'), false)
+    const on = { ...ready, cardOn: true }
+    assert.equal(item({ ...on, card: { merchant: false, webhookSecret: true, paidOrders: 0 } }, 'card').status, 'todo')
+    assert.match(item({ ...on, card: { merchant: false, webhookSecret: true, paidOrders: 0 } }, 'card').detail, /merchant details are missing/)
+    const untried = item({ ...on, card: { merchant: true, webhookSecret: true, paidOrders: 0 } }, 'card')
+    assert.equal(untried.status, 'todo')
+    assert.match(untried.detail, /Pay a small order with a real card/)
+    const noSecret = item({ ...on, card: { merchant: true, webhookSecret: false, paidOrders: 1 } }, 'card')
+    assert.equal(noSecret.status, 'warn')
+    assert.match(noSecret.detail, /AREEBA_WEBHOOK_SECRET/)
+    assert.equal(item({ ...on, card: { merchant: true, webhookSecret: true, paidOrders: 2 } }, 'card').status, 'ok')
+  })
+
+  it('the facts only say whether the card details and secret are there', () => {
+    const facts = readFileSync('lib/launch-facts.ts', 'utf8')
+    assert.match(facts, /card: \{ merchant: !!\(map\.get\('payment\.areeba\.merchantId'\) \|\| ''\)\.trim\(\) && !!\(map\.get\('payment\.areeba\.apiPassword'\) \|\| ''\)\.trim\(\), webhookSecret: !!\(process\.env\.AREEBA_WEBHOOK_SECRET \|\| ''\)\.trim\(\), paidOrders: paidCardOrders \}/)
+  })
+})
+
+describe('launch walkthrough fixes', () => {
+  it('"Track an order" in the menu opens the order lookup, and /track sends old menus there', () => {
+    assert.match(readFileSync('lib/menu-editor.ts', 'utf8'), /\{ path: '\/orders\/lookup', label: 'Track an order' \}/)
+    assert.match(readFileSync('app/track/page.tsx', 'utf8'), /permanentRedirect\('\/orders\/lookup'\)/)
+  })
+
+  it('a bank-transfer confirmation email says where to pay, like the order page', () => {
+    const email = readFileSync('lib/email.ts', 'utf8')
+    assert.match(email, /const bank = order\.paymentMethod === 'BANK_TRANSFER' && order\.paymentStatus !== 'PAID' && order\.grandTotal > 0/)
+    assert.match(email, /\[t\('Reference'\), order\.orderNumber\]/)
+    assert.match(email, /paymentNote\.replace\(\/<\[\^>\]\+>\/g, ''\),\n\s+bankText,/)
+  })
+
+  it('policies, the blog and custom pages have a canonical address', () => {
+    for (const [file, path] of [['app/refund-policy/page.tsx', '/refund-policy'], ['app/privacy-policy/page.tsx', '/privacy-policy'], ['app/terms-of-service/page.tsx', '/terms-of-service'], ['app/blog/page.tsx', '/blog']]) {
+      assert.ok(readFileSync(file, 'utf8').includes(`alternates: await storeAlternates('${path}')`), file)
+    }
+    assert.match(readFileSync('app/[handle]/page.tsx', 'utf8'), /alternates: await storeAlternates\(`\/\$\{handle\}`\)/)
+  })
+})

@@ -16,7 +16,8 @@ const pages: Array<[string, string]> = [
 describe('page titles', () => {
   for (const [file, title] of pages) {
     it(`${file} sets its own title "${title}"`, () => {
-      assert.match(readFileSync(file, 'utf8'), new RegExp(`export const metadata: Metadata = \\{ title: '${title}' \\}`))
+      // Set either way: a fixed `metadata`, or `generateMetadata` (the policies add their canonical address that way).
+      assert.match(readFileSync(file, 'utf8'), new RegExp(`(export const metadata: Metadata = \\{ title: '${title}' \\}|export async function generateMetadata\\(\\): Promise<Metadata> \\{ return \\{ title: '${title}', )`))
     })
   }
 })

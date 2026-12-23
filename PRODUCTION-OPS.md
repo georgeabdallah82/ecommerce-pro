@@ -267,6 +267,7 @@ Without `CLOUDFLARE_API_TOKEN` set, the `deploy` job fails fast with a clear err
 10. Create the `ecommerce-pro-media` R2 bucket (`npx wrangler r2 bucket create ecommerce-pro-media`) before the first deploy, and verify an admin file upload from `/admin/media` round-trips (uploads, then loads back via its `/api/media/[key]` URL).
 11. Set `RESEND_API_KEY` and `EMAIL_FROM`, then verify a real order confirmation and a real password reset email both arrive.
 12. If this is an existing deployment with prior inventory data, run `scripts/backfill-inventory-locations.mjs` once (see "Inventory" above) to migrate legacy free-text locations onto real `StoreLocation` records.
+13. Before turning maintenance mode off, the owner works through Admin › Launch. The December 2026 walkthrough (bank transfer and cash on delivery orders, emails, driver, WhatsApp link, SEO) and what it left for the owner: docs/launch-readiness-2026-12.md.
 
 ## Meta events sent from the server (add to cart, checkout start, purchase)
 

@@ -5,6 +5,7 @@ import { runInBackground } from '@/lib/background'
 import { queueRetry } from '@/lib/outbox'
 import type { WeeklyFacts } from '@/lib/weekly-report'
 import type { WeeklyHealth } from '@/lib/production-watch'
+import { getPublicPaymentMethods } from '@/lib/payment-methods-public'
 import { securityAlertText, type SecurityAlert } from '@/lib/sign-in-devices'
 import { dateLocale, isRtl, translator, type Lang } from '@/lib/i18n'
 import { customerLang, langFor } from '@/lib/message-lang'
@@ -238,6 +239,22 @@ export async function sendOrderConfirmationEmail(orderId: string) {
     : order.paymentMethod === 'COD' ? t('Please have {amount} ready in cash when your order arrives.', { amount: due })
     : order.paymentMethod === 'BANK_TRANSFER' ? t('Please pay {amount} by bank transfer. Your order ships once the payment arrives.', { amount: due })
     : order.paymentMethod === 'CARD' ? escapeHtml(t('Your card payment is being confirmed.')) : ''
+  // A bank transfer still to pay: where to send it, the same as the thank-you and order pages show
+  // (components/payment-instructions.tsx), so a customer who only reads the email can pay.
+  const bank = order.paymentMethod === 'BANK_TRANSFER' && order.paymentStatus !== 'PAID' && order.grandTotal > 0
+    ? ((await getPublicPaymentMethods().catch(() => null))?.bank ?? null) : undefined
+  const bankRows: Array<[string, string]> = bank ? [
+    ...(bank.bankName ? [[bank.label ? t('Pay to') : t('Bank'), bank.bankName] as [string, string]] : []),
+    ...(bank.accountName ? [[t('Account name'), bank.accountName] as [string, string]] : []),
+    ...(bank.iban ? [[t('Account number'), bank.iban] as [string, string]] : []),
+    [t('Reference'), order.orderNumber],
+  ] : []
+  const bankHtml = bank === undefined ? '' : bank
+    ? `<table role="presentation" width="100%" style="border-collapse:collapse;margin-top:10px">${bankRows.map(([label, value]) => `<tr><td style="padding:4px 0;font-size:13px;color:#6b7280;width:40%">${escapeHtml(label)}</td><td dir="ltr" style="padding:4px 0;font-size:14px;font-weight:700;text-align:${end(lang)};word-break:break-all">${escapeHtml(value)}</td></tr>`).join('')}</table>${bank.instructions ? `<p style="font-size:13px;color:#3f3f46;margin:10px 0 0">${escapeHtml(bank.instructions)}</p>` : ''}`
+    : `<p style="font-size:13px;color:#3f3f46;margin:10px 0 0">${escapeHtml(t("We'll contact you with the bank details."))}</p>`
+  const bankText = bank === undefined ? '' : bank
+    ? [...bankRows.map(([label, value]) => `${label}: ${value}.`), bank.instructions || ''].filter(Boolean).join(' ')
+    : t("We'll contact you with the bank details.")
   let address: Record<string, string> = {}
   try { address = JSON.parse(order.shippingAddressJson || '{}') || {} } catch { address = {} }
   const addressLines = [
@@ -266,7 +283,7 @@ export async function sendOrderConfirmationEmail(orderId: string) {
       ${order.taxTotal ? `<tr><td style="font-size:13px;color:#6b7280">${escapeHtml(t('Tax'))}</td><td style="text-align:${end(lang)};font-size:13px">${money(order.taxTotal, order.currency)}</td></tr>` : ''}
       <tr><td style="padding-top:8px;font-size:15px;font-weight:800">${escapeHtml(t('Total'))}</td><td style="padding-top:8px;text-align:${end(lang)};font-size:15px;font-weight:800">${money(order.grandTotal, order.currency)}</td></tr>
     </table>
-    ${paymentNote ? `<p style="margin:20px 0 0;padding:12px 16px;background:#fdecea;border-radius:10px;font-size:14px;color:#121212">${paymentNote}</p>` : ''}
+    ${paymentNote ? `<div style="margin:20px 0 0;padding:12px 16px;background:#fdecea;border-radius:10px;font-size:14px;color:#121212"><p style="margin:0">${paymentNote}</p>${bankHtml}</div>` : ''}
     ${addressLines.length ? `<p style="font-size:13px;font-weight:700;margin:20px 0 4px">${escapeHtml(t('Delivering to'))}</p><p style="font-size:13px;line-height:1.6;color:#3f3f46;margin:0">${addressLines.map(line => `<bdi>${escapeHtml(line)}</bdi>`).join('<br>')}</p>` : ''}
     ${issuedGiftCards.length ? `<table role="presentation" width="100%" style="border-collapse:collapse;background:#f6f6f4;border-radius:8px;margin-top:20px"><tr><td style="padding:16px 20px">
       <p style="font-size:13px;font-weight:700;margin:0 0 8px">${escapeHtml(issuedGiftCards.length > 1 ? t('Your gift cards') : t('Your gift card'))}</p>
@@ -277,6 +294,7 @@ export async function sendOrderConfirmationEmail(orderId: string) {
   const text = [
     t('Thanks for your order #{number}. Total: {total}.', { number: order.orderNumber, total: money(order.grandTotal, order.currency) }),
     paymentNote.replace(/<[^>]+>/g, ''),
+    bankText,
     giftCardText(t, issuedGiftCards, order.currency),
     url ? t('View your order: {url}', { url }) : '',
   ].filter(Boolean).join(' ')

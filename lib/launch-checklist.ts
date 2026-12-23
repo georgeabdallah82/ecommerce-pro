@@ -45,6 +45,12 @@ export type LaunchFacts = {
   whatsappOn?: boolean
   // Product photos heavier than HEAVY_PHOTO_KB (sizes recorded at upload, lib/media-storage.ts).
   heavyPhotos?: Array<{ product: string; kb: number }>
+  // Bank transfer (or Whish / OMT) and the customer's store wallet, as ways to pay.
+  bankOn?: boolean
+  walletOn?: boolean
+  // Card payments (Areeba): the merchant details saved, the gateway's notification secret set (AREEBA_WEBHOOK_SECRET),
+  // and how many card orders have been paid. Only whether each is there; nothing secret is read out.
+  card?: { merchant: boolean; webhookSecret: boolean; paidOrders: number }
 }
 
 // A product photo above this slows a phone on a slow connection: cards show it at ~200px, and
@@ -128,11 +134,26 @@ export function buildChecklist(f: LaunchFacts): { items: ChecklistItem[]; before
       : { id: 'delivery', group: 'before', title: 'Delivery prices', status: 'todo', detail: 'No delivery zone with a price. Checkout falls back to a flat $5.', href: '/admin/shipping', fix: 'Shipping' },
   )
 
+  const ways = [f.codOn ? 'Cash on delivery' : '', f.cardOn ? 'Card' : '', f.bankOn ? 'Bank transfer' : '', f.walletOn ? 'Wallet' : ''].filter(Boolean)
   items.push(
-    f.codOn || f.cardOn
-      ? { id: 'payments', group: 'before', title: 'A way to pay', status: 'ok', detail: [f.codOn ? 'Cash on delivery' : '', f.cardOn ? 'Card' : ''].filter(Boolean).join(' · ') }
-      : { id: 'payments', group: 'before', title: 'A way to pay', status: 'todo', detail: 'Cash on delivery and card are both off: nobody can order.', href: '/admin/settings', fix: 'Settings › Payments' },
+    ways.length
+      ? { id: 'payments', group: 'before', title: 'A way to pay', status: 'ok', detail: ways.join(' · ') }
+      : { id: 'payments', group: 'before', title: 'A way to pay', status: 'todo', detail: 'Every way to pay is off: nobody can order.', href: '/admin/settings', fix: 'Settings › Payments' },
   )
+
+  // Card payments, only while they are on: the merchant details, then one real payment, then the notification secret.
+  if (f.cardOn && f.card) {
+    const card = f.card
+    items.push(
+      !card.merchant
+        ? { id: 'card', group: 'before', title: 'Card payments work', status: 'todo', detail: 'Card is switched on, but the Areeba merchant details are missing, so card checkouts fail.', href: '/admin/settings', fix: 'Settings › Payments' }
+        : !card.paidOrders
+          ? { id: 'card', group: 'before', title: 'Card payments work', status: 'todo', detail: 'No card payment has gone through yet. Pay a small order with a real card, check it shows as paid, then refund it from the order page.', href: '/admin/orders', fix: 'Orders' }
+          : !card.webhookSecret
+            ? { id: 'card', group: 'before', title: 'Card payments work', status: 'warn', detail: `${plural(card.paidOrders, 'card payment')} went through. One step left: copy the notification secret from Areeba Merchant Administration and ask your developer to add it as AREEBA_WEBHOOK_SECRET, so every payment notification is checked with it.` }
+            : { id: 'card', group: 'before', title: 'Card payments work', status: 'ok', detail: `${plural(card.paidOrders, 'card payment')} went through, and payment notifications are checked` },
+    )
+  }
 
   const wrong = topBarMismatch(f.announcementText, f.freeShippingThreshold)
   items.push(
