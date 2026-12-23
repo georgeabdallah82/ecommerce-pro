@@ -1,3 +1,4 @@
+import { getShopLocationId } from '@/lib/shop-stock'
 import { db } from '@/lib/prisma'
 import { getUnpublishedProductIds } from '@/lib/sales-channels'
 import { CARD_STOCK_INCLUDE, stockLeft, stockState, withCardStock } from '@/lib/card-stock'
@@ -44,9 +45,10 @@ export async function GET(req: Request) {
       take: 5000,
     })
     // A pre-order is sold out but still for sale, so the catalog is told "preorder", not "in stock".
+    const shopLocationId = await getShopLocationId()
     const products = rows.map(({ collections, ...row }) => {
-      const [card] = withCardStock([row])
-      const state = stockState({ available: stockLeft(row).product, trackInventory: row.trackInventory, continueSellingWhenOutOfStock: row.continueSellingWhenOutOfStock, preorder: row.preorder })
+      const [card] = withCardStock([row], shopLocationId)
+      const state = stockState({ available: stockLeft(row, shopLocationId).product, trackInventory: row.trackInventory, continueSellingWhenOutOfStock: row.continueSellingWhenOutOfStock, preorder: row.preorder })
       return { ...card, preorder: state === 'preorder', categories: feedCategories(collections) }
     })
     const body = productFeedXml(products, { name: store.name, url, currency: (settings.get('store.currency') || 'USD').toUpperCase(), shipping })

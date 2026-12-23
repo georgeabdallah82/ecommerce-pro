@@ -9,6 +9,7 @@ import { getReturnApproval } from '@/lib/pos-returns'
 import { configuredPosHost } from '@/lib/pos-host'
 import { RECEIPT_KEYS, getReceiptSettings } from '@/lib/pos-receipt'
 import { getInvoiceStore } from '@/lib/invoice'
+import { getShopLocationId } from '@/lib/shop-stock'
 import Link from '@/components/admin-link'
 import TillSettings from '@/components/admin-till-settings'
 import ui from '@/components/admin-ui.module.css'
@@ -36,6 +37,14 @@ export default async function PosSettingsPage({ view }: { view: 'setup' | 'sessi
     ]).then(([open, closed]) => [...open, ...closed]),
     getLoyaltyRate(),
   ])
+  // Shop stock (lib/shop-stock.ts): every location and the units on its shelves.
+  const [shopLocationId, locations, unitsByLocation] = await Promise.all([
+    getShopLocationId(db),
+    db.storeLocation.findMany({ orderBy: [{ isDefault: 'desc' }, { name: 'asc' }], select: { id: true, name: true, status: true } }),
+    db.inventoryItem.findMany({ select: { locationId: true, quantity: true } }),
+  ])
+  const units = new Map<string | null, number>()
+  for (const r of unitsByLocation) units.set(r.locationId ?? null, (units.get(r.locationId ?? null) ?? 0) + Math.max(0, r.quantity))
   const people = new Map((await db.user.findMany({ where: { id: { in: [...new Set([...history.map(h => h.setById), ...shifts.map(s => s.cashierId), ...shifts.map(s => s.closedById).filter((x): x is string => !!x)])] } }, select: { id: true, name: true, email: true } })).map(u => [u.id, u.name?.trim() || u.email]))
   return (
     <div className={pos.page}>
@@ -53,6 +62,7 @@ export default async function PosSettingsPage({ view }: { view: 'setup' | 'sessi
         registers={registers.map(r => ({ id: r.id, name: r.name, status: r.status, open: r.shifts[0]?.status ?? null }))}
         pinSetAt={pin?.updatedAt.toISOString() ?? null}
         receipt={{ raw: receiptRaw, now: receiptNow, store: { name: store.name, address: store.address, phone: store.phone } }}
+        shopStock={{ current: shopLocationId, unassigned: units.get(null) ?? 0, locations: locations.map(l => ({ id: l.id, name: l.name, units: units.get(l.id) ?? 0, active: l.status === 'ACTIVE' })) }}
         shifts={shifts.map(s => ({ id: s.id, register: s.register.name, cashier: people.get(s.cashierId) ?? 'Unknown', status: s.status, openedAt: s.openedAt.toISOString(), closedAt: s.closedAt?.toISOString() ?? null, lastActivityAt: s.lastActivityAt.toISOString(), closedBy: s.closedById && s.closedById !== s.cashierId ? people.get(s.closedById) ?? 'a manager' : null, diffUsd: s.status === 'CLOSED' ? (s.countedUsd ?? 0) - (s.expectedUsd ?? 0) : null, diffLbp: s.status === 'CLOSED' ? (s.countedLbp ?? 0) - (s.expectedLbp ?? 0) : null }))}
       />
     </div>

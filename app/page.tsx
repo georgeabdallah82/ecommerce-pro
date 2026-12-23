@@ -1,3 +1,4 @@
+import { getShopLocationId } from '@/lib/shop-stock'
 import {db} from '@/lib/prisma'
 import { storeAlternates } from '@/lib/lang-alternates'
 import { FlashSaleBanner, OccasionBanner } from '@/components/selling-client'
@@ -36,7 +37,7 @@ export default async function Home(){
     // opened the new studio yet) the rows keep rendering exactly as before.
     theme.legacyHomeBlocksMigrated?Promise.resolve([]):storefrontCached('home-legacy-blocks',()=>db.homepageBlock.findMany({where:{isActive:true,type:{in:['announcement','trust']}},orderBy:{sortOrder:'asc'}})),
   ])
-  const products=await withProductStats(withCardStock(rawProducts))
+  const products=await withProductStats(withCardStock(rawProducts, await getShopLocationId()))
   const announcements=contentBlocks.filter((b:any)=>b.type==='announcement')
   const trustItems=contentBlocks.filter((b:any)=>b.type==='trust')
   // Tells Google the store's name and logo, and lets it show a search box for the store.

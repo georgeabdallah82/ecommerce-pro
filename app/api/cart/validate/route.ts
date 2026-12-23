@@ -1,4 +1,5 @@
 import { db } from '@/lib/prisma'
+import { freeUnits, getShopLocationId, sellingRows } from '@/lib/shop-stock'
 import { json } from '@/lib/utils'
 import { consumeRateLimit } from '@/lib/rate-limit'
 import { clientIp } from '@/lib/request-ip'
@@ -22,6 +23,7 @@ export async function POST(req: Request) {
     getUnpublishedProductIds(),
     db.product.findMany({ where: { id: { in: ids }, status: 'ACTIVE' }, include: { variants: true, inventory: true } }),
   ])
+  const shopLocationId = await getShopLocationId()
   const hidden = new Set(unpublishedIds)
   const byId = new Map(products.filter(p => !hidden.has(p.id)).map(p => [p.id, p]))
 
@@ -34,8 +36,8 @@ export async function POST(req: Request) {
     let pool: string | undefined
     if (product.trackInventory && !product.continueSellingWhenOutOfStock) {
       const dedicated = line.variantId ? product.inventory.filter(x => x.variantId === line.variantId) : []
-      const rows = dedicated.length ? dedicated : product.inventory.filter(x => !x.variantId)
-      available = Math.max(0, rows.reduce((sum, x) => sum + x.quantity - x.reserved, 0))
+      // The website's stock only: the shop's own (lib/shop-stock.ts) is never sold online.
+      available = freeUnits(sellingRows(product.inventory, line.variantId, 'online', shopLocationId))
       // Same pools as checkout (lib/inventory.ts): options without their own rows share the product's.
       pool = dedicated.length ? `${product.id}:variant:${line.variantId}` : `${product.id}:shared`
     }

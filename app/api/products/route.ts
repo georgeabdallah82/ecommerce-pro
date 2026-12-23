@@ -1,3 +1,4 @@
+import { getShopLocationId } from '@/lib/shop-stock'
 import { db } from '@/lib/prisma'
 import { consumeRateLimit } from '@/lib/rate-limit'
 import { clientIp } from '@/lib/request-ip'
@@ -98,7 +99,7 @@ export async function GET(req: Request) {
       const rows = await db.product.findMany({ where: { id: { in: ids }, status: 'ACTIVE' }, select: { ...publicProductSelect, ...CARD_STOCK_INCLUDE } })
       const byId = new Map(rows.filter(p => !unpublished.has(p.id)).map(p => [p.id, p]))
       const ordered = ids.map(id => byId.get(id)).filter((p): p is NonNullable<typeof p> => !!p)
-      return json(await withProductStats(withCardStock(ordered)), { headers: { 'Cache-Control': 'public, max-age=60, s-maxage=120, stale-while-revalidate=600' } })
+      return json(await withProductStats(withCardStock(ordered, await getShopLocationId())), { headers: { 'Cache-Control': 'public, max-age=60, s-maxage=120, stale-while-revalidate=600' } })
     }
 
     if (slug) {

@@ -1,3 +1,4 @@
+import { getShopLocationId } from '@/lib/shop-stock'
 import { db } from '@/lib/prisma'
 import { storefrontCached } from '@/lib/storefront-cache'
 import { getUnpublishedProductIds } from '@/lib/sales-channels'
@@ -44,7 +45,7 @@ export async function loadCatalog(): Promise<CatalogProduct[]> {
           brand: true, productType: true, trackInventory: true, continueSellingWhenOutOfStock: true, preorder: true, createdAt: true,
           images: { select: { url: true }, orderBy: { sortOrder: 'asc' }, take: 1 },
           variants: { select: { id: true, name: true, price: true, compareAtPrice: true } },
-          inventory: { select: { variantId: true, quantity: true, reserved: true } },
+          inventory: { select: { variantId: true, quantity: true, reserved: true, locationId: true } },
           tags: { select: { value: true } },
           collections: { select: { collection: { select: { name: true, slug: true, isActive: true } } } },
         },
@@ -53,8 +54,9 @@ export async function loadCatalog(): Promise<CatalogProduct[]> {
       }),
     ])
     const skip = new Set(hidden)
+    const shopLocationId = await getShopLocationId()
     return rows.filter(p => !skip.has(p.id)).map(p => {
-      const left = stockLeft(p)
+      const left = stockLeft(p, shopLocationId)
       const prices = p.variants.map(v => (v.price ?? p.basePrice)).filter(n => Number.isFinite(n))
       const price = prices.length ? Math.min(...prices) : p.basePrice
       const compare = p.variants.length ? Math.max(0, ...p.variants.map(v => Number(v.compareAtPrice ?? p.compareAtPrice ?? 0))) : Number(p.compareAtPrice || 0)

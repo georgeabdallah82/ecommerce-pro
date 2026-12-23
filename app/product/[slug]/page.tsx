@@ -1,3 +1,4 @@
+import { getShopLocationId } from '@/lib/shop-stock'
 import { cleanVideoUrl } from '@/lib/product-video'
 import { storeAlternates } from '@/lib/lang-alternates'
 import { db } from '@/lib/prisma'
@@ -59,7 +60,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const url = `${siteUrl()}/product/${slug}`
   // A shared link (WhatsApp, Instagram, Facebook) shows the price and stock first; search results keep
   // the plain title and description above.
-  const state = stockState({ available: stockLeft(product).product, trackInventory: product.trackInventory, continueSellingWhenOutOfStock: product.continueSellingWhenOutOfStock, preorder: product.preorder })
+  const state = stockState({ available: stockLeft(product, await getShopLocationId()).product, trackInventory: product.trackInventory, continueSellingWhenOutOfStock: product.continueSellingWhenOutOfStock, preorder: product.preorder })
   const share = productShareText({
     name: title,
     description: metaText(product.seoDescription) || metaText(product.shortDescription) || metaText(product.description),
@@ -176,8 +177,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   // there (product_recommendations, newsletter) never need it.
   const needsCollections = sections.some((s: any) => s.type === 'collection_grid' || s.type === 'collection_carousel')
   const reviewerIds = [...new Set(product.reviews.map(review => review.userId).filter((id): id is string => !!id))]
+  const shopLocationId = await getShopLocationId()
   const [related, [ownStats], purchase, existingReview, zoneCollections, reviewerPurchases, boughtTogether, ratingCounts] = await Promise.all([
-    withProductStats(withCardStock(relatedRaw)),
+    withProductStats(withCardStock(relatedRaw, shopLocationId)),
     getProductStats([product.id]).then(stats => [stats[product.id]]),
     currentUser
       ? db.orderItem.findFirst({
@@ -209,7 +211,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     : 'not_purchased'
 
   // What each option and the product can still sell (lib/card-stock.ts, the same rule checkout uses).
-  const stock = stockLeft(product)
+  const stock = stockLeft(product, shopLocationId)
   const variantAvailability = product.variants.map((variant, index) => ({ name: variant.name, sku: variant.sku, available: stock.variants[index]?.available ?? 0, shared: stock.variants[index]?.shared ?? true }))
   const productAvailable = stock.product
   const productState = stockState({ available: productAvailable, trackInventory: product.trackInventory, continueSellingWhenOutOfStock: product.continueSellingWhenOutOfStock, preorder: product.preorder })

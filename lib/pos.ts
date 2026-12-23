@@ -7,6 +7,7 @@ import { runInBackground } from '@/lib/background'
 import { userError } from '@/lib/user-error'
 import { isUniqueConflict } from '@/lib/error-classify'
 import { stockView } from '@/lib/pos-stock'
+import { getShopLocationId } from '@/lib/shop-stock'
 import { currentRate, getLbpStep } from '@/lib/pos-fx'
 import { lockOpenShift } from '@/lib/pos-shift'
 import { approverFor, type Approval } from '@/lib/pos-approval'
@@ -98,6 +99,7 @@ export async function priceCart(rawLines: unknown, rawDiscount: DiscountInput, o
   // Changing a price needs the discount permission; a manager approves it when the sale is recorded (createPosSale).
   const lines = normalizeLines(rawLines)
   const products = await db.product.findMany({ where: { id: { in: [...new Set(lines.map(l => l.productId))] } }, include: { variants: true, inventory: true } })
+  const shopLocationId = await getShopLocationId()
   const byId = new Map(products.map(p => [p.id, p]))
   const problems: CartProblem[] = []
   const priced: PricedLine[] = []
@@ -110,7 +112,7 @@ export async function priceCart(rawLines: unknown, rawDiscount: DiscountInput, o
     const variant = line.variantId ? product.variants.find(v => v.id === line.variantId) : undefined
     if (line.variantId && !variant) { problems.push({ ...base, kind: 'no_option', message: `That option of ${product.name} no longer exists. Remove it and choose again.` }); continue }
     if (!line.variantId && product.variants.length > 0) { problems.push({ ...base, kind: 'choose_option', message: `Choose an option for ${product.name}.` }); continue }
-    const stock = stockView(product)
+    const stock = stockView(product, shopLocationId)
     const pool = stock.unlimited ? null : (variant ? stock.variantPools[variant.id] : stock.productPool) ?? null
     const listPrice = variant?.price ?? product.basePrice
     // A price changed at the POS: only lower than the product's own, with a reason, by staff who may give discounts.
@@ -266,7 +268,7 @@ export async function createPosSale(cashier: Cashier, input: SaleInput, opts: { 
       if (priced.coupon) await useCoupon(tx, priced.coupon)
       const recorded = tenders.map(t => t.method === 'GIFT_CARD' && gift ? { ...t, giftCardId: gift.giftCardId, last4: gift.last4 } : t)
       const byId = new Map<string, any>((await tx.product.findMany({ where: { id: { in: productIds } }, include: { inventory: true } })).map((p: any) => [p.id, p]))
-      for (const line of priced.lines) await reserveStock(tx, byId.get(line.productId)!, line.variantId, line.quantity, orderNumber)
+      for (const line of priced.lines) await reserveStock(tx, byId.get(line.productId)!, line.variantId, line.quantity, orderNumber, 'shop')
       const created = await tx.order.create({ data: {
         orderNumber, userId: customer?.id ?? null, email: email || account?.email || '', phone,
         couponCode: priced.coupon?.code ?? null,

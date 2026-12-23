@@ -1,6 +1,7 @@
 import { InventoryMovementType } from '@prisma/client'
 import { userError } from '@/lib/user-error'
 import { hasRealDatabase } from '@/lib/prisma'
+import { getShopLocationId, sellingRows, type StockChannel } from '@/lib/shop-stock'
 
 type ReservationMovement = {
   inventoryId: string
@@ -79,12 +80,13 @@ export function pickMajorityLocation(rows: Array<{ locationId: string | null }>)
   return best
 }
 
-export async function reserveStock(tx: any, product: any, variantId: string | null | undefined, quantity: number, referenceId: string) {
+// channel: 'online' (the website and staff-made orders, the default) or 'shop' (the POS). With a shop location set
+// (lib/shop-stock.ts), each takes only from its own rows.
+export async function reserveStock(tx: any, product: any, variantId: string | null | undefined, quantity: number, referenceId: string, channel: StockChannel = 'online') {
   if (quantity <= 0) throw userError('Quantity must be greater than zero')
   if (sellsWithoutStock(product)) return []
 
-  const variantRows = variantId ? product.inventory.filter((x: any) => x.variantId === variantId) : []
-  const staleRows = variantRows.length > 0 ? variantRows : product.inventory.filter((x: any) => !x.variantId)
+  const staleRows = sellingRows(product.inventory, variantId, channel, await getShopLocationId(tx))
   // The rows as they are now, inside this transaction: the product was read before it started.
   const unsortedRows = staleRows.length ? await tx.inventoryItem.findMany({ where: { id: { in: staleRows.map((x: any) => x.id) } } }) : []
   // Reserving from whatever order the DB happens to return would silently split one order's
@@ -145,8 +147,8 @@ export async function releaseReservedQuantity(tx: any, product: any, variantId: 
   if (quantity <= 0) return []
   if (sellsWithoutStock(product)) return []
 
-  const variantRows = variantId ? product.inventory.filter((x: any) => x.variantId === variantId) : []
-  const rows = variantRows.length > 0 ? variantRows : product.inventory.filter((x: any) => !x.variantId)
+  // An order edit is an online order: never free units held by a shop sale.
+  const rows: any[] = sellingRows(product.inventory as any[], variantId, 'online', await getShopLocationId(tx))
 
   let remaining = quantity
   const releases: Array<{ inventoryId: string; quantity: number }> = []

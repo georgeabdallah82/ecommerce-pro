@@ -1,4 +1,5 @@
 import { db } from '@/lib/prisma'
+import { POS_CHANNEL } from '@/lib/pos-math'
 import { requirePermission, assertRecentSignIn } from '@/lib/auth'
 import { hasPermission } from '@/lib/permissions'
 import { audit } from '@/lib/audit'
@@ -124,7 +125,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         const guarded = await tx.order.updateMany({ where: { id: order.id, updatedAt: order.updatedAt }, data: { updatedAt: new Date() } })
         if (guarded.count !== 1) throw userError(RETURN_CONFLICT_MESSAGE)
 
-        const restockedInventoryIds = restock ? await restockReturnEntries(tx, entries, order.orderNumber, existing.reason) : new Set<string>()
+        const restockedInventoryIds = restock ? await restockReturnEntries(tx, entries, order.orderNumber, existing.reason, (orderRow as any).channel === POS_CHANNEL ? 'shop' : 'online') : new Set<string>()
 
         const { refundProvider, refundExternalId } = pickRefundSource(order)
         const refundStatus = requestedRefund > 0 ? (refundProvider === 'manual' || refundProvider === 'wallet' ? 'refunded' : 'refund_pending') : null

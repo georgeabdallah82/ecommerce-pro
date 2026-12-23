@@ -1,3 +1,4 @@
+import { getShopLocationId } from '@/lib/shop-stock'
 import {db} from '@/lib/prisma'
 import { storeAlternates } from '@/lib/lang-alternates'
 import { searchProductIds, spellingSuggestionFor } from '@/lib/search-index'
@@ -81,7 +82,7 @@ export default async function Shop({searchParams}:{searchParams:Promise<{q?:stri
   const minCents=hasMin?Math.trunc(min*100):null;const maxCents=hasMax?Math.trunc(max*100):null
   const hidden=new Set(unpublishedIds)
   const shown=candidates.filter(p=>!hidden.has(p.id))
-  const soldOut=withCardStock(shown).map(p=>p.soldOut)
+  const soldOut=withCardStock(shown, await getShopLocationId()).map(p=>p.soldOut)
   const visible=shown.map((p,i)=>({...p,soldOut:soldOut[i]}))
   // Brands offered in the filter: those of everything this listing could show, before any filter narrows it.
   const brands=brandFacets(visible)
@@ -104,7 +105,7 @@ export default async function Shop({searchParams}:{searchParams:Promise<{q?:stri
   const pageRows=pageIds.length?await storefrontCached(`shop-rows:${pageIds.join(',')}`,()=>db.product.findMany({where:{id:{in:pageIds}},include:{images:{orderBy:{sortOrder:'asc'}},collections:{include:{collection:true}},...CARD_STOCK_INCLUDE}})):[]
   const rowById=new Map(pageRows.map(p=>[p.id,p]))
   const ordered=pageIds.map(id=>rowById.get(id)).filter((p):p is NonNullable<typeof p>=>Boolean(p)).map(p=>({...p,effectivePrice:effectivePriceCents(p)}))
-  const products=await withProductStats(withCardStock(ordered))
+  const products=await withProductStats(withCardStock(ordered, await getShopLocationId()))
   const sections=(themeTemplates(theme).Collection||[]).filter((s:any)=>s&&!COLLECTION_ZONE_EXCLUDE.has(s.type))
   return <><AliExpressShop theme={theme} products={products} collections={collections} query={sp} sections={sections} pagination={{page,pages,total}} suggestion={suggestion} brands={brands}/><Footer theme={theme}/></>
 }

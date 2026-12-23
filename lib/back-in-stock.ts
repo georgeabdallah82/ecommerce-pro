@@ -1,3 +1,4 @@
+import { getShopLocationId } from '@/lib/shop-stock'
 import { db } from '@/lib/prisma'
 import { CARD_STOCK_INCLUDE, withCardStock } from '@/lib/card-stock'
 import { parsePushSubscription } from '@/lib/push-opt-in'
@@ -31,8 +32,8 @@ type StockProduct = Parameters<typeof withCardStock>[0][number]
 
 // Whether the customer can buy what they asked for: their option, or for a request without one
 // (a product without options), the product.
-export function canBuyAgain(product: StockProduct, variantId: string | null): boolean {
-  const [card] = withCardStock([product])
+export function canBuyAgain(product: StockProduct, variantId: string | null, shopLocationId: string | null = null): boolean {
+  const [card] = withCardStock([product], shopLocationId)
   if (!variantId) return !card.soldOut
   const variant = card.variants.find(v => v.id === variantId)
   // An option deleted since then: tell them when anything of the product is back.
@@ -54,7 +55,7 @@ export async function requestBackInStock(input: BackInStockInput, userId: string
   })
   if (!product || product.status !== 'ACTIVE') throw userError('This product is not available.')
   if (variantId && !product.variants.some(v => v.id === variantId)) throw userError('This option is not available.')
-  if (canBuyAgain(product, variantId)) return { inStock: true as const }
+  if (canBuyAgain(product, variantId, await getShopLocationId())) return { inStock: true as const }
 
   let target: { endpoint: string; p256dh: string; auth: string } | { email: string }
   if (input.subscription) {
@@ -89,11 +90,13 @@ export async function sendBackInStockAlerts(productIds: Iterable<string>) {
     getUnpublishedProductIds(),
   ])
   const byId = new Map(products.filter(p => !unpublished.includes(p.id)).map(p => [p.id, p]))
+  // Only stock the website can sell brings a customer back (lib/shop-stock.ts).
+  const shopLocationId = await getShopLocationId()
 
   let sent = 0
   for (const request of requests) {
     const product = byId.get(request.productId)
-    if (!product || !canBuyAgain(product, request.variantId)) continue
+    if (!product || !canBuyAgain(product, request.variantId, shopLocationId)) continue
     const variantName = request.variantId ? product.variants.find(v => v.id === request.variantId)?.name : undefined
     const name = variantName ? `${product.name} (${variantName})` : product.name
     const image = product.images[0]?.url

@@ -1,4 +1,5 @@
 import { db } from '@/lib/prisma'
+import { getShopLocationId } from '@/lib/shop-stock'
 import { userError } from '@/lib/user-error'
 import { audit } from '@/lib/audit'
 import { getStoreIdentity } from '@/lib/store-identity'
@@ -223,15 +224,21 @@ export async function writeReturn(tx: any, args: { actor: Actor; shiftId: string
   } })
   // Sellable items back on the shelf, each with a stock movement on the sale's number. Damaged items are not.
   const restocked = new Set<string>()
+  let shopLocationId: string | null | undefined
   for (const [orderItemId, e] of byItem) {
     if (!e.sellable) continue
     const item = normalized.find(n => n.orderItemId === orderItemId)!.item
     const dedicated = await tx.inventoryItem.findMany({ where: { productId: item.productId, variantId: item.variantId || null }, orderBy: { id: 'asc' } })
     const rows = dedicated.length ? dedicated : item.variantId ? await tx.inventoryItem.findMany({ where: { productId: item.productId, variantId: null }, orderBy: { id: 'asc' } }) : []
     if (!rows.length) continue // A product without stock tracking: nothing to put back.
-    await tx.inventoryItem.update({ where: { id: rows[0].id }, data: { quantity: { increment: e.sellable } } })
-    await tx.inventoryMovement.create({ data: { inventoryId: rows[0].id, type: 'RETURN', quantity: e.sellable, reason: `POS return ${returnRequest.id} (${item.name}): ${prepared.reason}`.slice(0, 1000), referenceId: order.orderNumber } })
-    restocked.add(rows[0].id)
+    // With a shop location (lib/shop-stock.ts), the item goes back on the shop's shelf, never the website's: onto the
+    // shop's row, made if the shop had none for it yet.
+    if (shopLocationId === undefined) shopLocationId = await getShopLocationId(tx)
+    let target = shopLocationId ? rows.find((r: any) => r.locationId === shopLocationId) : rows[0]
+    if (!target) target = await tx.inventoryItem.create({ data: { productId: item.productId, variantId: dedicated.length ? (item.variantId || null) : null, locationId: shopLocationId, quantity: 0, reserved: 0 } })
+    await tx.inventoryItem.update({ where: { id: target.id }, data: { quantity: { increment: e.sellable } } })
+    await tx.inventoryMovement.create({ data: { inventoryId: target.id, type: 'RETURN', quantity: e.sellable, reason: `POS return ${returnRequest.id} (${item.name}): ${prepared.reason}`.slice(0, 1000), referenceId: order.orderNumber } })
+    restocked.add(target.id)
   }
   // Store credit goes to the customer's account; a gift card refund goes back onto the card that paid.
   for (const part of args.parts) {

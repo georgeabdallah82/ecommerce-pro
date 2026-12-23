@@ -3,6 +3,7 @@ import { requirePermission } from '@/lib/auth'
 import { routeError } from '@/lib/api-error'
 import { json } from '@/lib/utils'
 import { stockView } from '@/lib/pos-stock'
+import { getShopLocationId } from '@/lib/shop-stock'
 
 // The POS's product list (docs/till-2026-12.md): what can be sold at the counter, its price and how many are on the
 // shelf (lib/pos-stock.ts: options that share the product's stock share one count). ?q= is typed text or a scanned
@@ -22,12 +23,12 @@ const load = (where: object, take: number) => db.product.findMany({
     id: true, name: true, sku: true, barcode: true, basePrice: true, trackInventory: true, continueSellingWhenOutOfStock: true,
     images: { select: { url: true }, orderBy: { sortOrder: 'asc' }, take: 1 },
     variants: { select: { id: true, name: true, sku: true, barcode: true, price: true }, orderBy: { name: 'asc' } },
-    inventory: { select: { variantId: true, quantity: true, reserved: true } },
+    inventory: { select: { variantId: true, quantity: true, reserved: true, locationId: true } },
   },
 })
 
-function shape(p: Row) {
-  const stock = stockView(p)
+function shapeFor(p: Row, shopLocationId: string | null) {
+  const stock = stockView(p, shopLocationId)
   return {
     id: p.id, name: p.name, sku: p.sku, barcode: p.barcode, price: p.basePrice, image: p.images[0]?.url ?? null,
     stock: stock.total, pool: stock.productPool, pools: stock.pools,
@@ -50,6 +51,8 @@ async function exactMatch(code: string) {
 export async function GET(req: Request) {
   try {
     await requirePermission('pos.sell')
+    const shop = await getShopLocationId()
+    const shape = (p: Row) => shapeFor(p, shop)
     const q = (new URL(req.url).searchParams.get('q') || '').trim().slice(0, 100)
     if (!q) return json({ products: (await load({}, LIMIT)).map(shape), exact: null, unavailable: null }, { headers: NO_STORE })
 

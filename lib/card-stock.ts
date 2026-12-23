@@ -1,3 +1,4 @@
+import { sellingRows } from '@/lib/shop-stock'
 // What product cards need to sell a product correctly: its options (id, name, price) and
 // whether each one can still be bought. Cards on the homepage, shop, collections, cart and
 // product pages add straight to the cart, so without this a product with sizes went in with no
@@ -5,10 +6,10 @@
 
 export const CARD_STOCK_INCLUDE = {
   variants: { select: { id: true, name: true, sku: true, price: true, compareAtPrice: true } },
-  inventory: { select: { variantId: true, quantity: true, reserved: true } },
+  inventory: { select: { variantId: true, quantity: true, reserved: true, locationId: true } },
 } as const
 
-type StockRow = { variantId: string | null; quantity: number; reserved: number }
+type StockRow = { variantId: string | null; quantity: number; reserved: number; locationId?: string | null }
 type CardSource = {
   trackInventory?: boolean | null
   continueSellingWhenOutOfStock?: boolean | null
@@ -16,34 +17,33 @@ type CardSource = {
   variants?: Array<{ id: string } & Record<string, unknown>> | null
 }
 
-// Same rule as checkout: an option's own stock rows, or else the product's shared rows.
-function unitsLeft(rows: StockRow[], variantId: string | null) {
-  const dedicated = variantId ? rows.filter(r => r.variantId === variantId) : []
-  const use = dedicated.length ? dedicated : rows.filter(r => !r.variantId)
-  return use.reduce((sum, r) => sum + Number(r.quantity || 0) - Number(r.reserved || 0), 0)
+// Same rule as checkout: an option's own stock rows, or else the product's shared rows; only the website's rows, never
+// the shop's own stock (shopLocationId, lib/shop-stock.ts).
+function unitsLeft(rows: StockRow[], variantId: string | null, shopLocationId: string | null) {
+  return sellingRows(rows, variantId, 'online', shopLocationId).reduce((sum, r) => sum + Number(r.quantity || 0) - Number(r.reserved || 0), 0)
 }
 
 // Adds `available` to each option (null when stock isn't limited) and `soldOut` to the
 // product, and drops the raw stock rows so they never reach the browser.
 export type CardVariant = { id: string; available: number | null } & Record<string, unknown>
-export function withCardStock<T extends CardSource>(products: T[]): Array<Omit<T, 'inventory' | 'variants'> & { variants: CardVariant[]; soldOut: boolean }> {
+export function withCardStock<T extends CardSource>(products: T[], shopLocationId: string | null = null): Array<Omit<T, 'inventory' | 'variants'> & { variants: CardVariant[]; soldOut: boolean }> {
   return products.map(product => {
     const { inventory, ...rest } = product
     const rows = inventory || []
     const limited = product.trackInventory !== false && !product.continueSellingWhenOutOfStock
-    const variants: CardVariant[] = (product.variants || []).map(v => ({ ...v, available: limited ? Math.max(0, unitsLeft(rows, v.id)) : null }))
-    const soldOut = limited && (variants.length ? variants.every(v => v.available === 0) : unitsLeft(rows, null) <= 0)
+    const variants: CardVariant[] = (product.variants || []).map(v => ({ ...v, available: limited ? Math.max(0, unitsLeft(rows, v.id, shopLocationId)) : null }))
+    const soldOut = limited && (variants.length ? variants.every(v => v.available === 0) : unitsLeft(rows, null, shopLocationId) <= 0)
     return { ...rest, variants, soldOut } as unknown as Omit<T, 'inventory' | 'variants'> & { variants: CardVariant[]; soldOut: boolean }
   })
 }
 
 // What the shopper can still buy, for the product as a whole and for each option, by the same rule
 // checkout uses. withCardStock only counts stock while it is limited; a pre-order needs the real count.
-export function stockLeft(source: { inventory?: StockRow[] | null; variants?: Array<{ id: string }> | null }) {
+export function stockLeft(source: { inventory?: StockRow[] | null; variants?: Array<{ id: string }> | null }, shopLocationId: string | null = null) {
   const rows = source.inventory || []
   // `shared`: the option has no stock rows of its own, so it sells from the product's rows like every other such option.
-  const variants = (source.variants || []).map(v => ({ id: v.id, available: Math.max(0, unitsLeft(rows, v.id)), shared: !rows.some(r => r.variantId === v.id) }))
-  const product = variants.length ? Math.max(0, ...variants.map(v => v.available)) : Math.max(0, unitsLeft(rows, null))
+  const variants = (source.variants || []).map(v => ({ id: v.id, available: Math.max(0, unitsLeft(rows, v.id, shopLocationId)), shared: !rows.some(r => r.variantId === v.id) }))
+  const product = variants.length ? Math.max(0, ...variants.map(v => v.available)) : Math.max(0, unitsLeft(rows, null, shopLocationId))
   return { product, variants }
 }
 

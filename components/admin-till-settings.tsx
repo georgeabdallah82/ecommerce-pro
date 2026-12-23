@@ -6,6 +6,7 @@ import { useToast } from '@/components/admin-toast'
 import { ShiftReport, lbpText, usdText } from '@/components/pos-register'
 import Receipt from '@/components/pos-receipt'
 import CloseShiftDialog, { type OpenShift } from '@/components/admin-pos-close-shift'
+import { SHOP_LOCATION_KEY } from '@/lib/shop-stock-key'
 import { RECEIPT_DEFAULT_FOOTER, RECEIPT_KEYS, type ReceiptData, type ReceiptPaper, type ReceiptSettings } from '@/lib/pos-receipt-shared'
 import ui from '@/components/admin-ui.module.css'
 import p from '@/components/admin-pos.module.css'
@@ -18,13 +19,15 @@ type Props = {
   rate: { lbpPerUsd: number; effectiveAt: string } | null
   history: { id: string; lbpPerUsd: number; effectiveAt: string; by: string; note: string | null }[]
   registers: { id: string; name: string; status: string; open: string | null }[]
+  // Shop stock apart from online stock (lib/shop-stock.ts): the chosen location, and every location with its units on the shelf.
+  shopStock: { current: string | null; unassigned: number; locations: { id: string; name: string; units: number; active: boolean }[] }
   pinSetAt: string | null
   receipt: { raw: Record<string, string>; now: ReceiptSettings; store: { name: string; address: string; phone: string } }
   shifts: { id: string; register: string; cashier: string; status: string; openedAt: string; closedAt: string | null; lastActivityAt: string; closedBy: string | null; diffUsd: number | null; diffLbp: number | null }[]
 }
 const when = (d: string) => new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
-export default function TillSettings({ can, settings, rate, history, registers, pinSetAt, shifts, receipt, view = 'all' }: Props & { view?: 'all' | 'setup' | 'sessions' }) {
+export default function TillSettings({ can, settings, rate, history, registers, pinSetAt, shifts, receipt, shopStock, view = 'all' }: Props & { view?: 'all' | 'setup' | 'sessions' }) {
   const toast = useToast()
   const router = useRouter()
   const [busy, setBusy] = useState('')
@@ -47,6 +50,12 @@ export default function TillSettings({ can, settings, rate, history, registers, 
   const limitN = Math.round(Number(limit)), stepN = Math.round(Number(step)), tolN = Math.round(Number(tolerance) * 100), retN = Math.round(Number(returnLimit) * 100), coinN = Number(coinRate || 0)
   const settingsInvalid = limit.trim() === '' || !(limitN >= 0 && limitN <= 100) || !(stepN >= 1) || !(tolN >= 0) || returnLimit.trim() === '' || !(retN >= 0) || !(coinN >= 0 && coinN <= 100)
   const saveSettings = (e: FormEvent) => { e.preventDefault(); if (!settingsInvalid) send('settings', '/api/admin/settings', 'PATCH', { settings: { 'pos.discountLimitPercent': String(limitN), 'pos.lbp.step': String(stepN), 'pos.close.toleranceCents': String(tolN), 'pos.returns.approvalCents': String(retN), 'loyalty.pos.coinsPerDollar': String(coinN) } }, 'POS settings saved') }
+
+  // Shop stock: '' = shared with the website.
+  const [shopLocation, setShopLocation] = useState(shopStock.current ?? '')
+  const chosen = shopStock.locations.find(l => l.id === shopLocation)
+  const elsewhere = shopStock.unassigned + shopStock.locations.filter(l => l.id !== shopLocation).reduce((sum, l) => sum + l.units, 0)
+  const saveShopStock = (e: FormEvent) => { e.preventDefault(); send('shop-stock', '/api/admin/settings', 'PATCH', { settings: { [SHOP_LOCATION_KEY]: shopLocation } }, shopLocation ? 'The POS now sells only the shop\'s stock' : 'The POS and the website share stock again') }
 
   // Rate
   const [newRate, setNewRate] = useState('')
@@ -172,6 +181,22 @@ export default function TillSettings({ can, settings, rate, history, registers, 
         <p id="till-coins-help" className={ui.fieldHelp}>A customer whose account is on the sale earns this many coins for each $1 they pay with money (1 coin = $0.01 to spend, at the POS or online). 0 means no coins are earned. For example, 5 gives 5% back.</p>
         {settingsInvalid ? <p className={ui.alertDanger} role="alert">Check the values: discount 0 to 100, note at least 1, difference and return amount 0 or more, coins 0 to 100.</p> : null}
         {can.settings ? <button type="submit" className={ui.btn} disabled={settingsInvalid || busy === 'settings'}>{busy === 'settings' ? 'Saving…' : 'Save'}</button> : <p className={ui.muted}>Only the owner can change till settings.</p>}
+      </form>
+
+      <form className={`${ui.card} ${p.card}`} onSubmit={saveShopStock} id="shop-stock">
+        <h2 className={p.heading}>Shop stock</h2>
+        <label className={ui.fieldLabel} htmlFor="till-shop-location">The POS sells from</label>
+        <select id="till-shop-location" className={ui.input} value={shopLocation} onChange={e => setShopLocation(e.target.value)} disabled={!can.settings} aria-describedby="till-shop-help">
+          <option value="">All stock, shared with the website</option>
+          {shopStock.locations.filter(l => l.active || l.id === shopStock.current).map(l => <option key={l.id} value={l.id}>Only {l.name} ({l.units} on the shelf)</option>)}
+        </select>
+        <p id="till-shop-help" className={ui.fieldHelp}>
+          {chosen
+            ? <>The POS sells, shows and takes returns only at {chosen.name}. The website never sells {chosen.name}&apos;s stock; it sells the {elsewhere} items on shelves elsewhere. Move stock between them with <a className={ui.textLink} href="/admin/inventory/transfers">Inventory › Transfers</a>.</>
+            : <>The POS and the website sell from the same stock, so nothing can sell twice. Choose a location to keep the shop&apos;s stock apart.</>}
+        </p>
+        {shopStock.locations.length === 0 ? <p className={ui.muted}>Add the shop as a location first (<a className={ui.textLink} href="/admin/operations">Operations › Locations</a>).</p> : null}
+        {can.settings ? <button type="submit" className={ui.btn} disabled={busy === 'shop-stock' || shopLocation === (shopStock.current ?? '')}>{busy === 'shop-stock' ? 'Saving…' : 'Save'}</button> : <p className={ui.muted}>Only the owner can change this.</p>}
       </form>
       </> : null}
 

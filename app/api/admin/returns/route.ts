@@ -1,4 +1,5 @@
 import { routeError } from '@/lib/api-error'
+import { POS_CHANNEL } from '@/lib/pos-math'
 import { db } from '@/lib/prisma'
 import { requirePermission, assertRecentSignIn } from '@/lib/auth'
 import { hasPermission } from '@/lib/permissions'
@@ -104,7 +105,7 @@ export async function POST(req: Request) {
       const guarded = await tx.order.updateMany({ where: { id: order.id, updatedAt: order.updatedAt }, data: { updatedAt: new Date() } })
       if (guarded.count !== 1) throw userError(RETURN_CONFLICT_MESSAGE)
 
-      const restockedInventoryIds = restock ? await restockReturnEntries(tx, normalized, order.orderNumber, String(body.reason || 'Returned item')) : new Set<string>()
+      const restockedInventoryIds = restock ? await restockReturnEntries(tx, normalized, order.orderNumber, String(body.reason || 'Returned item'), (orderRow as any).channel === POS_CHANNEL ? 'shop' : 'online') : new Set<string>()
 
       const { refundProvider, refundExternalId } = pickRefundSource(order)
       const refundStatus = requestedRefund > 0 ? (refundProvider === 'manual' || refundProvider === 'wallet' ? 'refunded' : 'refund_pending') : null

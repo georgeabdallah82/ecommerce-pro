@@ -1,3 +1,4 @@
+import { getShopLocationId } from '@/lib/shop-stock'
 import type { Metadata } from 'next'
 import { db } from '@/lib/prisma'
 import { getThemeState } from '@/lib/theme'
@@ -31,7 +32,7 @@ export default async function Cart() {
     }),
     needsCollections ? db.collection.findMany({ where: { isActive: true }, take: 12, orderBy: { sortOrder: 'asc' } }) : Promise.resolve([]),
   ])
-  const recommended = await withProductStats(withCardStock(rawRecommended))
+  const recommended = await withProductStats(withCardStock(rawRecommended, await getShopLocationId()))
   return (
     <>
       <AliExpressCart theme={theme} recommended={recommended} sections={sections} zoneCollections={zoneCollections} />

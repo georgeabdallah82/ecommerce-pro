@@ -1,4 +1,5 @@
 import { db } from '@/lib/prisma'
+import { getShopLocationId, rowsForChannel, type StockChannel } from '@/lib/shop-stock'
 import { getPaymentProvider } from '@/lib/payments'
 import { audit } from '@/lib/audit'
 import { sendReturnStatusEmail } from '@/lib/email'
@@ -68,13 +69,19 @@ export function hasPendingRefund(order: ReturnableOrder) {
   return order.paymentTransactions.some(t => t.status === 'refund_pending')
 }
 
-export async function restockReturnEntries(tx: any, entries: Array<{ orderItemId: string; quantity: number; item: ReturnOrderItem }>, orderNumber: string, reasonText: string) {
+// channel: where the items go back. A POS sale's items go back to the shop, every other order's to the website's stock
+// (lib/shop-stock.ts); with no shop location set, both are the same rows.
+export async function restockReturnEntries(tx: any, entries: Array<{ orderItemId: string; quantity: number; item: ReturnOrderItem }>, orderNumber: string, reasonText: string, channel: StockChannel = 'online') {
   const restockedInventoryIds = new Set<string>()
+  const shopLocationId = await getShopLocationId(tx)
   for (const entry of entries) {
     const dedicated = await tx.inventoryItem.findMany({ where: { productId: entry.item.productId, variantId: entry.item.variantId || null }, orderBy: { id: 'asc' } })
     const shared = entry.item.variantId ? await tx.inventoryItem.findMany({ where: { productId: entry.item.productId, variantId: null }, orderBy: { id: 'asc' } }) : []
-    const rows = dedicated.length ? dedicated : shared
-    if (!rows.length) throw new Error(`No inventory row exists for ${entry.item.name}`)
+    const all = dedicated.length ? dedicated : shared
+    if (!all.length) throw new Error(`No inventory row exists for ${entry.item.name}`)
+    let rows: any[] = rowsForChannel(all as any[], channel, shopLocationId)
+    // The channel has no row for it yet (all its stock sits on the other side): make one.
+    if (!rows.length) rows = [await tx.inventoryItem.create({ data: { productId: entry.item.productId, variantId: dedicated.length ? (entry.item.variantId || null) : null, locationId: channel === 'shop' ? shopLocationId : null, quantity: 0, reserved: 0 } })]
     let remaining = entry.quantity
     for (const row of rows) {
       if (remaining <= 0) break

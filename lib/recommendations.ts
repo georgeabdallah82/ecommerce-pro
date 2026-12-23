@@ -1,3 +1,4 @@
+import { getShopLocationId } from '@/lib/shop-stock'
 import { db } from '@/lib/prisma'
 import { CARD_STOCK_INCLUDE, withCardStock } from '@/lib/card-stock'
 import { getUnpublishedProductIds } from '@/lib/sales-channels'
@@ -101,7 +102,7 @@ export async function getBoughtTogether(productIds: string[], limit = 4, options
     const candidates = await suggestionIds(ids, hidden, related)
     if (!candidates.length) return []
     const products = await db.product.findMany({ where: { id: { in: candidates }, status: 'ACTIVE', giftCard: false }, select: CARD_SELECT })
-    const cards = new Map(withCardStock(products).map(p => [p.id, p]))
+    const cards = new Map(withCardStock(products, await getShopLocationId()).map(p => [p.id, p]))
     const out: Suggestion[] = []
     for (const id of candidates) {
       const card = cards.get(id)

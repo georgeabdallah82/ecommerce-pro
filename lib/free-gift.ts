@@ -1,4 +1,5 @@
 import { db } from '@/lib/prisma'
+import { getShopLocationId, freeUnits, sellingRows } from '@/lib/shop-stock'
 import { sellsWithoutStock } from '@/lib/inventory'
 import { getSellingConfig } from '@/lib/selling-config'
 
@@ -10,11 +11,11 @@ export async function freeGiftFor(subtotal: number) {
   if (!cfg || subtotal < cfg.threshold) return null
   const product = await db.product.findFirst({ where: { id: cfg.productId, status: 'ACTIVE' }, include: { variants: true, inventory: true, images: { orderBy: { sortOrder: 'asc' } } } })
   if (!product) return null
+  // The website's stock only (lib/shop-stock.ts): the gift is reserved at checkout like any online line.
+  const shopLocationId = await getShopLocationId()
   const stockFor = (variantId: string | null) => {
     if (sellsWithoutStock(product)) return Infinity
-    const dedicated = variantId ? product.inventory.filter(x => x.variantId === variantId) : []
-    const rows = dedicated.length ? dedicated : product.inventory.filter(x => !x.variantId)
-    return rows.reduce((sum, x) => sum + x.quantity - x.reserved, 0)
+    return freeUnits(sellingRows(product.inventory, variantId, 'online', shopLocationId))
   }
   // A product with options gives the first option still in stock.
   const variant = product.variants.length ? product.variants.find(v => stockFor(v.id) > 0) : null

@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
+import { getShopLocationId, sellingRows } from '@/lib/shop-stock'
 import { TransactionUnavailableError, db } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/auth'
 import { audit } from '@/lib/audit'
@@ -222,6 +223,8 @@ export async function POST(req: Request) {
     const ids = [...new Set([...merged.values()].map(i => i.productId))]
     const unpublishedIds = await getUnpublishedProductIds()
     const products = await db.product.findMany({ where: { id: { in: ids, notIn: unpublishedIds }, status: 'ACTIVE' }, include: { variants: true, inventory: true, images: true } })
+    // The shop's own stock (lib/shop-stock.ts) is never sold online.
+    const shopLocationId = await getShopLocationId()
     const byId = new Map(products.map(p => [p.id, p]))
     if (products.length !== ids.length) return json({ error: 'One or more products are unavailable' }, { status: 400 })
 
@@ -232,10 +235,7 @@ export async function POST(req: Request) {
       const p = byId.get(raw.productId)!
       const variant = raw.variantId ? p.variants.find(v => v.id === raw.variantId) : undefined
       if (raw.variantId && !variant) return json({ error: 'Invalid product option selected.' }, { status: 400 })
-      const stockRowsFor = () => {
-        const dedicated = raw.variantId ? p.inventory.filter(x => x.variantId === raw.variantId) : []
-        return dedicated.length ? dedicated : p.inventory.filter(x => !x.variantId)
-      }
+      const stockRowsFor = () => sellingRows(p.inventory, raw.variantId, 'online', shopLocationId)
       if (p.trackInventory && !p.continueSellingWhenOutOfStock && !p.preorder) {
         const available = stockRowsFor().reduce((s, x) => s + x.quantity - x.reserved, 0)
         if (available < raw.quantity) return json({ error: 'One or more requested quantities are no longer available.' }, { status: 409 })

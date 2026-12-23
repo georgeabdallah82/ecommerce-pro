@@ -1,4 +1,5 @@
 import { db } from '@/lib/prisma'
+import { getShopLocationId, freeUnits, sellingRows } from '@/lib/shop-stock'
 import { sellsWithoutStock } from '@/lib/inventory'
 import { getUnpublishedProductIds } from '@/lib/sales-channels'
 import type { CartItem } from '@/components/cart-provider'
@@ -47,6 +48,7 @@ export async function cartLinesFor(items: OrderLine[]): Promise<CartItem[]> {
       include: { variants: true, inventory: true, images: { orderBy: { sortOrder: 'asc' }, take: 1 } },
     }),
   ])
+  const shopLocationId = await getShopLocationId()
   const byId = new Map(products.filter(p => !hidden.includes(p.id)).map(p => [p.id, p]))
   const lines: CartItem[] = []
   for (const item of paid) {
@@ -56,9 +58,8 @@ export async function cartLinesFor(items: OrderLine[]): Promise<CartItem[]> {
     if (item.variantId && !variant) continue
     let quantity = item.quantity
     if (!sellsWithoutStock(p)) {
-      const dedicated = variant ? p.inventory.filter(x => x.variantId === variant.id) : []
-      const rows = dedicated.length ? dedicated : p.inventory.filter(x => !x.variantId)
-      quantity = Math.min(quantity, Math.max(0, rows.reduce((sum, x) => sum + x.quantity - x.reserved, 0)))
+      // The website's stock only (lib/shop-stock.ts).
+      quantity = Math.min(quantity, freeUnits(sellingRows(p.inventory, variant?.id ?? null, 'online', shopLocationId)))
     }
     if (quantity <= 0) continue
     lines.push({

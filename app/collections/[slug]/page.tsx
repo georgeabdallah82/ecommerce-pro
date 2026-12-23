@@ -1,3 +1,4 @@
+import { getShopLocationId } from '@/lib/shop-stock'
 import { db } from '@/lib/prisma'
 import { storeAlternates } from '@/lib/lang-alternates'
 import { getThemeState } from '@/lib/theme'
@@ -56,8 +57,9 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
   // products; without this, a collection tile links straight to a 404 (or a checkout rejection
   // if it somehow reaches the cart) that those other pages never expose customers to.
   const activeItems = collection.products.filter(x => x.product.status === 'ACTIVE' && !hidden.has(x.productId))
+  const shopLocationId = await getShopLocationId()
   const [products, zoneCollections] = await Promise.all([
-    withProductStats(withCardStock(activeItems.map(x => x.product))),
+    withProductStats(withCardStock(activeItems.map(x => x.product), shopLocationId)),
     needsCollections ? db.collection.findMany({ where: { isActive: true }, take: 12, orderBy: { sortOrder: 'asc' } }) : Promise.resolve([]),
   ])
   // The raw collection still carries its full product rows (cost price, barcode); send only
