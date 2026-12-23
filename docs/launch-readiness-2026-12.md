@@ -60,5 +60,7 @@ tracking, WhatsApp Cloud (optional), an uptime monitor, and raising DMARC after 
 
 ## Noted, not changed
 
-- Marking a bank transfer as paid sends the customer no "payment received" email.
+- Marking a bank transfer as paid sent the customer nothing. Added afterwards: a "Payment received" email
+  (`sendPaymentReceivedEmail`, Settings › Email & messaging › "Bank transfer payment received", on by default),
+  checked on the local runtime with a real order, on and off.
 - WhatsApp Cloud messages and real card payments were not exercised: they need production keys and a real card.

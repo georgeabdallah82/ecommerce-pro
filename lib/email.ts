@@ -332,6 +332,31 @@ export async function sendFulfillmentEmail(orderId: string) {
   return sendEmail(order.email, t('Your order has shipped — #{number}', { number: order.orderNumber }), html, text)
 }
 
+// Staff marked a bank transfer order as paid (Admin > Orders > Mark as paid): tell the customer
+// the money arrived, so they don't wonder whether to send it again.
+export async function sendPaymentReceivedEmail(orderId: string) {
+  if (!(await settingEnabled('email.paymentReceived'))) return { sent: false, skipped: true }
+  const order = await db.order.findUnique({ where: { id: orderId } })
+  if (!order || !order.email || order.paymentMethod !== 'BANK_TRANSFER' || order.paymentStatus !== 'PAID') return { sent: false, skipped: true }
+
+  const lang = await langFor(order)
+  const t = translator(lang)
+  const url = orderLink(order.orderNumber, order.email, order.userId)
+  const brand = await emailBrand()
+  const amount = money(order.grandTotal, order.currency)
+  const sent = ['SHIPPED', 'DELIVERED'].includes(order.status)
+  const received = t('We received your bank transfer of {amount} for order #{number}.', { amount, number: order.orderNumber })
+  const next = sent ? t('Your order is already on its way.') : t('We are preparing your order and will tell you when it ships.')
+  const html = layout(`
+    <h1 style="font-size:20px;margin:0 0 4px">${escapeHtml(t('Payment received'))}</h1>
+    <p style="font-size:14px;color:#3f3f46;margin:0 0 8px">${escapeHtml(received)}</p>
+    <p style="font-size:14px;color:#3f3f46;margin:0 0 20px">${escapeHtml(next)}</p>
+    ${url ? button(url, t('View your order'), brand) : ''}
+  `, brand, lang)
+  const text = [received, next, url ? t('View your order: {url}', { url }) : ''].filter(Boolean).join(' ')
+  return sendEmail(order.email, t('Payment received — #{number}', { number: order.orderNumber }), html, text)
+}
+
 export async function sendDraftOrderInvoiceEmail(draftOrderId: string, payUrl: string) {
   const draft = await db.draftOrder.findUnique({ where: { id: draftOrderId }, include: { items: true } })
   if (!draft) return { sent: false, skipped: true }

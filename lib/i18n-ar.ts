@@ -1298,4 +1298,9 @@ export const AR: Record<string, string> = {
   "Filter": "تصفية",
   "Show {count}": "عرض {count}",
   "Account settings": "إعدادات الحساب",
+  "Payment received": "تم استلام الدفعة",
+  "Payment received — #{number}": "تم استلام الدفعة — الطلب رقم {number}",
+  "We received your bank transfer of {amount} for order #{number}.": "استلمنا تحويلك المصرفي بقيمة {amount} للطلب رقم {number}.",
+  "Your order is already on its way.": "طلبك في الطريق إليك.",
+  "We are preparing your order and will tell you when it ships.": "نحضّر طلبك الآن وسنخبرك عند إرساله.",
 }

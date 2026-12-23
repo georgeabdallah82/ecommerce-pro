@@ -9,7 +9,7 @@ import { remainingRefundable, pickRefundSource, creditWalletRefund, settleReturn
 import { redeemedGiftCard, restoreGiftCardBalance } from '@/lib/gift-cards'
 import { json } from '@/lib/utils'
 import { dispatchWebhookEvent, dispatchInventoryUpdated } from '@/lib/webhooks'
-import { sendFulfillmentEmail, issueAndNotifyGiftCardsForOrder } from '@/lib/email'
+import { sendFulfillmentEmail, sendPaymentReceivedEmail, issueAndNotifyGiftCardsForOrder } from '@/lib/email'
 import { checkLowStockAlerts } from '@/lib/push'
 import { OrderStatus, PaymentStatus, Prisma } from '@prisma/client'
 import { runInBackground } from '@/lib/background'
@@ -301,6 +301,10 @@ export async function PATCH(req: Request) {
     // confirmation -- staff marking the order PAID here is that confirmation.
     if ((result.paymentChanged && requestedPayment === PaymentStatus.PAID) || result.codCollected) {
       runInBackground(issueAndNotifyGiftCardsForOrder(result.order.id).catch(error => console.error('[email] gift card issuance on payment confirmation failed', error)))
+    }
+    // A bank transfer marked as paid: tell the customer the money arrived (Settings > Email > Payment received).
+    if (result.paymentChanged && requestedPayment === PaymentStatus.PAID && result.updated.paymentMethod === 'BANK_TRANSFER') {
+      runInBackground(sendPaymentReceivedEmail(result.order.id).catch(error => console.error('[email] payment received notification failed', error)))
     }
     await audit(actor.id, 'order.updated', 'Order', result.order.id, { from: result.order.status, to: result.updated.status, paymentFrom: result.order.paymentStatus, paymentTo: result.updated.paymentStatus, statusChanged: result.statusChanged, paymentChanged: result.paymentChanged, detailsEdited: Object.keys(detailsPatch), fulfillmentId: result.fulfillmentId, cancelRefundAmount: result.cancelRefundAmount || undefined, cancelRefundPending: result.refundToSettle?.amount })
     if (result.statusChanged || result.paymentChanged) {

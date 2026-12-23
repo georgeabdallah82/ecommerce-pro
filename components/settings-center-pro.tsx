@@ -165,7 +165,7 @@ export default function SettingsCenterPro({ initial, addSearchWord, initialTab, 
     ...Object.fromEntries([
       'payment.cod', 'payment.card', 'payment.bank', 'payment.wallet',
       'checkout.guestCheckout', 'notifications.orderEmail', 'notifications.lowStock',
-      'notifications.reviews', 'notifications.security', 'notifications.orderProblems', 'notifications.dailySummary', 'notifications.weeklyReport', 'email.customerOrder', 'email.fulfillment', 'email.abandonedCheckout', 'email.giftCard', 'email.returnStatus', 'email.orderEdit', 'email.reviewRequest', 'email.refillReminder',
+      'notifications.reviews', 'notifications.security', 'notifications.orderProblems', 'notifications.dailySummary', 'notifications.weeklyReport', 'email.customerOrder', 'email.fulfillment', 'email.paymentReceived', 'email.abandonedCheckout', 'email.giftCard', 'email.returnStatus', 'email.orderEdit', 'email.reviewRequest', 'email.refillReminder',
       'checkout.giftOption', 'product.whatsappOrder', 'product.questions', 'tracking.googleConsentMode',
     ].map(k => [k, map.get(k) !== 'false'])),
     // Off until switched on.
@@ -556,6 +556,7 @@ export default function SettingsCenterPro({ initial, addSearchWord, initialTab, 
             <Card title="Customer email events" desc="Control automated customer messaging. Provider credentials are configured separately.">
               <Toggle label="Order confirmation" keyName="email.customerOrder" value={flags['email.customerOrder']} onChange={() => toggle('email.customerOrder')} />
               <Toggle label="Fulfillment / tracking" keyName="email.fulfillment" value={flags['email.fulfillment']} onChange={() => toggle('email.fulfillment')} />
+              <Toggle label="Bank transfer payment received" keyName="email.paymentReceived" value={flags['email.paymentReceived']} onChange={() => toggle('email.paymentReceived')} />
               <Toggle label="Abandoned checkout recovery" keyName="email.abandonedCheckout" value={flags['email.abandonedCheckout']} onChange={() => toggle('email.abandonedCheckout')} />
               <Toggle label="Gift card issued" keyName="email.giftCard" value={flags['email.giftCard']} onChange={() => toggle('email.giftCard')} />
               <Toggle label="Return status updates" keyName="email.returnStatus" value={flags['email.returnStatus']} onChange={() => toggle('email.returnStatus')} />

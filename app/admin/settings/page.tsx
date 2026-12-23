@@ -47,6 +47,7 @@ const CLIENT_SETTING_KEYS = new Set([
   'email.fromName',
   'email.fromAddress',
   'email.fulfillment',
+  'email.paymentReceived',
   'email.abandonedCheckout',
   'email.giftCard',
   'email.returnStatus',
