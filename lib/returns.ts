@@ -22,13 +22,20 @@ export type ReturnableOrder = {
 // quantities already physically restocked via a RETURN inventory movement.
 export async function alreadyReturnedQuantities(tx: any, orderId: string, orderNumber: string): Promise<Map<string, number>> {
   const previousReturns = (await tx.returnRequest.findMany({ where: { orderId, status: { notIn: ['REJECTED', 'CANCELLED'] } }, include: { items: true } })) as unknown as { items: { orderItemId: string; quantity: number }[] }[]
-  const alreadyReturned = new Map<string, number>()
-  for (const previous of previousReturns) for (const item of previous.items) alreadyReturned.set(item.orderItemId, (alreadyReturned.get(item.orderItemId) || 0) + Math.max(0, item.quantity))
+  const byReturns = new Map<string, number>()
+  for (const previous of previousReturns) for (const item of previous.items) byReturns.set(item.orderItemId, (byReturns.get(item.orderItemId) || 0) + Math.max(0, item.quantity))
+  // Units put back on the shelf by "Customer return" movements: also a return made before return records existed.
+  const byRestock = new Map<string, number>()
   const movementRows = await tx.inventoryMovement.findMany({ where: { referenceId: orderNumber, type: 'RETURN' } })
   for (const movement of movementRows) {
     const match = movement.reason?.match(/^Customer return ([^:]+):/)
-    if (match) alreadyReturned.set(match[1], (alreadyReturned.get(match[1]) || 0) + Math.max(0, movement.quantity))
+    if (match) byRestock.set(match[1], (byRestock.get(match[1]) || 0) + Math.max(0, movement.quantity))
   }
+  // An admin return with restock writes BOTH a return record and its restock movement for the same units. Adding them
+  // counted those units twice, so a second return of the rest of the line was refused as "exceeds the quantity
+  // purchased". Each unit is counted once: the larger of the two for each line.
+  const alreadyReturned = new Map<string, number>()
+  for (const id of new Set([...byReturns.keys(), ...byRestock.keys()])) alreadyReturned.set(id, Math.max(byReturns.get(id) || 0, byRestock.get(id) || 0))
   return alreadyReturned
 }
 

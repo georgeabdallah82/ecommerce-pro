@@ -84,7 +84,7 @@ existing returns are untouched.
 - A return needs the sale (receipt number or phone). Returns without a receipt are not taken at the till.
 - One way of giving money back per return (no split refund); a split can be done as two returns.
 - Card refunds are recorded; the money itself goes back on the bank's card machine.
-- Found by reading the code (not tested, not changed): in `lib/returns.ts`, `alreadyReturnedQuantities` counts both an admin return's items **and**
-  its restock movements, so after an admin return with restock, a second admin return of the rest of that line can be
-  refused as "exceeds the quantity purchased". Till returns do not hit this (their stock movements are named
-  differently). To fix with its own tests in the admin returns.
+- Fixed 23 December 2026: in `lib/returns.ts`, `alreadyReturnedQuantities` counted both an admin return's items **and**
+  its restock movements, so after an admin return with restock, a second admin return of the rest of that line was
+  refused as "exceeds the quantity purchased". Each unit now counts once (`tests/db/admin-returns.dbtest.ts`). Till
+  returns were never affected (their stock movements are named differently).

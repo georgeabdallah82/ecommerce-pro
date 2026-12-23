@@ -65,12 +65,14 @@ what is still open. None of it blocks selling at the counter.
 
 ### Found, not fixed (also in section 8)
 
-- **Online checkout:** `reserveStock` reads the stock count before its transaction, so under heavy load it could
-  over-reserve by one unit (Phase 1 finding). The POS does not use it. Fixing it means changing the online checkout,
-  which should have its own tests and release.
-- **Admin returns:** `alreadyReturnedQuantities` may count an admin return twice when the items went back into stock.
-  That would refuse a second admin return of the rest of that order line. I found this by reading the code; it has
-  not been tested. Till returns are not affected.
+- **Online checkout:** `reserveStock` read the stock count before its transaction, so under heavy load it could
+  over-reserve by one unit (Phase 1 finding). **Fixed on 17 December 2026** (f79a0d14): stock is read inside the
+  transaction and taken by one atomic statement; proved by `tests/db/inventory-concurrency.dbtest.ts` (25 shoppers for
+  5 units, a product read before the stock changed).
+- **Admin returns:** `alreadyReturnedQuantities` counted an admin return twice when the items went back into stock, so
+  a second admin return of the rest of that order line was refused. **Fixed on 23 December 2026**: each unit is counted
+  once (the larger of the return records and the restock movements for each line); reproduced, then proved fixed, by
+  `tests/db/admin-returns.dbtest.ts`. Till returns were never affected.
 
 ## 3. Features
 
@@ -233,8 +235,8 @@ test pass.
 
 | Item | Effect | Status |
 |---|---|---|
-| `reserveStock` stale read (online checkout) | Under heavy load, may over-reserve by one unit | Found, not fixed; needs its own change and tests |
-| `alreadyReturnedQuantities` (admin returns) | A second admin return of the rest of a line may be refused | Found by reading the code, not tested |
+| `reserveStock` stale read (online checkout) | Under heavy load, could over-reserve by one unit | Fixed 17 Dec 2026 (f79a0d14), tests/db/inventory-concurrency.dbtest.ts |
+| `alreadyReturnedQuantities` (admin returns) | A second admin return of the rest of a line was refused | Fixed 23 Dec 2026, tests/db/admin-returns.dbtest.ts |
 | Offline sales | Cash only offline; the till's page must already be open when the internet drops | Done for cash (docs/pos-offline-2026-12.md) |
 | Loyalty earning | Coins are not earned at the POS | Not done: owner's decision |
 | Returns without a receipt; one refund method per return | By design (a split refund = two returns) | Known limit |
