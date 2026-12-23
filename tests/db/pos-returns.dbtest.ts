@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // Returns and exchanges at the POS on a real PostgreSQL (docs/pos-returns-2026-12.md):
 //   NEON_DATABASE_URL=postgresql://… npx tsx --test "tests/db/*.dbtest.ts"
@@ -19,6 +20,7 @@ const MANAGER = () => ({ managerId: manager.id, pin: '482916' })
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   pos = await import('@/lib/pos'); shifts = await import('@/lib/pos-shift'); returns = await import('@/lib/pos-returns'); approvals = await import('@/lib/pos-approval'); auth = await import('@/lib/auth')
   productId = (await db.product.create({ data: { name: `${stamp} mug`, slug: stamp.toLowerCase(), sku: stamp, basePrice: 2000, status: 'ACTIVE', inventory: { create: { quantity: 50 } } } })).id
   otherId = (await db.product.create({ data: { name: `${stamp} last one`, slug: `${stamp.toLowerCase()}-last`, sku: `${stamp}-L`, basePrice: 1500, status: 'ACTIVE', inventory: { create: { quantity: 1 } } } })).id

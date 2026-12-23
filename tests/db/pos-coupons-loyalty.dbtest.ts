@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // Discount codes and loyalty coins at the POS (lib/pos-coupons.ts, lib/pos-loyalty.ts,
 // docs/pos-coupons-loyalty-2026-12.md) on a real PostgreSQL:
@@ -28,6 +29,7 @@ const giveBack = async (order: any, method: string, value: number, quantity = 1)
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   pos = await import('@/lib/pos'); shifts = await import('@/lib/pos-shift'); returns = await import('@/lib/pos-returns'); loyalty = await import('@/lib/pos-loyalty')
   // $10 a unit.
   productId = (await db.product.create({ data: { name: `${stamp} lamp`, slug: stamp.toLowerCase(), sku: stamp, basePrice: 1000, status: 'ACTIVE', inventory: { create: { quantity: 500 } } } })).id

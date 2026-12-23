@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // The shop's till on a real PostgreSQL (docs/till-2026-12.md), with sales that really arrive at the same moment:
 //   NEON_DATABASE_URL=postgresql://… npx tsx --test "tests/db/*.dbtest.ts"
@@ -16,6 +17,7 @@ let productId = '', cashier: { id: string; name: string; email: string; role: an
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   pos = await import('@/lib/pos')
   productId = (await db.product.create({ data: { name: `${stamp} mug`, slug: stamp.toLowerCase(), sku: stamp, basePrice: 1250, status: 'ACTIVE', inventory: { create: { quantity: 3 } } } })).id
   cashier = await db.user.create({ data: { email: `${stamp.toLowerCase()}@example.com`, name: 'Till test', role: 'SUPPORT', passwordHash: 'x' }, select: { id: true, name: true, email: true, role: true } })

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // A manager ends a shift a cashier left open (lib/pos-shift.ts managerCloseShift, docs/pos-manager-close-2026-12.md),
 // on a real PostgreSQL:
@@ -21,6 +22,7 @@ const open = (who: any, terminalId: string) => shifts.openShift(who.id, { regist
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   pos = await import('@/lib/pos'); shifts = await import('@/lib/pos-shift'); activity = await import('@/lib/pos-activity'); tz = await import('@/lib/admin-datetime'); storeTz = await import('@/lib/store-timezone')
   productId = (await db.product.create({ data: { name: `${stamp} lamp`, slug: stamp.toLowerCase(), sku: stamp, basePrice: 2000, status: 'ACTIVE', inventory: { create: { quantity: 50 } } } })).id
   const make = (tag: string, role: string, name: string) => db.user.create({ data: { email: `${stamp.toLowerCase()}-${tag}@example.com`, name, role, passwordHash: 'not-a-real-hash' }, select: { id: true, name: true, email: true, role: true } })

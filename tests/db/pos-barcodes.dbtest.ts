@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // The shop's own barcodes and one-code-one-item on a real PostgreSQL (docs/pos-barcodes-2026-12.md):
 //   NEON_DATABASE_URL=postgresql://… npx tsx --test "tests/db/*.dbtest.ts"
@@ -16,6 +17,7 @@ const make = async (tag: string, extra: object = {}) => { const p = await db.pro
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   barcodes = await import('@/lib/barcodes'); uniq = await import('@/lib/product-uniqueness'); codes = await import('@/lib/barcode-codes')
 })
 after(async () => {

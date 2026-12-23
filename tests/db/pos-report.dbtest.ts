@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // Reports › POS on a real PostgreSQL (docs/pos-reports-2026-12.md):
 //   NEON_DATABASE_URL=postgresql://… npx tsx --test "tests/db/*.dbtest.ts"
@@ -17,6 +18,7 @@ const LIMITS = { canDiscount: true, discountLimit: null }
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   pos = await import('@/lib/pos'); shifts = await import('@/lib/pos-shift'); returns = await import('@/lib/pos-returns'); report = await import('@/lib/pos-report')
   productId = (await db.product.create({ data: { name: `${stamp} vase`, slug: stamp.toLowerCase(), sku: stamp, basePrice: 2000, costPrice: 800, status: 'ACTIVE', inventory: { create: { quantity: 20 } } } })).id
   cashier = await db.user.create({ data: { email: `${stamp.toLowerCase()}@example.com`, name: `${stamp} cashier`, role: 'SUPPORT', passwordHash: 'not-a-real-hash' }, select: { id: true, name: true, email: true, role: true } })

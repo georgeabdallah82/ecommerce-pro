@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, beforeEach, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // The Areeba webhook and return link end to end on a real PostgreSQL, with the gateway's answers stubbed
 // (docs/remediation-2026-12.md): an order is marked paid only when the gateway captured exactly its total, in its
@@ -33,6 +34,7 @@ const audits = (id: string, action: string) => db.auditLog.count({ where: { enti
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   payments = await import('@/lib/payments')
   webhook = await import('@/app/api/payments/areeba/webhook/route')
   returnRoute = await import('@/app/api/payments/areeba/return/route')

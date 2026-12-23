@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // Phase 10 (docs/pos-final-report-2026-12.md): a long, mixed, seeded run of POS work on a real PostgreSQL — sales paid
 // in cash, card, gift card and store credit, returns (sellable and damaged, refunded every way), exchanges, cash in and
@@ -29,6 +30,7 @@ const MANAGER = () => ({ managerId: manager.id, pin: '482916' })
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   pos = await import('@/lib/pos'); shifts = await import('@/lib/pos-shift'); returns = await import('@/lib/pos-returns'); bal = await import('@/lib/pos-balances'); approvals = await import('@/lib/pos-approval'); auth = await import('@/lib/auth'); shared = await import('@/lib/pos-returns-shared')
   productId = (await db.product.create({ data: { name: `${stamp} cup`, slug: stamp.toLowerCase(), sku: stamp, basePrice: PRICE.A, costPrice: 700, status: 'ACTIVE', inventory: { create: { quantity: expect.stockA } } } })).id
   productB = (await db.product.create({ data: { name: `${stamp} bowl`, slug: `${stamp.toLowerCase()}-b`, sku: `${stamp}-B`, basePrice: PRICE.B, costPrice: 1500, status: 'ACTIVE', inventory: { create: { quantity: expect.stockB } } } })).id

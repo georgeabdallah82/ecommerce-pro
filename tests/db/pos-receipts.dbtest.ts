@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // Till receipts on a real PostgreSQL (docs/pos-receipts-2026-12.md):
 //   NEON_DATABASE_URL=postgresql://… npx tsx --test "tests/db/*.dbtest.ts"
@@ -15,6 +16,7 @@ let productId = '', registerId = '', rateId = '', cashier: any, saleOrder: any, 
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   pos = await import('@/lib/pos'); receipts = await import('@/lib/pos-receipt'); access = await import('@/lib/order-access')
   const shifts = await import('@/lib/pos-shift')
   productId = (await db.product.create({ data: { name: `${stamp} vase`, slug: stamp.toLowerCase(), sku: stamp, basePrice: 1000, status: 'ACTIVE', inventory: { create: { quantity: 10 } } } })).id

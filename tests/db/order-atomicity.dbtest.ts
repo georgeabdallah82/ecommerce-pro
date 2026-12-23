@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // Order numbers, the order, its lines, its payment record and its stock are written together or not at all
 // (docs/remediation-2026-12.md, P1-F), on a real PostgreSQL:
@@ -23,6 +24,7 @@ const shelf = async (id: string) => (await db.inventoryItem.findFirst({ where: {
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   inv = await import('@/lib/inventory')
   numbers = await import('@/lib/order-number')
 })

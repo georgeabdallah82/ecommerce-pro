@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, beforeEach, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // Every db.$transaction is all or nothing (lib/prisma.ts runInteractiveTransaction, docs/remediation-2026-12.md), on a
 // real PostgreSQL:   NEON_DATABASE_URL=postgresql://… npx tsx --test "tests/db/*.dbtest.ts"
@@ -12,7 +13,7 @@ const stamp = `TXF-${Date.now()}`
 let db: any, prisma: typeof import('@/lib/prisma')
 const key = (s: string) => `${stamp}:${s}`
 
-before(async () => { prisma = await import('@/lib/prisma'); db = prisma.db })
+before(async () => { prisma = await import('@/lib/prisma'); db = guardWrites(prisma.db) })
 beforeEach(() => prisma.resetTransactionState())
 after(async () => {
   await db.setting.deleteMany({ where: { key: { startsWith: stamp } } })

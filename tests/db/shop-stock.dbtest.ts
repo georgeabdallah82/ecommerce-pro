@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // Shop stock apart from online stock (lib/shop-stock.ts, docs/till-2026-12.md round 4), on a real PostgreSQL.
 // The shop location is set for THIS test process only (setShopLocationForTests): test files run in parallel, and the
@@ -30,6 +31,7 @@ const rowAt = async (product: string, location: string, variantId: string | null
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   pos = await import('@/lib/pos'); shifts = await import('@/lib/pos-shift'); returns = await import('@/lib/pos-returns'); shop = await import('@/lib/shop-stock')
   inventory = await import('@/lib/inventory'); onlineReturns = await import('@/lib/returns'); card = await import('@/lib/card-stock'); posStock = await import('@/lib/pos-stock')
   const auth = await import('@/lib/auth')

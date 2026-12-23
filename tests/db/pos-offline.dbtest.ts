@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // Offline cash sales (lib/pos-offline.ts, docs/pos-offline-2026-12.md), on a real PostgreSQL: a sale kept on the till
 // while the internet was down is recorded as it happened, once, with anything that changed since listed for a manager.
@@ -26,6 +27,7 @@ const sale = (over: Record<string, any> = {}) => ({
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   offline = await import('@/lib/pos-offline'); shifts = await import('@/lib/pos-shift'); shop = await import('@/lib/shop-stock')
   shop.setShopLocationForTests(null)
   const auth = await import('@/lib/auth')

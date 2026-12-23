@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // Admin › POS lists over any dates (lib/pos-history.ts, docs/pos-hub-2026-12.md), on a real PostgreSQL:
 //   NEON_DATABASE_URL=postgresql://… npx tsx --test "tests/db/*.dbtest.ts"
@@ -19,6 +20,7 @@ let today = '', CASHIER = '', REGISTER = ''
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   pos = await import('@/lib/pos'); shifts = await import('@/lib/pos-shift'); returns = await import('@/lib/pos-returns'); approvals = await import('@/lib/pos-approval'); auth = await import('@/lib/auth')
   history = await import('@/lib/pos-history'); tz = await import('@/lib/admin-datetime'); storeTz = await import('@/lib/store-timezone')
   today = tz.zonedDayKey(new Date(), await storeTz.getStoreTimezone())

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // On-account sales (lib/pos-accounts.ts, docs/pos-on-account-2026-12.md) on a real PostgreSQL:
 //   NEON_DATABASE_URL=postgresql://… npx tsx --test "tests/db/*.dbtest.ts"
@@ -26,6 +27,7 @@ const giveBack = async (order: any, method: string, quantity = 1, value = 1000) 
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   pos = await import('@/lib/pos'); shifts = await import('@/lib/pos-shift'); returns = await import('@/lib/pos-returns'); approvals = await import('@/lib/pos-approval'); auth = await import('@/lib/auth')
   acc = await import('@/lib/pos-accounts'); history = await import('@/lib/pos-history'); tz = await import('@/lib/admin-datetime'); storeTz = await import('@/lib/store-timezone')
   // $10 a unit, so an amount in cents / 1000 is the quantity.

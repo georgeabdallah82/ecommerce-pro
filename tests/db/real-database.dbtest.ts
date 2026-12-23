@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // Run against a real PostgreSQL (the PostgreSQL staging check, after migrations):
 //   NEON_DATABASE_URL=postgresql://… npx tsx --test "tests/db/*.dbtest.ts"
@@ -23,6 +24,7 @@ const savedSettings = new Map<string, string | null>()
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   limiter = await import('@/lib/rate-limit')
   payments = await import('@/lib/payment-config')
   twoStep = await import('@/lib/two-step')

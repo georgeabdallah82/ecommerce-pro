@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // Stock can never be oversold (lib/inventory.ts reserveStock / takeFreeUnits, docs/remediation-2026-12.md), on a
 // real PostgreSQL with real concurrent transactions:
@@ -27,6 +28,7 @@ const reserve = (product: any, qty: number, ref: string) => db.$transaction((tx:
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   inv = await import('@/lib/inventory')
 })
 

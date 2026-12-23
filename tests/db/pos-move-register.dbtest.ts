@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // Moving an open register to another POS (lib/pos-shift.ts moveShift, docs/pos-move-register-2026-12.md) on a real
 // PostgreSQL:   NEON_DATABASE_URL=postgresql://… npx tsx --test "tests/db/*.dbtest.ts"
@@ -22,6 +23,7 @@ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: storeZone, year
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   storeZone = await (await import('@/lib/store-timezone')).getStoreTimezone()
   pos = await import('@/lib/pos'); shifts = await import('@/lib/pos-shift'); activity = await import('@/lib/pos-activity'); history = await import('@/lib/pos-history')
   productId = (await db.product.create({ data: { name: `${stamp} cup`, slug: stamp.toLowerCase(), sku: stamp, basePrice: 1000, status: 'ACTIVE', inventory: { create: { quantity: 50 } } } })).id

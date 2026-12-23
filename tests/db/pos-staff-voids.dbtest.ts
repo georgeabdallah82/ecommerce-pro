@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // Per-employee POS settings, void history and the day report's voids (lib/pos-staff.ts, lib/pos-voids.ts,
 // docs/pos-staff-voids-2026-12.md) on a real PostgreSQL:
@@ -23,6 +24,7 @@ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: storeZone, year
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   storeZone = await (await import('@/lib/store-timezone')).getStoreTimezone()
   pos = await import('@/lib/pos'); shifts = await import('@/lib/pos-shift'); staff = await import('@/lib/pos-staff'); voids = await import('@/lib/pos-voids')
   history = await import('@/lib/pos-history'); activity = await import('@/lib/pos-activity')

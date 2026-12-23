@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { guardWrites } from './guard'
 
 // "My sales" at the POS and the admin's POS day report (lib/pos-activity.ts, docs/pos-day-report-2026-12.md), on a real
 // PostgreSQL:
@@ -20,6 +21,7 @@ const orders: any[] = []
 
 before(async () => {
   ;({ db } = await import('@/lib/prisma'))
+  db = guardWrites(db)
   pos = await import('@/lib/pos'); shifts = await import('@/lib/pos-shift'); returns = await import('@/lib/pos-returns'); approvals = await import('@/lib/pos-approval'); auth = await import('@/lib/auth')
   activity = await import('@/lib/pos-activity'); tz = await import('@/lib/admin-datetime'); storeTz = await import('@/lib/store-timezone')
   productId = (await db.product.create({ data: { name: `${stamp} mug`, slug: stamp.toLowerCase(), sku: stamp, basePrice: 2000, costPrice: 800, status: 'ACTIVE', inventory: { create: { quantity: 50 } } } })).id
