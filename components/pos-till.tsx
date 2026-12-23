@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { ArrowLeftRight, Award, BookUser, Banknote, BadgePercent, CalendarDays, Check, Coins, FileText, Gift, History, LayoutGrid, MessageSquare, Monitor, Moon, MoreHorizontal, PauseCircle, PiggyBank, Sun, Receipt as ReceiptIcon, CreditCard, Landmark, Lock, LogOut, Tag, Wallet, Minus, Plus, ScanLine, Search, Trash2, Undo2, UserRound, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import { ArrowLeftRight, Award, BookUser, Banknote, BadgePercent, CalendarDays, Check, Coins, FileText, Gift, History, LayoutGrid, MessageSquare, Monitor, Moon, MoreHorizontal, PauseCircle, PiggyBank, Sun, Receipt as ReceiptIcon, CreditCard, Landmark, Lock, LogOut, Tag, Wallet, Minus, Plus, ScanLine, Search, Trash2, Undo2, UserRound, X , WifiOff } from 'lucide-react'
 import { useDialogFocus } from '@/components/use-dialog-focus'
 import { OVERRIDE_REASONS, TENDER_LABEL, TENDER_METHODS, centsToLbp, discountAmount, lbpDue, settleTenders, type ChangeCurrency, type TenderMethod } from '@/lib/pos-math'
 import { MONEY_LABEL, REFUND_METHODS, type RefundMethod } from '@/lib/pos-returns-shared'
@@ -11,6 +11,9 @@ import ReceiptDialog from '@/components/pos-receipt-dialog'
 import MyShift from '@/components/pos-my-shift'
 import AccountPayment from '@/components/pos-account-payment'
 import { ApprovalDialog, CloseDialog, Modal, MovementDialog, OpenRegister, ShiftReport, lbpText, type Approval, type Approver } from '@/components/pos-register'
+import Receipt from '@/components/pos-receipt'
+import { catalogSnapshot, dismissFailed, exactInCatalog, failedSales, keepSale, networkOnline, offlineVersion, pendingReceipt, queuedSales, refreshCatalog, searchCatalog, sendKeptSales, subscribeNetwork, subscribeOffline, type Catalog, type QueuedSale } from '@/components/pos-offline'
+import type { ReceiptData } from '@/lib/pos-receipt-shared'
 import s from './pos-till.module.css'
 
 // The shop's till (docs/till-2026-12.md). One box takes typed text or a scanner's barcode (scanners type the code and
@@ -30,7 +33,7 @@ const CTRL_KEYS: Record<string, Action> = { h: 'held', i: 'mine', o: 'receipts',
 const lineDiscount = (l: Line) => l.override && l.price > 0 ? Math.round((1 - l.override.price / l.price) * 1000) / 10 : 0
 const wire = (l: Line) => ({ productId: l.productId, variantId: l.variantId, quantity: l.quantity, ...(l.override ? { price: l.override.price, reason: l.override.reason } : {}) })
 type TenderRow = { id: string; method: TenderMethod; amount: string }
-type Done = { coinsEarned?: number; coupon?: string | null; email: string; phone: string; orderNumber: string; total: number; change: number; changeCurrency: ChangeCurrency; changeLbp: number; cashReceived: number; tenders: { method: string; amount: number; lbp?: number }[]; credit: number; back: { method: string; amount: number; lbp?: number } | null; giftCards: { code: string; balance: number }[] }
+type Done = { offline?: QueuedSale; coinsEarned?: number; coupon?: string | null; email: string; phone: string; orderNumber: string; total: number; change: number; changeCurrency: ChangeCurrency; changeLbp: number; cashReceived: number; tenders: { method: string; amount: number; lbp?: number }[]; credit: number; back: { method: string; amount: number; lbp?: number } | null; giftCards: { code: string; balance: number }[] }
 type Session = { endedByManager?: { register: string; at: string; by: string } | null; shift: { id: string; status: string; register: { id: string; name: string }; openedAt: string; here: boolean } | null; registers: { id: string; name: string; busy: boolean }[]; rate: { lbpPerUsd: number; effectiveAt: string } | null; lbpStep: number; approvers: Approver[]; returnApprovalCents: number }
 type ApprovalRequest = { reason: string; error: string; busy: boolean; run: (a: Approval) => Promise<string | null>; cancel: () => void }
 type Confirm = { title: string; body: string; confirm: string; onConfirm: () => void }
@@ -127,6 +130,59 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
   const [approval, setApproval] = useState<ApprovalRequest | null>(null)
   const [discountApproval, setDiscountApproval] = useState<Approval | null>(null)
   const [changeCurrency, setChangeCurrency] = useState<ChangeCurrency>('USD')
+  // Offline (docs/pos-offline-2026-12.md): whether the server answers, the product list kept on this till, the cash
+  // sales kept here until the server has them, those it refused (for a manager), and a pending receipt to print.
+  // Online: the browser says so, and the last request got an answer.
+  const browserOnline = useSyncExternalStore(subscribeNetwork, networkOnline, () => true)
+  const [noAnswer, setNoAnswer] = useState(false)
+  const online = browserOnline && !noAnswer
+  const setOnline = (yes: boolean) => setNoAnswer(!yes)
+  const catalog = useSyncExternalStore(subscribeOffline, catalogSnapshot, () => null)
+  const offlineVer = useSyncExternalStore(subscribeOffline, offlineVersion, () => 0)
+  // offlineVer changes whenever the kept or refused sales change on this device.
+  const kept = useMemo(() => (terminalId && offlineVer >= 0 ? queuedSales(terminalId).length : 0), [offlineVer, terminalId])
+  const refused = useMemo(() => (terminalId && offlineVer >= 0 ? failedSales(terminalId) : []), [offlineVer, terminalId])
+  const [refusedOpen, setRefusedOpen] = useState(false)
+  const [pendingPrint, setPendingPrint] = useState<ReceiptData | null>(null)
+  const onlineRef = useRef(true)
+  const catalogRef = useRef<Catalog | null>(null)
+  useEffect(() => { onlineRef.current = online }, [online])
+  useEffect(() => { catalogRef.current = catalog }, [catalog])
+  // The browser coming back online clears "no answer": the next request finds out for itself.
+  useEffect(() => subscribeNetwork(() => { if (navigator.onLine) setNoAnswer(false) }), [])
+  // The product list kept on this till: refreshed on opening, then every 10 minutes while online.
+  useEffect(() => {
+    if (!online) return
+    const get = () => refreshCatalog().catch(() => undefined)
+    get()
+    const id = setInterval(get, 10 * 60_000)
+    return () => clearInterval(id)
+  }, [online])
+  // Sales kept offline go to the server as soon as it answers: on opening, when the connection comes back, and every
+  // 30 seconds while any wait. While offline, the browser is asked every 30 seconds too, as its own signal can lag.
+  const sendKept = useCallback(async () => {
+    if (!terminalId) return
+    const result = await sendKeptSales(terminalId, cashierId)
+    if (result.offline) setNoAnswer(true)
+    else if (result.sent.length) setNoAnswer(false)
+    const flagged = result.sent.filter(x => x.flags.length)
+    if (result.sent.length) setNotice({ tone: flagged.length ? 'error' : 'info', text: `${result.sent.length} sale${result.sent.length === 1 ? '' : 's'} kept offline ${result.sent.length === 1 ? 'is' : 'are'} now recorded (${result.sent.map(x => `#${x.orderNumber}`).join(', ')}).${flagged.length ? ` A manager is asked to check ${flagged.map(x => `#${x.orderNumber}`).join(', ')}: ${flagged.flatMap(x => x.flags).join(' ')}` : ''}` })
+  }, [terminalId, cashierId])
+  useEffect(() => {
+    if (!terminalId || !online) return
+    const first = setTimeout(sendKept, 0)
+    const id = setInterval(() => { if (queuedSales(terminalId).length) sendKept() }, 30_000)
+    return () => { clearTimeout(first); clearInterval(id) }
+  }, [terminalId, online, sendKept])
+  // While no answer: every 30 seconds, try again if the browser thinks it is online.
+  useEffect(() => {
+    if (online || !browserOnline) return
+    const id = setInterval(() => {
+      if (queuedSales(terminalId).length) { sendKept(); return }
+      fetch('/api/health', { cache: 'no-store' }).then(res => { if (res.ok) setNoAnswer(false) }).catch(() => undefined)
+    }, 30_000)
+    return () => clearInterval(id)
+  }, [terminalId, online, browserOnline, sendKept])
   // Receipts (docs/pos-receipts-2026-12.md): the panel for one receipt, and the "find a receipt" box.
   const [receiptFor, setReceiptFor] = useState<{ number: string; email: string; phone: string } | null>(null)
   const [lookupOpen, setLookupOpen] = useState(false)
@@ -290,6 +346,8 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
     const controller = new AbortController()
     searchAbort.current = controller
     setLoading(true)
+    // No internet: the product list kept on this till.
+    if (!onlineRef.current) { setProducts(searchCatalog(catalogRef.current, text)); setActive(-1); setLoading(false); return }
     try {
       const res = await fetch(`/api/pos/products?q=${encodeURIComponent(text)}`, { cache: 'no-store', signal: controller.signal })
       const data = await res.json().catch(() => ({}))
@@ -297,7 +355,10 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
       if (!res.ok) { setNotice({ tone: 'error', text: data.error || 'Could not load products.' }); return }
       setProducts(data.products || []); setActive(-1)
     } catch (e) {
-      if ((e as Error)?.name !== 'AbortError') setNotice({ tone: 'error', text: 'No connection. Check the internet and try again.' })
+      if ((e as Error)?.name !== 'AbortError') {
+        if (catalogRef.current) { setOnline(false); setProducts(searchCatalog(catalogRef.current, text)); setActive(-1) }
+        else setNotice({ tone: 'error', text: 'No connection. Check the internet and try again.' })
+      }
     } finally { if (searchAbort.current === controller) setLoading(false) }
   }, [])
   const term = mode === 'name' ? query.trim() : ''
@@ -316,6 +377,14 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
     try {
       while (scanQueue.current.length) {
         const code = scanQueue.current.shift()!
+        // No internet: the code is looked up in the product list kept on this till.
+        const fromList = () => {
+          const hit = exactInCatalog(catalogRef.current, code)
+          if (!hit) { setNotice({ tone: 'error', text: catalogRef.current ? `No product in this till's list has the code “${code}”.` : `No connection: “${code}” was not added. Scan it again when the internet is back.` }); return }
+          const variant = hit.variantId ? hit.product.variants.find(v => v.id === hit.variantId) ?? null : null
+          if (variant) addLine(hit.product, variant); else choose(hit.product)
+        }
+        if (!onlineRef.current) { fromList(); continue }
         try {
           const res = await fetch(`/api/pos/products?q=${encodeURIComponent(code)}`, { cache: 'no-store' })
           const data = await res.json().catch(() => ({}))
@@ -327,7 +396,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
           if (!exact || !match) { setNotice({ tone: 'error', text: `No product has the code “${code}”. To find it by name, press F6 (Name), type the name and choose it with ↓ and Enter.` }); continue }
           const variant = exact.variantId ? match.variants.find(v => v.id === exact.variantId) ?? null : null
           if (variant) addLine(match, variant); else choose(match)
-        } catch { setNotice({ tone: 'error', text: `No connection: “${code}” was not added. Scan it again when the internet is back.` }) }
+        } catch { if (catalogRef.current) setOnline(false); fromList() }
       }
     } finally { scanning.current = false }
   }, [addLine, choose])
@@ -570,6 +639,8 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
   }
   const askClose = () => {
     if (lines.length) { setNotice({ tone: 'error', text: 'Finish, hold or clear the current sale before ending the shift.' }); return }
+    // Sales kept offline are in the drawer: the count must include them, so they are sent first.
+    if (queuedSales(terminalId).length) { setNotice({ tone: 'error', text: `${queuedSales(terminalId).length} sale${queuedSales(terminalId).length === 1 ? ' is' : 's are'} kept on this till from while the internet was down. They are sent when the connection is back; end the shift after that.` }); return }
     setRegisterError(''); setCloseOpen(true)
   }
   const signOut = async () => {
@@ -593,6 +664,13 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
         // Approved: straight on to payment.
         setDiscountApproval(a); setApproval(null); openPay(a); return null
       } })
+      return
+    }
+    // No internet: only a plain cash sale can be kept on this till; prices are the ones in its product list.
+    if (!onlineRef.current) {
+      const why = offlineBlocker()
+      if (why) { setNotice({ tone: 'error', text: why }); return }
+      setTenders([{ id: newRef(), method: 'CASH', amount: fromCents(owed) }]); setChangeCurrency('USD'); setPayError(''); setPaying(true)
       return
     }
     setChecking(true); setReview([])
@@ -639,7 +717,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
   })
   // Pounds need a rate; store credit needs a customer with some.
   const onAccountNow = tenderInput.filter(t => t.method === 'ON_ACCOUNT').reduce((n, t) => n + t.amount, 0)
-  const methods = TENDER_METHODS.filter(m => (m !== 'CASH_LBP' || rate) && (m !== 'STORE_CREDIT' || (account?.storeCredit ?? 0) > 0) && (m !== 'ON_ACCOUNT' || !!account?.account?.enabled) && (m !== 'COINS' || (account?.coins ?? 0) > 0))
+  const methods = TENDER_METHODS.filter(m => (online || m === 'CASH' || m === 'CASH_LBP') && (m !== 'CASH_LBP' || rate) && (m !== 'STORE_CREDIT' || (account?.storeCredit ?? 0) > 0) && (m !== 'ON_ACCOUNT' || !!account?.account?.enabled) && (m !== 'COINS' || (account?.coins ?? 0) > 0))
 
   const showDone = (o: any) => {
     // The customer's contact stays with the "sale complete" panel (for emailing the receipt), not in the next sale.
@@ -662,8 +740,36 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
       setCoupon({ code: data.coupon.code, discount: data.discount }); setCouponInput(''); setDiscount(d => ({ ...d, value: '' })); setDiscountApproval(null)
     } catch { setCouponError('No connection. Try again.') } finally { setCouponBusy(false) }
   }
+  // Why this sale cannot be kept on the till while offline, or '' when it can.
+  const offlineBlocker = () => {
+    if (!session?.shift?.here) return 'No internet, and no register is open on this POS: nothing can be sold.'
+    if (account || coupon || exchange || giftCode.trim()) return 'No internet: a sale with a customer account, a discount code, a gift card or an exchange needs the connection. Remove it, or wait.'
+    if (lines.some(l => l.override) || needsDiscountApproval) return 'No internet: a changed price or a discount above your limit needs a manager online. Remove it, or wait.'
+    if (due !== total) return 'No internet: this sale needs the connection.'
+    return ''
+  }
+  // Keeps the sale on this till (paid in cash, sent when the internet is back) and shows it as done.
+  const keepOffline = (): boolean => {
+    if (offlineBlocker() || !settled || settled.tenders.some(t => t.method !== 'CASH' && t.method !== 'CASH_LBP')) { setPayError('No internet: only cash can be taken. Change the payment to cash, or wait for the connection.'); return false }
+    const sale: QueuedSale = {
+      clientRef: saleRef, terminalId, cashierId, offline: { madeAt: new Date().toISOString(), shiftId: session!.shift!.id },
+      lines: lines.map(l => { const p = catalogRef.current?.products.find(x => x.id === l.productId); const sku = (l.variantId ? p?.variants.find(v => v.id === l.variantId)?.sku : p?.sku) ?? ''; return { productId: l.productId, variantId: l.variantId, quantity: l.quantity, unitPrice: l.price, name: l.name, sku } }),
+      discount: discountValue, expectedTotal: total,
+      tenders: tenderInput.filter(t => t.method === 'CASH' || t.method === 'CASH_LBP') as QueuedSale['tenders'], rate, changeCurrency, note,
+      summary: { cashReceived: settled.cashReceived, change: settled.change, changeLbp: settled.changeLbp, register: session?.shift?.register.name ?? null, cashier: cashierName },
+    }
+    try { keepSale(sale) } catch {
+      setPayError('This till could not keep the sale (its storage is full). Do NOT take the money: wait for the internet, or write the sale down for a manager.')
+      return false
+    }
+    setDone({ offline: sale, email: '', phone: '', orderNumber: `PENDING-${saleRef.slice(-6).toUpperCase()}`, total, change: settled.change, changeCurrency: settled.changeCurrency, changeLbp: settled.changeLbp, cashReceived: settled.cashReceived, tenders: settled.tenders, credit: 0, back: null, giftCards: [] } as Done)
+    setPaying(false); setDiscountApproval(null)
+    resetSale()
+    return true
+  }
   const completeSale = async (approvalNow?: Approval): Promise<string | null | void> => {
     if ((submitting && !approvalNow) || payProblem) return
+    if (!onlineRef.current) { keepOffline(); return }
     setSubmitting(true); setPayError('')
     try {
       const res = await fetch('/api/pos/sale', {
@@ -696,6 +802,9 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
       if (!res.ok) { setPayError(`Not recorded: ${data.error || 'the sale could not be recorded'}. Nothing was charged in the system; try again.`); return }
       showDone(data.order)
     } catch {
+      // No answer. A plain cash sale is kept on this till with the SAME reference: if it did reach the server, sending
+      // it again later finds that sale instead of recording a second one.
+      if (!offlineBlocker() && settled && settled.tenders.every(t => t.method === 'CASH' || t.method === 'CASH_LBP')) { setOnline(false); if (keepOffline()) return }
       // The answer was lost: the sale may or may not have been recorded. The same reference is kept, so a retry can
       // never record it twice, and "Check" asks the server what happened.
       setUnsure(true)
@@ -844,6 +953,9 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
           </form>
           <p id="pos-search-hint" className={s.hint}>{mode === 'name' ? <>Matching products show in the tiles: choose with ↓ ↑ and press Enter, or tap one.{active >= 0 && products[active] ? <strong> Selected: {products[active].name}.</strong> : null}</> : <>Barcodes and SKUs are added straight away. To search by name, press F6.</>}</p>
           <div className={s.notice} role="status" aria-live="polite">
+            {!online ? <p className={s.noticeError}><WifiOff size={16} aria-hidden="true"/> No internet. Cash sales are kept on this till and sent when the connection is back{kept ? ` (${kept} waiting)` : ''}.{catalog ? (catalog.stale ? ' The product list here is more than a day old: check prices.' : '') : ' This till has no product list yet: items cannot be found.'}</p>
+              : kept ? <p className={s.noticeInfo}>Sending {kept} sale{kept === 1 ? '' : 's'} kept while the internet was down…</p> : null}
+            {refused.length ? <p className={s.noticeError}>{refused.length} sale{refused.length === 1 ? '' : 's'} made offline could not be recorded. <button type="button" className={s.inlineButton} onClick={() => setRefusedOpen(true)}>Show a manager</button></p> : null}
             {unsure && !paying ? <p className={s.noticeError}>The last sale may have gone through. <button type="button" className={s.inlineButton} onClick={checkUnsure}>Check</button></p> : null}
             {notice ? <p className={notice.tone === 'error' ? s.noticeError : s.noticeInfo}>{notice.text}<button type="button" onClick={() => setNotice(null)} aria-label="Dismiss"><X size={16}/></button></p> : null}
             {review.length ? <div className={s.review}><p><strong>{review[0]}</strong></p><ul>{review.slice(1).map(r => <li key={r}>{r}</li>)}</ul><button type="button" onClick={() => setReview([])} aria-label="Dismiss price changes"><X size={16}/></button></div> : null}
@@ -1155,11 +1267,36 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
         onClose={() => { setReturnsOpen(false); focusSearch() }} onDone={() => { setReturnsOpen(false); search(query.trim()); focusSearch() }}/> : null}
       {approval ? <ApprovalDialog reason={approval.reason} approvers={session?.approvers ?? []} error={approval.error} busy={approval.busy} onSubmit={submitApproval} onCancel={approval.cancel}/> : null}
 
+      {pendingPrint ? (
+        <Modal title="Receipt (pending)" onClose={() => { setPendingPrint(null); focusSearch() }} wide>
+          <div className={s.receiptPanel}>
+            <div className={s.receiptPreview}><Receipt data={pendingPrint} paper={pendingPrint.paper} copy={false} printable/></div>
+            <div className={s.form}>
+              <button type="button" className={s.charge} onClick={() => window.print()}><ReceiptIcon size={18} aria-hidden="true"/> Print</button>
+              <p className={s.hint}>This receipt says the sale was made offline. The sale gets its number when it is sent; the customer&apos;s link and email work after that.</p>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
+      {refusedOpen ? (
+        <Modal title="Offline sales not recorded" onClose={() => { setRefusedOpen(false); focusSearch() }} wide>
+          <p className={s.hint}>These were paid in cash while the internet was down, and the server refused them. The cash is in the drawer: a manager records each one by hand (Admin › Orders › New), then removes it here.</p>
+          <ul className={s.form}>
+            {refused.map(f => (
+              <li key={f.clientRef}>
+                <strong>{new Date(f.offline.madeAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} · {money(f.expectedTotal)}</strong>: {f.lines.map(l => `${l.quantity} × ${l.name}`).join(', ')}. <span className={s.payError}>{f.error}</span>
+                {canApprove ? <button type="button" className={s.inlineButton} onClick={() => dismissFailed(terminalId, f.clientRef)}>Recorded by hand: remove</button> : null}
+              </li>
+            ))}
+          </ul>
+        </Modal>
+      ) : null}
       {done ? (
         <div className={s.backdrop}>
           <div ref={doneRef} className={`${s.dialog} ${s.doneDialog}`} role="dialog" aria-modal="true" aria-labelledby="pos-done-title" tabIndex={-1}>
             <span className={s.doneIcon} aria-hidden="true"><Check size={34}/></span>
-            <h2 id="pos-done-title">{done.credit ? 'Exchange' : 'Sale'} #{done.orderNumber} complete</h2>
+            <h2 id="pos-done-title">{done.offline ? 'Sale kept on this till' : <>{done.credit ? 'Exchange' : 'Sale'} #{done.orderNumber} complete</>}</h2>
+            {done.offline ? <p className={s.doneDetail}>No internet: the sale is sent by itself when the connection is back, and gets its number then. Keep the cash in the drawer.</p> : null}
             {done.back ? <p className={s.doneChange}>Give back: <strong>{done.back.method === 'CASH_LBP' ? lbpText(done.back.lbp) : money(done.back.amount)}</strong>{done.back.method === 'CARD' ? ' on the card machine' : done.back.method === 'BANK_TRANSFER' ? ' by bank transfer' : ''}</p> : null}
             {done.coupon ? <p className={s.doneDetail}>Discount code {done.coupon} used.</p> : null}
             {done.coinsEarned ? <p className={s.doneDetail}>The customer earned <strong>{done.coinsEarned.toLocaleString('en-US')} coins</strong> ({money(done.coinsEarned)} to spend).</p> : null}
@@ -1167,7 +1304,8 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
             {done.change > 0 ? <p className={s.doneChange}>Change to give: <strong>{done.changeCurrency === 'LBP' ? lbpText(done.changeLbp) : money(done.change)}</strong></p> : null}
             <p className={s.doneDetail}>{money(done.total)} · {done.tenders.map(t => t.method === 'CASH_LBP' ? `${MONEY_LABEL[t.method]} ${lbpText(t.lbp)}` : `${MONEY_LABEL[t.method] ?? t.method} ${money(t.amount)}`).join(' + ')}</p>
             <div className={s.confirmRow}>
-              <button type="button" className={s.secondary} onClick={() => { const d = done; setDone(null); setReceiptFor({ number: d.orderNumber, email: d.email, phone: d.phone }) }}><ReceiptIcon size={16} aria-hidden="true"/> Receipt: print, email or WhatsApp</button>
+              {done.offline ? <button type="button" className={s.secondary} onClick={() => { const r = pendingReceipt(done.offline!, catalog, currency); if (r) { setDone(null); setPendingPrint(r) } else setNotice({ tone: 'error', text: 'This till has no receipt template yet: no receipt can be printed offline.' }) }}><ReceiptIcon size={16} aria-hidden="true"/> Print the receipt (marked pending)</button> : null}
+              {done.offline ? null : <button type="button" className={s.secondary} onClick={() => { const d = done; setDone(null); setReceiptFor({ number: d.orderNumber, email: d.email, phone: d.phone }) }}><ReceiptIcon size={16} aria-hidden="true"/> Receipt: print, email or WhatsApp</button>}
             </div>
             <button ref={newSaleRef} type="button" className={s.charge} onClick={finishDone}>New sale</button>
           </div>

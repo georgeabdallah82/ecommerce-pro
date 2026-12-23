@@ -94,7 +94,7 @@ what is still open. None of it blocks selling at the counter.
 | Admin › POS menu and lists | One POS menu (Definitions, Transactions, Reports); closed invoices, closed returns, payments and manager activity over any dates, with filters and Excel. See docs/pos-hub-2026-12.md | Done and tested |
 | On-account sales (buy now, pay later) | Credit limit per customer, sell on account at the POS (manager PIN above the limit), take payments (cash counts in the drawer), returns back on the account, statement, aging, On-account customers list. See docs/pos-on-account-2026-12.md | Done and tested |
 | Discount codes and loyalty coins at the POS | The online discount codes with the same rules; coins earned at the owner's rate (off by default), spent at the POS, given back and taken back on returns; coins never paid out as cash. See docs/pos-coupons-loyalty-2026-12.md | Done and tested |
-| Offline sales | The cart survives a reload or a dropped connection, but **completing a sale needs the connection**. There is no offline queue | **Partly done**. A queued offline sale would need a decision on stock and payments made while offline |
+| Offline sales (round 5, after Phase 10) | Cash sales kept on the till while the internet is down, a pending receipt, sent by themselves when it is back; recorded at the time made, anything changed since flagged for a manager. See docs/pos-offline-2026-12.md | Done and tested. Card, customer accounts, codes, gift cards and exchanges still need the connection |
 | Loyalty coins | Earned at the POS at the owner's rate (off until set); not yet earned on online orders | **Partly done**: online earning is a separate change |
 
 ## 4. Database changes
@@ -235,7 +235,7 @@ test pass.
 |---|---|---|
 | `reserveStock` stale read (online checkout) | Under heavy load, may over-reserve by one unit | Found, not fixed; needs its own change and tests |
 | `alreadyReturnedQuantities` (admin returns) | A second admin return of the rest of a line may be refused | Found by reading the code, not tested |
-| Offline sales | No sale without a connection | Partly done (the cart is kept) |
+| Offline sales | Cash only offline; the till's page must already be open when the internet drops | Done for cash (docs/pos-offline-2026-12.md) |
 | Loyalty earning | Coins are not earned at the POS | Not done: owner's decision |
 | Returns without a receipt; one refund method per return | By design (a split refund = two returns) | Known limit |
 | Two lint warnings in the POS (`<img>` for the logo, `autoFocus` on the price box) | None for users | Kept on purpose |

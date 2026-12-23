@@ -4,6 +4,8 @@ import { routeError } from '@/lib/api-error'
 import { json } from '@/lib/utils'
 import { stockView } from '@/lib/pos-stock'
 import { getShopLocationId } from '@/lib/shop-stock'
+import { getReceiptSettings } from '@/lib/pos-receipt'
+import { getStoreTimezone } from '@/lib/store-timezone'
 
 // The POS's product list (docs/till-2026-12.md): what can be sold at the counter, its price and how many are on the
 // shelf (lib/pos-stock.ts: options that share the product's stock share one count). ?q= is typed text or a scanned
@@ -11,6 +13,8 @@ import { getShopLocationId } from '@/lib/shop-stock'
 // that matches something not for sale comes back as `unavailable`, with the reason, instead of "nothing found".
 const NO_STORE = { 'Cache-Control': 'no-store' }
 const LIMIT = 40
+// The offline catalog: every sellable product, up to this many.
+const CATALOG_LIMIT = 3000
 // Gift cards are sold at the POS too (docs/pos-retail-2026-12.md): the card is made when the sale is recorded.
 const SELLABLE = { status: 'ACTIVE' as const }
 
@@ -53,7 +57,15 @@ export async function GET(req: Request) {
     await requirePermission('pos.sell')
     const shop = await getShopLocationId()
     const shape = (p: Row) => shapeFor(p, shop)
-    const q = (new URL(req.url).searchParams.get('q') || '').trim().slice(0, 100)
+    const params = new URL(req.url).searchParams
+    // ?catalog=1: every sellable product, which the till keeps on the device to find and scan items while the internet
+    // is down (docs/pos-offline-2026-12.md).
+    if (params.get('catalog') === '1') {
+      // With the receipt template, so a sale made offline still gets a receipt (marked pending).
+      const [rows, receipt, timezone] = await Promise.all([load({}, CATALOG_LIMIT), getReceiptSettings(), getStoreTimezone()])
+      return json({ products: rows.map(shape), receipt: { settings: receipt, timezone }, at: new Date().toISOString() }, { headers: NO_STORE })
+    }
+    const q = (params.get('q') || '').trim().slice(0, 100)
     if (!q) return json({ products: (await load({}, LIMIT)).map(shape), exact: null, unavailable: null }, { headers: NO_STORE })
 
     const exact = await exactMatch(q)

@@ -7,6 +7,7 @@ import { json } from '@/lib/utils'
 import { UserError } from '@/lib/user-error'
 import { createPosSale, getDiscountLimit, saleStatus } from '@/lib/pos'
 import { discountLimitForUser } from '@/lib/pos-staff'
+import { recordOfflineSale } from '@/lib/pos-offline'
 
 // Records a sale rung up at the POS (lib/pos.ts). Safe to send again: the POS's reference for the sale, bound to its
 // cashier and till, makes a retry return the order already recorded instead of a second one.
@@ -19,6 +20,13 @@ export async function POST(req: Request) {
     cashierId = cashier.id
     const body = await req.json()
     clientRef = body?.clientRef
+    // A sale the till kept while the internet was down (lib/pos-offline.ts): recorded as it happened, checked, never
+    // refused for what changed since. Its own audit entry (pos.offline_sale) lists anything to check.
+    if (body?.offline) {
+      const { order, replay, flags } = await recordOfflineSale(cashier, body, { discountLimit: await discountLimitForUser(cashier, await getDiscountLimit()) })
+      const tenders = order.tendersJson ? JSON.parse(order.tendersJson) : null
+      return json({ order: { id: order.id, orderNumber: order.orderNumber, grandTotal: order.grandTotal, currency: order.currency, ...tenders, giftCards: [] }, replay, flags }, { status: replay ? 200 : 201, headers: NO_STORE })
+    }
     const { order, replay, ...made } = await createPosSale(cashier, body, { canDiscount: hasPermission(cashier, 'pos.discount'), discountLimit: await discountLimitForUser(cashier, await getDiscountLimit()), canApprove: hasPermission(cashier, 'pos.approve') })
     if (!replay) await audit(cashier.id, 'pos.sale', 'Order', order.id, { orderNumber: order.orderNumber, total: order.grandTotal, discount: order.discountTotal, paymentMethod: order.paymentMethod, terminalId: order.terminalId })
     const tenders = order.tendersJson ? JSON.parse(order.tendersJson) : null

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { useToast } from '@/components/admin-toast'
+import Link from '@/components/admin-link'
 import { ShiftReport, lbpText, usdText } from '@/components/pos-register'
 import Receipt from '@/components/pos-receipt'
 import CloseShiftDialog, { type OpenShift } from '@/components/admin-pos-close-shift'
@@ -192,10 +193,10 @@ export default function TillSettings({ can, settings, rate, history, registers, 
         </select>
         <p id="till-shop-help" className={ui.fieldHelp}>
           {chosen
-            ? <>The POS sells, shows and takes returns only at {chosen.name}. The website never sells {chosen.name}&apos;s stock; it sells the {elsewhere} items on shelves elsewhere. Move stock between them with <a className={ui.textLink} href="/admin/inventory/transfers">Inventory › Transfers</a>.</>
+            ? <>The POS sells, shows and takes returns only at {chosen.name}. The website never sells {chosen.name}&apos;s stock; it sells the {elsewhere} items on shelves elsewhere. Move stock between them with <Link className={ui.textLink} href="/admin/inventory/transfers">Inventory › Transfers</Link>.</>
             : <>The POS and the website sell from the same stock, so nothing can sell twice. Choose a location to keep the shop&apos;s stock apart.</>}
         </p>
-        {shopStock.locations.length === 0 ? <p className={ui.muted}>Add the shop as a location first (<a className={ui.textLink} href="/admin/operations">Operations › Locations</a>).</p> : null}
+        {shopStock.locations.length === 0 ? <p className={ui.muted}>Add the shop as a location first (<Link className={ui.textLink} href="/admin/operations">Operations › Locations</Link>).</p> : null}
         {can.settings ? <button type="submit" className={ui.btn} disabled={busy === 'shop-stock' || shopLocation === (shopStock.current ?? '')}>{busy === 'shop-stock' ? 'Saving…' : 'Save'}</button> : <p className={ui.muted}>Only the owner can change this.</p>}
       </form>
       </> : null}

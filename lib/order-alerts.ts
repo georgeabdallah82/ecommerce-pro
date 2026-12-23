@@ -149,3 +149,20 @@ export async function alertCheckoutRefusals(summary: string, count: number) {
     return false
   }
 }
+
+// A sale made at the POS while the internet was down (lib/pos-offline.ts) arrived with things to check: a price that
+// changed, stock the shelf no longer had, a discount above the limit. Always in the activity log; the owner is told at
+// most once per WATCH_ALERT_WINDOW_MS, as one till coming back online can send many sales at once.
+export async function alertOfflineSale(orderId: string, orderNumber: string, flags: string[]) {
+  await audit(null, 'pos.offline_sale_flagged', 'Order', orderId, { orderNumber, flags }).catch(error => console.error('[order-alerts] offline sale not logged', error))
+  try {
+    if (!(await orderProblemAlertsOn())) return false
+    const gate = await consumeDurableRateLimit('alert:pos-offline-sale', 1, WATCH_ALERT_WINDOW_MS)
+    if (!gate.allowed) return false
+    await tell({ title: 'A sale made offline needs a check', body: `Sale #${orderNumber} was made at the POS while the internet was down. ${flags.join(' ')} Any other offline sale to check is in Admin › POS › Manager activity.`, subject: `Offline POS sale #${orderNumber} to check`, path: `/admin/orders/${orderId}`, button: 'Open the sale' })
+    return true
+  } catch (error) {
+    console.error('[order-alerts] offline sale alert failed', error)
+    return false
+  }
+}

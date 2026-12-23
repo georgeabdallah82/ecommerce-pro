@@ -85,7 +85,7 @@ export async function posHistory(kind: HistoryKind, f: HistoryFilter) {
   const [shifts, rates, audits, moves] = await Promise.all([
     db.posShift.findMany({ where: { closedAt: { gte: since, lt: until }, OR: [{ closeApprovedById: { not: null } }, { closedById: { not: null } }] }, include: { register: { select: { name: true } } } }),
     db.posExchangeRate.findMany({ where: { effectiveAt: { gte: since, lt: until } }, orderBy: { effectiveAt: 'asc' } }),
-    db.auditLog.findMany({ where: { createdAt: { gte: since, lt: until }, action: { in: ['pos.pin_set', 'pos.register_created', 'pos.register_updated'] } }, orderBy: { createdAt: 'asc' }, take: 2000, select: { createdAt: true, action: true, actorId: true, metadataJson: true } }),
+    db.auditLog.findMany({ where: { createdAt: { gte: since, lt: until }, action: { in: ['pos.pin_set', 'pos.register_created', 'pos.register_updated', 'pos.offline_sale'] } }, orderBy: { createdAt: 'asc' }, take: 2000, select: { createdAt: true, action: true, actorId: true, metadataJson: true } }),
     registerMoves({ since, until }),
   ])
   const ids = [...new Set([...shifts.flatMap(s => [s.cashierId, s.closedById, s.closeApprovedById]), ...rates.map(r => r.setById), ...audits.map(x => x.actorId)].filter(Boolean) as string[])]
@@ -97,11 +97,13 @@ export async function posHistory(kind: HistoryKind, f: HistoryFilter) {
     difference: s.countedUsd !== null && s.expectedUsd !== null ? { cents: differenceCents((s.countedUsd ?? 0) - (s.expectedUsd ?? 0), (s.countedLbp ?? 0) - (s.expectedLbp ?? 0), s.closeRate) } : null,
   }))
   const meta = (m: unknown) => { try { return typeof m === 'string' ? JSON.parse(m) : (m ?? {}) } catch { return {} } }
-  type Entry = { at: string; kind: ApprovalKind | 'rate' | 'setup'; what: string; amount: number | null; cashier: string | null; approvedBy: string | null }
+  type Entry = { at: string; kind: ApprovalKind | 'rate' | 'setup' | 'offline'; what: string; amount: number | null; cashier: string | null; approvedBy: string | null }
   const entries: Entry[] = [
     ...approvalsOf(a, shiftRows, moves),
     ...rates.map(r => ({ at: r.effectiveAt.toISOString(), kind: 'rate' as const, what: `Exchange rate set to ${r.lbpPerUsd.toLocaleString('en-US')} LBP/$${r.note ? ` (${r.note})` : ''}`, amount: null, cashier: null, approvedBy: name(r.setById) })),
-    ...audits.map(x => { const m = meta(x.metadataJson); return { at: x.createdAt.toISOString(), kind: 'setup' as const, what: x.action === 'pos.pin_set' ? 'Set or changed their manager PIN' : x.action === 'pos.register_created' ? `Added register ${m.name ?? ''}`.trim() : `Changed register ${m.name ?? m.status ?? ''}`.trim(), amount: null, cashier: null, approvedBy: name(x.actorId) } }),
+    // Sales made while the internet was down that arrived with something to check (lib/pos-offline.ts).
+    ...audits.filter(x => x.action === 'pos.offline_sale').map(x => ({ m: meta(x.metadataJson), x })).filter(({ m }) => Array.isArray(m.flags) && m.flags.length).map(({ m, x }) => ({ at: x.createdAt.toISOString(), kind: 'offline' as const, what: `Sale #${m.orderNumber} made offline. ${m.flags.join(' ')}`, amount: typeof m.total === 'number' ? m.total : null, cashier: name(x.actorId), approvedBy: null })),
+    ...audits.filter(x => x.action !== 'pos.offline_sale').map(x => { const m = meta(x.metadataJson); return { at: x.createdAt.toISOString(), kind: 'setup' as const, what: x.action === 'pos.pin_set' ? 'Set or changed their manager PIN' : x.action === 'pos.register_created' ? `Added register ${m.name ?? ''}`.trim() : `Changed register ${m.name ?? m.status ?? ''}`.trim(), amount: null, cashier: null, approvedBy: name(x.actorId) } }),
   ]
   const manager = cashier // the same filter box picks the manager here
   const rows = entries.filter(e => (!manager || e.approvedBy === manager || e.cashier === manager) && (!f.kind || e.kind === f.kind) && has([e.what, e.cashier, e.approvedBy], q)).sort((x, y) => y.at.localeCompare(x.at))
