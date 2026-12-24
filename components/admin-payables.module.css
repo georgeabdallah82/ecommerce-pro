@@ -130,3 +130,13 @@ table th.groupHead { text-transform: none; letter-spacing: normal; font-size: 13
 .cand { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--admin-border, #e5e7eb); border-radius: 10px; cursor: pointer; min-height: 44px; }
 .cand input { margin-top: 3px; }
 .candText { display: grid; gap: 2px; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+
+/* Stock takes and batches (components/admin-stock-takes.tsx, admin-expiry.tsx). */
+.countBox { display: grid; gap: 12px; padding: 16px; }
+.countSearch { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.countSearch .searchBox { flex: 1 1 260px; }
+.countSearch .searchBox input { width: 100%; }
+.grow { flex: 1 1 220px; }
+.countForm { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; padding: 12px; border: 1px solid var(--admin-border, #e5e7eb); border-radius: 10px; }
+.countForm > div { flex: 1 1 200px; min-width: 0; }
+.countForm label { flex: 0 1 180px; }

@@ -63,7 +63,12 @@ export async function PATCH(req: Request) {
       })
       if (write.count !== 1) throw userError('Inventory changed concurrently; please retry the adjustment.')
 
-      if (delta !== 0) await tx.inventoryMovement.create({ data: { inventoryId: id, type: movementType, quantity: delta, reason } })
+      // The product's average cost goes with the movement, so the books follow the adjustment at that cost
+      // (docs/erp-stock-control-2026-12.md).
+      if (delta !== 0) {
+        const product = await tx.product.findUnique({ where: { id: item.productId }, select: { costPrice: true } })
+        await tx.inventoryMovement.create({ data: { inventoryId: id, type: movementType, quantity: delta, reason, unitCost: product?.costPrice ?? 0 } })
+      }
 
       return tx.inventoryItem.findUniqueOrThrow({
         where: { id },

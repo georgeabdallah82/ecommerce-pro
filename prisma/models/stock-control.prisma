@@ -1,0 +1,64 @@
+// Stock takes, batches and expiry (docs/erp-stock-control-2026-12.md).
+// - StockTake: a count of a location's stock over hours or days while the shop keeps selling. Each line keeps what the
+//   system showed when it was counted (expected), so posting adds the difference found (counted - expected) to
+//   whatever is there by then. Posting is all at once, at average cost, into the books.
+// - StockBatch: a lot of a product received with its own code and expiry date. What is left of each lot is worked out
+//   from the stock on hand (the earliest-expiring is taken to be sold first), so selling needs no change.
+// The database keeps the rules (migration erp_stock_control).
+model StockTake {
+  id          String          @id @default(cuid())
+  number      String          @unique
+  locationId  String?
+  // OPEN, POSTED, CANCELLED
+  status      String          @default("OPEN")
+  note        String?
+  createdById String?
+  createdAt   DateTime        @default(now())
+  postedAt    DateTime?
+  postedById  String?
+  // At posting: the value found (gain) and missing (loss), at average cost.
+  valueGain   Int?
+  valueLoss   Int?
+  cancelledAt DateTime?
+  lines       StockTakeLine[]
+
+  @@index([status])
+}
+
+model StockTakeLine {
+  id          String    @id @default(cuid())
+  takeId      String
+  take        StockTake @relation(fields: [takeId], references: [id], onDelete: Restrict)
+  inventoryId String
+  // What the system showed when it was counted, and what was counted.
+  expected    Int
+  counted     Int
+  // The product's average cost when the take was posted.
+  unitCost    Int?
+  countedById String?
+  countedAt   DateTime  @default(now())
+
+  @@unique([takeId, inventoryId])
+}
+
+model StockBatch {
+  id           String    @id @default(cuid())
+  inventoryId  String
+  productId    String
+  variantId    String?
+  locationId   String?
+  lot          String
+  expiresOn    DateTime? @db.Date
+  receivedQty  Int
+  receivedOn   DateTime  @db.Date
+  note         String?
+  createdById  String?
+  createdAt    DateTime  @default(now())
+  // Closed when written off (expired, damaged) or emptied by hand: no longer holds any of the stock.
+  closedAt     DateTime?
+  closedReason String?
+  writtenOff   Int       @default(0)
+
+  @@index([inventoryId])
+  @@index([expiresOn])
+}

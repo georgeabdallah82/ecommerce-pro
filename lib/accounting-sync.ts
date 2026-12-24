@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { db } from '@/lib/prisma'
 import { getStoreCurrency } from '@/lib/store-currency'
-import { accountPaymentPosting, billPosting, invoicePosting, writeOffPosting, cashMovementPosting, day, delta, entryDate, expensePostings, isBalanced, orderPostings, shiftClosePosting, supplierPaymentPosting, type OrderFacts, type Posting } from '@/lib/accounting'
+import { accountPaymentPosting, billPosting, invoicePosting, stockAdjustmentDocuments, writeOffPosting, cashMovementPosting, day, delta, entryDate, expensePostings, isBalanced, orderPostings, shiftClosePosting, supplierPaymentPosting, type OrderFacts, type Posting } from '@/lib/accounting'
 
 // The posting run (docs/erp-accounting-2026-12.md): brings the books up to date from the shop's records.
 // - Works in batches; each batch is one transaction that first takes the ledger lock, so two runs at once (the daily
@@ -136,7 +136,7 @@ export async function syncBooks(opts: { full?: boolean; actorId?: string | null 
   }
 
   // Everything else, in full.
-  const [bills, payments, expenses, moves, shifts, acctPays, invoices, writeOffs] = await Promise.all([
+  const [bills, payments, expenses, moves, shifts, acctPays, invoices, writeOffs, stockMoves] = await Promise.all([
     db.supplierBill.findMany({ where: { currency }, select: { id: true, number: true, supplierName: true, source: true, total: true, issuedOn: true, voidedAt: true } }),
     db.supplierPayment.findMany({ where: { currency }, select: { id: true, number: true, supplierName: true, amount: true, method: true, paidOn: true, voidedAt: true } }),
     db.expense.findMany({ where: { currency }, select: { id: true, name: true, amount: true, monthly: true, startsOn: true, endsOn: true } }),
@@ -145,6 +145,8 @@ export async function syncBooks(opts: { full?: boolean; actorId?: string | null 
     db.customerAccountEntry.findMany({ where: { type: 'PAYMENT', currency }, select: { id: true, amount: true, method: true, createdAt: true } }),
     db.customerInvoice.findMany({ where: { currency }, select: { id: true, number: true, total: true, issuedOn: true, voidedAt: true } }),
     db.customerAccountEntry.findMany({ where: { type: 'WRITE_OFF', currency }, select: { id: true, amount: true, createdAt: true } }),
+    // Adjustments stamped with their cost (docs/erp-stock-control-2026-12.md); costs are in the store's currency.
+    db.inventoryMovement.findMany({ where: { unitCost: { not: null }, type: { in: ['ADJUSTMENT', 'DAMAGE'] } }, select: { id: true, quantity: true, unitCost: true, referenceId: true, reason: true, createdAt: true } }),
   ])
   const expenseDocs = expenses.flatMap(e => expensePostings(e, today))
   // A deleted expense, or months no longer due (an end date moved earlier), is reversed.
@@ -154,7 +156,7 @@ export async function syncBooks(opts: { full?: boolean; actorId?: string | null 
   await run([
     ...bills.map(billPosting), ...payments.map(supplierPaymentPosting), ...expenseDocs, ...stale,
     ...moves.map(cashMovementPosting), ...shifts.map(s => shiftClosePosting({ ...s, closedAt: s.closedAt! })), ...acctPays.map(accountPaymentPosting),
-    ...invoices.map(invoicePosting), ...writeOffs.map(writeOffPosting),
+    ...invoices.map(invoicePosting), ...writeOffs.map(writeOffPosting), ...stockAdjustmentDocuments(stockMoves),
   ])
 
   const ranAt = started.toISOString()

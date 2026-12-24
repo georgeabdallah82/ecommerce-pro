@@ -43,6 +43,8 @@ const groups: AdminSidebarGroup[] = [
     { href: '/admin/inventory/reorder', label: 'What to reorder', permission: 'inventory.view', icon: 'reorder' },
     { href: '/admin/products/prices', label: 'Change prices', permission: 'products.manage', icon: 'prices' },
     { href: '/admin/inventory/count', label: 'Stock count', permission: 'inventory.view', icon: 'stockCount', more: true },
+    { href: '/admin/inventory/stock-takes', label: 'Stock takes', permission: 'inventory.view', icon: 'stockTakes', more: true },
+    { href: '/admin/inventory/expiry', label: 'Batches & expiry', permission: 'inventory.view', icon: 'expiry', more: true },
     { href: '/admin/inventory/labels', label: 'Barcode stickers', permission: 'inventory.view', icon: 'labels', more: true },
     { href: '/admin/inventory/suppliers', label: 'Suppliers', permission: 'inventory.view', icon: 'suppliers', more: true },
     { href: '/admin/purchase-orders', label: 'Purchase orders', permission: 'purchaseOrders.view', icon: 'purchaseOrders', more: true },

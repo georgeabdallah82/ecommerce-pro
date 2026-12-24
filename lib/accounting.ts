@@ -227,6 +227,31 @@ export function writeOffPosting(e: { id: string; amount: number; createdAt: Date
     lines: a > 0 ? [{ account: 'bad_debts', debit: a }, { account: 'receivable', credit: a }] : [] }
 }
 
+// ---------------------------------------------------------------- stock adjustments (lib/stock-control-server.ts)
+
+// Stock found or missing, at the average cost when it was adjusted: a stock take posts as one document, any other
+// adjustment (a correction, damage, expired stock written off) as its own. value is signed: + found, - missing.
+export function stockAdjustmentPosting(a: { documentKey: string; date: Date | string; memo: string; value: number }): Posting {
+  const v = Math.abs(a.value)
+  return { documentKey: a.documentKey, source: 'stock_adjustment', date: day(a.date), memo: a.memo,
+    lines: !v ? [] : a.value > 0 ? [{ account: 'stock', debit: v }, { account: 'stock_adjustments', credit: v }] : [{ account: 'stock_adjustments', debit: v }, { account: 'stock', credit: v }] }
+}
+
+// The documents those movements make: one per stock take (referenceId stocktake:<id>), one per other adjustment.
+export function stockAdjustmentDocuments(moves: { id: string; quantity: number; unitCost: number | null; referenceId: string | null; reason: string | null; createdAt: Date | string }[]) {
+  const docs = new Map<string, { documentKey: string; date: Date | string; memo: string; value: number }>()
+  for (const m of moves) {
+    if (m.unitCost == null) continue
+    const take = m.referenceId?.startsWith('stocktake:') ? m.referenceId : null
+    const key = take ?? `invmove:${m.id}`
+    const doc = docs.get(key) ?? { documentKey: key, date: m.createdAt, memo: take ? (m.reason || 'Stock take').slice(0, 120) : `Stock adjusted: ${(m.reason || 'adjustment').slice(0, 100)}`, value: 0 }
+    doc.value += m.quantity * m.unitCost
+    if (new Date(m.createdAt) > new Date(doc.date)) doc.date = m.createdAt
+    docs.set(key, doc)
+  }
+  return [...docs.values()].map(stockAdjustmentPosting)
+}
+
 // ---------------------------------------------------------------- reports
 
 export type Balance = { accountId: string; code: string; name: string; type: AccountType; debit: number; credit: number }
