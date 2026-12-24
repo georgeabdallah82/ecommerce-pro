@@ -147,7 +147,10 @@ export default function AdminCustomerReceivable({ userId }: { userId: string }) 
                   <td data-label="Total" className={s.num}>{money(i.total, cur)}</td>
                   <td data-label="Still owed" className={s.num}>{i.voidedAt ? '-' : money(i.open, cur)}</td>
                   <td data-label="Status"><span className={`${ui.statusPill} ${st.cls}`}>{st.label}</span>{i.voidReason && <div className={`${ui.muted} ${s.note}`}>{i.voidReason}</div>}</td>
-                  <td className={s.rowActions}>{data.canManage && !i.voidedAt && i.open === i.total && <button className={ui.textButtonDanger} onClick={() => setDialog({ kind: 'void', invoice: i })}>Void</button>}</td>
+                  <td className={s.rowActions}>
+                    <Link className={ui.textLink} href={`/admin/receivables/invoice/${encodeURIComponent(i.id)}`}>View / print</Link>
+                    {data.canManage && !i.voidedAt && i.open === i.total && <button className={ui.textButtonDanger} onClick={() => setDialog({ kind: 'void', invoice: i })}>Void</button>}
+                  </td>
                 </tr>
               )})}
             </tbody>

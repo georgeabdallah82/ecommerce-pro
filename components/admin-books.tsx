@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Download, Lock, LockOpen, Plus, RefreshCw, Trash2, Undo2 } from 'lucide-react'
+import { Download, ListChecks, Lock, LockOpen, Plus, RefreshCw, Trash2, Undo2 } from 'lucide-react'
+import Link from '@/components/admin-link'
 import { money } from '@/lib/config'
 import { fetchRead } from '@/lib/retry-fetch'
 import AdminFormDialog, { DialogError } from './admin-form-dialog'
@@ -77,6 +78,7 @@ export default function AdminBooks() {
           <p className={ui.muted}>Kept from your orders, till sales, refunds, supplier bills and payments, running costs and the till&apos;s cash. {summary.lastSync && <>Up to date as of {new Date(summary.lastSync.ranAt).toLocaleString()}.</>}</p>
         </div>
         <div className={s.actions}>
+          <Link className={`${ui.btn} ${ui.btnSecondary}`} href="/admin/books/setup"><ListChecks size={15} aria-hidden="true" /> Set up the books</Link>
           {summary.canManage && <button className={`${ui.btn} ${ui.btnSecondary}`} disabled={busy} onClick={() => act({ action: 'sync' }, 'The books are up to date.')}><RefreshCw size={15} aria-hidden="true" /> Bring up to date</button>}
           {summary.canManage && <button className={ui.btn} onClick={() => setEntryOpen(true)}><Plus size={15} aria-hidden="true" /> Manual entry</button>}
         </div>

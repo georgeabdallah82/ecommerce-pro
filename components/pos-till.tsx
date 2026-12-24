@@ -21,7 +21,7 @@ import s from './pos-till.module.css'
 // nothing; the sale is sent with its own reference, so sending it again never records it twice.
 
 type Variant = { id: string; name: string; sku: string; barcode: string | null; price: number; pool: string | null; stock: number | null }
-type Product = { id: string; name: string; sku: string; barcode: string | null; price: number; image: string | null; stock: number | null; pool: string | null; pools: Record<string, number>; variants: Variant[] }
+type Product = { id: string; name: string; sku: string; barcode: string | null; price: number; image: string | null; stock: number | null; pool: string | null; pools: Record<string, number>; variants: Variant[]; expired?: Record<string, { units: number; lot: string; expiresOn: string }> }
 // override: a price changed at the POS for this line (lower than the product's own, with a reason; a manager approves).
 type Line = { key: string; productId: string; variantId: string | null; name: string; price: number; quantity: number; pool: string | null; available: number | null; override?: { price: number; reason: string } | null; code?: string | null }
 const paid = (l: Line) => l.override?.price ?? l.price
@@ -324,7 +324,10 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
     const current = linesRef.current
     const inPool = pool ? current.filter(l => l.pool === pool).reduce((sum, l) => sum + l.quantity, 0) : 0
     if (available !== null && inPool + 1 > available) { setNotice({ tone: 'error', text: available <= 0 ? `${product.name} is out of stock.` : `Only ${available} of ${product.name} on the shelf.` }); return false }
-    setNotice(null)
+    // Expired stock on this shelf (Admin > Batches & expiry): a warning, not a block (the cashier may hold an in-date
+    // one), so the old lot is checked before it goes out.
+    const old = product.expired?.[variant?.id ?? '']
+    setNotice(old ? { tone: 'error', text: `Check the date: ${old.units} of ${product.name}${variant ? ` (${variant.name})` : ''} on the shelf expired (lot ${old.lot}, ${old.expiresOn}). Sell an in-date one; the expired lot can be written off in Admin.` } : null)
     updateLines(list => {
       const existing = list.find(l => l.key === key)
       if (existing) return list.map(l => l.key === key ? { ...l, quantity: l.quantity + 1, available } : l)

@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client'
-import { db } from '@/lib/prisma'
+import { db, hasRealDatabase } from '@/lib/prisma'
 import { assetPostings } from '@/lib/fixed-assets'
 import { getStoreCurrency } from '@/lib/store-currency'
 import { accountPaymentPosting, billPosting, invoicePosting, stockAdjustmentDocuments, writeOffPosting, cashMovementPosting, day, delta, entryDate, expensePostings, isBalanced, orderPostings, shiftClosePosting, supplierPaymentPosting, type OrderFacts, type Posting } from '@/lib/accounting'
@@ -23,6 +23,30 @@ async function nextEntryNumber(tx: Tx) {
   const rows = await tx.$queryRaw<{ value: number }[]>`INSERT INTO "Counter" ("name", "value", "updatedAt") VALUES ('journalEntry', 1, now())
     ON CONFLICT ("name") DO UPDATE SET "value" = "Counter"."value" + 1, "updatedAt" = now() RETURNING "value"`
   return `JE-${String(rows[0].value).padStart(6, '0')}`
+}
+
+// Post one document now, inside the caller's own transaction (docs/erp-stock-control-2026-12.md): for a record that
+// is about to disappear with that transaction (a deleted product's stock), so the posting run would never see it.
+// Same rules as the run: only the difference from what the document already posted, the ledger lock, a closed month's
+// entry dated today. A document with no lines reverses whatever it had posted. Nothing without a real database (the
+// in-memory store has no ledger).
+export async function postInTransaction(tx: Tx, p: Posting, actorId: string | null) {
+  if (!hasRealDatabase()) return null
+  const currency = await getStoreCurrency()
+  await lockLedger(tx)
+  const [ids, closed] = await Promise.all([accountIds(tx), closedMonths(tx)])
+  const keyOf = new Map([...ids.entries()].map(([k, v]) => [v, k]))
+  const rows = await tx.$queryRaw<{ accountId: string; net: bigint }[]>`
+    SELECT l."accountId", sum(l."debit" - l."credit") AS net FROM "JournalLine" l JOIN "JournalEntry" e ON e."id" = l."entryId"
+    WHERE e."documentKey" = ${p.documentKey} GROUP BY 1`
+  const lines = delta(p.lines, new Map(rows.map(r => [keyOf.get(r.accountId) || r.accountId, Number(r.net)])))
+  if (!lines.length) return null
+  if (!isBalanced(lines) || lines.some(l => !ids.has(l.account))) throw new Error(`Posting ${p.documentKey} does not balance or names an unknown account`)
+  const { date, late } = entryDate(p.date, closed, day(new Date()))
+  return tx.journalEntry.create({ data: {
+    number: await nextEntryNumber(tx), date: new Date(`${date}T00:00:00Z`), memo: `${p.memo}${late ? ` (late: from ${p.date}, a closed month)` : ''}`.slice(0, 300), source: p.source, documentKey: p.documentKey, currency, createdById: actorId,
+    lines: { create: lines.map(l => ({ accountId: ids.get(l.account)!, debit: l.debit || 0, credit: l.credit || 0 })) },
+  } })
 }
 
 export async function lockLedger(tx: Tx) {

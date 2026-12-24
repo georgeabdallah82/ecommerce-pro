@@ -108,17 +108,21 @@ async function applyProducts(parsed: ParsedFile<ProductKey>, plan: PlanEntry[], 
   const touchedProductIds: string[] = []
   const reason = 'Spreadsheet import'
 
+  // The product's average cost (as the import leaves it): stock set by a spreadsheet reaches the books at that cost
+  // (docs/erp-stock-control-2026-12.md).
+  const costOf = async (tx: any, productId: string) => (await tx.product.findUnique({ where: { id: productId }, select: { costPrice: true } }))?.costPrice ?? 0
+
   // Sets one stock row (or makes the first), with a movement in the stock history.
   async function setStock(tx: any, productId: string, variantId: string | null, quantity: number) {
     const rows = await tx.inventoryItem.findMany({ where: { productId, variantId } })
     if (rows.length > 1) return
-    if (!rows.length) { const created = await tx.inventoryItem.create({ data: { productId, variantId, quantity, reserved: 0 } }); if (quantity) await tx.inventoryMovement.create({ data: { inventoryId: created.id, type: 'ADJUSTMENT', quantity, reason } }); return }
+    if (!rows.length) { const created = await tx.inventoryItem.create({ data: { productId, variantId, quantity, reserved: 0 } }); if (quantity) await tx.inventoryMovement.create({ data: { inventoryId: created.id, type: 'ADJUSTMENT', quantity, reason, unitCost: await costOf(tx, productId) } }); return }
     if (quantity === rows[0].quantity) return
     // Never below what is reserved for orders, as one atomic statement (lib/inventory.ts setShelfQuantity).
     const before = rows[0].quantity
     const written = await setShelfQuantity(tx, rows[0].id, quantity)
     const delta = (written ?? before) - before
-    if (delta) await tx.inventoryMovement.create({ data: { inventoryId: rows[0].id, type: 'ADJUSTMENT', quantity: delta, reason } })
+    if (delta) await tx.inventoryMovement.create({ data: { inventoryId: rows[0].id, type: 'ADJUSTMENT', quantity: delta, reason, unitCost: await costOf(tx, productId) } })
   }
 
   await db.$transaction(async tx => {

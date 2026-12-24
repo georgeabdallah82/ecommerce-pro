@@ -83,3 +83,19 @@ describe('wiring and rules', () => {
     assert.equal((sql.match(/FOREIGN KEY/g) || []).length, 1)
   })
 })
+
+describe('the last stock changes that bypassed the books', () => {
+  it('the till warns (does not block) when an expired lot is on the shelf; the product list carries it, the offline catalog too', () => {
+    const route = readFileSync('app/api/pos/products/route.ts', 'utf8')
+    assert.match(route, /expiredOnShelf\(rows\.map\(r => r\.id\), shop\)/)
+    assert.equal((route.match(/withExpiry\(/g) || []).length, 4) // catalog, no search, exact code, search
+    const till = readFileSync('components/pos-till.tsx', 'utf8')
+    assert.match(till, /const old = product\.expired\?\.\[variant\?\.id \?\? ''\]/)
+    assert.match(till, /Check the date: /)
+  })
+  it('spreadsheet imports carry the average cost; deleted products and removed options post their stock at once', () => {
+    assert.equal((readFileSync('app/api/admin/imports/route.ts', 'utf8').match(/unitCost: await costOf\(tx, productId\)/g) || []).length, 2)
+    assert.match(readFileSync('lib/product-delete.ts', 'utf8'), /postInTransaction\(tx, stockAdjustmentPosting\(\{ documentKey: `productdel:\$\{id\}`/)
+    assert.match(readFileSync('app/api/admin/products/[id]/route.ts', 'utf8'), /postInTransaction\(tx as any,stockAdjustmentPosting\(\{documentKey:`variantdel:\$\{inv\.id\}`/)
+  })
+})

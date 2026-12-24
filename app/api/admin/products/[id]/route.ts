@@ -15,6 +15,8 @@ import { setProductCollections } from '@/lib/product-collections'
 import { barcodeElsewhere, cleanBarcode, productConflict, uniqueConflictMessage, variantConflict } from '@/lib/product-uniqueness'
 import { cleanVideoUrl } from '@/lib/product-video'
 import { deleteProductCascade } from '@/lib/product-delete'
+import { postInTransaction } from '@/lib/accounting-sync'
+import { stockAdjustmentPosting } from '@/lib/accounting'
 
 async function getProduct(id:string){
   const product=await db.product.findUnique({where:{id},include:{images:{orderBy:{sortOrder:'asc'}},variants:{include:{inventory:{include:{location:true}}}},inventory:{where:{variantId:null},include:{location:true}},tags:true,collections:{include:{collection:true}},metafields:{include:{definition:true}}}})
@@ -99,7 +101,10 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
         const sharedPool=b.sharedInventory===true||(b.sharedInventory===undefined&&existingSharedPool)
         const incomingIds=new Set(b.variants.filter((v:any)=>v.id).map((v:any)=>String(v.id)))
         const removed=existing.variants.filter(v=>!incomingIds.has(v.id))
-        for(const oldVariant of removed){for(const inv of oldVariant.inventory){await tx.inventoryMovement.create({data:{inventoryId:inv.id,type:'ADJUSTMENT',quantity:-inv.quantity,reason:'Variant removed from product editor',referenceId:id}});await tx.inventoryItem.delete({where:{id:inv.id}})}await tx.productVariant.delete({where:{id:oldVariant.id}})}
+        for(const oldVariant of removed){for(const inv of oldVariant.inventory){await tx.inventoryMovement.create({data:{inventoryId:inv.id,type:'ADJUSTMENT',quantity:-inv.quantity,reason:'Variant removed from product editor',referenceId:id}});
+          // The stock leaves the books too, at average cost, posted now: the movement goes with the stock row (docs/erp-stock-control-2026-12.md).
+          if(inv.quantity>0&&existing.costPrice)await postInTransaction(tx as any,stockAdjustmentPosting({documentKey:`variantdel:${inv.id}`,date:new Date(),memo:`Option removed with stock: ${existing.name} - ${oldVariant.name}`.slice(0,120),value:-inv.quantity*existing.costPrice}),actor.id)
+          await tx.inventoryItem.delete({where:{id:inv.id}})}await tx.productVariant.delete({where:{id:oldVariant.id}})}
         const existingVariantById=new Map(existing.variants.map(v=>[v.id,v]))
         for(const v of b.variants){
           const variantId=v.id?String(v.id):null
@@ -146,7 +151,7 @@ export async function DELETE(_req:Request,{params}:{params:Promise<{id:string}>}
     const existing=await db.product.findUnique({where:{id},include:{orderItems:{select:{id:true}},inventory:true}})
     if(!existing)return json({error:'Product not found'},{status:404})
     if(existing.orderItems.length>0)return json({error:'This product appears in past orders and cannot be deleted. Archive it instead to hide it from the storefront while keeping order history intact.'},{status:409})
-    await deleteProductCascade(db,existing)
+    await deleteProductCascade(db,existing,actor.id)
     await audit(actor.id,'product.deleted','Product',id,{name:existing.name,sku:existing.sku})
     return json({ok:true})
   }catch(e){

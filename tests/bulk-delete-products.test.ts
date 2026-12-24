@@ -43,7 +43,7 @@ describe('the products API bulk delete keeps products with past orders', () => {
   })
   it('the single-product delete uses the same cascade and still refuses past-order products', () => {
     const single = read('app/api/admin/products/[id]/route.ts')
-    assert.match(single, /deleteProductCascade\(db,existing\)/)
+    assert.match(single, /deleteProductCascade\(db,existing,actor\.id\)/)
     assert.match(single, /appears in past orders and cannot be deleted/)
   })
 })

@@ -268,3 +268,32 @@ export async function writeOffBatch(actor: Actor, input: { id?: unknown; reason?
     return { batch: closed, units: qty }
   })
 }
+
+// ---------------------------------------------------------------- the till (app/api/pos/products)
+
+export type ExpiredOnShelf = { units: number; lot: string; expiresOn: string }
+// Per product, per option ('' = the product itself): expired stock still on the shelf at the till's location (all
+// locations when the shop has none set), so the till can warn before it is sold. Worked out like Batches & expiry:
+// what is left of each lot comes from the stock on hand, the earliest-expiring taken as sold first.
+export async function expiredOnShelf(productIds: string[], locationId: string | null, now = new Date()) {
+  const out = new Map<string, Record<string, ExpiredOnShelf>>()
+  if (!productIds.length) return out
+  const today = iso(now)
+  const batches = await db.stockBatch.findMany({ where: { productId: { in: productIds }, closedAt: null, ...(locationId ? { locationId } : {}) } })
+  if (!batches.some(b => b.expiresOn && iso(b.expiresOn) < today)) return out
+  const items = await db.inventoryItem.findMany({ where: { id: { in: [...new Set(batches.map(b => b.inventoryId))] } }, select: { id: true, quantity: true } })
+  for (const item of items) {
+    const mine = batches.filter(b => b.inventoryId === item.id)
+    const { remaining } = allocateBatches(item.quantity, mine)
+    for (const b of mine) {
+      const left = remaining.get(b.id) ?? 0
+      if (!left || !b.expiresOn || iso(b.expiresOn) >= today) continue
+      const byOption = out.get(b.productId) ?? {}
+      const key = b.variantId ?? ''
+      const was = byOption[key]
+      byOption[key] = { units: (was?.units ?? 0) + left, lot: was && iso(b.expiresOn) > was.expiresOn ? was.lot : b.lot, expiresOn: was && iso(b.expiresOn) > was.expiresOn ? was.expiresOn : iso(b.expiresOn) }
+      out.set(b.productId, byOption)
+    }
+  }
+  return out
+}

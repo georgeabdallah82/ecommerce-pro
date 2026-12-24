@@ -59,7 +59,7 @@ export async function POST(req: Request) {
         const picked = await db.product.findMany({ where: { id: { in: ids } }, include: { orderItems: { select: { id: true } }, inventory: true } })
         const kept = picked.filter(product => product.orderItems.length > 0)
         const removable = picked.filter(product => product.orderItems.length === 0)
-        for (const product of removable) await deleteProductCascade(db, product)
+        for (const product of removable) await deleteProductCascade(db, product, actor.id)
         await audit(actor.id, 'product.bulk_deleted', 'Product', undefined, { ids: removable.map(product => product.id), skipped: kept.map(product => product.id), count: removable.length })
         return json({ ok: true, count: removable.length, skipped: kept.map(product => ({ id: product.id, name: product.name })) })
       }

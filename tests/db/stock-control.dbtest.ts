@@ -124,3 +124,28 @@ describe('batches and expiry', () => {
     assert.match((await refusal(sc.recordBatch(actor, { inventoryId: inv, lot: 'x', receivedQty: 1, receivedOn: '2099-01-01' })))!.message, /future/)
   })
 })
+
+describe('the till and deleted products', () => {
+  it('the till learns of an expired lot still on the shelf, per option, and not of one that is in date or written off', async () => {
+    const inv = await item(9, 200)
+    const productId = (await db.inventoryItem.findUnique({ where: { id: inv } })).productId
+    await sc.recordBatch(actor, { inventoryId: inv, lot: `${stamp}-EXP`, expiresOn: '2026-01-15', receivedQty: 5, receivedOn: '2025-12-01' })
+    await sc.recordBatch(actor, { inventoryId: inv, lot: `${stamp}-OK`, expiresOn: '2099-01-01', receivedQty: 6, receivedOn: '2026-06-01' })
+    let seen = (await sc.expiredOnShelf([productId], locationId, new Date('2026-12-24T12:00:00Z'))).get(productId)
+    // 9 on hand: 6 are the in-date lot, 3 left of the expired one.
+    assert.deepEqual(seen?.[''], { units: 3, lot: `${stamp}-EXP`, expiresOn: '2026-01-15' })
+    const b = await db.stockBatch.findFirst({ where: { lot: `${stamp}-EXP` } })
+    await sc.writeOffBatch(actor, { id: b.id, reason: 'Expired' })
+    seen = (await sc.expiredOnShelf([productId], locationId, new Date('2026-12-24T12:00:00Z'))).get(productId)
+    assert.equal(seen, undefined)
+  })
+
+  it('a product deleted with stock takes it out of the books at average cost, at once', async () => {
+    const { deleteProductCascade } = await import('@/lib/product-delete')
+    const inv = await item(4, 350)
+    const product = await db.product.findFirst({ where: { inventory: { some: { id: inv } } }, include: { inventory: true } })
+    await deleteProductCascade(db, product, actor.id)
+    assert.equal(await db.product.count({ where: { id: product.id } }), 0)
+    assert.deepEqual(await net(`productdel:${product.id}`), { stock: -1400, stock_adjustments: 1400 })
+  })
+})

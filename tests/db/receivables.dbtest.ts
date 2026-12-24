@@ -174,3 +174,17 @@ describe('reminders', () => {
     assert.equal((await refusal(ar.sendReminder(actor, userId)))?.code, 'NO_EMAIL')
   })
 })
+
+describe('the printable invoice', () => {
+  it('shows what is paid and still due, following payments oldest first', async () => {
+    const { invoiceDocument, invoiceHtml } = await import('@/lib/invoice-doc')
+    const userId = await newCustomer()
+    const { invoice } = await ar.createInvoice(actor, { userId, issuedOn: '2026-11-01', lines: [line(3000, 2)] })
+    let d = await invoiceDocument(invoice.id)
+    assert.deepEqual([d.total, d.paid, d.due], [6000, 0, 6000])
+    await ar.recordCustomerPayment(actor, { userId, amount: 2500, method: 'BANK_TRANSFER', clientRef: `${stamp}-print-1` })
+    d = await invoiceDocument(invoice.id)
+    assert.deepEqual([d.paid, d.due], [2500, 3500])
+    assert.match(invoiceHtml(d), /PART PAID/)
+  })
+})

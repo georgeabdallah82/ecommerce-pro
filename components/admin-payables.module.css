@@ -147,3 +147,16 @@ table th.groupHead { text-transform: none; letter-spacing: normal; font-size: 13
 .monthGrid legend { margin-bottom: 6px; }
 .scheduleBox { max-height: 50vh; overflow: auto; }
 @media (max-width: 560px) { .monthGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Set up the books (components/admin-books-setup.tsx). */
+.setupStep { display: grid; gap: 10px; padding: 18px 20px; }
+.setupStep p { margin: 0; }
+.setupHead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sectionTitleFlat { font-size: 16px; margin: 0; flex: 1 1 auto; }
+.setupForm { display: grid; gap: 14px; max-width: 560px; }
+.setupForm label .note { display: block; margin-top: 4px; }
+.setupList { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
+
+/* A customer invoice as the customer gets it (components/admin-invoice-document.tsx). */
+.invoiceFrame { width: 100%; min-height: 1100px; border: 1px solid var(--admin-border, #e5e7eb); border-radius: 12px; background: #fff; }
+@media (max-width: 640px) { .invoiceFrame { min-height: 900px; } }

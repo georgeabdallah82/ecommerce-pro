@@ -1,0 +1,88 @@
+import { db } from '@/lib/prisma'
+import { userError } from '@/lib/user-error'
+import { getReceiptSettings } from '@/lib/pos-receipt'
+import { getStoreCurrency } from '@/lib/store-currency'
+import { getStoreIdentity } from '@/lib/store-identity'
+import { openItems, termsOf, whatsappLink } from '@/lib/receivables'
+
+// A customer invoice as a document (docs/customer-invoices-print-2026-12.md): one A4 page with the shop's logo and
+// details (the same as the till's receipts: Admin > Till > Receipt), the customer, the lines, what is paid and what is
+// still due. One HTML for printing, saving as PDF and the email, so what the customer gets is what was printed.
+
+const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
+const money = (cents: number, currency: string) => `${currency} ${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const nice = (d: Date | string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+export async function invoiceDocument(id: unknown) {
+  const invoice = await db.customerInvoice.findUnique({ where: { id: String(id ?? '').slice(0, 40) }, include: { lines: true } })
+  if (!invoice) throw userError('Invoice not found.', 404)
+  const [customer, shop, identity, currency, entries, invoices, account] = await Promise.all([
+    db.user.findUnique({ where: { id: invoice.userId }, select: { name: true, email: true, phone: true } }),
+    getReceiptSettings(), getStoreIdentity(), getStoreCurrency(),
+    db.customerAccountEntry.findMany({ where: { userId: invoice.userId }, select: { id: true, type: true, amount: true, createdAt: true, invoiceId: true, orderId: true } }),
+    db.customerInvoice.findMany({ where: { userId: invoice.userId }, select: { id: true, number: true, dueOn: true, voidedAt: true } }),
+    db.customerAccount.findUnique({ where: { userId: invoice.userId }, select: { termsDays: true } }),
+  ])
+  const item = openItems(entries, invoices, termsOf(account?.termsDays ?? 30)).allItems.find(i => i.invoiceId === invoice.id)
+  const due = invoice.voidedAt ? 0 : item?.open ?? invoice.total
+  return {
+    id: invoice.id, number: invoice.number, currency: invoice.currency || currency,
+    issuedOn: invoice.issuedOn.toISOString().slice(0, 10), dueOn: invoice.dueOn.toISOString().slice(0, 10), reference: invoice.reference, notes: invoice.notes,
+    voided: !!invoice.voidedAt, voidReason: invoice.voidReason,
+    lines: invoice.lines.map(l => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice, total: l.total })),
+    total: invoice.total, paid: invoice.voidedAt ? 0 : invoice.total - due, due,
+    customer: { id: invoice.userId, name: customer?.name?.trim() || customer?.email || 'Customer', email: customer?.email && !/@phone\.invalid$/i.test(customer.email) ? customer.email : null, phone: customer?.phone ?? null },
+    shop: { name: shop.name || identity.name, logoUrl: shop.logoUrl, address: shop.address, phone: shop.phone, taxId: shop.taxId, country: identity.country },
+  }
+}
+export type InvoiceDoc = Awaited<ReturnType<typeof invoiceDocument>>
+
+export function invoiceHtml(d: InvoiceDoc) {
+  const m = (c: number) => esc(money(c, d.currency))
+  const status = d.voided ? `VOID: ${d.voidReason ?? ''}` : d.due === 0 ? 'PAID' : d.paid > 0 ? 'PART PAID' : ''
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(`Invoice ${d.number}`)}</title>
+<style>
+  @page { size: A4; margin: 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; color: #121212; margin: 0; padding: 24px; font-size: 13px; line-height: 1.5; }
+  .page { max-width: 760px; margin: 0 auto; }
+  .top { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .shop img { max-height: 56px; max-width: 220px; display: block; margin-bottom: 8px; }
+  .shop strong { font-size: 16px; }
+  .muted { color: #555; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: .02em; text-align: right; }
+  .meta { text-align: right; }
+  .meta td { padding: 1px 0 1px 14px; }
+  .status { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; background: #eef7ee; color: #15803d; }
+  .status.void { background: #fdecec; color: #b42318; }
+  .bill { margin: 28px 0 18px; }
+  table.lines { width: 100%; border-collapse: collapse; }
+  table.lines th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #555; border-bottom: 2px solid #121212; padding: 8px 6px; }
+  table.lines td { border-bottom: 1px solid #e5e5e5; padding: 8px 6px; vertical-align: top; }
+  .num, table.lines th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  table.totals { margin: 14px 0 0 auto; border-collapse: collapse; min-width: 280px; }
+  table.totals td { padding: 5px 6px; }
+  table.totals tr.due td { border-top: 2px solid #121212; font-size: 16px; font-weight: 800; }
+  .notes { margin-top: 28px; white-space: pre-wrap; }
+  .foot { margin-top: 36px; font-size: 12px; color: #555; border-top: 1px solid #e5e5e5; padding-top: 10px; }
+  @media print { body { padding: 0; } }
+</style></head><body><div class="page">
+<div class="top">
+  <div class="shop">${d.shop.logoUrl ? `<img src="${esc(d.shop.logoUrl)}" alt="${esc(d.shop.name)}">` : ''}<strong>${esc(d.shop.name)}</strong><div class="muted">${[d.shop.address, d.shop.phone && `Tel ${d.shop.phone}`, d.shop.taxId && `VAT / MOF no. ${d.shop.taxId}`].filter(Boolean).map(esc).join('<br>')}</div></div>
+  <div class="meta"><h1>INVOICE</h1><table><tr><td class="muted">Number</td><td><strong>${esc(d.number)}</strong></td></tr><tr><td class="muted">Date</td><td>${esc(nice(d.issuedOn))}</td></tr><tr><td class="muted">Due</td><td><strong>${esc(nice(d.dueOn))}</strong></td></tr>${d.reference ? `<tr><td class="muted">Your order</td><td>${esc(d.reference)}</td></tr>` : ''}</table>${status ? `<span class="status${d.voided ? ' void' : ''}">${esc(status)}</span>` : ''}</div>
+</div>
+<div class="bill"><div class="muted">Bill to</div><strong>${esc(d.customer.name)}</strong><div class="muted">${[d.customer.phone, d.customer.email].filter(Boolean).map(esc).join('<br>')}</div></div>
+<table class="lines"><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>
+${d.lines.map(l => `<tr><td>${esc(l.description)}</td><td class="num">${l.quantity}</td><td class="num">${m(l.unitPrice)}</td><td class="num">${m(l.total)}</td></tr>`).join('')}
+</tbody></table>
+<table class="totals"><tr><td>Total</td><td class="num">${m(d.total)}</td></tr>${d.paid ? `<tr><td>Paid</td><td class="num">&minus;${m(d.paid)}</td></tr>` : ''}<tr class="due"><td>${d.voided ? 'Nothing due' : 'Due'}</td><td class="num">${m(d.due)}</td></tr></table>
+${d.notes ? `<div class="notes">${esc(d.notes)}</div>` : ''}
+<div class="foot">${d.due > 0 ? `Please pay ${m(d.due)} by ${esc(nice(d.dueOn))}, quoting ${esc(d.number)}. ` : ''}Thank you for your business.</div>
+</div></body></html>`
+}
+
+// The WhatsApp message to send with it (from the staff member's phone; they attach the PDF).
+export function invoiceWhatsapp(d: InvoiceDoc) {
+  const text = [`Hello ${d.customer.name.split(/\s+/)[0]},`, `Invoice ${d.number} from ${d.shop.name}: ${money(d.total, d.currency)}${d.paid ? `, ${money(d.paid, d.currency)} paid` : ''}.`, d.due > 0 ? `${money(d.due, d.currency)} is due by ${nice(d.dueOn)}.` : 'Nothing is due. Thank you!'].join('\n')
+  return whatsappLink(d.customer.phone, text, d.shop.country)
+}

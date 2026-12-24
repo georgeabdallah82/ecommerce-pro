@@ -15,6 +15,9 @@ process.env.AUTH_SECRET ||= 'db-test-auth-secret-0123456789abcdef'
 const stamp = `BANK${Date.now().toString(36)}`
 const Y = String(2003 + (Date.now() % 15)) // a past year no other test writes bank lines in
 const d = (md: string) => `${Y}-${md}`
+// This run's own transfer amount: book entries are never deleted, so an earlier run's $250 left in the same year would
+// make the automatic match rightly ambiguous. A different amount each run keeps runs apart.
+const IN = 25000 + 1 + (Date.now() % 997)
 let db: any, bank: typeof import('@/lib/bank-server'), books: typeof import('@/lib/accounting-server')
 let actor = { id: '' }, acct: Record<string, string> = {}
 const reconciledHere: string[] = []
@@ -43,12 +46,12 @@ after(async () => {
   if (ids.length) { await db.bankMatch.deleteMany({ where: { statementLineId: { in: ids } } }); await db.bankStatementLine.deleteMany({ where: { id: { in: ids } } }) }
 })
 
-const CSV = () => ['Date,Details,Reference,Debit,Credit', `02/03/${Y},${stamp} OWNER TRANSFER,T1,,250.00`, `05/03/${Y},${stamp} RENT AND POWER,,10.00,`, `06/03/${Y},"${stamp} BANK FEE, MONTHLY",,5.00,`].join('\n')
+const CSV = () => ['Date,Details,Reference,Debit,Credit', `02/03/${Y},${stamp} OWNER TRANSFER,T1,,${(IN / 100).toFixed(2)}`, `05/03/${Y},${stamp} RENT AND POWER,,10.00,`, `06/03/${Y},"${stamp} BANK FEE, MONTHLY",,5.00,`].join('\n')
 
 describe('importing', () => {
   it('a preview adds nothing; the import adds the lines; the same file again adds none', async () => {
     const dry = await bank.importStatement(actor, { text: CSV(), fileName: 'march.csv', dateOrder: 'dmy', dryRun: true })
-    assert.deepEqual([dry.added, dry.moneyIn, dry.moneyOut, dry.from, dry.to], [3, 25000, 1500, d('03-02'), d('03-06')])
+    assert.deepEqual([dry.added, dry.moneyIn, dry.moneyOut, dry.from, dry.to], [3, IN, 1500, d('03-02'), d('03-06')])
     assert.equal(await db.bankStatementLine.count({ where: { description: { contains: stamp } } }), 0)
     const done = await bank.importStatement(actor, { text: CSV(), fileName: 'march.csv', dateOrder: 'dmy' })
     assert.equal(done.added, 3)
@@ -65,7 +68,7 @@ describe('importing', () => {
 
 describe('matching', () => {
   it('a line with exactly one book entry for its amount nearby is matched automatically', async () => {
-    const transfer = await bookLine(d('03-01'), 25000, 'owner money in')
+    const transfer = await bookLine(d('03-01'), IN, 'owner money in')
     const r = await bank.autoMatch(actor)
     assert.ok(r.matched >= 1)
     const line = await lineBy('OWNER TRANSFER')
@@ -85,7 +88,7 @@ describe('matching', () => {
 
   it('the database refuses a book line from another account, or for a different amount', async () => {
     const line = await lineBy('BANK FEE')
-    const other = await db.journalLine.findFirst({ where: { accountId: acct.equity, credit: 25000, entry: { memo: { contains: stamp } } } })
+    const other = await db.journalLine.findFirst({ where: { accountId: acct.equity, credit: IN, entry: { memo: { contains: stamp } } } })
     assert.match((await refusal(db.bankMatch.create({ data: { statementLineId: line.id, journalLineId: other.id, amount: -500 } })))!.message, /not on this account/)
   })
 
