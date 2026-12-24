@@ -10,7 +10,7 @@ The till at `pos.yallahaul.com` has its own sign-in page, `/pos/login`, apart fr
 | Address | `pos.yallahaul.com/pos/login` | `admin.yallahaul.com/admin/login` |
 | Who gets in | Staff with the "POS (point of sale)" permission only. Anyone else (an Editor, a Support account without it) is told "This account cannot use the POS" at the password, before any 2-step code, and gets no session | Every staff account |
 | Where it ends | The till (`/pos`) | The admin |
-| Look | A receipt fed out of the till's printer onto the counter (`components/pos-login-form.tsx`, `components/pos-login.module.css`) | A shipping label taped onto a parcel (`app/admin/login/admin-login-form.tsx`, `admin-login.module.css`): see below |
+| Look | A receipt fed out of the till's printer onto the counter (`components/pos-login-form.tsx`, `components/pos-login.module.css`) | A quiet centred card (`app/admin/login/admin-login-form.tsx`, `admin-login.module.css`): see below |
 
 - On the POS address, `/admin/login` and `/admin-login` send to `/pos/login`; `/admin/...` sends to the till. On the
   admin's and the store's addresses, `/pos/login` is "page not found" (`POS_HOST` is set).
@@ -46,12 +46,11 @@ counter screen.
 
 ## The admin's sign-in, restyled (24 December 2026)
 
-The admin's sign-in got its own look in the same spirit: the store ships hauls to homes, so the back office signs in on
-a **shipping label taped onto a parcel**. Kraft board with corrugated flutes (darker in dark mode, where the label
-stays white), a white label with heavy ink rules like a real one, a strip of brand-red packing tape printed with the
-store's name (pressed on once on opening, not with reduced motion), a "Back office" box in the label's header, and a
-barcode drawn from the store's name in the foot. The generic two-panel page ("Your store, in control", a gradient and
-a feature list) is gone.
+Quiet and serious, chosen by the owner (a shipping-label version was tried the same day and dropped as too playful):
+one centred card on a plain page, the store's logo (its dark version in dark mode when there is one), "Sign in to
+your back office", the form, and one button in the store's brand colour. No texture or decoration. Dark mode has its
+own dark card. The old two-panel page ("Your store, in control", a gradient and a feature list) is gone
+(`app/admin/login/admin-login-form.tsx`, `admin-login.module.css`).
 
 Nothing about signing in changed: the same API, steps (password, 2-step code or backup code, first-time 2-step set-up
 with QR, key and backup codes), and the backup-code notice in the admin. A wrong password and too many tries now get
@@ -60,4 +59,5 @@ the cursor through a ref (no `autoFocus`): the file has 5 fewer lint warnings an
 
 Checked in a browser on the local Cloudflare runtime, 9/9: signed out `/admin` opens it, the old panel gone, a wrong
 password in plain words, first-time 2-step set-up into the admin, password and code into the admin with the cursor in
-the code box, a phone in dark mode with no sideways scroll (the tape had stuck out on phones: fixed), no page errors.
+the code box, a phone with no sideways scroll, no page errors; the heading's colour checked in light and dark (a
+global heading colour had made it black on the dark card: fixed).

@@ -1,165 +1,100 @@
-/* The admin's sign-in (app/admin/login/admin-login-form.tsx): a shipping label taped onto a parcel. The store ships
-   hauls to homes; the back office is where they are packed. The label stays paper in dark mode; the box darkens. */
+/* The admin's sign-in (app/admin/login/admin-login-form.tsx): quiet and serious. One centred card on a plain page,
+   the store's logo, the form and one brand-coloured button. Nothing decorative. */
 .page {
-  --kraft: #c4a07a;
-  --kraft-deep: #b18c66;
-  --label: #ffffff;
-  --ink: #1a1a1a;
-  --muted: #5c5650;
-  --line: #1a1a1a;
+  --bg: #f3f4f6;
+  --card: #ffffff;
+  --ink: #18181b;
+  --muted: #5f6168;
+  --border: #e4e4e7;
+  --field: #ffffff;
+  --field-border: #d4d4d8;
   --accent: var(--login-accent, #c8102e);
   --accent-ink: var(--login-accent-ink, #ffffff);
   min-height: 100dvh;
-  /* The tape runs past the label's edges: never past the screen's. */
-  overflow-x: clip;
   display: grid;
   place-items: center;
   padding: 48px 18px;
+  background: var(--bg);
   color: var(--ink);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  /* Corrugated board: fine vertical flutes over kraft. */
-  background:
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.035) 0 2px, transparent 2px 9px),
-    radial-gradient(120% 80% at 50% 30%, rgb(255 255 255 / 0.12), transparent 70%),
-    var(--kraft);
 }
 @media (prefers-color-scheme: dark) {
-  .page { --kraft: #5e4a36; --kraft-deep: #4f3e2d; }
+  .page { --bg: #17181b; --card: #202226; --ink: #f4f4f5; --muted: #a1a1aa; --border: #2e3036; --field: #17181b; --field-border: #3a3d44; }
 }
 
-.label {
-  position: relative;
-  width: min(460px, 100%);
-  background: var(--label);
-  border: 2px solid var(--line);
-  border-radius: 6px;
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.08), 0 14px 30px rgb(60 35 10 / 0.28);
+.wrap { width: min(400px, 100%); }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 36px 32px 30px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px rgb(0 0 0 / 0.06);
 }
 
-/* Packing tape across the top, printed with the store's name. */
-.tape {
-  position: absolute;
-  left: -26px;
-  right: -26px;
-  top: -18px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  overflow: hidden;
-  white-space: nowrap;
-  background: color-mix(in srgb, var(--accent) 86%, transparent);
-  color: color-mix(in srgb, var(--accent-ink) 85%, transparent);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  padding: 0 14px;
-  transform: rotate(-1.2deg);
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
-  pointer-events: none;
-  animation: tape 520ms cubic-bezier(0.2, 0.9, 0.25, 1) 120ms both;
-}
-.tape::before, .tape::after {
-  /* The torn ends of the tape. */
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 8px;
-  background: linear-gradient(135deg, var(--kraft) 33%, transparent 33%) 0 0 / 8px 8px, linear-gradient(45deg, var(--kraft) 33%, transparent 33%) 0 0 / 8px 8px;
-}
-.tape::before { left: 0; }
-.tape::after { right: 0; transform: scaleX(-1); }
-@keyframes tape {
-  from { transform: rotate(-1.2deg) scaleX(0.6); opacity: 0; }
-  to { transform: rotate(-1.2deg) scaleX(1); opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tape { animation: none; }
-}
-
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 30px 24px 16px;
-  border-bottom: 2px solid var(--line);
-}
-.logo { display: block; height: 34px; width: auto; max-width: 200px; object-fit: contain; }
+.brand { display: flex; justify-content: center; margin-bottom: 26px; }
+.logo { display: block; height: 36px; width: auto; max-width: 220px; object-fit: contain; }
 .logoDark { display: none; }
-.storeName { font-size: 20px; font-weight: 850; letter-spacing: -0.02em; }
-.office { font-size: 13px; font-weight: 800; padding: 5px 9px; border: 2px solid var(--line); border-radius: 4px; white-space: nowrap; }
+@media (prefers-color-scheme: dark) {
+  .hasDark .logoLight { display: none; }
+  .hasDark .logoDark { display: block; }
+}
+.storeName { color: var(--ink); font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
 
-.body { padding: 22px 24px 24px; }
-.title { margin: 0; font-size: 26px; line-height: 1.15; font-weight: 850; letter-spacing: -0.02em; }
-.lead { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; max-width: 40ch; }
+.title { margin: 0; color: var(--ink); text-align: center; font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -0.015em; }
+.lead { margin: 6px auto 0; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.5; max-width: 36ch; }
 
-.form { display: grid; gap: 14px; margin-top: 20px; }
-.field { display: grid; gap: 6px; font-size: 13.5px; font-weight: 700; }
+.form { display: grid; gap: 14px; margin-top: 24px; }
+.field { display: grid; gap: 6px; font-size: 13.5px; font-weight: 600; }
 .inputWrap { position: relative; }
 .input {
   width: 100%;
-  height: 48px;
+  height: 46px;
   padding: 0 13px;
-  border: 1.5px solid #bdb6ad;
-  border-radius: 6px;
-  background: #ffffff;
+  border: 1px solid var(--field-border);
+  border-radius: 10px;
+  background: var(--field);
   color: var(--ink);
   font-size: 15px;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
 }
-.input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
-.withToggle { padding-right: 48px; }
-.toggle { position: absolute; right: 5px; top: 5px; width: 38px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
-.toggle:hover { background: #f1ede8; color: var(--ink); }
-.code { height: 58px; text-align: center; font-size: 26px; font-weight: 750; letter-spacing: 0.3em; padding-left: 0.3em; font-variant-numeric: tabular-nums; }
+.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.withToggle { padding-right: 46px; }
+.toggle { position: absolute; right: 4px; top: 4px; width: 38px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.toggle:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.code { height: 54px; text-align: center; font-size: 24px; font-weight: 600; letter-spacing: 0.3em; padding-left: 0.3em; font-variant-numeric: tabular-nums; }
 
 .submit {
-  height: 50px;
+  height: 46px;
   margin-top: 4px;
-  border: 2px solid var(--line);
-  border-radius: 6px;
+  border: 0;
+  border-radius: 10px;
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 15.5px;
-  font-weight: 800;
+  font-size: 15px;
+  font-weight: 650;
   cursor: pointer;
-  box-shadow: 0 3px 0 var(--line);
-  transition: transform 80ms ease, box-shadow 80ms ease;
+  transition: filter 120ms ease;
 }
-.submit:hover:not(:disabled) { filter: brightness(0.96); }
-.submit:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--line); }
+.submit:hover:not(:disabled) { filter: brightness(0.94); }
 .submit:disabled { opacity: 0.55; cursor: not-allowed; }
-.submit:focus-visible, .link:focus-visible, .toggle:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 60%, white); outline-offset: 2px; }
+.submit:focus-visible, .link:focus-visible, .toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.alert { margin: 0; padding: 10px 12px; border: 2px solid #9b2a20; border-radius: 6px; background: #fdeeec; color: #7d1f16; font-size: 13.5px; line-height: 1.45; font-weight: 600; }
-.note { margin: 0; padding: 10px 12px; border: 2px dashed #bdb6ad; border-radius: 6px; font-size: 13.5px; line-height: 1.45; }
+.alert { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, #dc2626 10%, var(--card)); color: color-mix(in srgb, #b91c1c 85%, var(--ink)); font-size: 13.5px; line-height: 1.45; }
+.note { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 13.5px; line-height: 1.45; }
 
 .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 18px; }
-.link { border: 0; background: transparent; padding: 6px 2px; color: var(--ink); font-size: 13.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link { border: 0; background: transparent; padding: 6px 2px; color: var(--muted); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
-.qr { display: grid; place-items: center; }
-.key { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
-.key code { word-break: break-all; color: var(--ink); font-weight: 700; }
+.qr { display: grid; place-items: center; padding: 8px; background: #ffffff; border-radius: 12px; justify-self: center; }
+.key { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; text-align: center; }
+.key code { word-break: break-all; color: var(--ink); font-weight: 600; }
 .backups { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.backups code { padding: 8px; text-align: center; border: 1.5px solid #bdb6ad; border-radius: 5px; font-size: 14px; font-weight: 700; }
+.backups code { padding: 8px; text-align: center; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-weight: 600; }
 
-/* The label's foot: a barcode drawn from the admin's address, and who it is for. */
-.foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 14px 24px 16px;
-  border-top: 2px solid var(--line);
-  font-size: 12.5px;
-  color: var(--muted);
-}
-.barcode { display: block; height: 34px; width: 150px; flex: none; color: var(--ink); }
+.foot { margin: 18px 0 0; text-align: center; color: var(--muted); font-size: 12.5px; }
 
 @media (max-width: 420px) {
-  .page { padding: 40px 12px; align-items: start; }
-  .head, .body, .foot { padding-left: 18px; padding-right: 18px; }
-  .title { font-size: 23px; }
-  .barcode { width: 110px; }
+  .page { align-items: start; padding-top: 8vh; }
+  .card { padding: 30px 20px 24px; }
 }

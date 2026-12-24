@@ -7,18 +7,6 @@ import s from './admin-login.module.css'
 
 export type AdminLoginBrand = { name: string; logoUrl?: string; logoDarkUrl?: string; vars?: Record<string, string> }
 
-// The label's barcode, drawn from the store's name: the same name always draws the same bars. Decoration with a
-// source, like a real label's; hidden from screen readers.
-function barsFor(text: string) {
-  const bars: { x: number; w: number }[] = []
-  let x = 0
-  for (const ch of `*${text}*`) {
-    const c = ch.charCodeAt(0)
-    for (let i = 0; i < 3; i++) { const w = 1 + ((c >> (i * 2)) & 3); bars.push({ x, w }); x += w + 1 + ((c >> (i + 1)) & 1) }
-  }
-  return { bars, width: x }
-}
-
 export default function AdminLoginForm({ brand }: { brand?: AdminLoginBrand }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -96,22 +84,21 @@ export default function AdminLoginForm({ brand }: { brand?: AdminLoginBrand }) {
   }
 
   const name = brand?.name || 'Control Center'
-  const { bars, width } = barsFor(name)
   const alert = error ? <p className={s.alert} role="alert">{error}</p> : null
   const startAgain = () => { setCodeStep(false); setEnrollStep(false); setEnrollSetup(null); setCode(''); setEnrollCode(''); setUseBackup(false); setError('') }
 
   return (
     <main className={s.page} style={brand?.vars as React.CSSProperties}>
-      <section className={s.label} aria-labelledby="admin-login-title">
-        <div className={s.tape} aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <span key={i}>{name}</span>)}</div>
-        <header className={s.head}>
-          {/* The store's logo as uploaded (any size, SVG included). The label is white in light and dark alike. */}
+      <div className={s.wrap}>
+      <section className={s.card} aria-labelledby="admin-login-title">
+        <div className={`${s.brand} ${brand?.logoDarkUrl ? s.hasDark : ''}`}>
+          {/* The store's logo as uploaded (any size, SVG included); its dark version in dark mode when there is one. */}
           {/* oxlint-disable-next-line next/no-img-element */}
-          {brand?.logoUrl ? <img className={s.logo} src={brand.logoUrl} alt={name}/> : <span className={s.storeName}>{name}</span>}
-          <span className={s.office}>Back office</span>
-        </header>
+          {brand?.logoUrl ? <img className={`${s.logo} ${s.logoLight}`} src={brand.logoUrl} alt={name}/> : <span className={s.storeName}>{name}</span>}
+          {/* oxlint-disable-next-line next/no-img-element */}
+          {brand?.logoUrl && brand.logoDarkUrl ? <img className={`${s.logo} ${s.logoDark}`} src={brand.logoDarkUrl} alt=""/> : null}
+        </div>
 
-        <div className={s.body}>
           {enrollStep ? <>
             <h1 id="admin-login-title" className={s.title}>Set up 2-step login</h1>
             <p className={s.lead}>{backupCodes ? 'Keep these backup codes somewhere safe. Each works once if you lose your phone. They are shown only now.' : 'Every staff account needs it. Install an authenticator app (for example Google Authenticator) and scan this code.'}</p>
@@ -141,8 +128,8 @@ export default function AdminLoginForm({ brand }: { brand?: AdminLoginBrand }) {
               </div>
             </form>
           </> : <>
-            <h1 id="admin-login-title" className={s.title}>Sign in to run the store</h1>
-            <p className={s.lead}>Orders, stock, deliveries and the storefront. Use your staff email and password.</p>
+            <h1 id="admin-login-title" className={s.title}>Sign in to your back office</h1>
+            <p className={s.lead}>Use your staff email and password.</p>
             <form onSubmit={submit} className={s.form}>
               <label className={s.field}>Email<input className={s.input} name="email" type="email" autoComplete="username" inputMode="email" required/></label>
               <label className={s.field}>Password
@@ -155,13 +142,9 @@ export default function AdminLoginForm({ brand }: { brand?: AdminLoginBrand }) {
               <button className={s.submit} disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
             </form>
           </>}
-        </div>
-
-        <footer className={s.foot}>
-          <svg className={s.barcode} viewBox={`0 0 ${width} 34`} preserveAspectRatio="none" aria-hidden="true">{bars.map((b, i) => <rect key={i} x={b.x} y={0} width={b.w} height={34} fill="currentColor"/>)}</svg>
-          <span>For store staff. Customers sign in on the store.</span>
-        </footer>
       </section>
+      <p className={s.foot}>For store staff. Customers sign in on the store.</p>
+      </div>
     </main>
   )
 }
