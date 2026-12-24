@@ -28,7 +28,8 @@ test('create account is the sign-in page\'s card, with a visible label for every
   assert.match(page, /id="password" name="password" type="password" autoComplete="new-password" required minLength=\{8\} maxLength=\{128\} aria-describedby="password-hint" \/>\n\s+<p className="authHint" id="password-hint">\{t\('At least 8 characters\.'\)\}<\/p>/)
   // The limits match what the server accepts.
   assert.match(read('app/account/register/server.ts'), /if \(name\.length < 2 \|\| !email \|\| password\.length<8\|\|password\.length>128\)/)
-  assert.equal((page.match(/<div className="alert danger" role="alert">/g) || []).length, 3)
+  // Invalid, too easy to guess (lib/password-policy.ts), and the two others.
+  assert.equal((page.match(/<div className="alert danger" role="alert">/g) || []).length, 4)
   assert.match(page, /const signIn = next === '\/account' \? '\/account\/login' : `\/account\/login\?next=\$\{encodeURIComponent\(next\)\}`/)
   assert.match(page, /<p className="authDivider">\{t\('Already have an account\?'\)\}<\/p>\n\s+<Link className="authSecondary" href=\{signIn\}>\{t\('Sign in'\)\}<\/Link>/)
   for (const text of ['Welcome', 'It takes a minute. We send you a link to confirm your email.', 'At least 8 characters.']) assert.ok(AR[text], text)

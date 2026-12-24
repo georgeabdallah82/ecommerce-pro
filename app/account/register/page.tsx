@@ -40,6 +40,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
             <h1 className="authTitle">{t('Create account')}</h1>
             <p className="authLead">{t('It takes a minute. We send you a link to confirm your email.')}</p>
             {sp.error === 'invalid' && <div className="alert danger" role="alert">{t('Please enter a valid name, email and password of at least 8 characters.')}</div>}
+            {sp.error === 'weak' && <div className="alert danger" role="alert">{t('That password is too easy to guess. Avoid common passwords, runs like 12345678 and your email.')}</div>}
             {sp.error === 'exists' && <div className="alert danger" role="alert">{t('An account with this email already exists.')}</div>}
             {sp.error === 'rate-limited' && <div className="alert danger" role="alert">{t('Too many registration attempts. Please wait a while and try again.')}</div>}
             <form action={register} className="authForm">

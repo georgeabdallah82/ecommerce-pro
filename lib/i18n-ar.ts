@@ -66,6 +66,7 @@ export const AR: Record<string, string> = {
   "View all ({count})": "عرض الكل ({count})",
   "Showing {shown} of {total}": "عرض {shown} من {total}",
   "Please enter a valid name, email and password of at least 8 characters.": "يرجى إدخال اسم وبريد إلكتروني صحيحين وكلمة مرور من 8 أحرف على الأقل.",
+  "That password is too easy to guess. Avoid common passwords, runs like 12345678 and your email.": "كلمة المرور هذه سهلة التخمين. تجنّب كلمات المرور الشائعة والتسلسلات مثل 12345678 وبريدك الإلكتروني.",
   "An account with this email already exists.": "يوجد حساب بهذا البريد الإلكتروني مسبقاً.",
   "Too many registration attempts. Please wait a while and try again.": "محاولات تسجيل كثيرة. انتظر قليلاً ثم حاول مجدداً.",
   "Full name": "الاسم الكامل",

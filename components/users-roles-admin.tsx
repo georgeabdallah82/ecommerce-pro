@@ -115,7 +115,7 @@ export default function UsersRolesAdmin({ initialUsers, initialRoles, currentUse
     try {
       const data = staffForm.id
         ? await runReauthed(askForConfirmation, () => api('/api/admin/users', { method: 'PATCH', body: JSON.stringify({ id: staffForm.id, name: staffForm.name, email: staffForm.email, phone: staffForm.phone, role: staffForm.role }) }))
-        : await api('/api/admin/users', { method: 'POST', body: JSON.stringify(staffForm) })
+        : await runReauthed(askForConfirmation, () => api('/api/admin/users', { method: 'POST', body: JSON.stringify(staffForm) }))
       if (data.user) setUsers(list => [data.user, ...list.filter(u => u.id !== data.user.id)])
       setStaffForm(null)
       done(staffForm.id ? `${staffForm.name} updated.` : `${staffForm.name} can now sign in at /admin-login with the password you set.`)
@@ -130,19 +130,19 @@ export default function UsersRolesAdmin({ initialUsers, initialRoles, currentUse
     e.preventDefault(); if (!passwordFor) return
     setBusy(true)
     try {
-      await api('/api/admin/users', { method: 'PATCH', body: JSON.stringify({ id: passwordFor.user.id, password: passwordFor.password }) })
+      await runReauthed(askForConfirmation, () => api('/api/admin/users', { method: 'PATCH', body: JSON.stringify({ id: passwordFor.user.id, password: passwordFor.password }) }))
       done(`New password set for ${passwordFor.user.name}. They were signed out and must use it next time.`); setPasswordFor(null)
     } catch (err) { fail(err) } finally { setBusy(false) }
   }
 
   async function setActive(user: UserRow, isActive: boolean) {
     if (!isActive && !(await confirm({ title: `Disable ${user.name}?`, message: 'They are signed out straight away and cannot sign in until you enable them again. Nothing is deleted.', confirmLabel: 'Disable' }))) return
-    try { await api('/api/admin/users', { method: 'PATCH', body: JSON.stringify({ id: user.id, isActive }) }); setUsers(list => list.map(u => u.id === user.id ? { ...u, isActive } : u)); done(isActive ? `${user.name} can sign in again.` : `${user.name} is disabled.`); refresh().catch(() => {}) } catch (err) { fail(err) }
+    try { await runReauthed(askForConfirmation, () => api('/api/admin/users', { method: 'PATCH', body: JSON.stringify({ id: user.id, isActive }) })); setUsers(list => list.map(u => u.id === user.id ? { ...u, isActive } : u)); done(isActive ? `${user.name} can sign in again.` : `${user.name} is disabled.`); refresh().catch(() => {}) } catch (err) { fail(err) }
   }
 
   async function twoStepOff(user: UserRow) {
     if (!(await confirm({ title: `Turn off 2-step login for ${user.name}?`, message: 'Do this when they lost their phone and their backup codes. They can sign in with their password only, then turn it on again in Settings > Security & access.', confirmLabel: 'Turn it off' }))) return
-    try { await api('/api/admin/users', { method: 'PATCH', body: JSON.stringify({ id: user.id, twoStepOff: true }) }); setUsers(list => list.map(u => u.id === user.id ? { ...u, twoStep: false, totpEnabledAt: null } : u)); done(`2-step login is off for ${user.name}.`) } catch (err) { fail(err) }
+    try { await runReauthed(askForConfirmation, () => api('/api/admin/users', { method: 'PATCH', body: JSON.stringify({ id: user.id, twoStepOff: true }) })); setUsers(list => list.map(u => u.id === user.id ? { ...u, twoStep: false, totpEnabledAt: null } : u)); done(`2-step login is off for ${user.name}.`) } catch (err) { fail(err) }
   }
 
   // Every device the person is signed in on is signed out. Their sessions started before now stop working.

@@ -1,3 +1,4 @@
+import { passwordProblem } from '@/lib/password-policy'
 import { routeError, authErrorReply } from '@/lib/api-error'
 import { hashPassword, requirePermission } from '@/lib/auth'
 import { audit } from '@/lib/audit'
@@ -117,7 +118,8 @@ export async function POST(req: Request) {
     const phone = body.phone ? String(body.phone).trim() : null
     const password = typeof body.password === 'string' ? body.password : ''
     if (!name || !email) return json({ error: 'Name and email are required' }, { status: 400 })
-    if (password && password.length < 8) return json({ error: 'Password must be at least 8 characters' }, { status: 400 })
+    const weak = password ? passwordProblem(password, { email }) : null
+    if (weak) return json({ error: weak }, { status: 400 })
     const existing = await db.user.findUnique({ where: { email }, select: { id: true } })
     if (existing) return json({ error: 'A customer with this email already exists' }, { status: 409 })
     // No password given: a random one nobody knows (the customer can set their own with "Forgot password").

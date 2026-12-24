@@ -1,4 +1,5 @@
-import { requirePermission } from '@/lib/auth'
+import { UserError } from '@/lib/user-error'
+import { assertRecentSignIn, requirePermission } from '@/lib/auth'
 import { audit } from '@/lib/audit'
 import { db } from '@/lib/prisma'
 import { json } from '@/lib/utils'
@@ -6,8 +7,10 @@ import { Role, OrderStatus } from '@prisma/client'
 import { sumCustomerSpend } from '@/lib/orders'
 import { deleteCustomerCascade } from '@/lib/customers'
 
-function sanitizeFailure(error: unknown) {
+function sanitizeFailure(error: unknown): { status: number; error: string; code?: string } {
   const message = error instanceof Error ? error.message : ''
+  // A message written for the person, with its code: REAUTH_REQUIRED tells the screen to ask them to confirm.
+  if (error instanceof UserError) return { status: error.status ?? 400, error: error.message, code: error.code }
   if (message === 'UNAUTHORIZED') return { status: 401, error: 'Unauthorized' }
   if (message === 'FORBIDDEN') return { status: 403, error: 'Forbidden' }
   console.error('[admin/customers/:id] unexpected failure', error)
@@ -76,7 +79,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return json({ customer: { ...customer, orderTotal } }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (e) {
     const failure = sanitizeFailure(e)
-    return json({ error: failure.error }, { status: failure.status, headers: { 'Cache-Control': 'private, no-store' } })
+    return json({ error: failure.error, ...(failure.code ? { code: failure.code } : {}) }, { status: failure.status, headers: { 'Cache-Control': 'private, no-store' } })
   }
 }
 
@@ -100,6 +103,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (!email || !email.includes('@')) return json({ error: 'A valid email is required' }, { status: 400 })
       const collision = await db.user.findFirst({ where: { email, NOT: { id } }, select: { id: true } })
       if (collision) return json({ error: 'Another account already uses this email' }, { status: 409 })
+      // A new email decides who can reset the password: confirm it is you first (lib/reauth.ts).
+      const current = await db.user.findUnique({ where: { id }, select: { email: true } })
+      if (current && current.email !== email) await assertRecentSignIn(actor)
       data.email = email
     }
     if (body.phone !== undefined) data.phone = body.phone ? String(body.phone).trim().slice(0, 50) : null
@@ -111,7 +117,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return json({ customer }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (e) {
     const failure = sanitizeFailure(e)
-    return json({ error: failure.error }, { status: failure.status, headers: { 'Cache-Control': 'private, no-store' } })
+    return json({ error: failure.error, ...(failure.code ? { code: failure.code } : {}) }, { status: failure.status, headers: { 'Cache-Control': 'private, no-store' } })
   }
 }
 
@@ -129,6 +135,6 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     return json({ ok: true }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (e) {
     const failure = sanitizeFailure(e)
-    return json({ error: failure.error }, { status: failure.status, headers: { 'Cache-Control': 'private, no-store' } })
+    return json({ error: failure.error, ...(failure.code ? { code: failure.code } : {}) }, { status: failure.status, headers: { 'Cache-Control': 'private, no-store' } })
   }
 }

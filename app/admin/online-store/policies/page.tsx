@@ -5,6 +5,7 @@ import { config } from '@/lib/config'
 import { getCustomPolicies, getPolicyVars } from '@/lib/policies'
 import { db } from '@/lib/prisma'
 import PoliciesAdmin from '@/components/policies-admin'
+import { sanitizeRichHtml } from '@/lib/sanitize-html'
 
 export default async function PoliciesPage() {
   const user = await requirePermission('content.view')
@@ -24,5 +25,8 @@ export default async function PoliciesPage() {
     refundTime: filled.get('policy.refundTime') === true,
     damageReportHours: filled.get('policy.damageReportHours') === true,
   }
-  return <PoliciesAdmin vars={vars} custom={custom} setup={setup} canManage={hasPermission(user, 'content.manage')} />
+  // Saved policies are shown as HTML on this page: cleaned again here, so text saved before saves were cleaned (or put
+  // in the database another way) can never run as a script in a staff member's session.
+  const safe = Object.fromEntries(Object.entries(custom).map(([k, v]) => [k, typeof v === 'string' ? sanitizeRichHtml(v) : v])) as typeof custom
+  return <PoliciesAdmin vars={vars} custom={safe} setup={setup} canManage={hasPermission(user, 'content.manage')} />
 }

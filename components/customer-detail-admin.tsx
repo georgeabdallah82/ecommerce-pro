@@ -1,5 +1,6 @@
 'use client'
 
+import { runReauthed, useReauth } from './admin-reauth'
 import { useState } from 'react'
 import Link from '@/components/admin-link'
 import { useRouter } from 'next/navigation'
@@ -16,7 +17,8 @@ import { fetchRead } from '@/lib/retry-fetch'
 async function api(path: string, init?: RequestInit) {
   const r = await fetchRead(path, { ...init, headers: { 'content-type': 'application/json', ...(init?.headers || {}) } })
   const data = await r.json().catch(() => ({}))
-  if (!r.ok) throw new Error(data.error || 'Request failed')
+  // `code` tells the screen when the server wants the person to confirm it is them (REAUTH_REQUIRED).
+  if (!r.ok) throw Object.assign(new Error(data.error || 'Request failed'), { code: data.code })
   return data
 }
 
@@ -43,6 +45,7 @@ function Card({ title, sub, children, action, icon }: { title: string; sub?: str
 export default function CustomerDetailAdmin({ initial, canManageAccount = false }: { initial: any; canManageAccount?: boolean }) {
   const confirm = useConfirm()
   const router = useRouter()
+  const askForConfirmation = useReauth()
   const [customer, setCustomer] = useState(initial)
   const [deleting, setDeleting] = useState(false)
   const [original, setOriginal] = useState<ProfileFields>({ name: initial.name, email: initial.email, phone: initial.phone, isActive: initial.isActive })
@@ -81,7 +84,8 @@ export default function CustomerDetailAdmin({ initial, canManageAccount = false 
 
     setSaving(true); setMessage(''); setError('')
     try {
-      const data = await api(`/api/admin/customers/${customer.id}`, { method: 'PATCH', body: JSON.stringify(patch) })
+      // A new email asks to confirm it is you (it decides who can reset the password).
+      const data = await runReauthed(askForConfirmation, () => api(`/api/admin/customers/${customer.id}`, { method: 'PATCH', body: JSON.stringify(patch) }))
       setCustomer((c: any) => ({ ...c, ...data.customer }))
       setOriginal({ name: data.customer.name, email: data.customer.email, phone: data.customer.phone, isActive: data.customer.isActive })
       setDirty(false)

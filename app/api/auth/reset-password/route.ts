@@ -1,3 +1,4 @@
+import { passwordProblem } from '@/lib/password-policy'
 import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'node:crypto'
 import { db } from '@/lib/prisma'
@@ -22,6 +23,10 @@ export async function POST(request: NextRequest) {
   }
 
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex')
+  // The new password follows the rule for that account (staff: 12 characters), checked before the link is used up.
+  const owner = await db.passwordResetToken.findUnique({ where: { tokenHash }, select: { user: { select: { role: true, email: true } } } })
+  const weak = owner ? passwordProblem(password, { staff: owner.user.role !== 'CUSTOMER', email: owner.user.email }) : null
+  if (weak) return NextResponse.json({ error: weak }, { status: 400, headers })
   const updated = await db.$transaction(async (tx) => {
     const resetToken = await tx.passwordResetToken.findUnique({
       where: { tokenHash },

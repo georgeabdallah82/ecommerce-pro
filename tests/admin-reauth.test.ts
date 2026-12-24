@@ -36,7 +36,10 @@ test('a refusal can carry a code, so the screen knows to ask the person to confi
 test('refunds, role changes and removing a staff member check for a recent confirmation first', () => {
   assert.match(read('app/api/admin/refunds/route.ts'), /await assertRecentSignIn\(actor\)/)
   const users = read('app/api/admin/users/route.ts')
-  assert.match(users, /if \(roleChanged\) await assertRecentSignIn\(actor\)/, 'saving other details does not ask')
+  // Anything that could take over or lock out an account asks (docs/security-hardening-2026-12.md); a name or phone does not.
+  assert.match(users, /if \(roleChanged \|\| data\.passwordHash \|\| b\.twoStepOff === true \|\| data\.email !== undefined \|\| data\.isActive !== undefined\) await assertRecentSignIn\(actor\)/)
+  assert.match(users, /export async function POST[\s\S]*?requirePermission\('users\.manage'\)\n[^\n]*\n    await assertRecentSignIn\(actor\)/, 'creating a staff account asks')
+  assert.match(read('app/api/admin/customers/[id]/route.ts'), /if \(current && current\.email !== email\) await assertRecentSignIn\(actor\)/, 'a customer\'s new email asks')
   assert.match(users, /await assertRecentSignIn\(actor\)\n    const full = /, 'the removal asks before anything is deleted')
   // The browser is asked to confirm; the Android app, which cannot yet, is told to use the admin website.
   assert.match(read('lib/auth.ts'), /throw userError\(fromApp \? APP_REAUTH_MESSAGE : 'Confirm it is you to continue\.', 403, 'REAUTH_REQUIRED'\)/)

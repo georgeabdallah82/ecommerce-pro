@@ -1,3 +1,4 @@
+import { csvCell } from '@/lib/csv'
 // Product and collection spreadsheets (CSV): Products › Import / Export and Collections › Import /
 // Export. Pure functions, shared by app/api/admin/imports, app/api/admin/exports and the tests.
 //
@@ -48,9 +49,7 @@ export function parseCsv(text: string): CsvRow[] {
 
 // Excel and Google Sheets would run a cell starting with = + - @ as a formula: those get a '.
 const esc = (value: unknown) => {
-  const s = value == null ? '' : String(value)
-  const safe = /^[=+\-@]/.test(s) ? `'${s}` : s
-  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
+  return csvCell(value)
 }
 // With a byte-order mark so Excel opens accents and Arabic correctly.
 export const toCsv = (headers: string[], rows: unknown[][]) => '\ufeff' + [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))].join('\r\n') + '\r\n'

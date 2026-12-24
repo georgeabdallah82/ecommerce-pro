@@ -1,3 +1,4 @@
+import { csvCell } from '@/lib/csv'
 import { requirePermission } from '@/lib/auth'
 import { routeError } from '@/lib/api-error'
 import { userError } from '@/lib/user-error'
@@ -7,7 +8,6 @@ import { loadSupplierLedger, parseDay } from '@/lib/payables-server'
 import { supplierKey } from '@/lib/suppliers'
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
-const csvCell = (v: unknown) => { const s = String(v ?? ''); const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe }
 
 // A supplier's statement: ?supplier=<name>&from=YYYY-MM-DD&to=YYYY-MM-DD[&currency=USD][&format=csv].
 export async function GET(req: Request) {

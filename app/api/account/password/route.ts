@@ -1,3 +1,4 @@
+import { passwordProblem } from '@/lib/password-policy'
 import { routeError } from '@/lib/api-error'
 import { db } from '@/lib/prisma'
 import { hashPassword, requireUser, setSession, verifyPassword } from '@/lib/auth'
@@ -15,7 +16,8 @@ export async function POST(req: Request) {
     const body = (await req.json().catch(() => null)) ?? {}
     const current = typeof body.currentPassword === 'string' ? body.currentPassword : ''
     const next = typeof body.newPassword === 'string' ? body.newPassword : ''
-    if (next.length < 8 || next.length > 72) return json({ error: 'Your new password must be 8 to 72 characters.' }, { status: 400 })
+    const weak = passwordProblem(next, { staff: user.role !== 'CUSTOMER', email: user.email })
+    if (weak) return json({ error: weak }, { status: 400 })
     if (!(await verifyPassword(current, user.passwordHash))) return json({ error: 'Your current password is incorrect.' }, { status: 400 })
     if (current === next) return json({ error: 'Choose a password different from your current one.' }, { status: 400 })
     await db.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(next), sessionsRevokedAt: new Date() } })

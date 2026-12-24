@@ -1,3 +1,4 @@
+import { csvCell } from '@/lib/csv'
 import { requirePermission } from '@/lib/auth'
 import { hasPermission } from '@/lib/permissions'
 import { db } from '@/lib/prisma'
@@ -9,7 +10,6 @@ import { AVERAGE_COST_KEY, BAND_LABELS } from '@/lib/stock-value'
 import { loadStockValue, recentCostChanges } from '@/lib/stock-value-server'
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
-const csvCell = (v: unknown) => { const s = String(v ?? ''); const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe }
 
 // Admin > Finance > Stock value (docs/erp-stock-value-2026-12.md). GET: totals, by location, every product with stock,
 // slow-stock bands and recent cost changes (?format=csv: the products as a spreadsheet). POST { averageCost }: turn

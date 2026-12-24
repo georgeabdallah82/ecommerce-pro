@@ -1,3 +1,4 @@
+import { csvCell } from '@/lib/csv'
 import { assertRecentSignIn, requirePermission } from '@/lib/auth'
 import { hasPermission } from '@/lib/permissions'
 import { json } from '@/lib/utils'
@@ -10,7 +11,6 @@ import { accounts, balances, closeMonth, createManualEntry, journal, ledger, mon
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
 const AUTO_SYNC_MS = 5 * 60_000
-const csvCell = (v: unknown) => { const s = String(v ?? ''); const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe }
 const validDay = (s: string | null) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`))
 
 function range(url: URL) {

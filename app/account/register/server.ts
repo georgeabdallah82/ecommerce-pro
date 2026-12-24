@@ -1,4 +1,5 @@
 'use server'
+import { passwordProblem } from '@/lib/password-policy'
 import { db } from '@/lib/prisma'
 import { hashPassword } from '@/lib/auth'
 import { consumeDurableRateLimit } from '@/lib/rate-limit'
@@ -21,6 +22,8 @@ export async function register(f: FormData) {
   const password = String(f.get('password') || '')
   const next = safeNextPath(f.get('next'))
   if (name.length < 2 || !email || password.length<8||password.length>128) redirect(`/account/register?error=invalid${next === '/account' ? '' : `&next=${encodeURIComponent(next)}`}`)
+  // Long enough, but too easy to guess (lib/password-policy.ts).
+  if (passwordProblem(password, { email })) redirect(`/account/register?error=weak${next === '/account' ? '' : `&next=${encodeURIComponent(next)}`}`)
 
   const h = await headers()
   const ip = clientIp(h)
