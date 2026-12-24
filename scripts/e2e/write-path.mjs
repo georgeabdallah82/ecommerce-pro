@@ -145,7 +145,7 @@ await customerSignIn({ browser: b, B, step, email: `pg-cust-${stamp}@example.com
 const admin = await b.newContext({ viewport: { width: 1366, height: 900 } }); const ap = await admin.newPage()
 const adminErrors = []; ap.on('pageerror', e => adminErrors.push(String(e).slice(0, 150)))
 await ap.goto(B + '/admin-login', { waitUntil: 'networkidle' })
-await ap.locator('input[name=email]').fill(ADMIN.email); await ap.locator('input[name=password]').fill(ADMIN.password); await ap.locator('button.adminLoginSubmit').click()
+await ap.locator('input[name=email]').fill(ADMIN.email); await ap.locator('input[name=password]').fill(ADMIN.password); await ap.getByRole('button', { name: 'Sign in', exact: true }).click()
 const signedIn = await ap.waitForURL(/\/admin(?!-login)/, { timeout: 15000 }).then(() => true).catch(() => false)
 // Kept for the staff sign-in checks at the end: the 2-step key, and the last code's 30-second step (a code works once).
 let totpSecret = null, lastTotpStep = 0
