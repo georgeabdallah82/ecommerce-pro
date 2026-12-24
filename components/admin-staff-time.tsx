@@ -88,7 +88,7 @@ export default function AdminStaffTime() {
         <label>To<input className={ui.inputCompact} type="date" value={to} min={from} max={today} onChange={e => setTo(e.target.value)} /></label>
       </div>
 
-      <div className={`${ui.card} ${ui.tableWrap}`}>
+      <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Hours by person">
         <table className={ui.table}>
           <caption className={s.caption}>{data.canManage ? 'Everyone' : 'Your hours'}, {data.from} to {data.to}</caption>
           <thead><tr><th scope="col">Person</th><th scope="col" className={s.num}>Hours</th><th scope="col" className={s.num}>Days</th><th scope="col" className={s.num}>Till sales</th>{anyCommission && <><th scope="col" className={s.num}>Rate</th><th scope="col" className={s.num}>Commission</th></>}</tr></thead>
@@ -107,7 +107,7 @@ export default function AdminStaffTime() {
         </table>
       </div>
 
-      <div className={`${ui.card} ${ui.tableWrap}`}>
+      <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Clock-ins">
         <table className={ui.table}>
           <caption className={s.caption}>Clock-ins</caption>
           <thead><tr>{data.canManage && <th scope="col">Person</th>}<th scope="col">In</th><th scope="col">Out</th><th scope="col" className={s.num}>Length</th>{data.canManage && <th scope="col"><span className={ui.srOnly}>Correct</span></th>}</tr></thead>

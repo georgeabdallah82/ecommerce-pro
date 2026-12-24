@@ -73,7 +73,7 @@ export default function AdminApprovals() {
       {error && <div className={`${ui.alert} ${ui.alertDanger}`} role="alert">{error}</div>}
 
       {data.canDecide && (
-        <section className={`${ui.card} ${ui.tableWrap}`} aria-labelledby="waiting-title">
+        <section className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} aria-labelledby="waiting-title">
           <h2 id="waiting-title" className={s.caption}>Waiting for a decision ({waiting.length})</h2>
           {waiting.length === 0 ? <p className={ui.empty}>Nothing is waiting.</p> : (
             <table className={ui.table}>
@@ -95,7 +95,7 @@ export default function AdminApprovals() {
       )}
 
       {mine.length > 0 && (
-        <section className={`${ui.card} ${ui.tableWrap}`} aria-labelledby="mine-title">
+        <section className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} aria-labelledby="mine-title">
           <h2 id="mine-title" className={s.caption}>Your requests</h2>
           <table className={ui.table}>
             <thead><tr><th scope="col">Request</th><th scope="col">State</th><th scope="col"><span className={ui.srOnly}>Actions</span></th></tr></thead>
@@ -110,7 +110,7 @@ export default function AdminApprovals() {
         </section>
       )}
 
-      <section className={`${ui.card} ${ui.tableWrap}`} aria-labelledby="decided-title">
+      <section className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} aria-labelledby="decided-title">
         <h2 id="decided-title" className={s.caption}>Decided</h2>
         {decided.length === 0 ? <p className={ui.empty}>Nothing decided yet.</p> : (
           <table className={ui.table}>

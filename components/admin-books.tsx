@@ -120,7 +120,7 @@ export default function AdminBooks() {
       {tab === 'ledger' && <Ledger accounts={summary.accounts} range={range} cur={cur} reload={reload} />}
       {tab === 'tax' && <Tax range={range} cur={cur} reload={reload} />}
       {tab === 'months' && (
-        <div className={`${ui.card} ${ui.tableWrap}`}>
+        <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Months">
           <p className={ui.muted} style={{ marginTop: 0 }}>Closing a month that has ended brings the books up to date and locks it: nothing can be dated in it any more, not entries, supplier bills or payments. Anything that happens later lands on the first open day. Only the owner can reopen a month.</p>
           <table className={ui.table}>
             <caption className={ui.srOnly}>Months of the books</caption>
@@ -149,7 +149,7 @@ export default function AdminBooks() {
 
 function Statement({ title, cur, groups, result }: { title: string; cur: string; groups: { label: string; rows: Row[]; total: number }[]; result: { label: string; amount: number } }) {
   return (
-    <div className={`${ui.card} ${ui.tableWrap}`}>
+    <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Statement">
       <table className={ui.table}>
         <caption className={s.caption}>{title}</caption>
         {groups.map(g => (
@@ -177,7 +177,7 @@ function Journal({ range, cur, canManage, reload, onReverse }: { range: string; 
   }, [query, reload])
   const reversed = useMemo(() => new Set((entries || []).filter(e => e.documentKey.endsWith(':reversal')).map(e => e.documentKey.slice(7, -9))), [entries])
   return (
-    <div className={`${ui.card} ${ui.tableWrap}`}>
+    <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Journal">
       <div className={s.statementHead} style={{ marginBottom: 10 }}>
         <label>Kind<select className={ui.selectCompact} value={source} onChange={e => setSource(e.target.value)}><option value="">All</option>{Object.entries(SOURCES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <label>Search entries<input className={ui.inputCompact} type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Number or words" /></label>
@@ -213,7 +213,7 @@ function Ledger({ accounts, range, cur, reload }: { accounts: Account[]; range: 
     return () => { live = false }
   }, [query, reload])
   return (
-    <div className={`${ui.card} ${ui.tableWrap}`}>
+    <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Account ledger">
       <div className={s.statementHead} style={{ marginBottom: 10 }}>
         <label>Account<select className={ui.selectCompact} value={account} onChange={e => setAccount(e.target.value)}>{accounts.map(a => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</select></label>
         <a className={`${ui.btn} ${ui.btnSecondary}`} href={`/api/admin/books?${query}&format=csv`} download><Download size={15} aria-hidden="true" /> CSV</a>
@@ -242,7 +242,7 @@ function Tax({ range, cur, reload }: { range: string; cur: string; reload: numbe
     return () => { live = false }
   }, [range, reload])
   return (
-    <div className={`${ui.card} ${ui.tableWrap}`}>
+    <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Tax collected">
       {!rows ? <p className={ui.muted}>Loading…</p> : rows.length === 0 ? <p className={ui.empty}>No tax collected in these dates.</p> : (
         <table className={ui.table}>
           <caption className={ui.srOnly}>Tax collected by month</caption>

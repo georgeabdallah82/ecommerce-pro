@@ -100,7 +100,7 @@ export default function AdminStockValue() {
       </div>
 
       {tab === 'products' && (
-        <div className={`${ui.card} ${ui.tableWrap}`}>
+        <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Stock value by product">
           <div className={s.statementHead} style={{ marginBottom: 10 }}>
             <label>Show<select className={ui.selectCompact} value={filter} onChange={e => setFilter(e.target.value as never)}>{FILTERS.map(f => <option key={f.key} value={f.key}>{f.label}{f.key !== 'all' && f.key !== 'nocost' ? ` (${data.bands[f.key as SlowBand].products})` : ''}</option>)}</select></label>
             <label>Search products<input className={ui.inputCompact} type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Name or SKU" /></label>
@@ -128,7 +128,7 @@ export default function AdminStockValue() {
       )}
 
       {tab === 'locations' && (
-        <div className={`${ui.card} ${ui.tableWrap}`}>
+        <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Stock value by location">
           <table className={ui.table}>
             <caption className={ui.srOnly}>Stock value by location</caption>
             <thead><tr><th scope="col">Location</th><th scope="col" className={s.num}>Units</th><th scope="col" className={s.num}>At cost</th><th scope="col" className={s.num}>At price</th><th scope="col" className={s.num}>Units with no cost</th></tr></thead>
@@ -138,7 +138,7 @@ export default function AdminStockValue() {
       )}
 
       {tab === 'costs' && (
-        <div className={`${ui.card} ${ui.tableWrap}`}>
+        <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Cost changes">
           {data.costs.length === 0 ? <p className={ui.empty}>No cost has changed yet.</p> : (
             <table className={ui.table}>
               <caption className={ui.srOnly}>Recent cost changes</caption>

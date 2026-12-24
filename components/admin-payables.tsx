@@ -121,7 +121,7 @@ export default function AdminPayables({ suppliersKnown }: { suppliersKnown: stri
       </div>
 
       {tab === 'suppliers' && (
-        <div className={`${ui.card} ${ui.tableWrap}`}>
+        <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Owed by supplier">
           {owing.length === 0 ? <p className={ui.empty}>Nothing is owed to any supplier.</p> : (
             <table className={ui.table}>
               <caption className={ui.srOnly}>What is owed to each supplier, by how late it is</caption>
@@ -146,7 +146,7 @@ export default function AdminPayables({ suppliersKnown }: { suppliersKnown: stri
       )}
 
       {tab === 'bills' && (
-        <div className={`${ui.card} ${ui.tableWrap}`}>
+        <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Supplier bills">
           <div className={s.filter}>
             <label>Show <select className={ui.selectCompact} value={billFilter} onChange={e => setBillFilter(e.target.value as never)}><option value="open">Not fully paid</option><option value="overdue">Overdue</option><option value="all">All bills</option></select></label>
           </div>
@@ -177,7 +177,7 @@ export default function AdminPayables({ suppliersKnown }: { suppliersKnown: stri
       )}
 
       {tab === 'payments' && (
-        <div className={`${ui.card} ${ui.tableWrap}`}>
+        <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Supplier payments">
           {data.payments.length === 0 ? <p className={ui.empty}>No payments recorded yet.</p> : (
             <table className={ui.table}>
               <caption className={ui.srOnly}>Payments to suppliers</caption>

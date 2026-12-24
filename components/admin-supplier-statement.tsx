@@ -59,7 +59,7 @@ export default function SupplierStatement({ supplier, currency: initialCurrency 
 
       {error && <div className={`${ui.alert} ${ui.alertDanger}`} role="alert">{error}</div>}
       {data && (
-        <div className={`${ui.card} ${ui.tableWrap}`}>
+        <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Statement">
           <table className={ui.table}>
             <caption className={ui.srOnly}>Statement for {data.supplierName}</caption>
             <thead><tr><th scope="col">Date</th><th scope="col">What</th><th scope="col">Number</th><th scope="col" className={s.num}>Billed</th><th scope="col" className={s.num}>Paid</th><th scope="col" className={s.num}>Balance</th></tr></thead>
