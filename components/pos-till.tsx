@@ -263,7 +263,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
     try {
       const res = await fetch('/api/pos/cart', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lines: current.map(wire), discount: canDiscount && manualDiscount > 0 ? { type: discount.type, value: discount.type === 'percent' ? Number(discount.value) : toCents(discount.value) } : null, coupon: coupon?.code ?? null, customer: couponCustomer, approval: approvalNow ?? discountApproval }) })
       const data = await res.json().catch(() => ({}))
-      if (res.status === 401) { location.assign('/admin/login'); return 'error' }
+      if (res.status === 401) { location.assign('/pos/login'); return 'error' }
       if (data.code === 'DISCOUNT_LIMIT' || String(data.code || '').startsWith('APPROVAL')) { setDiscountApproval(null); setNotice({ tone: 'error', text: data.error }); return 'blocked' }
       // The code no longer applies (used up, the cart changed): it comes off, and the cashier sees why.
       if (String(data.code || '').startsWith('COUPON')) { setCoupon(null); setNotice({ tone: 'error', text: `Discount code removed: ${data.error}` }); return 'blocked' }
@@ -351,7 +351,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
     try {
       const res = await fetch(`/api/pos/products?q=${encodeURIComponent(text)}`, { cache: 'no-store', signal: controller.signal })
       const data = await res.json().catch(() => ({}))
-      if (res.status === 401) { location.assign('/admin/login'); return }
+      if (res.status === 401) { location.assign('/pos/login'); return }
       if (!res.ok) { setNotice({ tone: 'error', text: data.error || 'Could not load products.' }); return }
       setProducts(data.products || []); setActive(-1)
     } catch (e) {
@@ -388,7 +388,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
         try {
           const res = await fetch(`/api/pos/products?q=${encodeURIComponent(code)}`, { cache: 'no-store' })
           const data = await res.json().catch(() => ({}))
-          if (res.status === 401) { location.assign('/admin/login'); return }
+          if (res.status === 401) { location.assign('/pos/login'); return }
           if (!res.ok) { setNotice({ tone: 'error', text: data.error || 'Could not look that code up.' }); continue }
           if (data.unavailable) { setNotice({ tone: 'error', text: `${data.unavailable.label} ${data.unavailable.reason}.` }); continue }
           const exact = data.exact as { productId: string; variantId: string | null } | null
@@ -466,7 +466,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
     try {
       const res = await fetch(`/api/pos/session?terminal=${encodeURIComponent(terminal)}`, { cache: 'no-store' })
       const data = await res.json().catch(() => ({}))
-      if (res.status === 401) { location.assign('/admin/login'); return }
+      if (res.status === 401) { location.assign('/pos/login'); return }
       if (!res.ok) { setSessionError(data.error || 'Could not load the POS.'); return }
       setSession(data); setSessionError('')
     } catch { setSessionError('No connection. Check the internet, then reload.') }
@@ -646,7 +646,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
   const signOut = async () => {
     storage.remove(cartKey(cashierId))
     try { await fetch('/api/auth/logout', { method: 'POST' }) } catch {}
-    location.assign('/admin/login')
+    location.assign('/pos/login')
   }
   const askSignOut = () => {
     if (unsure) { setNotice({ tone: 'info', text: 'Checking whether the last sale went through before signing out…' }); checkUnsure(); return }

@@ -24,7 +24,7 @@ export const metadata: Metadata = { title: 'POS', robots: { index: false, follow
 
 export default async function PosPage() {
   const user = await getCurrentUser()
-  if (!user || user.role === 'CUSTOMER') redirect('/admin/login')
+  if (!user || user.role === 'CUSTOMER') redirect('/pos/login')
   const [currency, themeState, limit, appearanceRow] = await Promise.all([
     getStoreCurrency(), getThemeState().catch(() => null), getDiscountLimit(),
     db.setting.findUnique({ where: { key: appearanceSettingKey(user.id) } }).catch(() => null),

@@ -57,15 +57,17 @@ describe('till: its own address', () => {
     assert.equal(storeHostOfPos('pos.yallahaul.com'), 'yallahaul.com')
     assert.equal(storeHostOfPos('pos.localhost:8787'), 'localhost:8787')
   })
-  it('serves the POS, the staff sign-in, the API and files; the rest belongs to the store', () => {
-    for (const yes of ['/pos', '/pos/', '/admin/login', '/admin-login', '/api/pos/sale', '/_next/static/x.js', '/favicon.ico']) assert.equal(servedOnPosHost(yes), true, yes)
-    for (const no of ['/', '/shop', '/product/mug', '/admin', '/admin/orders', '/posters']) assert.equal(servedOnPosHost(no), false, no)
+  it('serves the POS, its own sign-in, the API and files; the admin sign-in and the rest are not here', () => {
+    for (const yes of ['/pos', '/pos/', '/pos/login', '/api/pos/sale', '/api/admin/login', '/_next/static/x.js', '/favicon.ico']) assert.equal(servedOnPosHost(yes), true, yes)
+    for (const no of ['/', '/shop', '/product/mug', '/admin', '/admin/orders', '/admin/login', '/admin-login', '/posters']) assert.equal(servedOnPosHost(no), false, no)
     assert.equal(isTillPath('/pos'), true); assert.equal(isTillPath('/posters'), false)
   })
-  it('proxy.ts: the POS address opens the POS, guards its rewritten sign-in, and hides /pos elsewhere once POS_HOST is set', () => {
+  it('proxy.ts: the POS address opens the POS, sends sign-in to its own page, and hides /pos elsewhere once POS_HOST is set', () => {
     const proxy = read('proxy.ts')
     assert.match(proxy, /const onPosHost = !onAdminHost && \(isPosHost\(host\) \|\| \(request\.headers\.get\(POS_PASS_HEADER\) === '1' && await validAdminMark\(request\.headers\.get\('x-nonce'\), request\.headers\.get\(POS_MARK_HEADER\), 'pos-host'\)\)\)/)
-    assert.match(proxy, /if \(requestPath === '\/' \|\| \(\/\^\\\/admin\(\\\/\|\$\)\/\.test\(requestPath\) && requestPath !== '\/admin\/login'\)\) return NextResponse\.redirect\(`\$\{protocol\}\/\/\$\{host\}\/pos`, 307\)/)
+    // The admin's sign-in is not on the POS address: old links land on the POS's own.
+    assert.match(proxy, /if \(requestPath === '\/admin\/login' \|\| requestPath === '\/admin-login'\) return NextResponse\.redirect\(`\$\{protocol\}\/\/\$\{host\}\/pos\/login`, 307\)/)
+    assert.match(proxy, /if \(requestPath === '\/' \|\| \/\^\\\/admin\(\\\/\|\$\)\/\.test\(requestPath\)\) return NextResponse\.redirect\(`\$\{protocol\}\/\/\$\{host\}\/pos`, 307\)/)
     assert.match(proxy, /\(configuredPosHost\(\) && isTillPath\(requestPath\)\)/)
     assert.match(proxy, /headers\.delete\(POS_PASS_HEADER\); headers\.delete\(POS_MARK_HEADER\)/)
     assert.match(proxy, /if \(onAdminHost \|\| onPosHost( \|\| isPrivatePage\(pathname\))?\) response\.headers\.set\('X-Robots-Tag', 'noindex, nofollow'\)/)

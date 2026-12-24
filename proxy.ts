@@ -137,7 +137,9 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   if (onPosHost) {
     const protocol = new URL(request.url).protocol
     if (requestPath === '/robots.txt') return applySecurityHeaders(new NextResponse('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' } }))
-    if (requestPath === '/' || (/^\/admin(\/|$)/.test(requestPath) && requestPath !== '/admin/login')) return NextResponse.redirect(`${protocol}//${host}/pos`, 307)
+    // The admin's sign-in is not here: the POS has its own (/pos/login). Old links to /admin/login land on it.
+    if (requestPath === '/admin/login' || requestPath === '/admin-login') return NextResponse.redirect(`${protocol}//${host}/pos/login`, 307)
+    if (requestPath === '/' || /^\/admin(\/|$)/.test(requestPath)) return NextResponse.redirect(`${protocol}//${host}/pos`, 307)
     if (!servedOnPosHost(requestPath)) { const url = new URL(request.url); return NextResponse.redirect(`${protocol}//${storeHostOfPos(host)}${url.pathname}${url.search}`, 307) }
   } else if ((configuredAdminHost() && !onAdminHost && hiddenOnStoreHost(requestPath)) || (configuredPosHost() && isTillPath(requestPath))) {
     return applySecurityHeaders(NextResponse.rewrite(new URL('/not-found-page', request.url)))

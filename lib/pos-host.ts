@@ -24,11 +24,13 @@ export function storeHostOfPos(posHost: string): string {
   return String(posHost || '').trim().toLowerCase().replace(/^pos\./, '')
 }
 
-// Paths the POS address serves itself: the POS, the staff sign-in (/admin/login, rewritten to /admin-login), the API
-// and Next's files. Everything else there belongs to the store's address.
+// Paths the POS address serves itself: the POS and its own sign-in (/pos/login, apart from the admin's), the API and
+// Next's files. Everything else there belongs to the store's address.
 export function servedOnPosHost(path: string): boolean {
-  return /^\/(pos|admin\/login|admin-login|api|_next)(\/|$)/.test(path) || /\.[a-zA-Z0-9]+$/.test(path)
+  return /^\/(pos|api|_next)(\/|$)/.test(path) || /\.[a-zA-Z0-9]+$/.test(path)
 }
+// The POS's own sign-in page.
+export const POS_LOGIN_PATH = '/pos/login'
 
 // The POS's screens, hidden everywhere but the POS address once POS_HOST is set.
 export function isTillPath(path: string): boolean {

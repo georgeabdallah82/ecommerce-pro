@@ -5,6 +5,8 @@ import { consumeDurableRateLimit, clearDurableRateLimit } from '@/lib/rate-limit
 import { clientIp } from '@/lib/request-ip'
 import { setEnrollTicket, setTwoStepTicket } from '@/lib/two-step'
 import { alertLockout } from '@/lib/sign-in-alerts'
+import { getStaffRoles, resolvePermissions } from '@/lib/staff-roles'
+import { hasPermission } from '@/lib/permissions'
 
 const STAFF_ROLES = ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'SUPPORT', 'EDITOR'] as const
 const WINDOW_MS = 15 * 60 * 1000
@@ -70,6 +72,14 @@ export async function POST(request: Request) {
   await upgradePasswordHash(user.id, password, user.passwordHash)
   if (lockout && lockout.failedCount > 0) {
     await db.adminLoginLockout.upsert({ where: { email }, create: { email, failedCount: 0, lockedUntil: null }, update: { failedCount: 0, lockedUntil: null } })
+  }
+  // The POS's own sign-in (/pos/login) lets in only staff who may sell at the POS: anyone else is told so here, before
+  // the 2-step code, and gets no session. The password was right, so this tells them nothing they did not know.
+  if (form.get('for') === 'pos') {
+    const permissions = user.staffRoleId ? resolvePermissions(user as any, await getStaffRoles()) : null
+    if (!hasPermission({ role: user.role as any, permissions }, 'pos.sell')) {
+      return NextResponse.json({ error: 'This account cannot use the POS. Ask the store owner to give you POS access in Users & roles.', code: 'NO_POS_ACCESS' }, { status: 403, headers })
+    }
   }
   // 2-step login on: the password was right, now the code from their phone
   // (app/api/admin/login/code/route.ts). No session until then.
