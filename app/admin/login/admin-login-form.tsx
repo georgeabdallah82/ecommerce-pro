@@ -90,6 +90,22 @@ export default function AdminLoginForm({ brand }: { brand?: AdminLoginBrand }) {
   return (
     <main className={s.page} style={brand?.vars as React.CSSProperties}>
       <div className={s.wrap}>
+      <div className={s.shell}>
+      <div className={s.art} aria-hidden="true">
+        {/* A flat isometric parcel: three faces of the brand colour, the tape seam along its top and down its front. */}
+        <svg className={s.box} viewBox="0 0 200 205">
+          <ellipse className={s.ground} cx="100" cy="194" rx="72" ry="9"/>
+          <polygon className={s.faceLeft} points="30,80 100,120 100,190 30,150"/>
+          <polygon className={s.faceRight} points="100,120 170,80 170,150 100,190"/>
+          <polygon className={s.faceTop} points="100,40 170,80 100,120 30,80"/>
+          <polygon className={s.seam} points="58,64 72,56 142,96 128,104"/>
+          <polygon className={s.seam} points="128,104 142,96 142,166 128,174"/>
+          <polygon className={s.edge} points="100,40 170,80 170,150 100,190 30,150 30,80"/>
+          <polyline className={s.edge} points="30,80 100,120 170,80"/>
+          <line className={s.edge} x1="100" y1="120" x2="100" y2="190"/>
+        </svg>
+        <p className={s.caption}>Orders, stock and deliveries, in one place.</p>
+      </div>
       <section className={s.card} aria-labelledby="admin-login-title">
         <div className={`${s.brand} ${brand?.logoDarkUrl ? s.hasDark : ''}`}>
           {/* The store's logo as uploaded (any size, SVG included); its dark version in dark mode when there is one. */}
@@ -143,6 +159,7 @@ export default function AdminLoginForm({ brand }: { brand?: AdminLoginBrand }) {
             </form>
           </>}
       </section>
+      </div>
       <p className={s.foot}>For store staff. Customers sign in on the store.</p>
       </div>
     </main>

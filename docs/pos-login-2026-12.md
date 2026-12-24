@@ -10,7 +10,7 @@ The till at `pos.yallahaul.com` has its own sign-in page, `/pos/login`, apart fr
 | Address | `pos.yallahaul.com/pos/login` | `admin.yallahaul.com/admin/login` |
 | Who gets in | Staff with the "POS (point of sale)" permission only. Anyone else (an Editor, a Support account without it) is told "This account cannot use the POS" at the password, before any 2-step code, and gets no session | Every staff account |
 | Where it ends | The till (`/pos`) | The admin |
-| Look | A receipt fed out of the till's printer onto the counter (`components/pos-login-form.tsx`, `components/pos-login.module.css`) | A quiet centred card (`app/admin/login/admin-login-form.tsx`, `admin-login.module.css`): see below |
+| Look | A receipt fed out of the till's printer onto the counter (`components/pos-login-form.tsx`, `components/pos-login.module.css`) | A split card with an isometric parcel in the brand colour (`app/admin/login/admin-login-form.tsx`, `admin-login.module.css`): see below |
 
 - On the POS address, `/admin/login` and `/admin-login` send to `/pos/login`; `/admin/...` sends to the till. On the
   admin's and the store's addresses, `/pos/login` is "page not found" (`POS_HOST` is set).
@@ -46,10 +46,13 @@ counter screen.
 
 ## The admin's sign-in, restyled (24 December 2026)
 
-Quiet and serious, chosen by the owner (a shipping-label version was tried the same day and dropped as too playful):
-one centred card on a plain page, the store's logo (its dark version in dark mode when there is one), "Sign in to
-your back office", the form, and one button in the store's brand colour. No texture or decoration. Dark mode has its
-own dark card. The old two-panel page ("Your store, in control", a gradient and a feature list) is gone
+Chosen by the owner after two tries the same day (a shipping label with kraft and tape, dropped as too playful; then
+a plain card, kept only as a step): a split card. One side shows a flat isometric parcel drawn from the store's brand
+colour (its three faces the colour lightened and darkened, the tape seam along the top and down the front, no text),
+with "Orders, stock and deliveries, in one place."; the other side has the store's logo (its dark version in dark mode
+when there is one), "Sign in to your back office", the form, and one button in the brand colour. On phones the parcel
+shrinks above the form. Dark mode has its own darker tones. The parcel settles in once on opening (not with reduced
+motion). The old two-panel page ("Your store, in control", a gradient and a feature list) is gone
 (`app/admin/login/admin-login-form.tsx`, `admin-login.module.css`).
 
 Nothing about signing in changed: the same API, steps (password, 2-step code or backup code, first-time 2-step set-up
