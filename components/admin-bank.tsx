@@ -31,7 +31,7 @@ async function api(path: string, init?: RequestInit) {
 const post = (body: object) => api('/api/admin/bank', { method: 'POST', body: JSON.stringify(body) })
 const today = () => new Date().toISOString().slice(0, 10)
 const toCents = (v: string) => { const n = Number(String(v).replace(/,/g, '').trim()); return Number.isFinite(n) ? Math.round(n * 100) : NaN }
-const signed = (c: number, cur: string) => c < 0 ? `−${money(-c, cur)}` : money(c, cur)
+const signed = (c: number, cur: string) => c < 0 ? `\u2212${money(-c, cur)}` : money(c, cur)
 
 // What a line the books don't have usually is, in the order a shop meets them.
 const EXPLAIN_FIRST: { key: string; label: string }[] = [

@@ -39,6 +39,7 @@ model BankMatch {
   statementLineId String
   statementLine   BankStatementLine @relation(fields: [statementLineId], references: [id], onDelete: Restrict)
   journalLineId   String            @unique
+  journalLine     JournalLine       @relation(fields: [journalLineId], references: [id], onDelete: Restrict)
   // The book line's debit - credit (what it moved the Bank account by), kept so the sum is checked without a join.
   amount          Int
   // Set when the book line was made here to explain the statement line (bank charges, a card payout...).

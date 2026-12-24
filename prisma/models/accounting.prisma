@@ -49,6 +49,8 @@ model JournalLine {
   credit    Int           @default(0)
   entry     JournalEntry  @relation(fields: [entryId], references: [id], onDelete: Restrict)
   account   LedgerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  // The bank statement line this is (Finance > Bank reconciliation), if matched.
+  bankMatch BankMatch?
   @@index([entryId])
   @@index([accountId])
 }

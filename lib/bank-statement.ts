@@ -47,7 +47,7 @@ export function parseAmount(raw: string): number | null {
   if (/^\(.*\)$/.test(s)) { sign = -1; s = s.slice(1, -1) }
   const dr = /\s*(DR|D|Dr|dr)\.?$/.exec(s), cr = /\s*(CR|C|Cr|cr)\.?$/.exec(s)
   if (dr) { sign = -sign; s = s.slice(0, dr.index) } else if (cr) s = s.slice(0, cr.index)
-  s = s.replace(/[A-Za-z$€£\s]/g, '')
+  s = s.replace(/[A-Za-z$\u20ac£\s]/g, '')
   if (s.startsWith('-')) { sign = -sign; s = s.slice(1) } else if (s.startsWith('+')) s = s.slice(1)
   if (s.endsWith('-')) { sign = -sign; s = s.slice(0, -1) }
   // Both separators: the last one is the decimal point (1.234,56 or 1,234.56). A comma alone is a decimal comma only
@@ -75,12 +75,12 @@ export function parseDate(raw: string, order: DateOrder): string | null {
 }
 
 const HEAD = {
-  date: /^(transaction |value |posting |booking )?date$|^date\b|تاريخ/i,
-  description: /description|details|narrative|particulars|memo|transaction$|^text$|payee|البيان|الوصف/i,
+  date: /^(transaction |value |posting |booking )?date$|^date\b|\u062a\u0627\u0631\u064a\u062e/i,
+  description: /description|details|narrative|particulars|memo|transaction$|^text$|payee|\u0627\u0644\u0628\u064a\u0627\u0646|\u0627\u0644\u0648\u0635\u0641/i,
   reference: /ref(erence)?|cheque|check ?no|document|^id$/i,
-  amount: /^amount|^value$|المبلغ/i,
-  out: /debit|withdraw|money out|paid out|out$|مدين|سحب/i,
-  in: /credit|deposit|money in|paid in|in$|دائن|إيداع/i,
+  amount: /^amount|^value$|\u0627\u0644\u0645\u0628\u0644\u063a/i,
+  out: /debit|withdraw|money out|paid out|out$|\u0645\u062f\u064a\u0646|\u0633\u062d\u0628/i,
+  in: /credit|deposit|money in|paid in|in$|\u062f\u0627\u0626\u0646|\u0625\u064a\u062f\u0627\u0639/i,
 }
 
 export type Columns = { date: number; description: number; reference: number; amount: number; out: number; in: number }

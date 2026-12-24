@@ -167,7 +167,7 @@ export default function AdminCustomerReceivable({ userId }: { userId: string }) 
                   <td data-label="Entry">{TYPE[e.type] || e.type}{e.method ? ` (${METHOD[e.method] || e.method})` : ''}</td>
                   <td data-label="For">{e.invoiceNumber || e.orderNumber ? what(e) : '-'}</td>
                   <td data-label="Note" className={s.noteCell}>{e.note || '-'}</td>
-                  <td data-label="Amount" className={`${s.num} ${e.amount < 0 ? s.paid : ''}`}>{e.amount < 0 ? `−${money(-e.amount, cur)}` : money(e.amount, cur)}</td>
+                  <td data-label="Amount" className={`${s.num} ${e.amount < 0 ? s.paid : ''}`}>{e.amount < 0 ? `\u2212${money(-e.amount, cur)}` : money(e.amount, cur)}</td>
                   <td data-label="Balance" className={s.num}>{money(e.balance, cur)}</td>
                 </tr>
               ))}
