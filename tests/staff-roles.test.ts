@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ALL_PERMISSIONS, hasPermission, permissionsFor } from '@/lib/permissions'
+import { ALL_PERMISSIONS, OWNER_ONLY_PERMISSIONS, hasPermission, permissionsFor } from '@/lib/permissions'
 import { cleanPermissions, parseStaffRoles, resolvePermissions } from '@/lib/staff-roles'
 import { PERMISSION_SECTIONS } from '@/lib/permission-groups'
 import { defaultPolicyHtml } from '@/lib/policy-templates'
@@ -28,7 +28,7 @@ describe('custom staff roles', () => {
   })
   it('the role builder offers every permission except owner-only ones', () => {
     const offered = new Set(PERMISSION_SECTIONS.flatMap(s => s.areas.flatMap(a => [a.view, a.manage, ...(a.extra || []).map(x => x.permission)].filter(Boolean))))
-    assert.deepEqual(ALL_PERMISSIONS.filter(p => !offered.has(p)), ['users.manage'])
+    assert.deepEqual(ALL_PERMISSIONS.filter(p => !offered.has(p)).sort(), [...OWNER_ONLY_PERMISSIONS].sort())
   })
 })
 

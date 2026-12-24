@@ -40,7 +40,7 @@ export async function GET() {
 // The database refuses deleting or rewriting a saved bill or payment (migration erp_payables): say so plainly.
 function guarded(e: unknown) {
   const message = e instanceof Error ? e.message : ''
-  const m = /(Supplier bills and payments are never deleted[^"\n]*|A supplier (?:bill|payment)[^"\n]*cannot change[^"\n]*|This was already voided and cannot change)/.exec(message)
+  const m = /(Supplier bills and payments are never deleted[^"\n]*|A supplier (?:bill|payment)[^"\n]*cannot change[^"\n]*|This was already voided and cannot change|The books for \d{4}-\d{2} are closed)/.exec(message)
   return m ? userError(m[1], 409) : e
 }
 

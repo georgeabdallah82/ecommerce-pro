@@ -1,3 +1,4 @@
+import { syncBooks } from '@/lib/accounting-sync'
 import { OrderStatus } from '@prisma/client'
 import { db } from '@/lib/prisma'
 import { json } from '@/lib/utils'
@@ -160,6 +161,8 @@ export async function POST(req: Request) {
   const teamChat = await pruneTeamChat(now).catch(error => { console.error('[daily] team chat cleanup failed', error); return -1 })
   const activityLog = await pruneAuditLog(now).catch(error => { console.error('[daily] activity log cleanup failed', error); return -1 })
   const waiting = await rearmOrderWatch().catch(error => { console.error('[daily] order watch failed', error); return -1 })
-  console.log('[daily] done', { reviewEmails, refillReminders, summary, weekly, waiting, visitors, searches, assistantChats, teamChat, sealedSecrets })
+  // The books, in full once a day (lib/accounting-sync.ts): catches anything an incremental run could miss.
+  const books = await syncBooks({ full: true }).then(r => r.entries).catch(error => { console.error('[daily] books failed', error); return -1 })
+  console.log('[daily] done', { reviewEmails, refillReminders, summary, weekly, waiting, visitors, searches, assistantChats, teamChat, sealedSecrets, books })
   return json({ reviewEmails, refillReminders, summary, weekly, waiting }, { headers: NO_STORE })
 }

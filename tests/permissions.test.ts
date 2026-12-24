@@ -28,7 +28,8 @@ describe('lib/permissions', () => {
 
     it('grants ADMIN every other permission besides the carve-outs', () => {
       // pos.rates: the POS's LBP rate is the owner's (docs/pos-registers-2026-12.md); a custom role can be given it.
-      const carveOuts: Permission[] = ['settings.manage', 'users.manage', 'pos.rates']
+      // accounting.reopen: reopening a closed month of the books is the owner's alone (docs/erp-accounting-2026-12.md).
+      const carveOuts: Permission[] = ['settings.manage', 'users.manage', 'pos.rates', 'accounting.reopen']
       for (const permission of ALL_PERMISSIONS) {
         const expected = !carveOuts.includes(permission)
         assert.equal(hasPermission(Role.ADMIN, permission), expected, `ADMIN permission mismatch for ${permission}`)

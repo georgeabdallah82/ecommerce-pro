@@ -51,6 +51,7 @@ const groups: AdminSidebarGroup[] = [
   // Money the shop owes and its books (docs/erp-payables-2026-12.md).
   { id: 'finance', label: 'Finance', items: [
     { href: '/admin/payables', label: 'Supplier bills', permission: 'payables.view', icon: 'payables', alsoActive: ['/admin/payables/statement'] },
+    { href: '/admin/books', label: 'Books', permission: 'accounting.view', icon: 'books' },
     { href: '/admin/stock-value', label: 'Stock value', permission: 'reports.view', icon: 'stockValue' },
   ]},
   { id: 'customers', label: 'Customers', items: [

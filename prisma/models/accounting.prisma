@@ -1,0 +1,61 @@
+// The books (docs/erp-accounting-2026-12.md): double-entry, posted from the shop's own records.
+// - LedgerAccount: the chart of accounts. System accounts (systemKey) are the ones postings use.
+// - JournalEntry + JournalLine: an entry's debits equal its credits (the database checks it at commit). Entries are
+//   never changed or deleted (a trigger refuses it): a correction is a new entry.
+// - documentKey names what an entry came from ("order:<id>:sale", "bill:<id>", "manual:<number>"...). The posting
+//   run (lib/accounting-sync.ts) works out what each document should have posted and posts only the difference.
+// - AccountingPeriodClose: a closed month. The database refuses entries dated in it.
+
+enum LedgerAccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+model LedgerAccount {
+  id        String            @id @default(cuid())
+  code      String            @unique
+  name      String
+  type      LedgerAccountType
+  systemKey String?           @unique
+  createdAt DateTime          @default(now())
+  lines     JournalLine[]
+}
+
+model JournalEntry {
+  id          String        @id @default(cuid())
+  number      String        @unique
+  date        DateTime      @db.Date
+  memo        String
+  // 'sale', 'payment', 'refund', 'restock', 'bill', 'supplier_payment', 'expense', 'cash_movement', 'shift', 'account_payment', 'manual'
+  source      String
+  documentKey String
+  currency    String
+  createdById String?
+  createdAt   DateTime      @default(now())
+  lines       JournalLine[]
+  @@index([documentKey])
+  @@index([date])
+  @@index([source, date])
+}
+
+model JournalLine {
+  id        String        @id @default(cuid())
+  entryId   String
+  accountId String
+  debit     Int           @default(0)
+  credit    Int           @default(0)
+  entry     JournalEntry  @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  account   LedgerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  @@index([entryId])
+  @@index([accountId])
+}
+
+model AccountingPeriodClose {
+  // YYYY-MM
+  month      String   @id
+  closedAt   DateTime @default(now())
+  closedById String?
+}
