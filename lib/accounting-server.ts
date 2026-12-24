@@ -62,6 +62,16 @@ export async function taxByMonth(from: string, to: string) {
   return rows.map(r => ({ month: r.month, collected: Number(r.collected), reversed: Number(r.reversed), net: Number(r.collected) - Number(r.reversed) }))
 }
 
+// VAT for a filing period (lib/vat-summary.ts): what each source put on Tax collected and VAT to reclaim.
+export async function vatRows(from: string, to: string) {
+  const rows = await db.$queryRaw<{ account: string; source: string; credit: bigint; debit: bigint }[]>`
+    SELECT a."systemKey" AS account, e."source" AS source, sum(l."credit") AS credit, sum(l."debit") AS debit
+    FROM "JournalLine" l JOIN "JournalEntry" e ON e."id" = l."entryId" JOIN "LedgerAccount" a ON a."id" = l."accountId"
+    WHERE a."systemKey" IN ('tax', 'vat_input') AND e."date" BETWEEN ${dateOnly(from)} AND ${dateOnly(to)}
+    GROUP BY 1, 2 ORDER BY 1, 2`
+  return rows.map(r => ({ account: r.account as 'tax' | 'vat_input', source: r.source, credit: Number(r.credit), debit: Number(r.debit) }))
+}
+
 export async function months() {
   const [rows, closed] = await Promise.all([
     db.$queryRaw<{ month: string; entries: bigint }[]>`SELECT to_char("date", 'YYYY-MM') AS month, count(*) AS entries FROM "JournalEntry" GROUP BY 1 ORDER BY 1 DESC LIMIT 36`,

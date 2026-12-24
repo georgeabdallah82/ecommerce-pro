@@ -130,6 +130,8 @@ type Found = { id: string; name: string | null; email: string; phone: string | n
 export function InvoiceDialog({ preset, currency, onClose, onDone, kind = 'invoice' }: { preset: { userId?: string; name?: string }; currency: string; onClose: () => void; onDone: (number: string, overLimit: boolean, id?: string) => void; kind?: 'invoice' | 'quote' | 'repeat' }) {
   const quote = kind === 'quote', repeat = kind === 'repeat'
   const [plan, setPlan] = useState({ everyMonths: '1', endOn: '', sendEmail: true })
+  // VAT added to the lines (docs/vat-summary-2026-12.md): a percentage, empty for none.
+  const [vatPercent, setVatPercent] = useState('')
   const [who, setWho] = useState<{ id: string; label: string } | null>(preset.userId ? { id: preset.userId, label: preset.name || '' } : null)
   const [search, setSearch] = useState('')
   const [found, setFound] = useState<Found[]>([])
@@ -138,7 +140,10 @@ export function InvoiceDialog({ preset, currency, onClose, onDone, kind = 'invoi
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [clientRef] = useState(ref)
-  const total = lines.reduce((n, l) => n + (Number(l.quantity) || 0) * (toCents(l.unitPrice) || 0), 0)
+  const subtotal = lines.reduce((n, l) => n + (Number(l.quantity) || 0) * (toCents(l.unitPrice) || 0), 0)
+  const vatPct = Number(vatPercent || 0)
+  const vat = Number.isFinite(vatPct) && vatPct > 0 ? Math.round(subtotal * Math.round(vatPct * 100) / 10000) : 0
+  const total = subtotal + vat
 
   useEffect(() => {
     const q = search.trim()
@@ -156,7 +161,7 @@ export function InvoiceDialog({ preset, currency, onClose, onDone, kind = 'invoi
       if (!who) throw new Error('Choose the customer.')
       const bad = lines.findIndex(l => !l.description.trim() || !Number.isFinite(toCents(l.unitPrice)))
       if (bad >= 0) throw new Error(`Line ${bad + 1} needs a description and a price.`)
-      const payload = { userId: who.id, issuedOn: form.issuedOn, reference: form.reference, notes: form.notes, clientRef, lines: lines.map(l => ({ description: l.description, quantity: Number(l.quantity), unitPrice: toCents(l.unitPrice) })) }
+      const payload = { userId: who.id, issuedOn: form.issuedOn, reference: form.reference, notes: form.notes, vatPercent: vatPercent.trim() || null, clientRef, lines: lines.map(l => ({ description: l.description, quantity: Number(l.quantity), unitPrice: toCents(l.unitPrice) })) }
       if (repeat) { const d = await api('/api/admin/receivables/repeat', { method: 'POST', body: JSON.stringify({ action: 'create', ...payload, startOn: form.issuedOn, everyMonths: Number(plan.everyMonths), endOn: plan.endOn || null, sendEmail: plan.sendEmail }) }); onDone('', false, d.repeat.id); return }
       if (quote) { const d = await api('/api/admin/receivables/quotes', { method: 'POST', body: JSON.stringify({ action: 'quote', ...payload, validUntil: form.dueOn }) }); onDone(d.quote.number, false, d.quote.id); return }
       const d = await api('/api/admin/receivables', { method: 'POST', body: JSON.stringify({ action: 'invoice', ...payload, dueOn: form.dueOn }) })
@@ -203,6 +208,9 @@ export function InvoiceDialog({ preset, currency, onClose, onDone, kind = 'invoi
           <button type="button" className={ui.textLink} onClick={() => setLines([...lines, { description: '', quantity: '1', unitPrice: '' }])} disabled={lines.length >= 200}><Plus size={14} aria-hidden="true" /> Add a line</button>
         </fieldset>
         <label className={ui.fieldLabel}>{quote ? 'Note on the quote' : 'Note on the invoice'} <span className={ui.muted}>(optional)</span><textarea className={ui.textarea} value={form.notes} maxLength={500} onChange={e => setForm({ ...form, notes: e.target.value })} /></label>
+        <label className={ui.fieldLabel}>VAT % <span className={ui.muted}>(optional, added to the lines, like 11)</span><input className={ui.input} inputMode="decimal" placeholder="0" value={vatPercent} onChange={e => setVatPercent(e.target.value.replace(/[^0-9.]/g, '').slice(0, 6))} /></label>
+        {vat > 0 && <div className={ui.summaryLine}><span>Subtotal</span><strong>{money(subtotal, currency)}</strong></div>}
+        {vat > 0 && <div className={ui.summaryLine}><span>VAT {vatPercent}%</span><strong>{money(vat, currency)}</strong></div>}
         <div className={`${ui.summaryLine} ${ui.summaryLineTotal}`}><span>Total</span><strong>{money(total, currency)}</strong></div>
         <DialogError error={error} />
         <div className={s.dialogActions}><button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={onClose} disabled={busy}>Cancel</button><button className={ui.btn} disabled={busy}>{busy ? 'Saving…' : repeat ? 'Set up' : quote ? 'Save quote' : 'Save invoice'}</button></div>

@@ -94,7 +94,7 @@ describe('the customer copy', () => {
 
 const doc = (o: Partial<InvoiceDoc> = {}): InvoiceDoc => ({
   id: 'i1', number: 'INV-00012', currency: 'USD', issuedOn: '2026-12-01', dueOn: '2026-12-31', reference: null, notes: null, voided: false, voidReason: null, link: { version: 0, offAt: null, expiresOn: null },
-  lines: [{ description: 'Tea boxes', quantity: 1, unitPrice: 6500, total: 6500 }], total: 6500, paid: 0, due: 6500,
+  lines: [{ description: 'Tea boxes', quantity: 1, unitPrice: 6500, total: 6500 }], total: 6500, vatBps: 0, vatAmount: 0, subtotal: 6500, paid: 0, due: 6500,
   customer: { id: 'u1', name: 'Rana Haddad', email: 'rana@example.com', phone: '03 123 456' },
   shop: { name: 'Yalla Haul', logoUrl: '', address: '', phone: '', taxId: '', country: 'Lebanon' },
   ...o,

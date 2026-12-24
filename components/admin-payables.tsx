@@ -210,17 +210,21 @@ export default function AdminPayables({ suppliersKnown }: { suppliersKnown: stri
 
 function BillDialog({ names, currency, onClose, onDone }: { names: string[]; currency: string; onClose: () => void; onDone: (bill: { number: string }) => void }) {
   const [form, setForm] = useState({ supplierName: '', reference: '', issuedOn: today(), dueOn: '', notes: '' })
+  const [vat, setVat] = useState('')
   const [lines, setLines] = useState<Line[]>([{ description: '', quantity: '1', unitCost: '' }])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [clientRef] = useState(ref)
-  const total = lines.reduce((n, l) => n + (Number(l.quantity) || 0) * (toCents(l.unitCost) || 0), 0)
+  const linesTotal = lines.reduce((n, l) => n + (Number(l.quantity) || 0) * (toCents(l.unitCost) || 0), 0)
+  const vatCents = vat.trim() ? toCents(vat) : 0
+  const total = linesTotal + (Number.isFinite(vatCents) ? vatCents : 0)
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setError('')
     try {
+      if (!Number.isFinite(vatCents)) throw new Error('Enter the VAT as an amount, or leave it empty.')
       const bad = lines.findIndex(l => !l.description.trim() || !Number.isFinite(toCents(l.unitCost)))
       if (bad >= 0) throw new Error(`Line ${bad + 1} needs a description and a price.`)
-      const d = await api('/api/admin/payables', { method: 'POST', body: JSON.stringify({ action: 'bill', ...form, currency, clientRef, lines: lines.map(l => ({ description: l.description, quantity: Number(l.quantity), unitCost: toCents(l.unitCost) })) }) })
+      const d = await api('/api/admin/payables', { method: 'POST', body: JSON.stringify({ action: 'bill', ...form, vatAmount: vatCents, currency, clientRef, lines: lines.map(l => ({ description: l.description, quantity: Number(l.quantity), unitCost: toCents(l.unitCost) })) }) })
       onDone(d.bill)
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not save.') } finally { setBusy(false) }
   }
@@ -247,6 +251,9 @@ function BillDialog({ names, currency, onClose, onDone }: { names: string[]; cur
           <button type="button" className={ui.textLink} onClick={() => setLines([...lines, { description: '', quantity: '1', unitCost: '' }])} disabled={lines.length >= 200}><Plus size={14} aria-hidden="true" /> Add a line</button>
         </fieldset>
         <label className={ui.fieldLabel}>Note <span className={ui.muted}>(optional)</span><textarea className={ui.textarea} value={form.notes} maxLength={500} onChange={e => setForm({ ...form, notes: e.target.value })} /></label>
+        <label className={ui.fieldLabel}>VAT on this bill <span className={ui.muted}>(optional: the amount charged, to reclaim)</span><input className={ui.input} inputMode="decimal" placeholder="0.00" value={vat} onChange={e => setVat(e.target.value.replace(/[^0-9.]/g, '').slice(0, 12))} /></label>
+        {vatCents > 0 && <div className={ui.summaryLine}><span>Lines</span><strong>{money(linesTotal, currency)}</strong></div>}
+        {vatCents > 0 && <div className={ui.summaryLine}><span>VAT</span><strong>{money(vatCents, currency)}</strong></div>}
         <div className={`${ui.summaryLine} ${ui.summaryLineTotal}`}><span>Total</span><strong>{money(total, currency)}</strong></div>
         <DialogError error={error} />
         <div className={s.dialogActions}><button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={onClose} disabled={busy}>Cancel</button><button className={ui.btn} disabled={busy}>{busy ? 'Saving…' : 'Save bill'}</button></div>

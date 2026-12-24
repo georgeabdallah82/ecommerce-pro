@@ -7,6 +7,7 @@
 // - money off the account (a payment, a return, a write-off, a correction downwards) pays the oldest charges first (a payment made from an invoice's link pays that invoice first);
 // - an invoice that was voided and the entry that voided it cancel each other out and pay nothing else.
 
+import { userError } from '@/lib/user-error'
 import { whatsappDigits } from '@/lib/links'
 
 export const DAY = 86_400_000
@@ -100,3 +101,15 @@ export function whatsappLink(phone: string | null | undefined, text: string, cou
   if (digits.length < 8 || digits.length > 15) return null
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
 }
+
+// VAT added to an invoice's (or quote's, or repeat invoice's) lines (docs/vat-summary-2026-12.md). percent as typed:
+// empty is none; 0 to 50 with up to two decimals (11 = 11%). The amount is rounded to the cent.
+export function vatFor(subtotal: number, percent: unknown): { vatBps: number; vatAmount: number } {
+  const raw = percent === null || percent === undefined ? '' : String(percent).trim()
+  if (!raw) return { vatBps: 0, vatAmount: 0 }
+  const n = Number(raw)
+  if (!Number.isFinite(n) || n < 0 || n > 50 || Math.round(n * 100) !== Math.round(n * 1e6) / 1e4) throw userError('VAT must be a percentage from 0 to 50, like 11.', 400)
+  const vatBps = Math.round(n * 100)
+  return { vatBps, vatAmount: Math.round(subtotal * vatBps / 10000) }
+}
+export const vatLabel = (bps: number) => `${(bps / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`

@@ -7,7 +7,7 @@ import { lockCustomer } from '@/lib/pos-balances'
 import { accountBalance, receivePayment } from '@/lib/pos-accounts'
 import { nextNumber, parseDay } from '@/lib/payables-server'
 import { sendCustomerReminderEmail } from '@/lib/email'
-import { ADMIN_PAYMENT_METHODS, DAY, MAX_INVOICE_TOTAL, MAX_TERMS_DAYS, openItems, reminderLines, sumBuckets, termsOf, utcDay, whatsappLink, type EntryRow, type InvoiceRow } from '@/lib/receivables'
+import { ADMIN_PAYMENT_METHODS, DAY, MAX_INVOICE_TOTAL, MAX_TERMS_DAYS, openItems, reminderLines, sumBuckets, termsOf, utcDay, vatFor, whatsappLink, type EntryRow, type InvoiceRow } from '@/lib/receivables'
 
 // Customer invoices and receivables, the database side (docs/erp-receivables-2026-12.md). Every write:
 // - runs in one transaction that first locks the customer (the same lock the till takes for a sale on account), so a
@@ -112,7 +112,15 @@ export async function customerStatement(userId: unknown, now = new Date()) {
 
 // ---------------------------------------------------------------- writing
 
-export type InvoiceInput = { userId?: unknown; issuedOn?: unknown; dueOn?: unknown; reference?: unknown; notes?: unknown; clientRef?: unknown; lines?: unknown }
+export type InvoiceInput = { userId?: unknown; issuedOn?: unknown; dueOn?: unknown; reference?: unknown; notes?: unknown; clientRef?: unknown; lines?: unknown; vatPercent?: unknown }
+
+// The lines' total with VAT added (docs/vat-summary-2026-12.md): what the customer owes.
+export function withVat(checked: CheckedLines, vatPercent: unknown) {
+  const vat = vatFor(checked.total, vatPercent)
+  const total = checked.total + vat.vatAmount
+  if (total > MAX_INVOICE_TOTAL) throw userError(`The total must be at most ${money(MAX_INVOICE_TOTAL)}.`, 400)
+  return { lines: checked.lines, total, ...vat }
+}
 
 // Invoice (or quote) lines as typed: at least one, at most 200, each with a description, a whole quantity and a price.
 export function checkLines(raw: unknown, what = 'An invoice') {
@@ -138,7 +146,7 @@ export type CheckedLines = ReturnType<typeof checkLines>
 export async function createInvoice(actor: Actor, input: InvoiceInput) {
   const user = await customer(db, input.userId)
   const issuedOn = parseDay(input.issuedOn, 'The invoice date')
-  const checked = checkLines(input.lines)
+  const checked = withVat(checkLines(input.lines), input.vatPercent)
   const currency = await getStoreCurrency()
   const clientRef = clientRefOf(input.clientRef)
   return db.$transaction(tx => writeInvoice(tx, actor, { userId: user.id, issuedOn, dueOn: input.dueOn, reference: input.reference, notes: input.notes, clientRef, currency, ...checked }))
@@ -146,7 +154,7 @@ export async function createInvoice(actor: Actor, input: InvoiceInput) {
 
 // The write itself, inside the caller's transaction (a quote accepted turns into an invoice in the same one,
 // lib/quotes-server.ts). from: what it came from, for the activity log.
-export async function writeInvoice(tx: Tx, actor: { id: string | null }, p: { userId: string; issuedOn: Date; dueOn?: unknown; reference?: unknown; notes?: unknown; clientRef: string | null; currency: string; lines: CheckedLines['lines']; total: number; from?: Record<string, unknown> }) {
+export async function writeInvoice(tx: Tx, actor: { id: string | null }, p: { userId: string; issuedOn: Date; dueOn?: unknown; reference?: unknown; notes?: unknown; clientRef: string | null; currency: string; lines: CheckedLines['lines']; total: number; vatBps?: number; vatAmount?: number; from?: Record<string, unknown> }) {
   if (p.clientRef) {
     const same = await tx.customerInvoice.findUnique({ where: { clientRef: p.clientRef }, include: { lines: true } })
     if (same) { if (same.userId !== p.userId) throw userError('This invoice has already been saved for another customer. Start again.', 409); return { invoice: same, overLimit: false, replay: true } }
@@ -159,11 +167,11 @@ export async function writeInvoice(tx: Tx, actor: { id: string | null }, p: { us
   const balance = await accountBalance(tx, p.userId)
   const number = await nextNumber(tx, 'customerInvoice', 'INV')
   const invoice = await tx.customerInvoice.create({
-    data: { number, userId: p.userId, currency: p.currency, total: p.total, issuedOn: p.issuedOn, dueOn, reference: optional(p.reference, 60), notes: optional(p.notes, 500), createdById: actor.id, clientRef: p.clientRef, lines: { create: p.lines } },
+    data: { number, userId: p.userId, currency: p.currency, total: p.total, vatBps: p.vatBps ?? 0, vatAmount: p.vatAmount ?? 0, issuedOn: p.issuedOn, dueOn, reference: optional(p.reference, 60), notes: optional(p.notes, 500), createdById: actor.id, clientRef: p.clientRef, lines: { create: p.lines } },
     include: { lines: true },
   })
   await tx.customerAccountEntry.create({ data: { userId: p.userId, type: 'CHARGE', amount: p.total, currency: p.currency, invoiceId: invoice.id, actorId: actor.id, note: `Invoice ${number}`, clientRef: `inv:${invoice.id}` } })
-  await log(tx, actor.id, 'receivables.invoice_created', 'CustomerInvoice', invoice.id, { number, userId: p.userId, total: p.total, currency: p.currency, dueOn: dueOn.toISOString().slice(0, 10), ...p.from })
+  await log(tx, actor.id, 'receivables.invoice_created', 'CustomerInvoice', invoice.id, { number, userId: p.userId, total: p.total, vat: p.vatAmount ?? 0, currency: p.currency, dueOn: dueOn.toISOString().slice(0, 10), ...p.from })
   // A limit is for the till; an invoice is a deliberate choice by the owner or an admin, so it is saved and flagged.
   const limit = account?.creditLimit ?? 0
   return { invoice, overLimit: limit > 0 && balance + p.total > limit, replay: false }

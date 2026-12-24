@@ -4,6 +4,7 @@ import { getReceiptSettings } from '@/lib/pos-receipt'
 import { getStoreCurrency } from '@/lib/store-currency'
 import { getStoreIdentity } from '@/lib/store-identity'
 import { DOC_CSS } from '@/lib/invoice-doc'
+import { vatLabel } from '@/lib/receivables'
 
 // A quote as a document (docs/customer-quotes-2026-12.md): the same A4 page as an invoice (lib/invoice-doc.ts), titled
 // QUOTE, with how long the price holds. The customer's copy adds Accept and Decline (plain forms: the page runs no
@@ -34,7 +35,7 @@ export async function quoteDocument(id: unknown, now = new Date()) {
     id: quote.id, number: quote.number, currency: quote.currency || currency, state: quoteState(quote, now), linkVersion: quote.linkVersion,
     issuedOn: quote.issuedOn.toISOString().slice(0, 10), validUntil: quote.validUntil.toISOString().slice(0, 10), reference: quote.reference, notes: quote.notes,
     respondedAt: quote.respondedAt?.toISOString() ?? null, declineReason: quote.declineReason, invoice,
-    lines: quote.lines.map(l => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice, total: l.total })), total: quote.total,
+    lines: quote.lines.map(l => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice, total: l.total })), total: quote.total, vatBps: quote.vatBps, vatAmount: quote.vatAmount, subtotal: quote.total - quote.vatAmount,
     customer: { id: quote.userId, name: customer?.name?.trim() || customer?.email || 'Customer', email: customer?.email && !/@phone\.invalid$/i.test(customer.email) ? customer.email : null, phone: customer?.phone ?? null },
     shop: { name: shop.name || identity.name, logoUrl: shop.logoUrl, address: shop.address, phone: shop.phone, taxId: shop.taxId, country: identity.country },
   }
@@ -76,7 +77,7 @@ ${customer?.notice ? `<div class="bar ${customer.notice.kind}" role="status">${e
 <table class="lines"><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>
 ${d.lines.map(l => `<tr><td>${esc(l.description)}</td><td class="num">${l.quantity}</td><td class="num">${m(l.unitPrice)}</td><td class="num">${m(l.total)}</td></tr>`).join('')}
 </tbody></table>
-<table class="totals"><tr class="due"><td>Total</td><td class="num">${m(d.total)}</td></tr></table>
+<table class="totals">${d.vatAmount > 0 ? `<tr><td>Subtotal</td><td class="num">${m(d.subtotal)}</td></tr><tr><td>VAT ${esc(vatLabel(d.vatBps))}</td><td class="num">${m(d.vatAmount)}</td></tr>` : ''}<tr class="due"><td>Total</td><td class="num">${m(d.total)}</td></tr></table>
 ${d.notes ? `<div class="notes">${esc(d.notes)}</div>` : ''}
 <div class="foot">This quote holds until ${esc(nice(d.validUntil))}. Accepting it turns it into an invoice for ${m(d.total)}.${emailLink ? `<br><a href="${esc(emailLink)}">View and accept this quote online</a>` : ''}</div>
 </div></body></html>`

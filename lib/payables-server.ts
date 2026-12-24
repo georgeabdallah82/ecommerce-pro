@@ -75,7 +75,7 @@ async function terms(tx: Tx) {
 const log = (tx: Tx, actorId: string | null, action: string, entity: string, entityId: string, metadata: unknown) =>
   tx.auditLog.create({ data: { actorId, action, entity, entityId, metadataJson: JSON.stringify(metadata) } })
 
-export type BillInput = { supplierName?: unknown; reference?: unknown; issuedOn?: unknown; dueOn?: unknown; currency?: unknown; notes?: unknown; clientRef?: unknown; lines?: unknown }
+export type BillInput = { supplierName?: unknown; reference?: unknown; issuedOn?: unknown; dueOn?: unknown; currency?: unknown; notes?: unknown; clientRef?: unknown; lines?: unknown; vatAmount?: unknown }
 
 // A bill entered by hand: transport, a service, or goods bought without a purchase order.
 export async function createBill(actor: Actor, input: BillInput) {
@@ -92,8 +92,11 @@ export async function createBill(actor: Actor, input: BillInput) {
     const unitCost = cents(l?.unitCost, `Line ${i + 1}: the price`, { min: 0 })
     return { description, quantity, unitCost, total: quantity * unitCost, productId: optional(l?.productId, 40), variantId: optional(l?.variantId, 40) }
   })
-  const total = lines.reduce((n, l) => n + l.total, 0)
-  if (total < 1 || total > MAX_AMOUNT) throw userError('The bill total must be more than 0 and at most 10,000,000.', 400)
+  const linesTotal = lines.reduce((n, l) => n + l.total, 0)
+  // VAT the supplier charged, added to the lines (docs/vat-summary-2026-12.md): reclaimed, not a cost.
+  const vatAmount = input.vatAmount === undefined || input.vatAmount === null || input.vatAmount === '' ? 0 : cents(input.vatAmount, 'The VAT', { min: 0 })
+  const total = linesTotal + vatAmount
+  if (linesTotal < 1 || total > MAX_AMOUNT) throw userError('The bill total must be more than 0 and at most 10,000,000.', 400)
   const currency = text(input.currency, 3).toUpperCase() || await getStoreCurrency()
   if (!/^[A-Z]{3}$/.test(currency)) throw userError('Unknown currency.', 400)
   const clientRef = clientRefOf(input.clientRef)
@@ -108,10 +111,10 @@ export async function createBill(actor: Actor, input: BillInput) {
     if (dueOn < issuedOn) throw userError('The due date cannot be before the bill date.', 400)
     const number = await nextNumber(tx, 'supplierBill', 'BILL')
     const bill = await tx.supplierBill.create({
-      data: { number, supplierName: who.name, supplierKey: who.key, source: 'MANUAL', reference: optional(input.reference, 60), currency, total, issuedOn, dueOn, notes: optional(input.notes, 500), createdById: actor.id, clientRef, lines: { create: lines } },
+      data: { number, supplierName: who.name, supplierKey: who.key, source: 'MANUAL', reference: optional(input.reference, 60), currency, total, vatAmount, issuedOn, dueOn, notes: optional(input.notes, 500), createdById: actor.id, clientRef, lines: { create: lines } },
       include: { lines: true },
     })
-    await log(tx, actor.id, 'payables.bill_created', 'SupplierBill', bill.id, { number, supplier: who.name, total, currency, source: 'MANUAL' })
+    await log(tx, actor.id, 'payables.bill_created', 'SupplierBill', bill.id, { number, supplier: who.name, total, vat: vatAmount, currency, source: 'MANUAL' })
     return bill
   })
 }

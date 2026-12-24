@@ -6,6 +6,8 @@ model RepeatInvoice {
   userId        String
   currency      String
   total         Int
+  vatBps        Int                 @default(0)
+  vatAmount     Int                 @default(0)
   everyMonths   Int
   dayOfMonth    Int
   nextOn        DateTime

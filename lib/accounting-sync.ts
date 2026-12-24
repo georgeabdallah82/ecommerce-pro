@@ -162,13 +162,13 @@ export async function syncBooks(opts: { full?: boolean; actorId?: string | null 
 
   // Everything else, in full.
   const [bills, payments, expenses, moves, shifts, acctPays, invoices, writeOffs, stockMoves, assets] = await Promise.all([
-    db.supplierBill.findMany({ where: { currency }, select: { id: true, number: true, supplierName: true, source: true, total: true, issuedOn: true, voidedAt: true } }),
+    db.supplierBill.findMany({ where: { currency }, select: { id: true, number: true, supplierName: true, source: true, total: true, vatAmount: true, issuedOn: true, voidedAt: true } }),
     db.supplierPayment.findMany({ where: { currency }, select: { id: true, number: true, supplierName: true, amount: true, method: true, paidOn: true, voidedAt: true } }),
     db.expense.findMany({ where: { currency }, select: { id: true, name: true, amount: true, monthly: true, startsOn: true, endsOn: true } }),
     db.posCashMovement.findMany({ where: { currency }, select: { id: true, type: true, amount: true, reason: true, createdAt: true } }),
     currency === 'USD' ? db.posShift.findMany({ where: { status: 'CLOSED', closedAt: { not: null } }, select: { id: true, closedAt: true, expectedUsd: true, countedUsd: true } }) : Promise.resolve([]),
     db.customerAccountEntry.findMany({ where: { type: 'PAYMENT', currency }, select: { id: true, amount: true, method: true, createdAt: true } }),
-    db.customerInvoice.findMany({ where: { currency }, select: { id: true, number: true, total: true, issuedOn: true, voidedAt: true } }),
+    db.customerInvoice.findMany({ where: { currency }, select: { id: true, number: true, total: true, vatAmount: true, issuedOn: true, voidedAt: true } }),
     db.customerAccountEntry.findMany({ where: { type: 'WRITE_OFF', currency }, select: { id: true, amount: true, createdAt: true } }),
     // Adjustments stamped with their cost (docs/erp-stock-control-2026-12.md); costs are in the store's currency.
     db.inventoryMovement.findMany({ where: { unitCost: { not: null }, type: { in: ['ADJUSTMENT', 'DAMAGE'] } }, select: { id: true, quantity: true, unitCost: true, referenceId: true, reason: true, createdAt: true } }),

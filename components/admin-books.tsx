@@ -39,7 +39,7 @@ export default function AdminBooks() {
   const [today] = useState(() => new Date().toISOString().slice(0, 10))
   const [from, setFrom] = useState(() => `${today.slice(0, 7)}-01`)
   const [to, setTo] = useState(today)
-  const [tab, setTab] = useState<'report' | 'journal' | 'ledger' | 'tax' | 'months'>('report')
+  const [tab, setTab] = useState<'report' | 'journal' | 'ledger' | 'tax' | 'vat' | 'months'>('report')
   const [summary, setSummary] = useState<Summary | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -92,7 +92,7 @@ export default function AdminBooks() {
       {error && <div className={`${ui.alert} ${ui.alertDanger}`} role="alert">{error}</div>}
 
       <div className={s.tabs} role="tablist" aria-label="Books">
-        {([['report', 'Profit & balance sheet'], ['journal', 'Journal'], ['ledger', 'Account ledger'], ['tax', 'Tax collected'], ['months', 'Months']] as const).map(([k, label]) => (
+        {([['report', 'Profit & balance sheet'], ['journal', 'Journal'], ['ledger', 'Account ledger'], ['tax', 'Tax collected'], ['vat', 'VAT summary'], ['months', 'Months']] as const).map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? s.tabOn : s.tab} onClick={() => setTab(k)}>{label}</button>
         ))}
       </div>
@@ -121,6 +121,7 @@ export default function AdminBooks() {
       {tab === 'journal' && <Journal range={range} cur={cur} canManage={summary.canManage} reload={reload} onReverse={(id, number) => act({ action: 'reverse', id }, `${number} reversed.`)} />}
       {tab === 'ledger' && <Ledger accounts={summary.accounts} range={range} cur={cur} reload={reload} />}
       {tab === 'tax' && <Tax range={range} cur={cur} reload={reload} />}
+      {tab === 'vat' && <Vat cur={cur} reload={reload} today={today} />}
       {tab === 'months' && (
         <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Months">
           <p className={ui.muted} style={{ marginTop: 0 }}>Closing a month that has ended brings the books up to date and locks it: nothing can be dated in it any more, not entries, supplier bills or payments. Anything that happens later lands on the first open day. Only the owner can reopen a month.</p>
@@ -252,6 +253,63 @@ function Tax({ range, cur, reload }: { range: string; cur: string; reload: numbe
           <tbody>{rows.map(r => <tr key={r.month}><th scope="row" className={s.rowHead}>{r.month}</th><td className={s.num}>{money(r.collected, cur)}</td><td className={s.num}>{money(r.reversed, cur)}</td><td className={s.num}><strong>{money(r.net, cur)}</strong></td></tr>)}</tbody>
         </table>
       )}
+    </div>
+  )
+}
+
+// The VAT summary for a quarter (docs/vat-summary-2026-12.md): VAT collected less VAT paid, by where it came from.
+type VatPart = { source: string; name: string; amount: number }
+type VatData = { collected: VatPart[]; paid: VatPart[]; totalCollected: number; totalPaid: number; toPay: number; from: string; to: string }
+function quarters(today: string, count = 8) {
+  const [y, m] = today.split('-').map(Number)
+  let q = Math.floor((m - 1) / 3), year = y
+  const out: { from: string; to: string; label: string }[] = []
+  for (let i = 0; i < count; i++) {
+    const last = new Date(Date.UTC(year, q * 3 + 3, 0)).getUTCDate()
+    out.push({ from: `${year}-${String(q * 3 + 1).padStart(2, '0')}-01`, to: `${year}-${String(q * 3 + 3).padStart(2, '0')}-${last}`, label: `Q${q + 1} ${year}` })
+    q -= 1; if (q < 0) { q = 3; year -= 1 }
+  }
+  return out
+}
+function Vat({ cur, reload, today }: { cur: string; reload: number; today: string }) {
+  const options = useMemo(() => quarters(today), [today])
+  const [pick, setPick] = useState(0)
+  const [data, setData] = useState<VatData | null>(null)
+  const q = options[pick]
+  const range = `from=${q.from}&to=${q.to}`
+  useEffect(() => {
+    let live = true
+    api(`/api/admin/books?view=vat&${range}`).then(d => { if (live) setData(d) }, () => { if (live) setData(null) })
+    return () => { live = false }
+  }, [range, reload])
+  const part = (title: string, rows: VatPart[], total: number, id: string) => (
+    <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-labelledby={id}>
+      <h2 id={id} className={s.sectionTitle}>{title}</h2>
+      {rows.length === 0 ? <p className={ui.empty}>None in this quarter.</p> : (
+        <table className={ui.table}>
+          <thead><tr><th scope="col">From</th><th scope="col" className={s.num}>Amount</th></tr></thead>
+          <tbody>{rows.map(r => <tr key={r.source}><th scope="row" className={s.rowHead}>{r.name}</th><td className={s.num}>{money(r.amount, cur)}</td></tr>)}</tbody>
+          <tfoot><tr><th scope="row" className={s.rowHead}>Total</th><td className={s.num}><strong>{money(total, cur)}</strong></td></tr></tfoot>
+        </table>
+      )}
+    </div>
+  )
+  return (
+    <div className={s.page}>
+      <div className={s.filter}>
+        <label>Quarter <select className={ui.selectCompact} value={pick} onChange={e => setPick(Number(e.target.value))}>{options.map((o, i) => <option key={o.label} value={i}>{o.label}</option>)}</select></label>
+        <a className={`${ui.btn} ${ui.btnSecondary}`} href={`/api/admin/books?view=vat&${range}&format=csv`}><Download size={15} aria-hidden="true" /> CSV</a>
+      </div>
+      {!data ? <p className={ui.muted}>Loading…</p> : <>
+        <div className={s.cardRow}>
+          <div className={`${ui.card} ${s.stat}`}><span>VAT collected</span><strong>{money(data.totalCollected, cur)}</strong></div>
+          <div className={`${ui.card} ${s.stat}`}><span>VAT paid</span><strong>{money(data.totalPaid, cur)}</strong></div>
+          <div className={`${ui.card} ${s.stat}`}><span>{data.toPay >= 0 ? 'VAT to pay' : 'VAT to reclaim'}</span><strong>{money(Math.abs(data.toPay), cur)}</strong></div>
+        </div>
+        {part('VAT collected', data.collected, data.totalCollected, 'vat-collected')}
+        {part('VAT paid (to reclaim)', data.paid, data.totalPaid, 'vat-paid')}
+        <p className={ui.muted}>From the books for {q.label} ({q.from} to {q.to}). Press &quot;Bring up to date&quot; first so the latest sales, invoices and bills are in. VAT paid counts only bills where you entered the VAT.</p>
+      </>}
     </div>
   )
 }

@@ -7,7 +7,8 @@ import { userError } from '@/lib/user-error'
 import { getStoreCurrency } from '@/lib/store-currency'
 import { balanceSheet, day, profitAndLoss } from '@/lib/accounting'
 import { lastSync, syncBooks } from '@/lib/accounting-sync'
-import { accounts, balances, closeMonth, createManualEntry, journal, ledger, months, reopenMonth, reverseManualEntry, taxByMonth } from '@/lib/accounting-server'
+import { accounts, balances, closeMonth, createManualEntry, journal, ledger, months, reopenMonth, reverseManualEntry, taxByMonth, vatRows } from '@/lib/accounting-server'
+import { vatCsv, vatSummaryFrom } from '@/lib/vat-summary'
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
 const AUTO_SYNC_MS = 5 * 60_000
@@ -22,7 +23,7 @@ function range(url: URL) {
 }
 
 // Admin > Finance > Books (docs/erp-accounting-2026-12.md).
-// GET ?view=summary|journal|ledger|tax (&from&to; ledger: &account, &format=csv).
+// GET ?view=summary|journal|ledger|tax|vat (&from&to; ledger and vat: &format=csv).
 // POST { action: 'sync' | 'entry' | 'reverse' | 'close' | 'reopen' }.
 export async function GET(req: Request) {
   try {
@@ -32,6 +33,15 @@ export async function GET(req: Request) {
     const view = url.searchParams.get('view') || 'summary'
     if (view === 'journal') return json({ entries: await journal({ from, to, source: url.searchParams.get('source') || undefined, q: (url.searchParams.get('q') || '').slice(0, 60) || undefined }) }, { headers: NO_STORE })
     if (view === 'tax') return json({ months: await taxByMonth(from, to) }, { headers: NO_STORE })
+    // The VAT summary for a filing period (docs/vat-summary-2026-12.md).
+    if (view === 'vat') {
+      const summary = vatSummaryFrom(await vatRows(from, to))
+      if (url.searchParams.get('format') === 'csv') {
+        const currency = await getStoreCurrency()
+        return new Response(vatCsv(summary, from, to, currency).map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n', { headers: { ...NO_STORE, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="vat-${from}-to-${to}.csv"` } })
+      }
+      return json({ ...summary, from, to }, { headers: NO_STORE })
+    }
     if (view === 'ledger') {
       const result = await ledger(String(url.searchParams.get('account') || ''), from, to)
       if (url.searchParams.get('format') === 'csv') {

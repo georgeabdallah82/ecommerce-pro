@@ -13,6 +13,10 @@ model CustomerInvoice {
   total       Int
   issuedOn    DateTime
   dueOn       DateTime
+  // VAT added to the lines (docs/vat-summary-2026-12.md): the rate in hundredths of a percent (1100 = 11%) and the
+  // amount, which is part of the total. 0 when none.
+  vatBps      Int                   @default(0)
+  vatAmount   Int                   @default(0)
   // The customer's own purchase order number, if they gave one.
   reference   String?
   notes       String?

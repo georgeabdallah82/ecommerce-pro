@@ -2,7 +2,7 @@ import { db } from '@/lib/prisma'
 import { userError } from '@/lib/user-error'
 import { getStoreCurrency } from '@/lib/store-currency'
 import { parseDay } from '@/lib/payables-server'
-import { checkLines, writeInvoice } from '@/lib/receivables-server'
+import { checkLines, withVat, writeInvoice } from '@/lib/receivables-server'
 import { invoiceDocument } from '@/lib/invoice-doc'
 import { emailInvoice } from '@/lib/invoice-email'
 import { DAY, utcDay } from '@/lib/receivables'
@@ -37,7 +37,7 @@ export function catchUpDate(nextOn: Date, everyMonths: number, dayOfMonth: numbe
   return d
 }
 
-export async function createRepeatInvoice(actor: Actor, input: { userId?: unknown; startOn?: unknown; everyMonths?: unknown; endOn?: unknown; sendEmail?: unknown; reference?: unknown; notes?: unknown; clientRef?: unknown; lines?: unknown }, now = new Date()) {
+export async function createRepeatInvoice(actor: Actor, input: { userId?: unknown; startOn?: unknown; everyMonths?: unknown; endOn?: unknown; sendEmail?: unknown; reference?: unknown; notes?: unknown; clientRef?: unknown; lines?: unknown; vatPercent?: unknown }, now = new Date()) {
   const id = text(input.userId, 64)
   const user = id ? await db.user.findFirst({ where: { id, role: 'CUSTOMER' }, select: { id: true } }) : null
   if (!user) throw userError('That customer account is not available.', 404)
@@ -50,7 +50,7 @@ export async function createRepeatInvoice(actor: Actor, input: { userId?: unknow
   if (dayOfMonth > 28) throw userError('Pick a first date from the 1st to the 28th, so every month has that day.', 400)
   const endOn = input.endOn ? parseDay(input.endOn, 'The last date', new Date(now.getTime() + 20 * 366 * DAY)) : null
   if (endOn && endOn < startOn) throw userError('The last date cannot be before the first.', 400)
-  const { lines, total } = checkLines(input.lines, 'A repeat invoice')
+  const { lines, total, vatBps, vatAmount } = withVat(checkLines(input.lines, 'A repeat invoice'), input.vatPercent)
   const currency = await getStoreCurrency()
   const clientRef = clientRefOf(input.clientRef)
   return db.$transaction(async tx => {
@@ -58,7 +58,7 @@ export async function createRepeatInvoice(actor: Actor, input: { userId?: unknow
       const same = await tx.repeatInvoice.findUnique({ where: { clientRef }, include: { lines: true } })
       if (same) { if (same.userId !== user.id) throw userError('This has already been saved for another customer. Start again.', 409); return same }
     }
-    const repeat = await tx.repeatInvoice.create({ data: { userId: user.id, currency, total, everyMonths, dayOfMonth, nextOn: startOn, endOn, sendEmail: input.sendEmail !== false, reference: optional(input.reference, 60), notes: optional(input.notes, 500), createdById: actor.id, clientRef, lines: { create: lines } }, include: { lines: true } })
+    const repeat = await tx.repeatInvoice.create({ data: { userId: user.id, currency, total, vatBps, vatAmount, everyMonths, dayOfMonth, nextOn: startOn, endOn, sendEmail: input.sendEmail !== false, reference: optional(input.reference, 60), notes: optional(input.notes, 500), createdById: actor.id, clientRef, lines: { create: lines } }, include: { lines: true } })
     await tx.auditLog.create({ data: { actorId: actor.id, action: 'receivables.repeat_created', entity: 'RepeatInvoice', entityId: repeat.id, metadataJson: JSON.stringify({ userId: user.id, total, everyMonths, startOn: ymd(startOn), endOn: endOn ? ymd(endOn) : null }) } })
     return repeat
   })
@@ -92,7 +92,7 @@ export async function issueDueRepeatInvoices(now: Date, site: string, only?: str
         if (r.endOn && r.nextOn > r.endOn) { await tx.repeatInvoice.update({ where: { id }, data: { status: 'ended' } }); return { ended: true, invoiceId: null, sendEmail: false } }
         const { invoice } = await writeInvoice(tx, { id: r.createdById }, {
           userId: r.userId, issuedOn: r.nextOn, reference: r.reference, notes: r.notes, clientRef: `repeat:${r.id}:${ymd(r.nextOn)}`, currency: r.currency,
-          lines: r.lines.map(l => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice, total: l.total, productId: l.productId })), total: r.total,
+          lines: r.lines.map(l => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice, total: l.total, productId: l.productId })), total: r.total, vatBps: r.vatBps, vatAmount: r.vatAmount,
           from: { repeat: r.id, scheduledOn: ymd(r.nextOn) },
         })
         const following = nextRepeatDate(r.nextOn, r.everyMonths, r.dayOfMonth)

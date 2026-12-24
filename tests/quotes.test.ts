@@ -13,7 +13,7 @@ import { RESERVED_HANDLES } from '@/lib/reserved-handles'
 const doc = (o: Partial<QuoteDoc> = {}): QuoteDoc => ({
   id: 'q1', number: 'Q-00007', currency: 'USD', state: 'open', linkVersion: 0, issuedOn: '2026-12-01', validUntil: '2026-12-15', reference: null, notes: null,
   respondedAt: null, declineReason: null, invoice: null,
-  lines: [{ description: 'Tea boxes', quantity: 3, unitPrice: 2000, total: 6000 }], total: 6000,
+  lines: [{ description: 'Tea boxes', quantity: 3, unitPrice: 2000, total: 6000 }], total: 6000, vatBps: 0, vatAmount: 0, subtotal: 6000,
   customer: { id: 'u1', name: 'Rana Haddad', email: 'rana@example.com', phone: '03 123 456' },
   shop: { name: 'Yalla Haul', logoUrl: '', address: '', phone: '', taxId: '', country: 'Lebanon' },
   ...o,

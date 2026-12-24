@@ -10,6 +10,8 @@ model CustomerQuote {
   userId        String
   currency      String
   total         Int
+  vatBps        Int                 @default(0)
+  vatAmount     Int                 @default(0)
   issuedOn      DateTime
   validUntil    DateTime
   reference     String?

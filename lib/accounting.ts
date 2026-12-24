@@ -13,7 +13,7 @@ export type AccountKey =
   | 'equity' | 'drawings'
   | 'sales' | 'delivery' | 'discounts' | 'refunds'
   | 'cogs' | 'stock_adjustments' | 'running_costs' | 'supplier_costs' | 'petty_cash' | 'over_short' | 'loyalty' | 'bad_debts' | 'bank_charges' | 'depreciation' | 'rounding'
-  | 'fixed_assets' | 'accumulated_depreciation' | 'asset_disposal'
+  | 'fixed_assets' | 'accumulated_depreciation' | 'asset_disposal' | 'vat_input'
 
 export type AccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'INCOME' | 'EXPENSE'
 export type Line = { account: AccountKey; debit?: number; credit?: number }
@@ -152,9 +152,11 @@ export function orderPostings(o: OrderFacts): Posting[] {
 
 // ---------------------------------------------------------------- supplier bills and payments
 
-export function billPosting(b: { id: string; number: string; supplierName: string; source: string; total: number; issuedOn: Date | string; voidedAt: Date | string | null }): Posting {
+// VAT on a bill (docs/vat-summary-2026-12.md) is not a cost: it goes to VAT to reclaim.
+export function billPosting(b: { id: string; number: string; supplierName: string; source: string; total: number; vatAmount?: number; issuedOn: Date | string; voidedAt: Date | string | null }): Posting {
+  const vat = b.vatAmount ?? 0
   return { documentKey: `bill:${b.id}`, source: 'bill', date: day(b.voidedAt ?? b.issuedOn), memo: `${b.voidedAt ? 'Voided bill' : 'Bill'} ${b.number}, ${b.supplierName}`,
-    lines: b.voidedAt ? [] : [{ account: b.source === 'PURCHASE_ORDER' ? 'stock' : 'supplier_costs', debit: b.total }, { account: 'payable', credit: b.total }] }
+    lines: b.voidedAt ? [] : [{ account: b.source === 'PURCHASE_ORDER' ? 'stock' : 'supplier_costs', debit: b.total - vat }, ...(vat > 0 ? [{ account: 'vat_input' as const, debit: vat }] : []), { account: 'payable', credit: b.total }] }
 }
 
 export function supplierPaymentPosting(p: { id: string; number: string; supplierName: string; amount: number; method: string; paidOn: Date | string; voidedAt: Date | string | null }): Posting {
@@ -216,9 +218,11 @@ export function accountPaymentPosting(e: { id: string; amount: number; method: s
 
 // An invoice is a sale made outside the till: the customer owes it, the shop earned it. Voided, it posts nothing (the
 // run reverses what it had posted, on the day it was voided).
-export function invoicePosting(i: { id: string; number: string; total: number; issuedOn: Date | string; voidedAt: Date | string | null }): Posting {
+// Its VAT (docs/vat-summary-2026-12.md) is owed to the state, not earned: it goes to Tax collected.
+export function invoicePosting(i: { id: string; number: string; total: number; vatAmount?: number; issuedOn: Date | string; voidedAt: Date | string | null }): Posting {
+  const vat = i.vatAmount ?? 0
   return { documentKey: `invoice:${i.id}`, source: 'customer_invoice', date: day(i.voidedAt ?? i.issuedOn), memo: `${i.voidedAt ? 'Voided invoice' : 'Invoice'} ${i.number}`,
-    lines: i.voidedAt ? [] : [{ account: 'receivable', debit: i.total }, { account: 'sales', credit: i.total }] }
+    lines: i.voidedAt ? [] : [{ account: 'receivable', debit: i.total }, { account: 'sales', credit: i.total - vat }, ...(vat > 0 ? [{ account: 'tax' as const, credit: vat }] : [])] }
 }
 
 // Owed money the shop gave up on: an expense, and the customer owes that much less.

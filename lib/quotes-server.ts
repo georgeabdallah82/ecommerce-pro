@@ -3,7 +3,7 @@ import { db } from '@/lib/prisma'
 import { userError } from '@/lib/user-error'
 import { getStoreCurrency } from '@/lib/store-currency'
 import { nextNumber, parseDay } from '@/lib/payables-server'
-import { checkLines, writeInvoice } from '@/lib/receivables-server'
+import { checkLines, withVat, writeInvoice } from '@/lib/receivables-server'
 import { isValidQuoteViewToken } from '@/lib/invoice-access'
 import { DAY, utcDay } from '@/lib/receivables'
 import { quoteState } from '@/lib/quote-doc'
@@ -26,14 +26,14 @@ const log = (tx: Tx, actorId: string | null, action: string, entityId: string, m
   tx.auditLog.create({ data: { actorId, action, entity: 'CustomerQuote', entityId, metadataJson: JSON.stringify(metadata) } })
 const lockQuote = (tx: Tx, id: string) => tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quote:${id}`}))`
 
-export async function createQuote(actor: Actor, input: { userId?: unknown; issuedOn?: unknown; validUntil?: unknown; reference?: unknown; notes?: unknown; clientRef?: unknown; lines?: unknown }) {
+export async function createQuote(actor: Actor, input: { userId?: unknown; issuedOn?: unknown; validUntil?: unknown; reference?: unknown; notes?: unknown; clientRef?: unknown; lines?: unknown; vatPercent?: unknown }) {
   const id = text(input.userId, 64)
   const user = id ? await db.user.findFirst({ where: { id, role: 'CUSTOMER' }, select: { id: true } }) : null
   if (!user) throw userError('That customer account is not available.', 404)
   const issuedOn = parseDay(input.issuedOn, 'The quote date')
   const validUntil = input.validUntil ? parseDay(input.validUntil, 'The last day', new Date(Date.now() + 366 * DAY)) : new Date(utcDay(issuedOn) + DEFAULT_QUOTE_DAYS * DAY)
   if (validUntil < issuedOn) throw userError('The last day cannot be before the quote date.', 400)
-  const { lines, total } = checkLines(input.lines, 'A quote')
+  const { lines, total, vatBps, vatAmount } = withVat(checkLines(input.lines, 'A quote'), input.vatPercent)
   const currency = await getStoreCurrency()
   const clientRef = clientRefOf(input.clientRef)
   return db.$transaction(async tx => {
@@ -42,7 +42,7 @@ export async function createQuote(actor: Actor, input: { userId?: unknown; issue
       if (same) { if (same.userId !== user.id) throw userError('This quote has already been saved for another customer. Start again.', 409); return same }
     }
     const number = await nextNumber(tx, 'customerQuote', 'Q')
-    const quote = await tx.customerQuote.create({ data: { number, userId: user.id, currency, total, issuedOn, validUntil, reference: optional(input.reference, 60), notes: optional(input.notes, 500), createdById: actor.id, clientRef, lines: { create: lines } }, include: { lines: true } })
+    const quote = await tx.customerQuote.create({ data: { number, userId: user.id, currency, total, vatBps, vatAmount, issuedOn, validUntil, reference: optional(input.reference, 60), notes: optional(input.notes, 500), createdById: actor.id, clientRef, lines: { create: lines } }, include: { lines: true } })
     await log(tx, actor.id, 'receivables.quote_created', quote.id, { number, userId: user.id, total, currency, validUntil: validUntil.toISOString().slice(0, 10) })
     return quote
   })
@@ -67,7 +67,7 @@ export async function acceptQuote(id: unknown, by: Actor | null, now = new Date(
     const issuedOn = new Date(utcDay(now))
     const { invoice } = await writeInvoice(tx, { id: by?.id ?? quote.createdById ?? null }, {
       userId: quote.userId, issuedOn, reference: quote.reference ?? quote.number, notes: quote.notes, clientRef: `quote:${quote.id}`, currency: quote.currency,
-      lines: quote.lines.map(l => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice, total: l.total, productId: l.productId })), total: quote.total,
+      lines: quote.lines.map(l => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice, total: l.total, productId: l.productId })), total: quote.total, vatBps: quote.vatBps, vatAmount: quote.vatAmount,
       from: { quote: quote.number, acceptedBy: by ? 'staff' : 'customer' },
     })
     const saved = await tx.customerQuote.update({ where: { id: quote.id }, data: { status: 'ACCEPTED', invoiceId: invoice.id, respondedAt: now, respondedById: by?.id ?? null } })

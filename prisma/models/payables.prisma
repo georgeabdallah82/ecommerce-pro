@@ -21,6 +21,8 @@ model SupplierBill {
   reference       String?
   currency        String
   total           Int
+  // VAT on the bill, to reclaim (docs/vat-summary-2026-12.md): part of the total, 0 when none or not known.
+  vatAmount       Int                @default(0)
   issuedOn        DateTime
   dueOn           DateTime
   notes           String?
