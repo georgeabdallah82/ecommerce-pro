@@ -76,13 +76,13 @@ export default function AdminApprovals() {
         <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-labelledby="waiting-title">
           <h2 id="waiting-title" className={s.caption}>Waiting for a decision ({waiting.length})</h2>
           {waiting.length === 0 ? <p className={ui.empty}>Nothing is waiting.</p> : (
-            <table className={ui.table}>
+            <table className={`${ui.table} ${s.stack}`}>
               <thead><tr><th scope="col">Request</th><th scope="col">Asked by</th><th scope="col">When</th><th scope="col"><span className={ui.srOnly}>Decide</span></th></tr></thead>
               <tbody>{waiting.map(r => (
                 <tr key={r.id}>
                   <th scope="row" className={s.rowHead}>{r.summary}<div className={`${ui.muted} ${s.note}`}>{KINDS[r.kind].name}{KINDS[r.kind].percent ? ` · new price ${amount(r)}` : ''}</div></th>
-                  <td>{r.requestedBy}</td>
-                  <td>{new Date(r.createdAt).toLocaleString()}</td>
+                  <td data-label="Asked by">{r.requestedBy}</td>
+                  <td data-label="When">{new Date(r.createdAt).toLocaleString()}</td>
                   <td className={s.rowActions}>{r.requestedById === data.me ? <span className={ui.muted}>Yours: someone else decides</span> : <>
                     <button className={ui.btn} onClick={() => setDialog({ request: r, approve: true })}><Check size={15} aria-hidden="true" /> Approve</button>
                     <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => setDialog({ request: r, approve: false })}><X size={15} aria-hidden="true" /> Turn down</button>
@@ -97,12 +97,12 @@ export default function AdminApprovals() {
       {mine.length > 0 && (
         <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-labelledby="mine-title">
           <h2 id="mine-title" className={s.caption}>Your requests</h2>
-          <table className={ui.table}>
+          <table className={`${ui.table} ${s.stack}`}>
             <thead><tr><th scope="col">Request</th><th scope="col">State</th><th scope="col"><span className={ui.srOnly}>Actions</span></th></tr></thead>
             <tbody>{mine.map(r => (
               <tr key={r.id}>
                 <th scope="row" className={s.rowHead}>{r.summary}</th>
-                <td><span className={`${ui.statusPill} ${STATUS[r.status].cls}`}>{r.expired ? 'Expired' : STATUS[r.status].label}</span>{r.status === 'APPROVED' && !r.expired && <div className={`${ui.muted} ${s.note}`}>Approved by {r.decidedBy}: do it again now</div>}</td>
+                <td data-label="State"><span className={`${ui.statusPill} ${STATUS[r.status].cls}`}>{r.expired ? 'Expired' : STATUS[r.status].label}</span>{r.status === 'APPROVED' && !r.expired && <div className={`${ui.muted} ${s.note}`}>Approved by {r.decidedBy}: do it again now</div>}</td>
                 <td className={s.rowActions}><button className={ui.textButtonDanger} onClick={() => withdraw(r)}>Withdraw</button></td>
               </tr>
             ))}</tbody>
@@ -113,14 +113,14 @@ export default function AdminApprovals() {
       <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-labelledby="decided-title">
         <h2 id="decided-title" className={s.caption}>Decided</h2>
         {decided.length === 0 ? <p className={ui.empty}>Nothing decided yet.</p> : (
-          <table className={ui.table}>
+          <table className={`${ui.table} ${s.stack}`}>
             <thead><tr><th scope="col">Request</th><th scope="col">Asked by</th><th scope="col">Decided by</th><th scope="col">State</th></tr></thead>
             <tbody>{decided.slice(0, 100).map(r => (
               <tr key={r.id}>
                 <th scope="row" className={s.rowHead}>{r.summary}{r.decisionNote && <div className={`${ui.muted} ${s.note}`}>{r.decisionNote}</div>}</th>
-                <td>{r.requestedBy}</td>
-                <td>{r.decidedBy || '-'}{r.decidedAt && <div className={`${ui.muted} ${s.note}`}>{new Date(r.decidedAt).toLocaleString()}</div>}</td>
-                <td><span className={`${ui.statusPill} ${STATUS[r.status]?.cls || ''}`}>{r.expired ? 'Expired' : STATUS[r.status]?.label || r.status}</span></td>
+                <td data-label="Asked by">{r.requestedBy}</td>
+                <td data-label="Decided by">{r.decidedBy || '-'}{r.decidedAt && <div className={`${ui.muted} ${s.note}`}>{new Date(r.decidedAt).toLocaleString()}</div>}</td>
+                <td data-label="State"><span className={`${ui.statusPill} ${STATUS[r.status]?.cls || ''}`}>{r.expired ? 'Expired' : STATUS[r.status]?.label || r.status}</span></td>
               </tr>
             ))}</tbody>
           </table>

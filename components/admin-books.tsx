@@ -288,7 +288,7 @@ function ManualEntry({ accounts, cur, today, askForConfirmation, onClose, onDone
           ))}
           <button type="button" className={ui.textLink} disabled={lines.length >= 50} onClick={() => setLines([...lines, { accountId: '', debit: '', credit: '' }])}><Plus size={14} aria-hidden="true" /> Add a line</button>
         </fieldset>
-        <div className={s.totalsLine}><span>Debits {money(d, cur)}</span><span>Credits {money(c, cur)}</span><strong className={d === c && d > 0 ? undefined : s.late}>{d === c && d > 0 ? 'Balanced' : `Off by ${money(Math.abs(d - c), cur)}`}</strong></div>
+        <div className={s.totalsLine}><span>Debits {money(d, cur)}</span><span>Credits {money(c, cur)}</span><strong className={d !== c ? s.late : undefined}>{d === 0 && c === 0 ? 'Enter the amounts' : d === c ? 'Balanced' : `Off by ${money(Math.abs(d - c), cur)}`}</strong></div>
         <DialogError error={error} />
         <div className={s.dialogActions}><button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={onClose} disabled={busy}>Cancel</button><button className={ui.btn} disabled={busy || d !== c || d === 0}>{busy ? 'Posting…' : 'Post entry'}</button></div>
       </form>

@@ -108,7 +108,7 @@ export default function AdminStaffTime() {
       </div>
 
       <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Clock-ins">
-        <table className={ui.table}>
+        <table className={`${ui.table} ${s.stack}`}>
           <caption className={s.caption}>Clock-ins</caption>
           <thead><tr>{data.canManage && <th scope="col">Person</th>}<th scope="col">In</th><th scope="col">Out</th><th scope="col" className={s.num}>Length</th>{data.canManage && <th scope="col"><span className={ui.srOnly}>Correct</span></th>}</tr></thead>
           <tbody>
@@ -118,9 +118,9 @@ export default function AdminStaffTime() {
               return (
                 <tr key={st.id}>
                   {data.canManage && <th scope="row" className={s.rowHead}>{st.name}</th>}
-                  <td>{new Date(st.clockIn).toLocaleString()}</td>
-                  <td>{st.clockOut ? new Date(st.clockOut).toLocaleString() : <span className={ui.muted}>Still in</span>}{st.editedAt && <div className={`${ui.muted} ${s.note}`}>Corrected: {st.note}</div>}</td>
-                  <td className={`${s.num} ${m > LONG_STINT_MINUTES ? s.late : ''}`}>{hoursLabel(m)}</td>
+                  <td data-label="In">{new Date(st.clockIn).toLocaleString()}</td>
+                  <td data-label="Out">{st.clockOut ? new Date(st.clockOut).toLocaleString() : <span className={ui.muted}>Still in</span>}{st.editedAt && <div className={`${ui.muted} ${s.note}`}>Corrected: {st.note}</div>}</td>
+                  <td data-label="Length" className={`${s.num} ${m > LONG_STINT_MINUTES ? s.late : ''}`}>{hoursLabel(m)}</td>
                   {data.canManage && <td className={s.rowActions}>{st.userId !== data.me.id && <button className={ui.textLink} onClick={() => setDialog({ stint: st })}><Pencil size={13} aria-hidden="true" /> Correct</button>}</td>}
                 </tr>
               )

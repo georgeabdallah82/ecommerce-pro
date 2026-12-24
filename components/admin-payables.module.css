@@ -8,8 +8,9 @@
 .stat span { font-size: 13px; color: var(--admin-muted, #6b7280); }
 .stat strong { font-size: 22px; font-variant-numeric: tabular-nums; }
 .statLate strong { color: #b42318; }
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--admin-border, #e5e7eb); }
-.tab, .tabOn { border: 0; background: none; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; color: var(--admin-muted, #6b7280); border-bottom: 2px solid transparent; margin-bottom: -1px; min-height: 44px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--admin-border, #e5e7eb); overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab, .tabOn { white-space: nowrap; flex: 0 0 auto; border: 0; background: none; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; color: var(--admin-muted, #6b7280); border-bottom: 2px solid transparent; margin-bottom: -1px; min-height: 44px; }
 .tabOn { color: inherit; border-bottom-color: currentColor; }
 .tab:focus-visible, .tabOn:focus-visible { outline: 2px solid var(--admin-accent, #2563eb); outline-offset: 2px; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -19,7 +20,7 @@
 .rowActions { display: flex; gap: 12px; justify-content: flex-end; align-items: center; white-space: nowrap; }
 .filter { display: flex; justify-content: flex-end; padding: 0 0 10px; }
 .filter label { display: flex; gap: 8px; align-items: center; font-size: 14px; }
-.form { display: grid; gap: 12px; }
+.form { display: grid; gap: 12px; padding: 18px 24px 22px; min-width: 0; }
 .twoUp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .lines { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .line { display: grid; grid-template-columns: minmax(0, 1fr) 70px 110px 40px; gap: 6px; align-items: center; }
@@ -60,3 +61,31 @@ table th.groupHead { text-transform: none; letter-spacing: normal; font-size: 13
 .clockCard { display: flex; align-items: center; gap: 16px; padding: 18px 20px; flex-wrap: wrap; }
 .clockCard > div { flex: 1; min-width: 180px; display: grid; gap: 2px; }
 .clockCard strong { font-size: 17px; }
+
+/* Phones: nothing in a page or a dialog may be wider than the screen. */
+.page, .page > *, .head > div, .twoUp > *, .line > *, .entryLine > *, .termsRow > *, .statementHead label { min-width: 0; }
+.head p { overflow-wrap: anywhere; }
+.form input, .form select, .form textarea { max-width: 100%; min-width: 0; box-sizing: border-box; }
+.dialogActions { flex-wrap: wrap; }
+@media (max-width: 650px) {
+  .form { padding: 14px 18px 18px; }
+  .head { gap: 12px; }
+  .actions { width: 100%; }
+  .stat { padding: 12px 14px; }
+  /* Amounts shrink to fit the card instead of breaking in the middle of a number. */
+  .stat strong { font-size: clamp(15px, 4.4vw, 22px); white-space: nowrap; }
+}
+
+/* Tables read as stacked cards on a phone (Approvals, clock-ins): each cell says what it is. */
+@media (max-width: 640px) {
+  .stack thead { display: none; }
+  .stack, .stack tbody, .stack tr, .stack th, .stack td { display: block; width: 100%; }
+  .stack tr { padding: 12px 14px; border-bottom: 1px solid var(--admin-border, #e5e7eb); }
+  .stack th, .stack td { padding: 2px 0 !important; border: 0 !important; text-align: left !important; }
+  .stack td[data-label]::before { content: attr(data-label) ": "; color: var(--admin-muted, #6b7280); font-size: 13px; }
+  .stack .rowActions { justify-content: flex-start; flex-wrap: wrap; margin-top: 8px; white-space: normal; }
+}
+
+/* A table box is the anchor for anything positioned inside it: its screen-reader-only labels (absolute) otherwise
+   escape the scroll box and widen the whole page on a phone. */
+.page [role="region"] { position: relative; }

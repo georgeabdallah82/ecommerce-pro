@@ -240,7 +240,7 @@ function BillDialog({ names, currency, onClose, onDone }: { names: string[]; cur
             <div key={i} className={s.line}>
               <input className={ui.input} aria-label={`Line ${i + 1} description`} placeholder="Description" value={l.description} maxLength={200} onChange={e => setLines(lines.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} />
               <input className={ui.input} aria-label={`Line ${i + 1} quantity`} inputMode="numeric" value={l.quantity} onChange={e => setLines(lines.map((x, j) => j === i ? { ...x, quantity: e.target.value.replace(/[^0-9]/g, '').slice(0, 7) } : x))} />
-              <input className={ui.input} aria-label={`Line ${i + 1} price each`} placeholder="Price each" inputMode="decimal" value={l.unitCost} onChange={e => setLines(lines.map((x, j) => j === i ? { ...x, unitCost: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 14) } : x))} />
+              <input className={ui.input} aria-label={`Line ${i + 1} price each`} placeholder="Price" inputMode="decimal" value={l.unitCost} onChange={e => setLines(lines.map((x, j) => j === i ? { ...x, unitCost: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 14) } : x))} />
               <button type="button" className={ui.iconBtn} aria-label={`Remove line ${i + 1}`} disabled={lines.length === 1} onClick={() => setLines(lines.filter((_, j) => j !== i))}><Trash2 size={15} aria-hidden="true" /></button>
             </div>
           ))}
