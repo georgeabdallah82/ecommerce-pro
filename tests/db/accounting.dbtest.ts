@@ -49,7 +49,11 @@ describe('posting from the shop\'s records', () => {
     assert.deepEqual(await posted(`order:${o.id}:cogs`), { cogs: 800, stock: -800 })
     const e = await db.journalEntry.findFirst({ where: { documentKey: `order:${o.id}:sale` } })
     assert.equal(e.date.toISOString().slice(0, 10), '2026-12-03')
-    assert.equal((await sync.syncBooks({ full: true })).entries, 0)
+    // Other test files run at the same time and add their own records, so count this order's entries, not the run's.
+    const mine = () => db.journalEntry.count({ where: { documentKey: { startsWith: `order:${o.id}:` } } })
+    const before = await mine()
+    await sync.syncBooks({ full: true })
+    assert.equal(await mine(), before, 'a second run posts nothing more for this order')
     const tb = await trialBalance()
     assert.equal(tb.d, tb.c)
   })

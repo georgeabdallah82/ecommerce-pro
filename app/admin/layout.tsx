@@ -26,6 +26,7 @@ const groups: AdminSidebarGroup[] = [
     { href: '/admin/notices', label: 'Team notices', permission: 'notices.manage', icon: 'notices' },
     // Every staff member (no permission needed): app/admin/team-chat.
     { href: '/admin/team-chat', label: 'Team chat', permission: 'staff', icon: 'teamChat' },
+    { href: '/admin/staff-time', label: 'Staff time', permission: 'staff', icon: 'staffTime' },
   ]},
   { id: 'orders', label: 'Orders', moreLabel: 'Advanced', items: [
     { href: '/admin/orders', label: 'Orders', permission: 'orders.view', icon: 'orders' },
@@ -52,6 +53,7 @@ const groups: AdminSidebarGroup[] = [
   { id: 'finance', label: 'Finance', items: [
     { href: '/admin/payables', label: 'Supplier bills', permission: 'payables.view', icon: 'payables', alsoActive: ['/admin/payables/statement'] },
     { href: '/admin/books', label: 'Books', permission: 'accounting.view', icon: 'books' },
+    { href: '/admin/approvals', label: 'Approvals', permission: 'staff', icon: 'approvals' },
     { href: '/admin/stock-value', label: 'Stock value', permission: 'reports.view', icon: 'stockValue' },
   ]},
   { id: 'customers', label: 'Customers', items: [

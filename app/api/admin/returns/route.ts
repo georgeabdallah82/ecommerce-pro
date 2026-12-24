@@ -1,3 +1,4 @@
+import { approvalGate } from '@/lib/approvals'
 import { routeError } from '@/lib/api-error'
 import { POS_CHANNEL } from '@/lib/pos-math'
 import { db } from '@/lib/prisma'
@@ -123,6 +124,8 @@ export async function POST(req: Request) {
         include: { items: true },
       })
 
+      // Above the owner's refund limit this needs a manager's approval first (lib/approvals.ts).
+      if (requestedRefund > 0) await approvalGate(tx, actor, { kind: 'refund', entityId: order.id, amount: requestedRefund, summary: `Refund ${(requestedRefund / 100).toFixed(2)} ${order.currency} on order ${order.orderNumber} (return)` })
       const refund = requestedRefund > 0 ? await tx.paymentTransaction.create({ data: { orderId: order.id, provider: refundProvider, externalId: refundExternalId, status: refundStatus!, amount: requestedRefund, currency: order.currency, rawJson: JSON.stringify({ returnId: returnRequest.id, reason: String(body.reason || '').slice(0, 1000) || null, actorId: actor.id }) } }) : null
       if (refund && refundProvider === 'wallet') await creditWalletRefund(tx, { userId: order.userId, refundId: refund.id, amount: requestedRefund, currency: order.currency })
       const newRefundedTotal = refunded + (requestedRefund > 0 && refundStatus === 'refunded' ? requestedRefund : 0)

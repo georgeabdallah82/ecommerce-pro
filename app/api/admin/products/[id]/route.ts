@@ -1,3 +1,4 @@
+import { approvalGate } from '@/lib/approvals'
 import { setShelfQuantity } from '@/lib/inventory'
 import { routeError } from '@/lib/api-error'
 import { cleanRefillDays } from '@/lib/refill-reminders'
@@ -75,6 +76,8 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
     if(conflict)return json({error:conflict},{status:409})
 
     const product=await db.$transaction(async tx=>{
+      // A big price cut needs a manager's approval first (lib/approvals.ts; the database checks it too).
+      if(typeof data.basePrice==='number'&&data.basePrice<existing.basePrice)await approvalGate(tx,actor,{kind:'price_cut',entityId:id,amount:data.basePrice,oldPrice:existing.basePrice,summary:`Lower the price of ${existing.name} from ${(existing.basePrice/100).toFixed(2)} to ${(data.basePrice/100).toFixed(2)}`})
       const p=await tx.product.update({where:{id},data})
       if(Array.isArray(b.images)){const images=b.images.slice(0,20);const keptIds=images.filter((x:any)=>x.id).map((x:any)=>String(x.id));if(keptIds.length)await tx.productImage.deleteMany({where:{productId:id,id:{notIn:keptIds}}});else await tx.productImage.deleteMany({where:{productId:id}});const existingImageById=new Map(existing.images.map(img=>[img.id,img]));for(let i=0;i<images.length;i++){const x=images[i];const url=String(x.url||'').trim();if(!url)continue;if(x.id){const alt=x.alt?String(x.alt):null;const cur=existingImageById.get(String(x.id));if(cur&&cur.url===url&&cur.alt===alt&&cur.sortOrder===i)continue;await tx.productImage.update({where:{id:String(x.id)},data:{url,alt,sortOrder:i}})}else await tx.productImage.create({data:{productId:id,url,alt:x.alt?String(x.alt):null,sortOrder:i}})}}
       if(Array.isArray(b.tags)){const tags:string[]=Array.from(new Set<string>(b.tags.map((t:unknown)=>String(t).trim()).filter((t:string)=>t.length>0)));const before=(existing.tags||[]).map(t=>t.value);

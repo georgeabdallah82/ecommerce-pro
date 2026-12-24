@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { db } from '@/lib/prisma'
 import { userError } from '@/lib/user-error'
+import { approvalGate } from '@/lib/approvals'
 import { getStoreCurrency } from '@/lib/store-currency'
 import { supplierKey as keyOf } from '@/lib/suppliers'
 import { AUTO_BILL_KEY, MAX_AMOUNT, PAYMENT_METHODS, TERMS_KEY, allocate, billLinesFromReceipt, dueDateFor, readTerms, termsFor, utcDay, type BillRow, type PaymentRow, type ReceiptLine } from '@/lib/payables'
@@ -170,6 +171,8 @@ export async function recordPayment(actor: Actor, input: PaymentInput) {
     if (amount > owed && input.payAhead !== true) {
       throw userError(owed > 0 ? `That is more than the ${(owed / 100).toFixed(2)} ${currency} owed. Tick "Paying ahead" to record it anyway.` : `Nothing is owed to ${who.name} in ${currency}. Tick "Paying ahead" to record a deposit.`, 409, 'MORE_THAN_OWED')
     }
+    // Above the owner's limit this needs a manager's approval first (lib/approvals.ts; the database checks it too).
+    await approvalGate(tx, actor, { kind: 'supplier_payment', entityId: who.key, amount, summary: `Pay ${(amount / 100).toFixed(2)} ${currency} to ${who.name}` })
     const number = await nextNumber(tx, 'supplierPayment', 'PAY')
     const payment = await tx.supplierPayment.create({
       data: { number, supplierName: who.name, supplierKey: who.key, billId, amount, currency, method, paidOn, reference: optional(input.reference, 60), notes: optional(input.notes, 500), createdById: actor.id, clientRef },

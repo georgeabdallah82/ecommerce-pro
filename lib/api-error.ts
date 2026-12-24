@@ -15,6 +15,9 @@ export function routeError(e: unknown, fallback: string, status = 400, headers?:
   const init = (s: number): ResponseInit => (headers ? { status: s, headers } : { status: s })
   if (e instanceof Error && (e.message === 'UNAUTHORIZED' || e.message === 'FORBIDDEN')) return json({ error: e.message }, init(status))
   if (e instanceof UserError) return json({ error: e.message, ...(e.code ? { code: e.code } : {}) }, init(e.status ?? status))
+  // The database refused a write above an approval rule (lib/approvals.ts) on a path that did not file the request.
+  const needs = e instanceof Error ? /Needs approval: ([^\n"]{1,120})/.exec(e.message) : null
+  if (needs) return json({ error: `This needs a manager's approval first (${needs[1]}).`, code: 'APPROVAL_REQUIRED' }, init(409))
   // A write that must run as one transaction could not run, so none of it was kept (lib/prisma.ts): ask for a retry.
   if (e instanceof Error && e.name === 'TransactionUnavailableError') return json({ error: e.message }, init(503))
   if (e instanceof SyntaxError) return json({ error: 'The request was not valid. Please try again.' }, init(400))

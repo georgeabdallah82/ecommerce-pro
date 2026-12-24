@@ -1,3 +1,4 @@
+import { approvalGate } from '@/lib/approvals'
 import { hasPermission } from '@/lib/permissions'
 import { db } from '@/lib/prisma'
 import { requirePermission, assertRecentSignIn } from '@/lib/auth'
@@ -128,6 +129,8 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
         if (paymentAdjustment.amount > refundable) throw userError('Order total after this edit would be less than the amount already refunded')
         const { refundProvider, refundExternalId } = pickRefundSource(refundableOrder)
         const refundStatus = refundProvider === 'manual' || refundProvider === 'wallet' ? 'refunded' : 'refund_pending'
+        // Above the owner's refund limit this needs a manager's approval first (lib/approvals.ts).
+        if (paymentAdjustment.amount > 0) await approvalGate(tx, actor, { kind: 'refund', entityId: current.id, amount: paymentAdjustment.amount, summary: `Refund ${(paymentAdjustment.amount / 100).toFixed(2)} ${current.currency} on order ${current.orderNumber} (order edit)` })
         const refund = await tx.paymentTransaction.create({ data: { orderId: current.id, provider: refundProvider, externalId: refundExternalId, status: refundStatus, amount: paymentAdjustment.amount, currency: current.currency, rawJson: JSON.stringify({ orderEditId: id, reason: 'Order edit reduced total', actorId: actor.id }) } })
         if (refundStatus === 'refunded') {
           if (refundProvider === 'wallet') await creditWalletRefund(tx, { userId: current.userId, refundId: refund.id, amount: paymentAdjustment.amount, currency: current.currency })

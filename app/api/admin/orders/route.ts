@@ -1,3 +1,4 @@
+import { approvalGate } from '@/lib/approvals'
 import { routeError } from '@/lib/api-error'
 import { db } from '@/lib/prisma'
 import { requirePermission, assertRecentSignIn } from '@/lib/auth'
@@ -189,6 +190,8 @@ export async function PATCH(req: Request) {
           const refundable = cancelRefundable
           const { refundProvider, refundExternalId } = pickRefundSource(refundableOrder)
           const refundStatus = refundProvider === 'manual' || refundProvider === 'wallet' ? 'refunded' : 'refund_pending'
+          // Above the owner's refund limit this needs a manager's approval first (lib/approvals.ts).
+          if (refundable > 0) await approvalGate(tx, actor, { kind: 'refund', entityId: order.id, amount: refundable, summary: `Refund ${(refundable / 100).toFixed(2)} ${order.currency} on order ${order.orderNumber} (order cancelled)` })
           const refund = await tx.paymentTransaction.create({ data: { orderId: order.id, provider: refundProvider, externalId: refundExternalId, status: refundStatus, amount: refundable, currency: order.currency, rawJson: JSON.stringify({ reason: 'Order cancelled by staff', actorId: actor.id }) } })
           if (refundStatus === 'refunded') {
             cancelRefundAmount = refundable

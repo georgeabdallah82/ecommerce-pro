@@ -21,6 +21,8 @@ export const PERMISSION_SECTIONS: PermissionSection[] = [
     { key: 'inventory', label: 'Inventory', view: 'inventory.view', manage: 'inventory.manage' },
     { key: 'transfers', label: 'Stock transfers', view: 'transfers.view', manage: 'transfers.manage' },
     { key: 'purchaseOrders', label: 'Purchase orders', view: 'purchaseOrders.view', manage: 'purchaseOrders.manage' },
+    { key: 'approvals', label: 'Approve requests', hint: 'Approve or turn down refunds, supplier payments, purchase orders and price cuts above the owner\'s limits', manage: 'approvals.decide' },
+    { key: 'staffTime', label: 'Staff hours & commission', hint: 'See and correct everyone\'s hours, set commission rates (everyone clocks themselves in and out)', manage: 'staffTime.manage' },
     { key: 'accounting', label: 'The books (accounting)', hint: 'Profit and loss, balance sheet, journal; changing covers manual entries and closing months', view: 'accounting.view', manage: 'accounting.manage' },
     { key: 'payables', label: 'Supplier bills & payments', hint: 'See what is owed to suppliers; changing covers entering bills, recording payments and voiding them', view: 'payables.view', manage: 'payables.manage' },
     { key: 'metafields', label: 'Custom product fields', view: 'metafields.view', manage: 'metafields.manage' },

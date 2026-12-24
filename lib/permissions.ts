@@ -10,6 +10,8 @@ export type Permission =
   | 'payables.view' | 'payables.manage'
   // The books (lib/accounting-sync.ts): see them; post manual entries and close months; reopen a closed month.
   | 'accounting.view' | 'accounting.manage' | 'accounting.reopen'
+  // Approvals (lib/approvals.ts): decide requests; set the rules (owner only). Staff time: everyone's hours and commission.
+  | 'approvals.decide' | 'approvals.rules' | 'staffTime.manage'
   | 'orders.view' | 'orders.manage' | 'orders.refund'
   | 'draftOrders.view' | 'draftOrders.manage'
   | 'fulfillments.view' | 'fulfillments.manage'
@@ -53,6 +55,7 @@ export const ALL_PERMISSIONS: Permission[] = [
   'purchaseOrders.view', 'purchaseOrders.manage',
   'payables.view', 'payables.manage',
   'accounting.view', 'accounting.manage', 'accounting.reopen',
+  'approvals.decide', 'approvals.rules', 'staffTime.manage',
   'orders.view', 'orders.manage', 'orders.refund',
   'draftOrders.view', 'draftOrders.manage',
   'fulfillments.view', 'fulfillments.manage',
@@ -93,7 +96,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   // so a compromised or careless ADMIN account can't escalate its own privileges.
   // The LBP rate is the owner's (pos.rates): a custom role can be given it.
   // Reopening a closed month of the books is the owner's alone.
-  ADMIN: ALL_PERMISSIONS.filter(p => !['settings.manage', 'users.manage', 'pos.rates', 'accounting.reopen'].includes(p)),
+  ADMIN: ALL_PERMISSIONS.filter(p => !['settings.manage', 'users.manage', 'pos.rates', 'accounting.reopen', 'approvals.rules'].includes(p)),
   MANAGER: ALL_PERMISSIONS.filter(p => ![
     'settings.manage', 'users.view', 'users.manage', 'activity.view',
     'media.manage', 'content.manage', 'themes.manage', 'navigation.manage',
@@ -101,7 +104,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     // Paying suppliers is the owner's or an admin's; a manager sees what is owed.
     'payables.manage',
     // A manager reads the books; entries and month close are the owner's or an admin's.
-    'accounting.manage', 'accounting.reopen'
+    'accounting.manage', 'accounting.reopen', 'approvals.rules'
   ].includes(p)),
   SUPPORT: [
     'dashboard.view',
@@ -147,4 +150,4 @@ export function hasPermission(subject: PermissionSubject, permission: Permission
 
 // Custom roles can't hand out staff management: only the owner adds, edits or removes staff,
 // so nobody can grant themselves (or a friend) more access than they were given.
-export const OWNER_ONLY_PERMISSIONS: Permission[] = ['users.manage', 'accounting.reopen']
+export const OWNER_ONLY_PERMISSIONS: Permission[] = ['users.manage', 'accounting.reopen', 'approvals.rules']

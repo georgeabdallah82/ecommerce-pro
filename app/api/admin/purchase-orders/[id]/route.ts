@@ -7,6 +7,7 @@ import { userError } from '@/lib/user-error'
 import { routeError } from '@/lib/api-error'
 import { billForReceipt } from '@/lib/payables-server'
 import { applyAverageCost } from '@/lib/stock-cost'
+import { approvalGate } from '@/lib/approvals'
 import type { ReceiptLine } from '@/lib/payables'
 
 const PO_RECEIVE_CONFLICT_MESSAGE = 'This purchase order was just updated — please retry.'
@@ -50,6 +51,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
     const arrived: ReceiptLine[] = []
     const updated = await db.$transaction(async tx => {
+      // Confirming a large purchase order needs a manager's approval first (lib/approvals.ts; the database checks it too).
+      if (po.status === 'DRAFT' && !['DRAFT', 'CANCELLED'].includes(nextStatus)) await approvalGate(tx, actor, { kind: 'purchase_order', entityId: po.id, amount: po.totalCost, summary: `Confirm purchase order ${po.number} for ${(po.totalCost / 100).toFixed(2)} ${po.currency}${po.supplierName ? ` from ${po.supplierName}` : ''}` })
       if (receivedItems.length) {
         for (const received of receivedItems) {
           const item = po.items.find(i => i.id === received.id)

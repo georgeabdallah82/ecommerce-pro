@@ -1,3 +1,4 @@
+import { approvalGate } from '@/lib/approvals'
 import { db } from '@/lib/prisma'
 import { requirePermission, assertRecentSignIn } from '@/lib/auth'
 import { getPaymentProvider } from '@/lib/payments'
@@ -64,6 +65,8 @@ export async function POST(req: Request) {
       const provider = order.paymentMethod === 'WALLET' ? 'wallet' : (original?.provider || 'manual')
       if (provider !== 'manual' && provider !== 'wallet' && !original?.externalId) throw userError('Paid gateway transaction is missing its external reference')
 
+      // Above the owner's refund limit this needs a manager's approval first (lib/approvals.ts).
+      if (requestedAmount > 0) await approvalGate(tx, actor, { kind: 'refund', entityId: order.id, amount: requestedAmount, summary: `Refund ${(requestedAmount / 100).toFixed(2)} ${order.currency} on order ${order.orderNumber} (refund)` })
       const transaction = await tx.paymentTransaction.create({
         data: {
           orderId: order.id,

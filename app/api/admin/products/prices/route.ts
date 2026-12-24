@@ -1,3 +1,4 @@
+import { approvalGateMany, nameApproval } from '@/lib/approvals'
 import { requirePermission } from '@/lib/auth'
 import { audit } from '@/lib/audit'
 import { routeError } from '@/lib/api-error'
@@ -99,9 +100,17 @@ export async function POST(req: Request) {
     if (rows.some(r => r.problem)) return json({ error: 'Some new prices would be zero or less. Change the amount first.' }, { status: 400, headers: noStore })
     const changed = rows.filter(r => r.newPrice !== r.price || r.newCompareAt !== r.compareAt)
     if (!changed.length) return json({ error: 'No price changes with these choices' }, { status: 400, headers: noStore })
-    await db.$transaction(changed.map(r => r.kind === 'product'
-      ? db.product.update({ where: { id: r.id }, data: { basePrice: r.newPrice, compareAtPrice: r.newCompareAt } })
-      : db.productVariant.update({ where: { id: r.id }, data: { price: r.newPrice, compareAtPrice: r.newCompareAt } })))
+    // Big price cuts need a manager's approval first (lib/approvals.ts): all of them are sent at once, and once approved
+    // each is named just before its own write (the database checks it too).
+    await db.$transaction(async tx => {
+      const approvals = await approvalGateMany(tx, actor, changed.filter(r => r.kind === 'product' && r.newPrice < r.price).map(r => ({ kind: 'price_cut' as const, entityId: r.id, amount: r.newPrice, oldPrice: r.price, summary: `Lower the price of ${r.name} from ${(r.price / 100).toFixed(2)} to ${(r.newPrice / 100).toFixed(2)}` })))
+      for (const r of changed) {
+        if (r.kind === 'product') {
+          await nameApproval(tx, approvals.get(r.id))
+          await tx.product.update({ where: { id: r.id }, data: { basePrice: r.newPrice, compareAtPrice: r.newCompareAt } })
+        } else await tx.productVariant.update({ where: { id: r.id }, data: { price: r.newPrice, compareAtPrice: r.newCompareAt } })
+      }
+    }, { timeout: 60_000 })
     const currency = await getStoreCurrency()
     const summary = `${describeChange(change, cents => money(cents, currency))}: ${changed.length} price${changed.length === 1 ? '' : 's'}`
     const undo: PriceUndo = { at: new Date().toISOString(), by: actor.name || actor.email, summary, items: changed.map(r => ({ kind: r.kind, id: r.id, price: r.price, compareAt: r.compareAt, newPrice: r.newPrice, newCompareAt: r.newCompareAt })) }

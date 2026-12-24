@@ -1,0 +1,47 @@
+// Approvals and staff time (docs/erp-approvals-staff-time-2026-12.md).
+//
+// Approvals: an ApprovalRule says which actions need a second person above a threshold (off until the owner sets one).
+// The database enforces it (triggers on PaymentTransaction, SupplierPayment, PurchaseOrder and Product): such a write
+// goes through only with an APPROVED, unused, unexpired ApprovalRequest for that record and amount, named in the
+// transaction (app.approval_id). The request is then marked USED. Nobody decides their own request.
+model ApprovalRule {
+  // 'refund' | 'supplier_payment' | 'purchase_order' (cents), 'price_cut' (percent)
+  kind      String   @id
+  threshold Int
+  enabled   Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+model ApprovalRequest {
+  id            String    @id @default(cuid())
+  kind          String
+  // The order, supplier key, purchase order or product it is for.
+  entityId      String
+  // Cents (a price: the new price in cents).
+  amount        Int
+  summary       String
+  // PENDING, APPROVED, REJECTED, CANCELLED, USED
+  status        String    @default("PENDING")
+  requestedById String
+  decidedById   String?
+  decidedAt     DateTime?
+  decisionNote  String?
+  usedAt        DateTime?
+  createdAt     DateTime  @default(now())
+  @@index([status, createdAt])
+  @@index([kind, entityId, status])
+}
+
+// Staff time: one row per stint at work. At most one open (no clockOut) per person (a unique index).
+model TimeEntry {
+  id          String    @id @default(cuid())
+  userId      String
+  clockIn     DateTime
+  clockOut    DateTime?
+  note        String?
+  // Set when a manager corrected the times.
+  editedById  String?
+  editedAt    DateTime?
+  createdAt   DateTime  @default(now())
+  @@index([userId, clockIn])
+}

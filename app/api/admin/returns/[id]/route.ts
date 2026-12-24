@@ -1,3 +1,4 @@
+import { approvalGate } from '@/lib/approvals'
 import { db } from '@/lib/prisma'
 import { POS_CHANNEL } from '@/lib/pos-math'
 import { requirePermission, assertRecentSignIn } from '@/lib/auth'
@@ -131,6 +132,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         const refundStatus = requestedRefund > 0 ? (refundProvider === 'manual' || refundProvider === 'wallet' ? 'refunded' : 'refund_pending') : null
         const returnRequest = await tx.returnRequest.update({ where: { id }, data: { status: 'RECEIVED', restock, refundAmount: requestedRefund, receivedAt: new Date() }, include: { items: true } })
 
+        // Above the owner's refund limit this needs a manager's approval first (lib/approvals.ts).
+        if (requestedRefund > 0) await approvalGate(tx, actor, { kind: 'refund', entityId: order.id, amount: requestedRefund, summary: `Refund ${(requestedRefund / 100).toFixed(2)} ${order.currency} on order ${order.orderNumber} (return)` })
         const refund = requestedRefund > 0 ? await tx.paymentTransaction.create({ data: { orderId: order.id, provider: refundProvider, externalId: refundExternalId, status: refundStatus!, amount: requestedRefund, currency: order.currency, rawJson: JSON.stringify({ returnId: returnRequest.id, actorId: actor.id }) } }) : null
         if (refund && refundProvider === 'wallet') await creditWalletRefund(tx, { userId: order.userId, refundId: refund.id, amount: requestedRefund, currency: order.currency })
         const newRefundedTotal = refunded + (requestedRefund > 0 && refundStatus === 'refunded' ? requestedRefund : 0)
