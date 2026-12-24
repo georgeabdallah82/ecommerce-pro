@@ -5,8 +5,9 @@
 // /unsubscribe, /api/refill/stop: stopping reminder emails must keep working while the store is closed.
 // /driver: a driver's private delivery list (lib/drivers.ts) -- orders taken on WhatsApp still go
 // out while the store is closed.
+// /bill: a customer's private invoice link (lib/invoice-access.ts) -- staff send invoices while the store is closed.
 // /pos: the shop's till and its sign-in, staff only (the till itself sends anyone else to sign in).
-const MAINTENANCE_BYPASS_PREFIXES = ['/admin', '/maintenance', '/_next', '/unsubscribe', '/driver/', '/pos/']
+const MAINTENANCE_BYPASS_PREFIXES = ['/admin', '/maintenance', '/_next', '/unsubscribe', '/driver/', '/pos/', '/bill/']
 const MAINTENANCE_API_BYPASS_PREFIXES = ['/api/admin', '/api/mobile', '/api/auth', '/api/internal', '/api/payments', '/api/health', '/api/newsletter', '/api/unsubscribe', '/api/refill/stop', '/api/driver/']
 const MAINTENANCE_BYPASS_EXACT = new Set(['/favicon.ico', '/robots.txt', '/sitemap.xml', '/pos'])
 

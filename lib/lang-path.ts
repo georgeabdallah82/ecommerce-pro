@@ -34,7 +34,7 @@ export function localePath(path: string, lang: Lang): string {
 
 // Store pages that are worth an Arabic address for search engines (not the cart, checkout, account pages).
 export function hasLangAlternates(path: string) {
-  return !/^\/(admin|api|account|cart|checkout|order|orders|invoice|pay-invoice|driver|track|unsubscribe|review|refill|wishlist|maintenance|theme-editor-preview)(\/|$)/.test(path)
+  return !/^\/(admin|api|account|cart|checkout|order|orders|invoice|pay-invoice|bill|driver|track|unsubscribe|review|refill|wishlist|maintenance|theme-editor-preview)(\/|$)/.test(path)
 }
 
 // <link rel="canonical"> and <link rel="alternate" hreflang> for a store page, when the Arabic store is on.

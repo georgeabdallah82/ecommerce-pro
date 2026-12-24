@@ -8,6 +8,7 @@ import { isFileProbe } from '@/lib/probe-paths'
 import { isSessionRevoked } from '@/lib/session-revocation'
 import { staffSessionEnded } from '@/lib/session-limits'
 import { contentSecurityPolicy } from '@/lib/csp'
+import { INVOICE_LINK_PREFIX, INVOICE_PAGE_HEADERS } from '@/lib/invoice-page-headers'
 import { httpsRedirectTarget, wwwRedirectTarget } from '@/lib/www-redirect'
 import { CAMERA_PATHS, applySecurityHeaders } from '@/lib/security-headers'
 import { isBlockedDuringMaintenance, skipsMaintenanceCheck } from '@/lib/maintenance-paths'
@@ -251,6 +252,11 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const response = applySecurityHeaders(rememberArabic(arabicPath ? NextResponse.rewrite(pageUrl(), forward) : NextResponse.next(forward)), { framedBySameSite: isThemePreview, camera: CAMERA_PATHS.has(pathname) })
   response.headers.set('Content-Security-Policy', csp)
   noIndexOnAdminHost(response)
+  // A customer's private invoice page runs nothing and must not pass its link (the code is in it) on as a referrer.
+  if (pathname.startsWith(INVOICE_LINK_PREFIX)) {
+    response.headers.set('Content-Security-Policy', INVOICE_PAGE_HEADERS['Content-Security-Policy'])
+    response.headers.set('Referrer-Policy', INVOICE_PAGE_HEADERS['Referrer-Policy'])
+  }
 
   // The Android admin app signs its requests with a bearer token instead of the cookie (lib/mobile-auth.ts):
   // its answers are private too. No browser sends that header by itself, so it needs no same-origin check.

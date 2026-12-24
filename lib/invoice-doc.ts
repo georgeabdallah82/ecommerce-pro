@@ -37,7 +37,8 @@ export async function invoiceDocument(id: unknown) {
 }
 export type InvoiceDoc = Awaited<ReturnType<typeof invoiceDocument>>
 
-export function invoiceHtml(d: InvoiceDoc) {
+// link: the customer's private copy (lib/invoice-access.ts), shown in the email; the printed page has none.
+export function invoiceHtml(d: InvoiceDoc, link?: string) {
   const m = (c: number) => esc(money(c, d.currency))
   const status = d.voided ? `VOID: ${d.voidReason ?? ''}` : d.due === 0 ? 'PAID' : d.paid > 0 ? 'PART PAID' : ''
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(`Invoice ${d.number}`)}</title>
@@ -65,6 +66,7 @@ export function invoiceHtml(d: InvoiceDoc) {
   table.totals tr.due td { border-top: 2px solid #121212; font-size: 16px; font-weight: 800; }
   .notes { margin-top: 28px; white-space: pre-wrap; }
   .foot { margin-top: 36px; font-size: 12px; color: #555; border-top: 1px solid #e5e5e5; padding-top: 10px; }
+  @media (max-width: 560px) { body { padding: 16px; } h1, .meta { text-align: left; } .meta td { padding: 1px 14px 1px 0; } }
   @media print { body { padding: 0; } }
 </style></head><body><div class="page">
 <div class="top">
@@ -77,12 +79,12 @@ ${d.lines.map(l => `<tr><td>${esc(l.description)}</td><td class="num">${l.quanti
 </tbody></table>
 <table class="totals"><tr><td>Total</td><td class="num">${m(d.total)}</td></tr>${d.paid ? `<tr><td>Paid</td><td class="num">&minus;${m(d.paid)}</td></tr>` : ''}<tr class="due"><td>${d.voided ? 'Nothing due' : 'Due'}</td><td class="num">${m(d.due)}</td></tr></table>
 ${d.notes ? `<div class="notes">${esc(d.notes)}</div>` : ''}
-<div class="foot">${d.due > 0 ? `Please pay ${m(d.due)} by ${esc(nice(d.dueOn))}, quoting ${esc(d.number)}. ` : ''}Thank you for your business.</div>
+<div class="foot">${d.due > 0 ? `Please pay ${m(d.due)} by ${esc(nice(d.dueOn))}, quoting ${esc(d.number)}. ` : ''}Thank you for your business.${link ? `<br><a href="${esc(link)}">View this invoice online</a>` : ''}</div>
 </div></body></html>`
 }
 
-// The WhatsApp message to send with it (from the staff member's phone; they attach the PDF).
-export function invoiceWhatsapp(d: InvoiceDoc) {
-  const text = [`Hello ${d.customer.name.split(/\s+/)[0]},`, `Invoice ${d.number} from ${d.shop.name}: ${money(d.total, d.currency)}${d.paid ? `, ${money(d.paid, d.currency)} paid` : ''}.`, d.due > 0 ? `${money(d.due, d.currency)} is due by ${nice(d.dueOn)}.` : 'Nothing is due. Thank you!'].join('\n')
+// The WhatsApp message to send with it (from the staff member's phone), with the customer's private link when given.
+export function invoiceWhatsapp(d: InvoiceDoc, link?: string) {
+  const text = [`Hello ${d.customer.name.split(/\s+/)[0]},`, `Invoice ${d.number} from ${d.shop.name}: ${money(d.total, d.currency)}${d.paid ? `, ${money(d.paid, d.currency)} paid` : ''}.`, d.due > 0 ? `${money(d.due, d.currency)} is due by ${nice(d.dueOn)}.` : 'Nothing is due. Thank you!', ...(link ? ['', `View it here: ${link}`] : [])].join('\n')
   return whatsappLink(d.customer.phone, text, d.shop.country)
 }
