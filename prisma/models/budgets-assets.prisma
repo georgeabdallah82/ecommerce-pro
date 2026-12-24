@@ -1,0 +1,42 @@
+// Budgets and fixed assets (docs/erp-budgets-assets-2026-12.md).
+// - BudgetLine: what the shop plans to earn or spend on an income or expense account in one month of a year, read
+//   against what the books show.
+// - FixedAsset: equipment the shop owns and uses for years (fridges, shelving, the POS hardware, a delivery bike). Its
+//   cost is spread over its useful life (straight line, month by month), and the books follow: bought, depreciated
+//   every month, sold or scrapped. Nothing is deleted: a wrong one is voided, and the books reverse it.
+// The database keeps the rules (migration erp_budgets_assets).
+model BudgetLine {
+  id          String   @id @default(cuid())
+  year        Int
+  month       Int
+  accountId   String
+  amount      Int
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@unique([year, accountId, month])
+  @@index([year])
+}
+
+model FixedAsset {
+  id                String    @id @default(cuid())
+  number            String    @unique
+  name              String
+  category          String?
+  purchasedOn       DateTime  @db.Date
+  cost              Int
+  salvageValue      Int       @default(0)
+  usefulLifeMonths  Int
+  // Where the money came from: bank, cash, payable (owed to the supplier), equity (the owner's, or owned before the
+  // books), supplier_costs (already entered as a supplier bill: moved from that expense to the asset).
+  paidFrom          String
+  notes             String?
+  createdById       String?
+  createdAt         DateTime  @default(now())
+  disposedOn        DateTime? @db.Date
+  disposalProceeds  Int?
+  // Where the sale money went: bank or cash.
+  disposalTo        String?
+  voidedAt          DateTime?
+  voidReason        String?
+}

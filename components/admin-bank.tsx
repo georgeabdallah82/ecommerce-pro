@@ -315,7 +315,7 @@ function MatchDialog({ line, currency, onClose, onDone }: { line: Line; currency
             ))}
           </fieldset>
         )}
-        <div className={ui.summaryLineTotal}><span>Chosen</span><strong className={over ? s.late : undefined}>{signed(total, currency)} of {signed(line.left, currency)}</strong></div>
+        <div className={`${ui.summaryLine} ${ui.summaryLineTotal}`}><span>Chosen</span><strong className={over ? s.late : undefined}>{signed(total, currency)} of {signed(line.left, currency)}</strong></div>
         <DialogError error={error} />
         <Buttons busy={busy} onClose={onClose} label="Match" disabled={!chosen.length || over} />
       </form>

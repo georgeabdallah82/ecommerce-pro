@@ -179,7 +179,7 @@ export function InvoiceDialog({ preset, currency, onClose, onDone }: { preset: {
           <button type="button" className={ui.textLink} onClick={() => setLines([...lines, { description: '', quantity: '1', unitPrice: '' }])} disabled={lines.length >= 200}><Plus size={14} aria-hidden="true" /> Add a line</button>
         </fieldset>
         <label className={ui.fieldLabel}>Note on the invoice <span className={ui.muted}>(optional)</span><textarea className={ui.textarea} value={form.notes} maxLength={500} onChange={e => setForm({ ...form, notes: e.target.value })} /></label>
-        <div className={ui.summaryLineTotal}><span>Total</span><strong>{money(total, currency)}</strong></div>
+        <div className={`${ui.summaryLine} ${ui.summaryLineTotal}`}><span>Total</span><strong>{money(total, currency)}</strong></div>
         <DialogError error={error} />
         <div className={s.dialogActions}><button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={onClose} disabled={busy}>Cancel</button><button className={ui.btn} disabled={busy}>{busy ? 'Saving…' : 'Save invoice'}</button></div>
       </form>

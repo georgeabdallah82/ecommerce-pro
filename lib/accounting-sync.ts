@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client'
 import { db } from '@/lib/prisma'
+import { assetPostings } from '@/lib/fixed-assets'
 import { getStoreCurrency } from '@/lib/store-currency'
 import { accountPaymentPosting, billPosting, invoicePosting, stockAdjustmentDocuments, writeOffPosting, cashMovementPosting, day, delta, entryDate, expensePostings, isBalanced, orderPostings, shiftClosePosting, supplierPaymentPosting, type OrderFacts, type Posting } from '@/lib/accounting'
 
@@ -136,7 +137,7 @@ export async function syncBooks(opts: { full?: boolean; actorId?: string | null 
   }
 
   // Everything else, in full.
-  const [bills, payments, expenses, moves, shifts, acctPays, invoices, writeOffs, stockMoves] = await Promise.all([
+  const [bills, payments, expenses, moves, shifts, acctPays, invoices, writeOffs, stockMoves, assets] = await Promise.all([
     db.supplierBill.findMany({ where: { currency }, select: { id: true, number: true, supplierName: true, source: true, total: true, issuedOn: true, voidedAt: true } }),
     db.supplierPayment.findMany({ where: { currency }, select: { id: true, number: true, supplierName: true, amount: true, method: true, paidOn: true, voidedAt: true } }),
     db.expense.findMany({ where: { currency }, select: { id: true, name: true, amount: true, monthly: true, startsOn: true, endsOn: true } }),
@@ -147,16 +148,23 @@ export async function syncBooks(opts: { full?: boolean; actorId?: string | null 
     db.customerAccountEntry.findMany({ where: { type: 'WRITE_OFF', currency }, select: { id: true, amount: true, createdAt: true } }),
     // Adjustments stamped with their cost (docs/erp-stock-control-2026-12.md); costs are in the store's currency.
     db.inventoryMovement.findMany({ where: { unitCost: { not: null }, type: { in: ['ADJUSTMENT', 'DAMAGE'] } }, select: { id: true, quantity: true, unitCost: true, referenceId: true, reason: true, createdAt: true } }),
+    // Fixed assets (docs/erp-budgets-assets-2026-12.md): bought, each ended month's depreciation, sold or scrapped.
+    db.fixedAsset.findMany(),
   ])
   const expenseDocs = expenses.flatMap(e => expensePostings(e, today))
   // A deleted expense, or months no longer due (an end date moved earlier), is reversed.
   const wanted = new Set(expenseDocs.map(p => p.documentKey))
   const postedExpenses = await db.journalEntry.findMany({ where: { documentKey: { startsWith: 'expense:' } }, select: { documentKey: true }, distinct: ['documentKey'] })
   const stale = postedExpenses.filter(p => !wanted.has(p.documentKey)).map(p => ({ documentKey: p.documentKey, source: 'expense', date: today, memo: 'Running cost removed', lines: [] }))
+  // An asset whose life was shortened or whose purchase moved later: months it no longer has are reversed.
+  const assetDocs = assets.flatMap(a => assetPostings(a))
+  const wantedAssets = new Set(assetDocs.map(p => p.documentKey))
+  const postedAssets = await db.journalEntry.findMany({ where: { documentKey: { startsWith: 'asset:' } }, select: { documentKey: true }, distinct: ['documentKey'] })
+  const staleAssets = postedAssets.filter(p => !wantedAssets.has(p.documentKey)).map(p => ({ documentKey: p.documentKey, source: 'depreciation', date: today, memo: 'Asset schedule changed', lines: [] }))
   await run([
     ...bills.map(billPosting), ...payments.map(supplierPaymentPosting), ...expenseDocs, ...stale,
     ...moves.map(cashMovementPosting), ...shifts.map(s => shiftClosePosting({ ...s, closedAt: s.closedAt! })), ...acctPays.map(accountPaymentPosting),
-    ...invoices.map(invoicePosting), ...writeOffs.map(writeOffPosting), ...stockAdjustmentDocuments(stockMoves),
+    ...invoices.map(invoicePosting), ...writeOffs.map(writeOffPosting), ...stockAdjustmentDocuments(stockMoves), ...assetDocs, ...staleAssets,
   ])
 
   const ranAt = started.toISOString()

@@ -140,3 +140,10 @@ table th.groupHead { text-transform: none; letter-spacing: normal; font-size: 13
 .countForm { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; padding: 12px; border: 1px solid var(--admin-border, #e5e7eb); border-radius: 10px; }
 .countForm > div { flex: 1 1 200px; min-width: 0; }
 .countForm label { flex: 0 1 180px; }
+
+/* Budgets and fixed assets (components/admin-budgets.tsx, admin-fixed-assets.tsx). */
+.yearPick { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.monthGrid { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.monthGrid legend { margin-bottom: 6px; }
+.scheduleBox { max-height: 50vh; overflow: auto; }
+@media (max-width: 560px) { .monthGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
