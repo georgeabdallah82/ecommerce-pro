@@ -31,7 +31,6 @@ customer gets is what was printed.
 - The link is built on `NEXT_PUBLIC_SITE_URL`, or else on the store's own address (admin.yallahaul.com becomes
   yallahaul.com).
 
-**Anyone with the link can see that one invoice** (the customer's name, phone, email and the lines). There is no
-per-invoice switch to turn a link off. If a link reaches the wrong person, void the invoice and issue a new one: the old
-link then shows a void invoice with nothing due. Changing `AUTH_SECRET` turns every link off at once, and also signs
-everyone out, so that is for emergencies only.
+**Anyone with the link can see that one invoice** (the customer's name, phone, email and the lines). Staff can turn a
+link off, give it a last day, or make a new link so the old one stops working: see
+docs/invoice-online-payment-2026-12.md, which also covers paying by card from the link.

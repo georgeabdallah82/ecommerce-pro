@@ -29,6 +29,7 @@ export async function invoiceDocument(id: unknown) {
     id: invoice.id, number: invoice.number, currency: invoice.currency || currency,
     issuedOn: invoice.issuedOn.toISOString().slice(0, 10), dueOn: invoice.dueOn.toISOString().slice(0, 10), reference: invoice.reference, notes: invoice.notes,
     voided: !!invoice.voidedAt, voidReason: invoice.voidReason,
+    link: { version: invoice.linkVersion, offAt: invoice.linkOffAt?.toISOString() ?? null, expiresOn: invoice.linkExpiresOn?.toISOString().slice(0, 10) ?? null },
     lines: invoice.lines.map(l => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice, total: l.total })),
     total: invoice.total, paid: invoice.voidedAt ? 0 : invoice.total - due, due,
     customer: { id: invoice.userId, name: customer?.name?.trim() || customer?.email || 'Customer', email: customer?.email && !/@phone\.invalid$/i.test(customer.email) ? customer.email : null, phone: customer?.phone ?? null },
@@ -38,7 +39,10 @@ export async function invoiceDocument(id: unknown) {
 export type InvoiceDoc = Awaited<ReturnType<typeof invoiceDocument>>
 
 // link: the customer's private copy (lib/invoice-access.ts), shown in the email; the printed page has none.
-export function invoiceHtml(d: InvoiceDoc, link?: string) {
+// customer: the customer's own copy (app/bill): a bar above the invoice with "Pay by card" when it can be paid online,
+// and how a payment just made went. Neither is printed.
+export type CustomerBar = { payUrl?: string | null; notice?: { kind: 'ok' | 'warn'; text: string } | null }
+export function invoiceHtml(d: InvoiceDoc, link?: string, customer?: CustomerBar) {
   const m = (c: number) => esc(money(c, d.currency))
   const status = d.voided ? `VOID: ${d.voidReason ?? ''}` : d.due === 0 ? 'PAID' : d.paid > 0 ? 'PART PAID' : ''
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(`Invoice ${d.number}`)}</title>
@@ -67,8 +71,14 @@ export function invoiceHtml(d: InvoiceDoc, link?: string) {
   .notes { margin-top: 28px; white-space: pre-wrap; }
   .foot { margin-top: 36px; font-size: 12px; color: #555; border-top: 1px solid #e5e5e5; padding-top: 10px; }
   @media (max-width: 560px) { body { padding: 16px; } h1, .meta { text-align: left; } .meta td { padding: 1px 14px 1px 0; } }
-  @media print { body { padding: 0; } }
+  .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; border: 1px solid #e5e5e5; border-radius: 12px; padding: 14px 16px; margin-bottom: 24px; }
+  .bar.ok { background: #eef7ee; border-color: #b7dfbf; color: #14532d; }
+  .bar.warn { background: #fff7e6; border-color: #f3d28b; color: #6b4300; }
+  .pay { display: inline-block; background: #121212; color: #fff; text-decoration: none; font-weight: 700; padding: 11px 18px; border-radius: 10px; min-height: 44px; line-height: 22px; }
+  .pay:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+  @media print { body { padding: 0; } .bar { display: none; } }
 </style></head><body><div class="page">
+${customer?.notice ? `<div class="bar ${customer.notice.kind}" role="status">${esc(customer.notice.text)}</div>` : ''}${customer?.payUrl ? `<div class="bar"><span>Due: <strong>${m(d.due)}</strong> by ${esc(nice(d.dueOn))}</span><a class="pay" href="${esc(customer.payUrl)}">Pay ${m(d.due)} by card</a></div>` : ''}
 <div class="top">
   <div class="shop">${d.shop.logoUrl ? `<img src="${esc(d.shop.logoUrl)}" alt="${esc(d.shop.name)}">` : ''}<strong>${esc(d.shop.name)}</strong><div class="muted">${[d.shop.address, d.shop.phone && `Tel ${d.shop.phone}`, d.shop.taxId && `VAT / MOF no. ${d.shop.taxId}`].filter(Boolean).map(esc).join('<br>')}</div></div>
   <div class="meta"><h1>INVOICE</h1><table><tr><td class="muted">Number</td><td><strong>${esc(d.number)}</strong></td></tr><tr><td class="muted">Date</td><td>${esc(nice(d.issuedOn))}</td></tr><tr><td class="muted">Due</td><td><strong>${esc(nice(d.dueOn))}</strong></td></tr>${d.reference ? `<tr><td class="muted">Your order</td><td>${esc(d.reference)}</td></tr>` : ''}</table>${status ? `<span class="status${d.voided ? ' void' : ''}">${esc(status)}</span>` : ''}</div>

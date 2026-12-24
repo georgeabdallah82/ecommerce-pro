@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 process.env.AUTH_SECRET ||= 'test-secret-for-invoice-link'
 import { invoiceLink, invoiceViewToken, isValidInvoiceViewToken, storeBaseFor } from '@/lib/invoice-access'
-import { INVOICE_LINK_PREFIX, INVOICE_PAGE_HEADERS } from '@/lib/invoice-page-headers'
+import { INVOICE_LINK_PREFIX, INVOICE_PAGE_HEADERS, isInvoiceCopyPath } from '@/lib/invoice-page-headers'
 import { invoiceHtml, invoiceWhatsapp, type InvoiceDoc } from '@/lib/invoice-doc'
 import { skipsMaintenanceCheck } from '@/lib/maintenance-paths'
 import { isPrivatePage, robotsDisallow } from '@/lib/private-paths'
@@ -76,19 +76,24 @@ describe('the customer copy', () => {
   it('the proxy puts the same CSP and referrer policy on the page in place of the store\'s own', () => {
     const src = readFileSync('proxy.ts', 'utf8')
     assert.equal(INVOICE_LINK_PREFIX, '/bill/')
-    assert.match(src, /pathname\.startsWith\(INVOICE_LINK_PREFIX\)\) \{\s*response\.headers\.set\('Content-Security-Policy', INVOICE_PAGE_HEADERS\['Content-Security-Policy'\]\)\s*response\.headers\.set\('Referrer-Policy', INVOICE_PAGE_HEADERS\['Referrer-Policy'\]\)/)
+    assert.equal(isInvoiceCopyPath('/bill/inv_a/code'), true)
+    assert.equal(isInvoiceCopyPath('/bill/inv_a/code/'), true)
+    assert.equal(isInvoiceCopyPath('/bill/inv_a/code/pay'), false)
+    assert.equal(isInvoiceCopyPath('/billing/inv_a/code'), false)
+    assert.match(src, /isInvoiceCopyPath\(pathname\)\) \{\s*response\.headers\.set\('Content-Security-Policy', INVOICE_PAGE_HEADERS\['Content-Security-Policy'\]\)\s*response\.headers\.set\('Referrer-Policy', INVOICE_PAGE_HEADERS\['Referrer-Policy'\]\)/)
     assert.doesNotMatch(readFileSync('lib/invoice-page-headers.ts', 'utf8'), /import/)
   })
   it('the route checks the code before reading the invoice, and a bad code or missing invoice is the same 404', () => {
     const src = readFileSync('app/bill/[id]/[token]/route.ts', 'utf8')
-    assert.ok(src.indexOf('isValidInvoiceViewToken') < src.indexOf('invoiceDocument(id)'))
+    assert.ok(src.indexOf('invoiceForLink(id, token)') < src.indexOf('invoiceDocument('))
+    assert.match(src, /if \(!found\) return notFound\(\)/)
     assert.match(src, /catch \{ return notFound\(\) \}/)
     assert.doesNotMatch(src, /export async function (POST|PUT|PATCH|DELETE)/)
   })
 })
 
 const doc = (o: Partial<InvoiceDoc> = {}): InvoiceDoc => ({
-  id: 'i1', number: 'INV-00012', currency: 'USD', issuedOn: '2026-12-01', dueOn: '2026-12-31', reference: null, notes: null, voided: false, voidReason: null,
+  id: 'i1', number: 'INV-00012', currency: 'USD', issuedOn: '2026-12-01', dueOn: '2026-12-31', reference: null, notes: null, voided: false, voidReason: null, link: { version: 0, offAt: null, expiresOn: null },
   lines: [{ description: 'Tea boxes', quantity: 1, unitPrice: 6500, total: 6500 }], total: 6500, paid: 0, due: 6500,
   customer: { id: 'u1', name: 'Rana Haddad', email: 'rana@example.com', phone: '03 123 456' },
   shop: { name: 'Yalla Haul', logoUrl: '', address: '', phone: '', taxId: '', country: 'Lebanon' },
@@ -106,5 +111,73 @@ describe('the link in the email and on WhatsApp', () => {
     const msg = decodeURIComponent(invoiceWhatsapp(doc(), 'https://yallahaul.com/bill/i1/abc')!.split('text=')[1])
     assert.match(msg, /View it here: https:\/\/yallahaul\.com\/bill\/i1\/abc$/)
     assert.doesNotMatch(decodeURIComponent(invoiceWhatsapp(doc())!.split('text=')[1]), /View it here/)
+  })
+})
+
+// Link controls and paying from the link (docs/invoice-online-payment-2026-12.md).
+import { linkState } from '@/lib/invoice-access'
+import { openItems } from '@/lib/receivables'
+describe('the link\'s version, state and pay bar', () => {
+  it('a new version is a new code; version 0 is the first link every invoice had', () => {
+    assert.equal(invoiceViewToken('inv_a', 0), invoiceViewToken('inv_a'))
+    const v1 = invoiceViewToken('inv_a', 1)
+    assert.notEqual(v1, invoiceViewToken('inv_a'))
+    assert.equal(isValidInvoiceViewToken('inv_a', v1, 1), true)
+    assert.equal(isValidInvoiceViewToken('inv_a', invoiceViewToken('inv_a'), 1), false)
+    assert.equal(isValidInvoiceViewToken('inv_a', v1, 0), false)
+    assert.ok(invoiceLink('inv_a', 'https://s.com', 2).endsWith(`/${invoiceViewToken('inv_a', 2)}`))
+  })
+  it('on, off, or past its last day (it works to the end of that day)', () => {
+    const now = new Date('2026-12-25T12:00:00Z')
+    assert.equal(linkState({ linkOffAt: null, linkExpiresOn: null }, now), 'on')
+    assert.equal(linkState({ linkOffAt: '2026-12-01T00:00:00Z', linkExpiresOn: null }, now), 'off')
+    assert.equal(linkState({ linkOffAt: null, linkExpiresOn: '2026-12-25T00:00:00Z' }, now), 'on')
+    assert.equal(linkState({ linkOffAt: null, linkExpiresOn: '2026-12-24T00:00:00Z' }, now), 'expired')
+  })
+  it('the customer copy shows "Pay by card" and how a payment went; neither is printed', () => {
+    const h = invoiceHtml(doc(), undefined, { payUrl: '/bill/i1/abc/pay', notice: { kind: 'ok', text: 'Thank you! Your payment was received.' } })
+    assert.match(h, /<a class="pay" href="\/bill\/i1\/abc\/pay">Pay USD 65\.00 by card<\/a>/)
+    assert.match(h, /class="bar ok" role="status">Thank you! Your payment was received\./)
+    assert.match(h, /@media print \{ body \{ padding: 0; \} \.bar \{ display: none; \} \}/)
+    assert.doesNotMatch(invoiceHtml(doc()), /class="pay"|class="bar/)
+  })
+})
+
+describe('a payment made from an invoice\'s link', () => {
+  const inv = (id: string, dueOn: string, voidedAt: string | null = null) => ({ id, number: id, dueOn, voidedAt })
+  const at = (d: string) => new Date(`${d}T00:00:00Z`)
+  it('pays that invoice first, the rest oldest first', () => {
+    const entries = [
+      { id: 'a', type: 'CHARGE', amount: 3000, createdAt: at('2026-11-01'), invoiceId: 'A' },
+      { id: 'b', type: 'CHARGE', amount: 2000, createdAt: at('2026-12-01'), invoiceId: 'B' },
+      { id: 'p', type: 'PAYMENT', amount: -2500, createdAt: at('2026-12-05'), invoiceId: 'B' },
+    ]
+    const r = openItems(entries, [inv('A', '2026-12-01'), inv('B', '2026-12-31')], 30, at('2026-12-10'))
+    assert.deepEqual(r.allItems.map(i => [i.invoiceId, i.open]), [['A', 2500], ['B', 0]])
+  })
+  it('an ordinary payment still pays the oldest first', () => {
+    const entries = [
+      { id: 'a', type: 'CHARGE', amount: 3000, createdAt: at('2026-11-01'), invoiceId: 'A' },
+      { id: 'b', type: 'CHARGE', amount: 2000, createdAt: at('2026-12-01'), invoiceId: 'B' },
+      { id: 'p', type: 'PAYMENT', amount: -2500, createdAt: at('2026-12-05'), invoiceId: null },
+    ]
+    assert.deepEqual(openItems(entries, [inv('A', '2026-12-01'), inv('B', '2026-12-31')], 30, at('2026-12-10')).allItems.map(i => i.open), [500, 2000])
+  })
+  it('a payment on an invoice voided later is never dropped: it stays as credit', () => {
+    const entries = [
+      { id: 'b', type: 'CHARGE', amount: 2000, createdAt: at('2026-12-01'), invoiceId: 'B' },
+      { id: 'p', type: 'PAYMENT', amount: -2000, createdAt: at('2026-12-05'), invoiceId: 'B' },
+      { id: 'v', type: 'ADJUSTMENT', amount: -2000, createdAt: at('2026-12-06'), invoiceId: 'B' },
+    ]
+    const r = openItems(entries, [inv('B', '2026-12-31', '2026-12-06')], 30, at('2026-12-10'))
+    assert.equal(r.owed, 0)
+    assert.equal(r.credit, 2000)
+  })
+  it('the gateway notification and the copy route know invoice payments', () => {
+    const hook = readFileSync('app/api/payments/areeba/webhook/route.ts', 'utf8')
+    assert.match(hook, /if \(isInvoicePaymentRef\(orderNumber\)\) return !!\(await settleInvoicePayment\(orderNumber, 'webhook'\)\)/)
+    const copy = readFileSync('app/bill/[id]/[token]/route.ts', 'utf8')
+    assert.ok(copy.indexOf('invoiceForLink(id, token)') < copy.indexOf('invoiceDocument('))
+    assert.match(readFileSync('worker.ts', 'utf8'), /if \(hourly\) paths\.push\('\/api\/internal\/invoice-payments'\)/)
   })
 })

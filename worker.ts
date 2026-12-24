@@ -206,8 +206,8 @@ const worker = {
     if (controller.cron === ORDER_WATCH_CRON) {
       // Once an hour, while there is work for them (lib/hourly-jobs.ts), and every 6 hours regardless: refunds the store
       // has not recorded are confirmed with the gateway (lib/refund-reconciliation.ts), card checkouts left at the
-      // payment page for over 30 minutes give their stock back (app/api/internal/release-expired-reservations), and
-      // failed messages are tried again (lib/outbox.ts). Each run wakes the database, so they never run on the other
+      // payment page for over 30 minutes give their stock back (app/api/internal/release-expired-reservations), invoice
+      // card payments still waiting are checked with the gateway (lib/invoice-online.ts), and failed messages are tried again (lib/outbox.ts). Each run wakes the database, so they never run on the other
       // quarter-hours, and an hour with nothing to do costs only a read of the marker in the media bucket. The idle
       // check runs last and clears the marker when nothing is left.
       let hourly = false
@@ -221,6 +221,7 @@ const worker = {
       }
       if (hourly) paths.push('/api/internal/reconcile-refunds')
       if (hourly) paths.push('/api/internal/release-expired-reservations')
+      if (hourly) paths.push('/api/internal/invoice-payments')
       if (hourly) paths.push('/api/internal/retry-outbox')
       if (hourly) paths.push('/api/internal/hourly-idle')
       // The marker file is the only thing read first: no order being watched, or night time, means the

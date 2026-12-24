@@ -6,19 +6,23 @@ import { routeError } from '@/lib/api-error'
 import { userError } from '@/lib/user-error'
 import { sendEmail } from '@/lib/email'
 import { invoiceDocument, invoiceHtml, invoiceWhatsapp } from '@/lib/invoice-doc'
-import { invoiceLink, storeBaseFor } from '@/lib/invoice-access'
+import { invoiceLink, linkState, storeBaseFor } from '@/lib/invoice-access'
+import { checkInvoicePayment, invoicePaymentsFor, renewInvoiceLink, setInvoiceLink } from '@/lib/invoice-online'
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
 
 // One customer invoice as a printable A4 document (docs/customer-invoices-print-2026-12.md). GET: the document, its HTML
-// a WhatsApp message and the customer's private link (receivables.view; docs/customer-invoices-print-2026-12.md). POST { action: 'email' }: email it to the customer (receivables.manage), at
+// a WhatsApp message, the customer's private link and its card payments (receivables.view;
+// docs/customer-invoices-print-2026-12.md, docs/invoice-online-payment-2026-12.md). POST { action: 'email' }: email it to the customer (receivables.manage), at
 // most once every 10 minutes per invoice, logged.
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await requirePermission('receivables.view')
     const doc = await invoiceDocument((await params).id)
-    const link = invoiceLink(doc.id, storeBaseFor(req.url))
-    return json({ doc, html: invoiceHtml(doc), link, whatsapp: doc.voided ? null : invoiceWhatsapp(doc, link), canManage: hasPermission(user, 'receivables.manage') }, { headers: NO_STORE })
+    const link = invoiceLink(doc.id, storeBaseFor(req.url), doc.link.version)
+    const state = linkState({ linkOffAt: doc.link.offAt, linkExpiresOn: doc.link.expiresOn })
+    const payments = await invoicePaymentsFor(doc.id)
+    return json({ doc, html: invoiceHtml(doc), link, linkState: state, payments, whatsapp: doc.voided ? null : invoiceWhatsapp(doc, state === 'on' ? link : undefined), canManage: hasPermission(user, 'receivables.manage') }, { headers: NO_STORE })
   } catch (e) { return routeError(e, 'Unable to load the invoice', 400, NO_STORE) }
 }
 
@@ -26,8 +30,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     const actor = await requirePermission('receivables.manage')
     const body = await req.json().catch(() => null) as Record<string, unknown> | null
+    const id = (await params).id
+    // The customer's link: on or off, a last day, or a new link (the old one stops working). A card payment: ask the bank.
+    if (body?.action === 'link') { await setInvoiceLink(actor, id, { on: body.on, expiresOn: body.expiresOn }); return json({ ok: true }, { headers: NO_STORE }) }
+    if (body?.action === 'new-link') { await renewInvoiceLink(actor, id); return json({ ok: true }, { headers: NO_STORE }) }
+    if (body?.action === 'check-payment') { const r = await checkInvoicePayment(actor, id, body.paymentId); return json({ status: r?.status ?? null }, { headers: NO_STORE }) }
     if (body?.action !== 'email') throw userError('Unknown action.', 400)
-    const doc = await invoiceDocument((await params).id)
+    const doc = await invoiceDocument(id)
     if (doc.voided) throw userError('This invoice was voided; there is nothing to send.', 409)
     if (!doc.customer.email) throw userError('This customer has no email address. Send it on WhatsApp instead.', 409, 'NO_EMAIL')
     const claimed = await db.$transaction(async tx => {
@@ -39,8 +48,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     })
     if (!claimed) throw userError('This invoice was emailed in the last few minutes.', 429, 'SENT_RECENTLY')
     const text = [`Invoice ${doc.number} from ${doc.shop.name}`, `Date: ${doc.issuedOn}  Due: ${doc.dueOn}`, '', ...doc.lines.map(l => `${l.quantity} x ${l.description}: ${(l.total / 100).toFixed(2)}`), '', `Total: ${doc.currency} ${(doc.total / 100).toFixed(2)}`, `Due: ${doc.currency} ${(doc.due / 100).toFixed(2)}`].join('\n')
-    const link = invoiceLink(doc.id, storeBaseFor(req.url))
-    const r = await sendEmail(doc.customer.email, `Invoice ${doc.number} from ${doc.shop.name}`, invoiceHtml(doc, link), `${text}\n\nView it online: ${link}`)
+    const link = linkState({ linkOffAt: doc.link.offAt, linkExpiresOn: doc.link.expiresOn }) === 'on' ? invoiceLink(doc.id, storeBaseFor(req.url), doc.link.version) : undefined
+    const r = await sendEmail(doc.customer.email, `Invoice ${doc.number} from ${doc.shop.name}`, invoiceHtml(doc, link), link ? `${text}\n\nView and pay it online: ${link}` : text)
     return json({ sent: r.sent, skipped: r.skipped, to: doc.customer.email }, { headers: NO_STORE })
   } catch (e) { return routeError(e, 'Unable to send the invoice', 400, NO_STORE) }
 }

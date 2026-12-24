@@ -160,3 +160,4 @@ table th.groupHead { text-transform: none; letter-spacing: normal; font-size: 13
 /* A customer invoice as the customer gets it (components/admin-invoice-document.tsx). */
 .invoiceFrame { width: 100%; min-height: 1100px; border: 1px solid var(--admin-border, #e5e7eb); border-radius: 12px; background: #fff; }
 @media (max-width: 640px) { .invoiceFrame { min-height: 900px; } }
+.linkRow { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }

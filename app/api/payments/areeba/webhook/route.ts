@@ -4,8 +4,11 @@ import { clientIp } from '@/lib/request-ip'
 import { areebaMpgsPaymentProvider, areebaWebhookSecret, areebaWebhookToken, webhookCallerFor } from '@/lib/payments'
 import { reconcileGatewayRefunds } from '@/lib/refund-reconciliation'
 import { flagPaymentForReview, markOnlinePaymentFailed, markOnlinePaymentPaid } from '@/lib/payment-outcome'
+import { isInvoicePaymentRef, settleInvoicePayment } from '@/lib/invoice-online'
 
 async function processPaymentNotification(orderNumber: string) {
+  // A customer paying an invoice from its link (lib/invoice-online.ts): the gateway's order id is the attempt's own.
+  if (isInvoicePaymentRef(orderNumber)) return !!(await settleInvoicePayment(orderNumber, 'webhook'))
   const order = await db.order.findUnique({ where: { orderNumber }, select: { id: true, orderNumber: true, grandTotal: true, currency: true, paymentStatus: true } })
   if (!order) return false
   if (await reconcileGatewayRefunds(order.id, order.orderNumber)) return true
@@ -25,6 +28,10 @@ async function processPaymentNotification(orderNumber: string) {
 
 export const LEGACY_TOKEN_GRACE_MS = 24 * 60 * 60 * 1000
 async function startedRecently(orderNumber: string) {
+  if (isInvoicePaymentRef(orderNumber)) {
+    const attempt = await db.invoicePayment.findUnique({ where: { gatewayRef: orderNumber }, select: { createdAt: true } })
+    return !!attempt && Date.now() - attempt.createdAt.getTime() < LEGACY_TOKEN_GRACE_MS
+  }
   const latest = await db.paymentTransaction.findFirst({ where: { order: { orderNumber }, provider: 'areeba_mpgs' }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } })
   return !!latest && Date.now() - latest.createdAt.getTime() < LEGACY_TOKEN_GRACE_MS
 }

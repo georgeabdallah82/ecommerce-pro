@@ -22,7 +22,13 @@ model CustomerInvoice {
   voidReason  String?
   clientRef   String?               @unique
   createdAt   DateTime              @default(now())
+  // The customer's private link (lib/invoice-access.ts, docs/customer-invoices-print-2026-12.md): turned off, an end
+  // date, and a version a new link moves on by one (the old link then stops working).
+  linkOffAt     DateTime?
+  linkExpiresOn DateTime?
+  linkVersion   Int                 @default(0)
   lines       CustomerInvoiceLine[]
+  payments    InvoicePayment[]
 
   @@index([userId, issuedOn])
   @@index([dueOn])
@@ -39,4 +45,29 @@ model CustomerInvoiceLine {
   total       Int
 
   @@index([invoiceId])
+}
+
+// A card payment the customer makes from their invoice link (docs/invoice-online-payment-2026-12.md). One row per
+// attempt, written before the gateway is asked for a session, so any money the gateway takes has a record to match.
+// gatewayRef is the gateway's order id (INVPAY-...). Paid: entryId is the PAYMENT entry on the customer's account.
+model InvoicePayment {
+  id               String          @id @default(cuid())
+  invoiceId        String
+  invoice          CustomerInvoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  userId           String
+  gatewayRef       String          @unique
+  provider         String
+  amount           Int
+  currency         String
+  // pending, paid, failed, review
+  status           String          @default("pending")
+  sessionId        String?
+  successIndicator String?
+  entryId          String?         @unique
+  reviewReason     String?
+  createdAt        DateTime        @default(now())
+  paidAt           DateTime?
+
+  @@index([invoiceId, createdAt])
+  @@index([status, createdAt])
 }

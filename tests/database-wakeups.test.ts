@@ -105,7 +105,7 @@ describe('the hourly jobs', () => {
     const res = await hourlyIdle(new Request('http://x/api/internal/hourly-idle', { method: 'POST', headers: { authorization: 'Bearer test-cron-secret' } }))
     assert.equal(res.status, 200)
     const body = await res.json()
-    assert.deepEqual(Object.keys(body.waiting), ['retries', 'cardCheckouts', 'gatewayRefunds'])
+    assert.deepEqual(Object.keys(body.waiting), ['retries', 'cardCheckouts', 'gatewayRefunds', 'invoicePayments'])
     assert.equal(typeof body.idle, 'boolean')
   })
 })

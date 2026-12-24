@@ -4,7 +4,7 @@
 // charges still open, each with its due date, so the shop sees what is overdue and by how long:
 // - a charge (a sale on account, an invoice, a correction upwards) is due on its invoice's due date, or its date plus
 //   the customer's payment terms;
-// - money off the account (a payment, a return, a write-off, a correction downwards) pays the oldest charges first;
+// - money off the account (a payment, a return, a write-off, a correction downwards) pays the oldest charges first (a payment made from an invoice's link pays that invoice first);
 // - an invoice that was voided and the entry that voided it cancel each other out and pay nothing else.
 
 import { whatsappDigits } from '@/lib/links'
@@ -36,8 +36,9 @@ export const daysOverdue = (dueOn: Date | string, now = new Date()) => Math.max(
 export function openItems(entries: EntryRow[], invoices: InvoiceRow[], termsDays: number, now = new Date()) {
   const byId = new Map(invoices.map(i => [i.id, i]))
   const voided = new Set(invoices.filter(i => i.voidedAt).map(i => i.id))
+  // A voided invoice's charge and the entry voiding it cancel out, so both are left out. A payment is never left out.
   const ordered = [...entries]
-    .filter(e => !(e.invoiceId && voided.has(e.invoiceId)))
+    .filter(e => !(e.invoiceId && voided.has(e.invoiceId) && e.type !== 'PAYMENT'))
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime() || a.id.localeCompare(b.id))
   const open: OpenItem[] = []
   let credit = 0
@@ -50,6 +51,9 @@ export function openItems(entries: EntryRow[], invoices: InvoiceRow[], termsDays
       open.push({ entryId: e.id, at: new Date(e.createdAt).toISOString(), dueOn: due.toISOString(), amount: e.amount, open: left, overdueDays: 0, invoiceId: inv?.id ?? null, invoiceNumber: inv?.number ?? null, orderId: e.orderId ?? null })
     } else if (e.amount < 0) {
       let pay = -e.amount
+      // A payment for one invoice (paid from its link) goes to that invoice first; the rest, oldest first.
+      const target = e.type === 'PAYMENT' && e.invoiceId ? open.find(i => i.invoiceId === e.invoiceId && i.open > 0) : undefined
+      if (target) { const used = Math.min(pay, target.open); target.open -= used; pay -= used }
       for (const item of open) {
         if (!pay) break
         if (!item.open) continue

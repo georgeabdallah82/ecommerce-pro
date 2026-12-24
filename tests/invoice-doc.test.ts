@@ -5,7 +5,7 @@ import { invoiceHtml, invoiceWhatsapp, type InvoiceDoc } from '@/lib/invoice-doc
 
 // A customer invoice as a document (docs/customer-invoices-print-2026-12.md).
 const doc = (o: Partial<InvoiceDoc> = {}): InvoiceDoc => ({
-  id: 'i1', number: 'INV-00012', currency: 'USD', issuedOn: '2026-12-01', dueOn: '2026-12-31', reference: 'PO-77', notes: null, voided: false, voidReason: null,
+  id: 'i1', number: 'INV-00012', currency: 'USD', issuedOn: '2026-12-01', dueOn: '2026-12-31', reference: 'PO-77', notes: null, voided: false, voidReason: null, link: { version: 0, offAt: null, expiresOn: null },
   lines: [{ description: 'Tea boxes', quantity: 3, unitPrice: 2000, total: 6000 }, { description: 'Delivery', quantity: 1, unitPrice: 500, total: 500 }],
   total: 6500, paid: 0, due: 6500,
   customer: { id: 'u1', name: 'Rana Haddad', email: 'rana@example.com', phone: '03 123 456' },
