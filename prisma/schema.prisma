@@ -1301,6 +1301,8 @@ model CustomerAccount {
   creditLimit Int      @default(0)
   // Days the customer has to pay a sale on account or an invoice (docs/erp-receivables-2026-12.md); 0 = on receipt.
   termsDays   Int      @default(30)
+  // No automatic overdue reminders for this customer (lib/receivables-reminders.ts); staff can still send one by hand.
+  remindersOff Boolean @default(false)
   note        String?
   updatedById String?
   createdAt   DateTime @default(now())

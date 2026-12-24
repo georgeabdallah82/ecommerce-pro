@@ -3,17 +3,19 @@ import { hasPermission } from '@/lib/permissions'
 import { json } from '@/lib/utils'
 import { routeError } from '@/lib/api-error'
 import { userError } from '@/lib/user-error'
+import { readReminderSettings, saveReminderSettings, setCustomerRemindersOff } from '@/lib/receivables-reminders'
 import { createInvoice, loadReceivables, noteWhatsappReminder, recordCustomerPayment, saveTermsDays, sendReminder, voidInvoice, writeOff } from '@/lib/receivables-server'
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
 
 // Admin > Finance > Customer accounts (docs/erp-receivables-2026-12.md). GET: everyone who owes, what is overdue and by
-// how long. POST: { action: 'invoice' | 'void-invoice' | 'payment' | 'write-off' | 'terms' | 'remind' | 'remind-whatsapp' }.
+// how long, and the automatic reminder settings. POST: { action: 'invoice' | 'void-invoice' | 'payment' | 'write-off' |
+// 'terms' | 'remind' | 'remind-whatsapp' | 'reminder-settings' | 'reminders-off' } (docs/receivables-reminders-2026-12.md).
 // Voiding an invoice and writing off also need the password or a 2-step code from the last few minutes.
 export async function GET() {
   try {
     const user = await requirePermission('receivables.view')
-    return json({ ...(await loadReceivables()), canManage: hasPermission(user, 'receivables.manage') }, { headers: NO_STORE })
+    return json({ ...(await loadReceivables()), autoReminders: await readReminderSettings(), canManage: hasPermission(user, 'receivables.manage') }, { headers: NO_STORE })
   } catch (e) {
     return routeError(e, 'Unable to load customer accounts', 500, NO_STORE)
   }
@@ -49,6 +51,8 @@ export async function POST(req: Request) {
       case 'terms': return json({ account: await saveTermsDays(actor, body.userId, body.termsDays) }, { headers: NO_STORE })
       case 'remind': return json(await sendReminder(actor, body.userId), { headers: NO_STORE })
       case 'remind-whatsapp': await noteWhatsappReminder(actor, body.userId); return json({ ok: true }, { headers: NO_STORE })
+      case 'reminder-settings': return json({ autoReminders: await saveReminderSettings(actor, body) }, { headers: NO_STORE })
+      case 'reminders-off': return json(await setCustomerRemindersOff(actor, body.userId, body.off), { headers: NO_STORE })
       default: throw userError('Unknown action.', 400)
     }
   } catch (e) {

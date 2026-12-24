@@ -4,6 +4,7 @@ import { json } from '@/lib/utils'
 import { routeError } from '@/lib/api-error'
 import { csvCell } from '@/lib/csv'
 import { customerStatement } from '@/lib/receivables-server'
+import { reminderStatusFor } from '@/lib/receivables-reminders'
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
 
@@ -20,7 +21,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ userId: 
       const name = `statement-${s.customer.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'customer'}.csv`
       return new Response(body, { headers: { ...NO_STORE, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${name}"` } })
     }
-    return json({ ...s, canManage: hasPermission(user, 'receivables.manage') }, { headers: NO_STORE })
+    return json({ ...s, autoReminders: await reminderStatusFor(s.customer.id), canManage: hasPermission(user, 'receivables.manage') }, { headers: NO_STORE })
   } catch (e) {
     return routeError(e, 'Unable to load the statement', 400, NO_STORE)
   }

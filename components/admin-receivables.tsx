@@ -7,6 +7,7 @@ import { money } from '@/lib/config'
 import { fetchRead } from '@/lib/retry-fetch'
 import type { Buckets } from '@/lib/receivables'
 import AdminFormDialog, { DialogError } from './admin-form-dialog'
+import { NumInput } from './num-input'
 import ui from './admin-ui.module.css'
 import s from './admin-payables.module.css'
 
@@ -14,7 +15,8 @@ import s from './admin-payables.module.css'
 // how long, and a new invoice for a sale made outside the till. Each customer's statement is one click away.
 
 type Row = { userId: string; name: string; email: string; phone: string | null; termsDays: number; limit: number; owed: number; credit: number; overdue: number; buckets: Buckets; oldestDue: string | null; maxOverdueDays: number; openInvoices: number; lastPayment: string | null; lastReminder: string | null }
-type Data = { currency: string; rows: Row[]; totals: { owed: number; overdue: number; customers: number; overdueCustomers: number; buckets: Buckets }; canManage: boolean }
+type Reminders = { on: boolean; afterDays: number; everyDays: number; max: number }
+type Data = { currency: string; rows: Row[]; totals: { owed: number; overdue: number; customers: number; overdueCustomers: number; buckets: Buckets }; autoReminders: Reminders; canManage: boolean }
 export type InvoiceLine = { description: string; quantity: string; unitPrice: string }
 
 export async function api(path: string, init?: RequestInit) {
@@ -72,6 +74,8 @@ export default function AdminReceivables() {
       </div>
 
       {notice && <div className={ui.alert} role="status">{notice}</div>}
+
+      <AutoReminders value={data.autoReminders} canManage={data.canManage} onSaved={async message => { await load(); setNotice(message) }} />
 
       <div className={s.cardRow}>
         <div className={`${ui.card} ${s.stat}`}><span>Customers owe</span><strong>{money(t.owed, cur)}</strong></div>
@@ -184,5 +188,51 @@ export function InvoiceDialog({ preset, currency, onClose, onDone }: { preset: {
         <div className={s.dialogActions}><button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={onClose} disabled={busy}>Cancel</button><button className={ui.btn} disabled={busy}>{busy ? 'Saving…' : 'Save invoice'}</button></div>
       </form>
     </AdminFormDialog>
+  )
+}
+
+// Automatic overdue reminders (docs/receivables-reminders-2026-12.md): off until the owner turns them on.
+function AutoReminders({ value, canManage, onSaved }: { value: Reminders; canManage: boolean; onSaved: (message: string) => Promise<void> }) {
+  const [editing, setEditing] = useState(false)
+  const [form, setForm] = useState(value)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const summary = value.on
+    ? `On: emailed ${value.afterDays} day${value.afterDays === 1 ? '' : 's'} after a due date, then every ${value.everyDays} days, at most ${value.max} times for the same overdue amount. Each lists the overdue invoices with their pay links.`
+    : 'Off. Customers who owe are reminded only when you press Remind on their statement.'
+  const save = async () => {
+    setSaving(true); setError('')
+    try {
+      await api('/api/admin/receivables', { method: 'POST', body: JSON.stringify({ action: 'reminder-settings', ...form }) })
+      setEditing(false)
+      await onSaved(form.on ? 'Automatic reminders are on. They go out with the morning run.' : 'Automatic reminders are off.')
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not save.') } finally { setSaving(false) }
+  }
+  const num = (key: 'afterDays' | 'everyDays' | 'max', label: string, min: number, max: number) => (
+    <label className={ui.fieldLabel}>{label}
+      <NumInput className={ui.input} min={min} max={max} value={form[key]} empty={null} onValue={v => setForm(f => ({ ...f, [key]: v ?? 0 }))} />
+    </label>
+  )
+  return (
+    <section className={`${ui.card} ${s.noPrint}`} aria-labelledby="auto-rem-title">
+      <div className={s.remind}>
+        <div><strong id="auto-rem-title">Automatic reminders</strong><p className={ui.muted}>{summary}</p></div>
+        {canManage && !editing && <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => { setForm(value); setEditing(true) }}>Change</button>}
+      </div>
+      {editing && <div className={s.form}>
+        {error && <div className={`${ui.alert} ${ui.alertDanger}`} role="alert">{error}</div>}
+        <label className={s.check}><input type="checkbox" checked={form.on} onChange={e => setForm({ ...form, on: e.target.checked })} /> Email customers with overdue amounts automatically</label>
+        <div className={s.twoUp}>
+          {num('afterDays', 'First reminder, days after the due date', 1, 60)}
+          {num('everyDays', 'Then every (days)', 3, 60)}
+        </div>
+        {num('max', 'At most, for the same overdue amount', 1, 10)}
+        <p className={ui.muted}>Customers without an email address, or with automatic reminders off on their statement, are left out. A reminder you send by hand counts too.</p>
+        <div className={s.dialogActions}>
+          <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => setEditing(false)} disabled={saving}>Cancel</button>
+          <button className={ui.btn} onClick={() => void save()} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+        </div>
+      </div>}
+    </section>
   )
 }

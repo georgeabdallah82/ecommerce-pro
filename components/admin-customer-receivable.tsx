@@ -25,6 +25,7 @@ type Data = {
   owed: number; credit: number; overdue: number; buckets: Buckets; oldestDue: string | null; maxOverdueDays: number
   open: Open[]; invoices: Invoice[]; ledger: Entry[]
   reminder: { text: string; whatsapp: string | null; canEmail: boolean; lastSent: string | null }
+  autoReminders: { settingsOn: boolean; off: boolean; last: { at: string; auto: boolean } | null; next: string }
 }
 
 const TYPE: Record<string, string> = { CHARGE: 'Charge', PAYMENT: 'Payment', REFUND: 'Return', ADJUSTMENT: 'Correction', WRITE_OFF: 'Written off' }
@@ -65,6 +66,10 @@ export default function AdminCustomerReceivable({ userId }: { userId: string }) 
       await load(); setNotice(r.sent ? `Reminder emailed to ${data.customer.email}.` : 'The reminder was not sent: email is not set up for the shop yet.')
     } catch (e) { setNotice(e instanceof Error ? e.message : 'Could not send.') } finally { setReminding(false) }
   }
+  const switchAuto = async (off: boolean) => {
+    setReminding(true); setNotice('')
+    try { await api('/api/admin/receivables', { method: 'POST', body: JSON.stringify({ action: 'reminders-off', userId, off }) }); await load(); setNotice(off ? 'No automatic reminders for this customer.' : 'Automatic reminders are back on for this customer.') } catch (e) { setNotice(e instanceof Error ? e.message : 'Could not save.') } finally { setReminding(false) }
+  }
   const noteWhatsapp = () => { void api('/api/admin/receivables', { method: 'POST', body: JSON.stringify({ action: 'remind-whatsapp', userId }) }).then(load, () => undefined) }
 
   return (
@@ -98,7 +103,10 @@ export default function AdminCustomerReceivable({ userId }: { userId: string }) 
 
       {data.canManage && data.owed > 0 && (
         <div className={`${ui.card} ${s.remind} ${s.noPrint}`}>
-          <div><strong>Remind them</strong><p className={ui.muted}>{data.reminder.lastSent ? `Last reminded ${day(data.reminder.lastSent)}.` : 'Not reminded yet.'} At most one email a day.</p></div>
+          <div><strong>Remind them</strong><p className={ui.muted}>{data.reminder.lastSent ? `Last reminded ${day(data.reminder.lastSent)}${data.autoReminders.last?.auto ? ' (automatic)' : ''}.` : 'Not reminded yet.'} At most one email a day.</p>
+            {data.autoReminders.settingsOn && <p className={ui.muted}>Automatic reminders: {data.autoReminders.off ? 'off for this customer.' : `${data.autoReminders.next}.`}{' '}
+              <button className={ui.textLink} onClick={() => void switchAuto(!data.autoReminders.off)} disabled={reminding}>{data.autoReminders.off ? 'Turn back on' : 'Stop for this customer'}</button></p>}
+          </div>
           <div className={s.actions}>
             {data.reminder.canEmail && <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => void remind()} disabled={reminding}><Mail size={15} aria-hidden="true" /> {reminding ? 'Sending…' : 'Email reminder'}</button>}
             {data.reminder.whatsapp && <a className={`${ui.btn} ${ui.btnSecondary}`} href={data.reminder.whatsapp} target="_blank" rel="noopener noreferrer" onClick={noteWhatsapp}><MessageCircle size={15} aria-hidden="true" /> WhatsApp</a>}
