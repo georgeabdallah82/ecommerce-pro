@@ -6,5 +6,5 @@
 export const RESERVED_HANDLES = new Set([
   'account', 'admin', 'admin-login', 'api', 'app', 'bill', 'blog', 'cart', 'checkout',
   'collections', 'driver', 'feeds', 'invoice', 'maintenance', 'order', 'orders', 'pay-invoice', 'pos', 'privacy-policy',
-  'product', 'receipt', 'refill', 'refund-policy', 'review', 'shop', 'stores', 'terms-of-service', 'theme-editor-preview', 'track', 'unsubscribe', 'wishlist', 'wholesale',
+  'product', 'quote', 'receipt', 'refill', 'refund-policy', 'review', 'shop', 'stores', 'terms-of-service', 'theme-editor-preview', 'track', 'unsubscribe', 'wishlist', 'wholesale',
 ])

@@ -47,3 +47,21 @@ export function storeBaseFor(requestUrl: string, siteUrl = process.env.NEXT_PUBL
   const host = isAdminHost(url.hostname) ? `${storeHostOf(url.hostname)}${url.port ? `:${url.port}` : ''}` : url.host
   return `${url.protocol}//${host}`
 }
+
+// Quotes (docs/customer-quotes-2026-12.md): /quote/<quote id>/<view code>, signed the same way with its own purpose.
+export function quoteViewToken(quoteId: string, version = 0) {
+  return createHmac('sha256', secret()).update(version ? `quote-view:${quoteId}:v${version}` : `quote-view:${quoteId}`).digest('base64url').slice(0, 32)
+}
+
+export function isValidQuoteViewToken(quoteId: string, token: string | null | undefined, version = 0) {
+  if (!quoteId || !token || typeof token !== 'string' || token.length !== 32) return false
+  try {
+    const expected = Buffer.from(quoteViewToken(quoteId, version))
+    const given = Buffer.from(token)
+    return expected.length === given.length && timingSafeEqual(expected, given)
+  } catch { return false }
+}
+
+export function quoteLink(quoteId: string, base = '', version = 0) {
+  return `${base.replace(/\/$/, '')}/quote/${encodeURIComponent(quoteId)}/${quoteViewToken(quoteId, version)}`
+}

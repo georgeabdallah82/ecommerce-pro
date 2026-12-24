@@ -178,7 +178,7 @@ describe('paying an invoice from its link', () => {
     const attempt = await db.invoicePayment.findFirst({ where: { invoiceId: inv.id } })
     const get = (q: string) => back.GET(new Request(`${SITE}/api/payments/areeba/invoice-return?${q}`, { headers: { 'x-forwarded-for': `10.7.0.${++n % 250}` } }))
     const forged = await get(`ref=${attempt.gatewayRef}&token=nope&resultIndicator=${attempt.successIndicator}`)
-    assert.equal(new URL(forged.headers.get('location')!).pathname, '/')
+    assert.equal(forged.headers.get('location'), '/')
     const sig = payments.paymentReturnToken(attempt.gatewayRef)
     const wrongIndicator = await get(`ref=${attempt.gatewayRef}&token=${sig}&resultIndicator=nope`)
     assert.match(wrongIndicator.headers.get('location')!, new RegExp(`/bill/${inv.id}/${tokenOf(inv)}\\?payment=failed$`))

@@ -40,7 +40,8 @@ describe('invoices', () => {
     const { invoice } = await ar.createInvoice(actor, { userId, issuedOn: '2026-12-01', lines: [line(2500, 4), line(1000)] })
     const { invoice: next } = await ar.createInvoice(actor, { userId, issuedOn: '2026-12-02', dueOn: '2027-01-31', lines: [line(100)] })
     assert.match(invoice.number, /^INV-\d{5}$/)
-    assert.equal(Number(next.number.slice(4)), Number(invoice.number.slice(4)) + 1)
+    // Later numbers are higher. Not necessarily +1: other test files running at the same time make invoices too.
+    assert.ok(Number(next.number.slice(4)) > Number(invoice.number.slice(4)))
     assert.equal(invoice.total, 11000)
     assert.equal(invoice.dueOn.toISOString().slice(0, 10), '2026-12-16')
     assert.equal(next.dueOn.toISOString().slice(0, 10), '2027-01-31')

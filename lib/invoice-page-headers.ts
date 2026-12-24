@@ -16,3 +16,10 @@ export const INVOICE_PAGE_HEADERS: Record<string, string> = {
   'Referrer-Policy': 'no-referrer',
   'Cache-Control': 'private, no-store',
 }
+
+// A quote's copy (/quote/<id>/<code>): the same, except its Accept and Decline buttons post back to the store.
+export const isQuoteCopyPath = (pathname: string) => /^\/quote\/[^/]+\/[^/]+\/?$/.test(pathname)
+export const QUOTE_PAGE_HEADERS: Record<string, string> = {
+  ...INVOICE_PAGE_HEADERS,
+  'Content-Security-Policy': "default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+}

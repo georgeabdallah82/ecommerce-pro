@@ -4,7 +4,7 @@
 // (docs/remediation-2026-12.md, P2). Paths are the page's own path, without the /ar prefix.
 export const PRIVATE_PAGE_PREFIXES = [
   '/admin', '/admin-login', '/pos', '/api/', '/account', '/cart', '/checkout', '/order/', '/orders/', '/invoice/',
-  '/pay-invoice/', '/bill/', '/receipt/', '/refill/', '/driver/', '/review/', '/maintenance', '/theme-editor-preview',
+  '/pay-invoice/', '/bill/', '/quote/', '/receipt/', '/refill/', '/driver/', '/review/', '/maintenance', '/theme-editor-preview',
 ] as const
 
 export function isPrivatePage(pathname: string) {

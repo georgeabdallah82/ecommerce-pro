@@ -47,7 +47,24 @@ export function invoiceHtml(d: InvoiceDoc, link?: string, customer?: CustomerBar
   const status = d.voided ? `VOID: ${d.voidReason ?? ''}` : d.due === 0 ? 'PAID' : d.paid > 0 ? 'PART PAID' : ''
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(`Invoice ${d.number}`)}</title>
 <style>
-  @page { size: A4; margin: 16mm; }
+${DOC_CSS}</style></head><body><div class="page">
+${customer?.notice ? `<div class="bar ${customer.notice.kind}" role="status">${esc(customer.notice.text)}</div>` : ''}${customer?.payUrl ? `<div class="bar"><span>Due: <strong>${m(d.due)}</strong> by ${esc(nice(d.dueOn))}</span><a class="pay" href="${esc(customer.payUrl)}">Pay ${m(d.due)} by card</a></div>` : ''}
+<div class="top">
+  <div class="shop">${d.shop.logoUrl ? `<img src="${esc(d.shop.logoUrl)}" alt="${esc(d.shop.name)}">` : ''}<strong>${esc(d.shop.name)}</strong><div class="muted">${[d.shop.address, d.shop.phone && `Tel ${d.shop.phone}`, d.shop.taxId && `VAT / MOF no. ${d.shop.taxId}`].filter(Boolean).map(esc).join('<br>')}</div></div>
+  <div class="meta"><h1>INVOICE</h1><table><tr><td class="muted">Number</td><td><strong>${esc(d.number)}</strong></td></tr><tr><td class="muted">Date</td><td>${esc(nice(d.issuedOn))}</td></tr><tr><td class="muted">Due</td><td><strong>${esc(nice(d.dueOn))}</strong></td></tr>${d.reference ? `<tr><td class="muted">Your order</td><td>${esc(d.reference)}</td></tr>` : ''}</table>${status ? `<span class="status${d.voided ? ' void' : ''}">${esc(status)}</span>` : ''}</div>
+</div>
+<div class="bill"><div class="muted">Bill to</div><strong>${esc(d.customer.name)}</strong><div class="muted">${[d.customer.phone, d.customer.email].filter(Boolean).map(esc).join('<br>')}</div></div>
+<table class="lines"><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>
+${d.lines.map(l => `<tr><td>${esc(l.description)}</td><td class="num">${l.quantity}</td><td class="num">${m(l.unitPrice)}</td><td class="num">${m(l.total)}</td></tr>`).join('')}
+</tbody></table>
+<table class="totals"><tr><td>Total</td><td class="num">${m(d.total)}</td></tr>${d.paid ? `<tr><td>Paid</td><td class="num">&minus;${m(d.paid)}</td></tr>` : ''}<tr class="due"><td>${d.voided ? 'Nothing due' : 'Due'}</td><td class="num">${m(d.due)}</td></tr></table>
+${d.notes ? `<div class="notes">${esc(d.notes)}</div>` : ''}
+<div class="foot">${d.due > 0 ? `Please pay ${m(d.due)} by ${esc(nice(d.dueOn))}, quoting ${esc(d.number)}. ` : ''}Thank you for your business.${link ? `<br><a href="${esc(link)}">View this invoice online</a>` : ''}</div>
+</div></body></html>`
+}
+
+// The A4 page's look, shared with quotes (lib/quote-doc.ts).
+export const DOC_CSS = `  @page { size: A4; margin: 16mm; }
   * { box-sizing: border-box; }
   body { font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; color: #121212; margin: 0; padding: 24px; font-size: 13px; line-height: 1.5; }
   .page { max-width: 760px; margin: 0 auto; }
@@ -77,21 +94,7 @@ export function invoiceHtml(d: InvoiceDoc, link?: string, customer?: CustomerBar
   .pay { display: inline-block; background: #121212; color: #fff; text-decoration: none; font-weight: 700; padding: 11px 18px; border-radius: 10px; min-height: 44px; line-height: 22px; }
   .pay:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
   @media print { body { padding: 0; } .bar { display: none; } }
-</style></head><body><div class="page">
-${customer?.notice ? `<div class="bar ${customer.notice.kind}" role="status">${esc(customer.notice.text)}</div>` : ''}${customer?.payUrl ? `<div class="bar"><span>Due: <strong>${m(d.due)}</strong> by ${esc(nice(d.dueOn))}</span><a class="pay" href="${esc(customer.payUrl)}">Pay ${m(d.due)} by card</a></div>` : ''}
-<div class="top">
-  <div class="shop">${d.shop.logoUrl ? `<img src="${esc(d.shop.logoUrl)}" alt="${esc(d.shop.name)}">` : ''}<strong>${esc(d.shop.name)}</strong><div class="muted">${[d.shop.address, d.shop.phone && `Tel ${d.shop.phone}`, d.shop.taxId && `VAT / MOF no. ${d.shop.taxId}`].filter(Boolean).map(esc).join('<br>')}</div></div>
-  <div class="meta"><h1>INVOICE</h1><table><tr><td class="muted">Number</td><td><strong>${esc(d.number)}</strong></td></tr><tr><td class="muted">Date</td><td>${esc(nice(d.issuedOn))}</td></tr><tr><td class="muted">Due</td><td><strong>${esc(nice(d.dueOn))}</strong></td></tr>${d.reference ? `<tr><td class="muted">Your order</td><td>${esc(d.reference)}</td></tr>` : ''}</table>${status ? `<span class="status${d.voided ? ' void' : ''}">${esc(status)}</span>` : ''}</div>
-</div>
-<div class="bill"><div class="muted">Bill to</div><strong>${esc(d.customer.name)}</strong><div class="muted">${[d.customer.phone, d.customer.email].filter(Boolean).map(esc).join('<br>')}</div></div>
-<table class="lines"><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>
-${d.lines.map(l => `<tr><td>${esc(l.description)}</td><td class="num">${l.quantity}</td><td class="num">${m(l.unitPrice)}</td><td class="num">${m(l.total)}</td></tr>`).join('')}
-</tbody></table>
-<table class="totals"><tr><td>Total</td><td class="num">${m(d.total)}</td></tr>${d.paid ? `<tr><td>Paid</td><td class="num">&minus;${m(d.paid)}</td></tr>` : ''}<tr class="due"><td>${d.voided ? 'Nothing due' : 'Due'}</td><td class="num">${m(d.due)}</td></tr></table>
-${d.notes ? `<div class="notes">${esc(d.notes)}</div>` : ''}
-<div class="foot">${d.due > 0 ? `Please pay ${m(d.due)} by ${esc(nice(d.dueOn))}, quoting ${esc(d.number)}. ` : ''}Thank you for your business.${link ? `<br><a href="${esc(link)}">View this invoice online</a>` : ''}</div>
-</div></body></html>`
-}
+`
 
 // The WhatsApp message to send with it (from the staff member's phone), with the customer's private link when given.
 export function invoiceWhatsapp(d: InvoiceDoc, link?: string) {

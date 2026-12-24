@@ -1,0 +1,43 @@
+// Quotes (docs/customer-quotes-2026-12.md): a price offered to a customer, sent by a private link, that becomes an
+// invoice when the customer accepts it (or staff turn it into one). A quote owes nothing and posts nothing to the books.
+// - status: OPEN, ACCEPTED, DECLINED, CANCELLED. An OPEN quote past validUntil is shown as expired and can't be accepted.
+// - invoiceId: the invoice it became (one at most).
+// - Lines and amounts never change once saved; a wrong quote is cancelled and a new one made (migration
+//   customer_quotes).
+model CustomerQuote {
+  id            String              @id @default(cuid())
+  number        String              @unique
+  userId        String
+  currency      String
+  total         Int
+  issuedOn      DateTime
+  validUntil    DateTime
+  reference     String?
+  notes         String?
+  status        String              @default("OPEN")
+  createdById   String?
+  respondedAt   DateTime?
+  respondedById String?
+  declineReason String?
+  invoiceId     String?             @unique
+  linkVersion   Int                 @default(0)
+  clientRef     String?             @unique
+  createdAt     DateTime            @default(now())
+  lines         CustomerQuoteLine[]
+
+  @@index([userId, issuedOn])
+  @@index([status, validUntil])
+}
+
+model CustomerQuoteLine {
+  id          String        @id @default(cuid())
+  quoteId     String
+  quote       CustomerQuote @relation(fields: [quoteId], references: [id], onDelete: Restrict)
+  description String
+  productId   String?
+  quantity    Int
+  unitPrice   Int
+  total       Int
+
+  @@index([quoteId])
+}

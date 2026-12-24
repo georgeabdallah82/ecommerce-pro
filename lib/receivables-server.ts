@@ -114,13 +114,11 @@ export async function customerStatement(userId: unknown, now = new Date()) {
 
 export type InvoiceInput = { userId?: unknown; issuedOn?: unknown; dueOn?: unknown; reference?: unknown; notes?: unknown; clientRef?: unknown; lines?: unknown }
 
-// An invoice for a sale made outside the till (wholesale, an order by phone): the customer owes it from today.
-export async function createInvoice(actor: Actor, input: InvoiceInput) {
-  const user = await customer(db, input.userId)
-  const issuedOn = parseDay(input.issuedOn, 'The invoice date')
-  const rawLines = Array.isArray(input.lines) ? input.lines.slice(0, 201) : []
+// Invoice (or quote) lines as typed: at least one, at most 200, each with a description, a whole quantity and a price.
+export function checkLines(raw: unknown, what = 'An invoice') {
+  const rawLines = Array.isArray(raw) ? raw.slice(0, 201) : []
   if (!rawLines.length) throw userError('Add at least one line.', 400)
-  if (rawLines.length > 200) throw userError('An invoice can have up to 200 lines.', 400)
+  if (rawLines.length > 200) throw userError(`${what} can have up to 200 lines.`, 400)
   const lines = rawLines.map((l: any, i: number) => {
     const description = text(l?.description, 200)
     if (!description) throw userError(`Line ${i + 1} needs a description.`, 400)
@@ -131,32 +129,44 @@ export async function createInvoice(actor: Actor, input: InvoiceInput) {
     return { description, quantity, unitPrice, total: quantity * unitPrice, productId: optional(l?.productId, 40) }
   })
   const total = lines.reduce((n, l) => n + l.total, 0)
-  if (total < 1 || total > MAX_INVOICE_TOTAL) throw userError(`The invoice total must be more than 0 and at most ${money(MAX_INVOICE_TOTAL)}.`, 400)
+  if (total < 1 || total > MAX_INVOICE_TOTAL) throw userError(`The total must be more than 0 and at most ${money(MAX_INVOICE_TOTAL)}.`, 400)
+  return { lines, total }
+}
+export type CheckedLines = ReturnType<typeof checkLines>
+
+// An invoice for a sale made outside the till (wholesale, an order by phone): the customer owes it from today.
+export async function createInvoice(actor: Actor, input: InvoiceInput) {
+  const user = await customer(db, input.userId)
+  const issuedOn = parseDay(input.issuedOn, 'The invoice date')
+  const checked = checkLines(input.lines)
   const currency = await getStoreCurrency()
   const clientRef = clientRefOf(input.clientRef)
+  return db.$transaction(tx => writeInvoice(tx, actor, { userId: user.id, issuedOn, dueOn: input.dueOn, reference: input.reference, notes: input.notes, clientRef, currency, ...checked }))
+}
 
-  return db.$transaction(async tx => {
-    if (clientRef) {
-      const same = await tx.customerInvoice.findUnique({ where: { clientRef }, include: { lines: true } })
-      if (same) { if (same.userId !== user.id) throw userError('This invoice has already been saved for another customer. Start again.', 409); return { invoice: same, overLimit: false, replay: true } }
-    }
-    await lockCustomer(tx, user.id)
-    const account = await tx.customerAccount.findUnique({ where: { userId: user.id } })
-    const termsDays = termsOf(account?.termsDays ?? 30)
-    const dueOn = input.dueOn ? parseDay(input.dueOn, 'The due date', new Date(Date.now() + 3650 * DAY)) : new Date(utcDay(issuedOn) + termsDays * DAY)
-    if (dueOn < issuedOn) throw userError('The due date cannot be before the invoice date.', 400)
-    const balance = await accountBalance(tx, user.id)
-    const number = await nextNumber(tx, 'customerInvoice', 'INV')
-    const invoice = await tx.customerInvoice.create({
-      data: { number, userId: user.id, currency, total, issuedOn, dueOn, reference: optional(input.reference, 60), notes: optional(input.notes, 500), createdById: actor.id, clientRef, lines: { create: lines } },
-      include: { lines: true },
-    })
-    await tx.customerAccountEntry.create({ data: { userId: user.id, type: 'CHARGE', amount: total, currency, invoiceId: invoice.id, actorId: actor.id, note: `Invoice ${number}`, clientRef: `inv:${invoice.id}` } })
-    await log(tx, actor.id, 'receivables.invoice_created', 'CustomerInvoice', invoice.id, { number, userId: user.id, total, currency, dueOn: dueOn.toISOString().slice(0, 10) })
-    // A limit is for the till; an invoice is a deliberate choice by the owner or an admin, so it is saved and flagged.
-    const limit = account?.creditLimit ?? 0
-    return { invoice, overLimit: limit > 0 && balance + total > limit, replay: false }
+// The write itself, inside the caller's transaction (a quote accepted turns into an invoice in the same one,
+// lib/quotes-server.ts). from: what it came from, for the activity log.
+export async function writeInvoice(tx: Tx, actor: { id: string | null }, p: { userId: string; issuedOn: Date; dueOn?: unknown; reference?: unknown; notes?: unknown; clientRef: string | null; currency: string; lines: CheckedLines['lines']; total: number; from?: Record<string, unknown> }) {
+  if (p.clientRef) {
+    const same = await tx.customerInvoice.findUnique({ where: { clientRef: p.clientRef }, include: { lines: true } })
+    if (same) { if (same.userId !== p.userId) throw userError('This invoice has already been saved for another customer. Start again.', 409); return { invoice: same, overLimit: false, replay: true } }
+  }
+  await lockCustomer(tx, p.userId)
+  const account = await tx.customerAccount.findUnique({ where: { userId: p.userId } })
+  const termsDays = termsOf(account?.termsDays ?? 30)
+  const dueOn = p.dueOn ? parseDay(p.dueOn, 'The due date', new Date(Date.now() + 3650 * DAY)) : new Date(utcDay(p.issuedOn) + termsDays * DAY)
+  if (dueOn < p.issuedOn) throw userError('The due date cannot be before the invoice date.', 400)
+  const balance = await accountBalance(tx, p.userId)
+  const number = await nextNumber(tx, 'customerInvoice', 'INV')
+  const invoice = await tx.customerInvoice.create({
+    data: { number, userId: p.userId, currency: p.currency, total: p.total, issuedOn: p.issuedOn, dueOn, reference: optional(p.reference, 60), notes: optional(p.notes, 500), createdById: actor.id, clientRef: p.clientRef, lines: { create: p.lines } },
+    include: { lines: true },
   })
+  await tx.customerAccountEntry.create({ data: { userId: p.userId, type: 'CHARGE', amount: p.total, currency: p.currency, invoiceId: invoice.id, actorId: actor.id, note: `Invoice ${number}`, clientRef: `inv:${invoice.id}` } })
+  await log(tx, actor.id, 'receivables.invoice_created', 'CustomerInvoice', invoice.id, { number, userId: p.userId, total: p.total, currency: p.currency, dueOn: dueOn.toISOString().slice(0, 10), ...p.from })
+  // A limit is for the till; an invoice is a deliberate choice by the owner or an admin, so it is saved and flagged.
+  const limit = account?.creditLimit ?? 0
+  return { invoice, overLimit: limit > 0 && balance + p.total > limit, replay: false }
 }
 
 // A wrong invoice: voided with a reason, once. What it added to the account is taken back off. One the customer has
