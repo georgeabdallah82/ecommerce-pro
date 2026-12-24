@@ -22,6 +22,15 @@ export default function AdminLoginForm({ brand }: { brand?: AdminLoginBrand }) {
   const [backupCodes, setBackupCodes] = useState<string[] | null>(null)
   // The code box takes the cursor when its step opens.
   const codeRef = useRef<HTMLInputElement>(null)
+  // The artwork's moments: a wrong try shakes the bag (each one replays it), a sign-in that opens the admin sends it off.
+  const [shakes, setShakes] = useState(0)
+  const [go, setGo] = useState(false)
+  const showError = (message: string) => { setError(message); setShakes(n => n + 1) }
+  const openAdmin = () => {
+    setGo(true)
+    const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    setTimeout(() => window.location.assign('/admin'), still ? 0 : 480)
+  }
   useEffect(() => { if (codeStep) codeRef.current?.focus() }, [codeStep, useBackup])
 
   async function loadEnrollment() {
@@ -38,7 +47,7 @@ export default function AdminLoginForm({ brand }: { brand?: AdminLoginBrand }) {
       }
       setEnrollSetup({ secret: data.secret, uri: data.uri })
       setEnrollStep(true)
-    } catch (err) { setError(err instanceof Error ? err.message : 'The 2-step login set-up could not start. Sign in again.') }
+    } catch (err) { showError(err instanceof Error ? err.message : 'The 2-step login set-up could not start. Sign in again.') }
     finally { setBusy(false) }
   }
 
@@ -50,7 +59,7 @@ export default function AdminLoginForm({ brand }: { brand?: AdminLoginBrand }) {
       if (data.restart) { setEnrollStep(false); setEnrollSetup(null); setEnrollCode(''); throw new Error(data.error) }
       if (!response.ok) throw new Error(data.error || 'That code is not right.')
       setBackupCodes(data.backupCodes || []); setBusy(false)
-    } catch (err) { setError(err instanceof Error ? err.message : 'That code is not right.'); setBusy(false) }
+    } catch (err) { showError(err instanceof Error ? err.message : 'That code is not right.'); setBusy(false) }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -64,8 +73,8 @@ export default function AdminLoginForm({ brand }: { brand?: AdminLoginBrand }) {
       if (!response.ok) throw new Error(data.error || 'That email or password is not right.')
       if (data.needsCode) { setCodeStep(true); setBusy(false); return }
       if (data.needsEnrollment) { setBusy(false); await loadEnrollment(); return }
-      window.location.assign('/admin')
-    } catch (err) { setError(err instanceof Error ? err.message : 'No connection. Check the internet and try again.'); setBusy(false) }
+      openAdmin()
+    } catch (err) { showError(err instanceof Error ? err.message : 'No connection. Check the internet and try again.'); setBusy(false) }
   }
 
   async function submitCode(event: FormEvent<HTMLFormElement>) {
@@ -79,8 +88,8 @@ export default function AdminLoginForm({ brand }: { brand?: AdminLoginBrand }) {
         // Shown as a notice once the admin opens (components/admin-toast.tsx), not as a blocking alert.
         try { sessionStorage.setItem('admin.flash', `Signed in with a backup code. ${data.backupLeft} backup code${data.backupLeft === 1 ? '' : 's'} left. Make new ones in Settings > Security & access.`) } catch {}
       }
-      window.location.assign('/admin')
-    } catch (err) { setError(err instanceof Error ? err.message : 'No connection. Check the internet and try again.'); setBusy(false) }
+      openAdmin()
+    } catch (err) { showError(err instanceof Error ? err.message : 'No connection. Check the internet and try again.'); setBusy(false) }
   }
 
   const name = brand?.name || 'Control Center'
@@ -91,20 +100,23 @@ export default function AdminLoginForm({ brand }: { brand?: AdminLoginBrand }) {
     <main className={s.page} style={brand?.vars as React.CSSProperties}>
       <div className={s.wrap}>
       <div className={s.shell}>
-      <div className={s.art} aria-hidden="true">
-        {/* A flat isometric parcel: three faces of the brand colour, the tape seam along its top and down its front. */}
-        <svg className={s.box} viewBox="0 0 200 205">
-          <ellipse className={s.ground} cx="100" cy="194" rx="72" ry="9"/>
-          <polygon className={s.faceLeft} points="30,80 100,120 100,190 30,150"/>
-          <polygon className={s.faceRight} points="100,120 170,80 170,150 100,190"/>
-          <polygon className={s.faceTop} points="100,40 170,80 100,120 30,80"/>
-          <polygon className={s.seam} points="58,64 72,56 142,96 128,104"/>
-          <polygon className={s.seam} points="128,104 142,96 142,166 128,174"/>
-          <polygon className={s.edge} points="100,40 170,80 170,150 100,190 30,150 30,80"/>
-          <polyline className={s.edge} points="30,80 100,120 170,80"/>
-          <line className={s.edge} x1="100" y1="120" x2="100" y2="190"/>
+      <div className={s.art} aria-hidden="true" data-state={go ? 'go' : busy ? 'busy' : 'idle'}>
+        {/* The store's bag on the move, drawn in its own colours: speed lines (accent) and the bag (primary). It arrives,
+            hops while a sign-in is checked, shakes at a wrong one, and dashes off when the admin opens. */}
+        <svg key={`bag-${shakes}`} className={`${s.scene} ${shakes ? s.shake : ''}`} viewBox="0 0 240 190">
+          <g className={s.lines}>
+            <line x1="18" y1="78" x2="78" y2="78" strokeWidth="7"/>
+            <line x1="6" y1="108" x2="84" y2="108" strokeWidth="9"/>
+            <line x1="18" y1="138" x2="78" y2="138" strokeWidth="7"/>
+          </g>
+          <g className={s.bag}>
+            <path className={s.handle} d="M126 66 q0 -32 32 -32 q32 0 32 32" fill="none" strokeWidth="9" strokeLinecap="round"/>
+            <path className={s.body} d="M102 66 h112 l10 92 q2 18 -16 18 h-100 q-18 0 -16 -18 z"/>
+            <circle className={s.dot} cx="158" cy="118" r="7"/>
+          </g>
+          <ellipse className={s.ground} cx="158" cy="184" rx="58" ry="5"/>
         </svg>
-        <p className={s.caption}>Orders, stock and deliveries, in one place.</p>
+        <p className={s.caption}>Yalla, let&apos;s get today&apos;s orders moving.</p>
       </div>
       <section className={s.card} aria-labelledby="admin-login-title">
         <div className={`${s.brand} ${brand?.logoDarkUrl ? s.hasDark : ''}`}>
@@ -120,7 +132,7 @@ export default function AdminLoginForm({ brand }: { brand?: AdminLoginBrand }) {
             <p className={s.lead}>{backupCodes ? 'Keep these backup codes somewhere safe. Each works once if you lose your phone. They are shown only now.' : 'Every staff account needs it. Install an authenticator app (for example Google Authenticator) and scan this code.'}</p>
             {backupCodes ? <div className={s.form}>
               <div className={s.backups}>{backupCodes.map(c => <code key={c}>{c}</code>)}</div>
-              <button type="button" className={s.submit} onClick={() => window.location.assign('/admin')}>I saved them: open the admin</button>
+              <button type="button" className={s.submit} onClick={openAdmin}>I saved them: open the admin</button>
             </div> : enrollSetup ? <form onSubmit={submitEnroll} className={s.form}>
               <div className={s.qr}><QrCode text={enrollSetup.uri}/></div>
               <p className={s.key}>Can&apos;t scan it? Type this key into the app: <code>{enrollSetup.secret}</code></p>
