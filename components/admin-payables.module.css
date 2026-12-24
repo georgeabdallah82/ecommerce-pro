@@ -89,3 +89,32 @@ table th.groupHead { text-transform: none; letter-spacing: normal; font-size: 13
 /* A table box is the anchor for anything positioned inside it: its screen-reader-only labels (absolute) otherwise
    escape the scroll box and widen the whole page on a phone. */
 .page [role="region"] { position: relative; }
+
+/* Customer accounts (components/admin-receivables.tsx, admin-customer-receivable.tsx). */
+.searchBox { display: flex !important; align-items: center; gap: 6px; grid-auto-flow: column; }
+.searchBox input { width: min(260px, 100%); }
+.chosen { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.pick { display: grid; gap: 6px; }
+.pickList { list-style: none; margin: 0; padding: 0; border: 1px solid var(--admin-border, #e5e7eb); border-radius: 10px; max-height: 220px; overflow: auto; }
+.pickItem { display: grid; gap: 2px; width: 100%; text-align: left; padding: 10px 12px; border: 0; background: none; cursor: pointer; font: inherit; min-height: 44px; }
+.pickItem:hover, .pickItem:focus-visible { background: var(--admin-hover, #f4f4f5); }
+.pickList li + li { border-top: 1px solid var(--admin-border, #e5e7eb); }
+.remind { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 14px 18px; }
+.remind p { margin: 2px 0 0; font-size: 13px; }
+.sectionTitle { font-size: 16px; margin: 0 0 10px; }
+.invoiceLines summary { cursor: pointer; }
+.invoiceLines ul { margin: 6px 0 0; padding-left: 18px; font-weight: 400; font-size: 13px; }
+.noteCell { max-width: 32ch; overflow-wrap: anywhere; }
+.paid { color: #067647; }
+.totalsLine { padding-top: 10px; font-size: 13px; }
+@media print {
+  .invoiceLines summary { list-style: none; }
+  .remind { display: none !important; }
+}
+.sectionTitle { padding: 14px 16px 0; }
+.totalsLine { padding: 10px 16px 14px; }
+@media (max-width: 640px) {
+  /* Stacked rows: the actions keep their gap, and empty aging buckets are left out. */
+  .stack td.rowActions { display: flex; gap: 16px; }
+  .stack td.emptyCell { display: none; }
+}

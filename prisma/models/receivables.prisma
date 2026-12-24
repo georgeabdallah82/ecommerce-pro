@@ -1,0 +1,42 @@
+// Customer invoices and receivables (docs/erp-receivables-2026-12.md): what customers owe the shop.
+// - The customer's account ledger (CustomerAccountEntry, schema.prisma) stays the one place the balance comes from: an
+//   invoice adds a CHARGE entry for its total, a write-off a WRITE_OFF entry, a void an ADJUSTMENT taking it back off.
+// - An invoice is for a sale made outside the till (wholesale, an order by phone): numbered INV-00001, with lines, a
+//   date and a due date (the customer's payment terms by default).
+// - Nothing is deleted: a wrong invoice is voided with a reason, once, and stays on the statement. The database refuses
+//   anything else (migration erp_receivables).
+model CustomerInvoice {
+  id          String                @id @default(cuid())
+  number      String                @unique
+  userId      String
+  currency    String
+  total       Int
+  issuedOn    DateTime
+  dueOn       DateTime
+  // The customer's own purchase order number, if they gave one.
+  reference   String?
+  notes       String?
+  createdById String?
+  voidedAt    DateTime?
+  voidedById  String?
+  voidReason  String?
+  clientRef   String?               @unique
+  createdAt   DateTime              @default(now())
+  lines       CustomerInvoiceLine[]
+
+  @@index([userId, issuedOn])
+  @@index([dueOn])
+}
+
+model CustomerInvoiceLine {
+  id          String          @id @default(cuid())
+  invoiceId   String
+  invoice     CustomerInvoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  description String
+  productId   String?
+  quantity    Int
+  unitPrice   Int
+  total       Int
+
+  @@index([invoiceId])
+}

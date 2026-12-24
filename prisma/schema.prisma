@@ -1297,6 +1297,8 @@ model PosManagerPin {
 model CustomerAccount {
   userId      String   @id
   creditLimit Int      @default(0)
+  // Days the customer has to pay a sale on account or an invoice (docs/erp-receivables-2026-12.md); 0 = on receipt.
+  termsDays   Int      @default(30)
   note        String?
   updatedById String?
   createdAt   DateTime @default(now())
@@ -1306,13 +1308,16 @@ model CustomerAccount {
 model CustomerAccountEntry {
   id           String   @id @default(cuid())
   userId       String
-  // CHARGE (a sale on account), PAYMENT (money received), REFUND (a return put back on the account), ADJUSTMENT
+  // CHARGE (a sale on account or an invoice), PAYMENT (money received), REFUND (a return put back on the account),
+  // ADJUSTMENT (a correction, or an invoice voided), WRITE_OFF (owed money the shop gave up on: a bad debt)
   type         String
   // + the customer owes more, - the customer owes less
   amount       Int
   currency     String
   orderId      String?
   returnId     String?
+  // An invoice's own charge, or the entry voiding it (prisma/models/receivables.prisma)
+  invoiceId    String?
   // PAYMENT: CASH, CASH_LBP, CARD, BANK_TRANSFER
   method       String?
   lbp          Int?
@@ -1328,6 +1333,7 @@ model CustomerAccountEntry {
   @@index([userId, createdAt])
   @@index([shiftId])
   @@index([createdAt])
+  @@index([invoiceId])
 }
 
 // Void history (docs/pos-staff-voids-2026-12.md): items taken out of a sale before it was paid (a line removed, a

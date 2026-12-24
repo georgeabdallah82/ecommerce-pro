@@ -1,0 +1,57 @@
+import { assertRecentSignIn, requirePermission } from '@/lib/auth'
+import { hasPermission } from '@/lib/permissions'
+import { json } from '@/lib/utils'
+import { routeError } from '@/lib/api-error'
+import { userError } from '@/lib/user-error'
+import { createInvoice, loadReceivables, noteWhatsappReminder, recordCustomerPayment, saveTermsDays, sendReminder, voidInvoice, writeOff } from '@/lib/receivables-server'
+
+const NO_STORE = { 'Cache-Control': 'no-store' }
+
+// Admin > Finance > Customer accounts (docs/erp-receivables-2026-12.md). GET: everyone who owes, what is overdue and by
+// how long. POST: { action: 'invoice' | 'void-invoice' | 'payment' | 'write-off' | 'terms' | 'remind' | 'remind-whatsapp' }.
+// Voiding an invoice and writing off also need the password or a 2-step code from the last few minutes.
+export async function GET() {
+  try {
+    const user = await requirePermission('receivables.view')
+    return json({ ...(await loadReceivables()), canManage: hasPermission(user, 'receivables.manage') }, { headers: NO_STORE })
+  } catch (e) {
+    return routeError(e, 'Unable to load customer accounts', 500, NO_STORE)
+  }
+}
+
+// The database refuses deleting or rewriting a saved invoice (migration erp_receivables): say so plainly.
+function guarded(e: unknown) {
+  const message = e instanceof Error ? e.message : ''
+  const m = /(Customer invoices are never deleted[^"\n]*|A customer invoice[^"\n]*cannot change[^"\n]*|This invoice was already voided and cannot change|The books for \d{4}-\d{2} are closed)/.exec(message)
+  return m ? userError(m[1], 409) : e
+}
+
+export async function POST(req: Request) {
+  try {
+    const actor = await requirePermission('receivables.manage')
+    const body = await req.json().catch(() => null) as Record<string, unknown> | null
+    if (!body || typeof body !== 'object') throw userError('The request was not valid.', 400)
+    switch (body.action) {
+      case 'invoice': {
+        const { invoice, overLimit } = await createInvoice(actor, body)
+        return json({ invoice, overLimit }, { status: 201, headers: NO_STORE })
+      }
+      case 'void-invoice':
+        await assertRecentSignIn(actor)
+        return json({ invoice: await voidInvoice(actor, body.id, body.reason) }, { headers: NO_STORE })
+      case 'payment': {
+        const { entry } = await recordCustomerPayment(actor, body)
+        return json({ entry }, { status: 201, headers: NO_STORE })
+      }
+      case 'write-off':
+        await assertRecentSignIn(actor)
+        return json({ entry: await writeOff(actor, body.userId, body.amount, body.reason) }, { status: 201, headers: NO_STORE })
+      case 'terms': return json({ account: await saveTermsDays(actor, body.userId, body.termsDays) }, { headers: NO_STORE })
+      case 'remind': return json(await sendReminder(actor, body.userId), { headers: NO_STORE })
+      case 'remind-whatsapp': await noteWhatsappReminder(actor, body.userId); return json({ ok: true }, { headers: NO_STORE })
+      default: throw userError('Unknown action.', 400)
+    }
+  } catch (e) {
+    return routeError(guarded(e), 'Unable to save', 400, NO_STORE)
+  }
+}

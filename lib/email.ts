@@ -667,6 +667,16 @@ export async function sendSecurityAlertEmail(to: string, alert: SecurityAlert) {
   return sendEmail(to, message.subject, html, text)
 }
 
+// A customer's account reminder (Admin > Finance > Customer accounts, lib/receivables-server.ts): the lines say what is
+// owed and overdue; plain text, no links, so it cannot be mistaken for a payment request from someone else.
+export async function sendCustomerReminderEmail(to: string, message: { shop: string; subject: string; lines: string[] }) {
+  const brand = await emailBrand()
+  const html = layout(`
+    ${message.lines.map(line => `<p style="font-size:14px;line-height:1.6;color:#3f3f46;margin:0 0 10px">${escapeHtml(line)}</p>`).join('')}
+  `, brand)
+  return sendEmail(to, message.subject, html, message.lines.join('\n'))
+}
+
 // "A customer could not place an order" / "An order is waiting": short and plain, with one button.
 export async function sendOrderProblemEmail(to: string, message: { subject: string; lines: string[]; path: string; button: string }) {
   const brand = await emailBrand()

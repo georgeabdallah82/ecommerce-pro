@@ -1,0 +1,188 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import Link from '@/components/admin-link'
+import { FileText, Plus, Search, Trash2 } from 'lucide-react'
+import { money } from '@/lib/config'
+import { fetchRead } from '@/lib/retry-fetch'
+import type { Buckets } from '@/lib/receivables'
+import AdminFormDialog, { DialogError } from './admin-form-dialog'
+import ui from './admin-ui.module.css'
+import s from './admin-payables.module.css'
+
+// Admin > Finance > Customer accounts (docs/erp-receivables-2026-12.md): who owes the shop, how much is overdue and by
+// how long, and a new invoice for a sale made outside the till. Each customer's statement is one click away.
+
+type Row = { userId: string; name: string; email: string; phone: string | null; termsDays: number; limit: number; owed: number; credit: number; overdue: number; buckets: Buckets; oldestDue: string | null; maxOverdueDays: number; openInvoices: number; lastPayment: string | null; lastReminder: string | null }
+type Data = { currency: string; rows: Row[]; totals: { owed: number; overdue: number; customers: number; overdueCustomers: number; buckets: Buckets }; canManage: boolean }
+export type InvoiceLine = { description: string; quantity: string; unitPrice: string }
+
+export async function api(path: string, init?: RequestInit) {
+  const r = await fetchRead(path, { ...init, headers: { 'content-type': 'application/json', ...(init?.headers as Record<string, string> | undefined) }, cache: 'no-store' })
+  const d = await r.json().catch(() => ({}))
+  if (!r.ok) throw Object.assign(new Error(d.error || 'Something went wrong. Please try again.'), { code: d.code })
+  return d
+}
+
+export const day = (iso: string | null) => iso ? new Date(iso).toISOString().slice(0, 10) : '-'
+export const today = () => new Date().toISOString().slice(0, 10)
+export const toCents = (value: string) => { const n = Number(String(value).replace(/,/g, '').trim()); return Number.isFinite(n) ? Math.round(n * 100) : NaN }
+export const ref = () => `ui-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+export const BUCKETS: { key: keyof Buckets; label: string }[] = [
+  { key: 'current', label: 'Not due' }, { key: 'd30', label: '1-30 days' }, { key: 'd60', label: '31-60' }, { key: 'd90', label: '61-90' }, { key: 'over90', label: '90+' },
+]
+
+export default function AdminReceivables() {
+  const [data, setData] = useState<Data | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [filter, setFilter] = useState<'owing' | 'overdue' | 'all'>('owing')
+  const [query, setQuery] = useState('')
+  const [notice, setNotice] = useState('')
+  const [invoiceFor, setInvoiceFor] = useState<null | { userId?: string; name?: string }>(null)
+
+  const load = useCallback(async () => {
+    try { setData(await api('/api/admin/receivables')); setLoadError('') } catch (e) { setLoadError(e instanceof Error ? e.message : 'Could not load.') }
+  }, [])
+  useEffect(() => {
+    let live = true
+    api('/api/admin/receivables').then(d => { if (live) setData(d) }, e => { if (live) setLoadError(e instanceof Error ? e.message : 'Could not load.') })
+    return () => { live = false }
+  }, [])
+
+  const rows = useMemo(() => {
+    if (!data) return []
+    const q = query.trim().toLowerCase()
+    return data.rows.filter(r => (filter === 'all' ? true : filter === 'overdue' ? r.overdue > 0 : r.owed > 0 || r.credit > 0)
+      && (!q || r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q) || (r.phone || '').includes(q)))
+  }, [data, filter, query])
+
+  if (loadError) return <div className={s.page}><div className={`${ui.alert} ${ui.alertDanger}`} role="alert">{loadError} <button className={ui.textLink} onClick={() => void load()}>Try again</button></div></div>
+  if (!data) return <div className={s.page}><p className={ui.muted}>Loading customer accounts…</p></div>
+  const cur = data.currency, t = data.totals
+
+  return (
+    <div className={s.page}>
+      <div className={s.head}>
+        <div>
+          <span className={`${ui.muted} ${ui.tiny}`}>FINANCE</span>
+          <h1 className={ui.heading}>Customer accounts</h1>
+          <p className={ui.muted}>What customers owe you, from sales on account at the POS and from invoices, and how overdue it is. Payments pay their oldest charges first.</p>
+        </div>
+        {data.canManage && <div className={s.actions}><button className={ui.btn} onClick={() => setInvoiceFor({})}><Plus size={15} aria-hidden="true" /> New invoice</button></div>}
+      </div>
+
+      {notice && <div className={ui.alert} role="status">{notice}</div>}
+
+      <div className={s.cardRow}>
+        <div className={`${ui.card} ${s.stat}`}><span>Customers owe</span><strong>{money(t.owed, cur)}</strong></div>
+        <div className={`${ui.card} ${s.stat} ${t.overdue ? s.statLate : ''}`}><span>Overdue</span><strong>{money(t.overdue, cur)}</strong></div>
+        <div className={`${ui.card} ${s.stat}`}><span>Customers who owe</span><strong>{t.customers}</strong></div>
+        <div className={`${ui.card} ${s.stat} ${t.overdueCustomers ? s.statLate : ''}`}><span>Of them overdue</span><strong>{t.overdueCustomers}</strong></div>
+      </div>
+
+      <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="What each customer owes">
+        <div className={s.statementHead}>
+          <label className={s.searchBox}><span className={ui.srOnly}>Find a customer</span><Search size={15} aria-hidden="true" /><input className={ui.inputCompact} type="search" placeholder="Name, email or phone" value={query} onChange={e => setQuery(e.target.value)} maxLength={80} /></label>
+          <label>Show <select className={ui.selectCompact} value={filter} onChange={e => setFilter(e.target.value as never)}><option value="owing">Who owes</option><option value="overdue">Overdue</option><option value="all">Every account</option></select></label>
+        </div>
+        {rows.length === 0 ? <p className={ui.empty}>{filter === 'overdue' ? 'Nobody is overdue.' : 'No customer owes anything.'}</p> : (
+          <table className={`${ui.table} ${s.stack}`}>
+            <caption className={ui.srOnly}>What each customer owes, by how overdue it is</caption>
+            <thead><tr><th scope="col">Customer</th><th scope="col" className={s.num}>Owes</th>{BUCKETS.map(b => <th key={b.key} scope="col" className={s.num}>{b.label}</th>)}<th scope="col">Terms</th><th scope="col">Last paid</th><th scope="col"><span className={ui.srOnly}>Actions</span></th></tr></thead>
+            <tbody>
+              {rows.map(r => (
+                <tr key={r.userId}>
+                  <th scope="row" className={s.rowHead}>{r.name}<div className={`${ui.muted} ${s.note}`}>{r.phone || r.email}{r.credit > 0 ? ` · paid ahead ${money(r.credit, cur)}` : ''}</div></th>
+                  <td data-label="Owes" className={s.num}><strong>{money(r.owed, cur)}</strong>{r.limit > 0 && r.owed > r.limit && <div className={`${s.note} ${s.late}`}>Above the {money(r.limit, cur)} limit</div>}</td>
+                  {BUCKETS.map(b => <td key={b.key} data-label={b.label} className={`${s.num} ${b.key !== 'current' && r.buckets[b.key] ? s.late : ''} ${r.buckets[b.key] ? '' : s.emptyCell}`}>{r.buckets[b.key] ? money(r.buckets[b.key], cur) : '-'}</td>)}
+                  <td data-label="Terms">{r.termsDays ? `${r.termsDays} days` : 'On receipt'}</td>
+                  <td data-label="Last paid">{day(r.lastPayment)}{r.lastReminder && <div className={`${ui.muted} ${s.note}`}>Reminded {day(r.lastReminder)}</div>}</td>
+                  <td className={s.rowActions}>
+                    <Link className={ui.textLink} href={`/admin/receivables/${encodeURIComponent(r.userId)}`}><FileText size={14} aria-hidden="true" /> Statement</Link>
+                    {data.canManage && <button className={ui.textLink} onClick={() => setInvoiceFor({ userId: r.userId, name: r.name })}>Invoice</button>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {invoiceFor && <InvoiceDialog preset={invoiceFor} currency={cur} onClose={() => setInvoiceFor(null)} onDone={async (number, overLimit) => { setInvoiceFor(null); await load(); setNotice(`Invoice ${number} saved.${overLimit ? ' It takes the customer above their credit limit.' : ''}`) }} />}
+    </div>
+  )
+}
+
+type Found = { id: string; name: string | null; email: string; phone: string | null }
+
+// A new invoice: the customer (searched by name, email or phone), the date, an optional due date (empty: their terms),
+// the lines. Saved once even if the button is pressed twice (clientRef).
+export function InvoiceDialog({ preset, currency, onClose, onDone }: { preset: { userId?: string; name?: string }; currency: string; onClose: () => void; onDone: (number: string, overLimit: boolean) => void }) {
+  const [who, setWho] = useState<{ id: string; label: string } | null>(preset.userId ? { id: preset.userId, label: preset.name || '' } : null)
+  const [search, setSearch] = useState('')
+  const [found, setFound] = useState<Found[]>([])
+  const [form, setForm] = useState({ issuedOn: today(), dueOn: '', reference: '', notes: '' })
+  const [lines, setLines] = useState<InvoiceLine[]>([{ description: '', quantity: '1', unitPrice: '' }])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [clientRef] = useState(ref)
+  const total = lines.reduce((n, l) => n + (Number(l.quantity) || 0) * (toCents(l.unitPrice) || 0), 0)
+
+  useEffect(() => {
+    const q = search.trim()
+    if (who || q.length < 2) return
+    let live = true
+    const timer = setTimeout(() => {
+      api(`/api/admin/customers?q=${encodeURIComponent(q)}&pageSize=10`).then(d => { if (live) setFound(Array.isArray(d.rows) ? d.rows : []) }, () => { if (live) setFound([]) })
+    }, 250)
+    return () => { live = false; clearTimeout(timer) }
+  }, [search, who])
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true); setError('')
+    try {
+      if (!who) throw new Error('Choose the customer.')
+      const bad = lines.findIndex(l => !l.description.trim() || !Number.isFinite(toCents(l.unitPrice)))
+      if (bad >= 0) throw new Error(`Line ${bad + 1} needs a description and a price.`)
+      const d = await api('/api/admin/receivables', { method: 'POST', body: JSON.stringify({ action: 'invoice', userId: who.id, ...form, clientRef, lines: lines.map(l => ({ description: l.description, quantity: Number(l.quantity), unitPrice: toCents(l.unitPrice) })) }) })
+      onDone(d.invoice.number, !!d.overLimit)
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not save.') } finally { setBusy(false) }
+  }
+  return (
+    <AdminFormDialog open eyebrow="NEW INVOICE" title="Invoice a customer" description="For a sale made outside the till: wholesale, an order by phone. The customer owes it from the invoice date." busy={busy} onClose={onClose}>
+      <form onSubmit={save} className={s.form}>
+        {who ? (
+          <div className={s.chosen}><span>Customer: <strong>{who.label}</strong></span>{!preset.userId && <button type="button" className={ui.textLink} onClick={() => { setWho(null); setFound([]) }}>Change</button>}</div>
+        ) : (
+          <div className={s.pick}>
+            <label className={ui.fieldLabel}>Customer<input className={ui.input} type="search" value={search} onChange={e => { setSearch(e.target.value); if (e.target.value.trim().length < 2) setFound([]) }} placeholder="Name, email or phone" maxLength={80} data-autofocus /></label>
+            {found.length > 0 && <ul className={s.pickList} aria-label="Matching customers">{found.map(c => (
+              <li key={c.id}><button type="button" className={s.pickItem} onClick={() => setWho({ id: c.id, label: c.name?.trim() || c.email })}><strong>{c.name?.trim() || c.email}</strong><span className={ui.muted}>{c.phone || c.email}</span></button></li>
+            ))}</ul>}
+          </div>
+        )}
+        <div className={s.twoUp}>
+          <label className={ui.fieldLabel}>Invoice date<input className={ui.input} type="date" value={form.issuedOn} max={today()} onChange={e => setForm({ ...form, issuedOn: e.target.value })} required /></label>
+          <label className={ui.fieldLabel}>Due date <span className={ui.muted}>(empty: their terms)</span><input className={ui.input} type="date" value={form.dueOn} min={form.issuedOn} onChange={e => setForm({ ...form, dueOn: e.target.value })} /></label>
+        </div>
+        <label className={ui.fieldLabel}>Their order number <span className={ui.muted}>(optional)</span><input className={ui.input} value={form.reference} maxLength={60} onChange={e => setForm({ ...form, reference: e.target.value })} /></label>
+        <fieldset className={s.lines}>
+          <legend className={ui.fieldLabel}>Lines</legend>
+          {lines.map((l, i) => (
+            <div key={i} className={s.line}>
+              <input className={ui.input} aria-label={`Line ${i + 1} description`} placeholder="Description" value={l.description} maxLength={200} onChange={e => setLines(lines.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} />
+              <input className={ui.input} aria-label={`Line ${i + 1} quantity`} inputMode="numeric" value={l.quantity} onChange={e => setLines(lines.map((x, j) => j === i ? { ...x, quantity: e.target.value.replace(/[^0-9]/g, '').slice(0, 7) } : x))} />
+              <input className={ui.input} aria-label={`Line ${i + 1} price each`} placeholder="Price" inputMode="decimal" value={l.unitPrice} onChange={e => setLines(lines.map((x, j) => j === i ? { ...x, unitPrice: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 14) } : x))} />
+              <button type="button" className={ui.iconBtn} aria-label={`Remove line ${i + 1}`} disabled={lines.length === 1} onClick={() => setLines(lines.filter((_, j) => j !== i))}><Trash2 size={15} aria-hidden="true" /></button>
+            </div>
+          ))}
+          <button type="button" className={ui.textLink} onClick={() => setLines([...lines, { description: '', quantity: '1', unitPrice: '' }])} disabled={lines.length >= 200}><Plus size={14} aria-hidden="true" /> Add a line</button>
+        </fieldset>
+        <label className={ui.fieldLabel}>Note on the invoice <span className={ui.muted}>(optional)</span><textarea className={ui.textarea} value={form.notes} maxLength={500} onChange={e => setForm({ ...form, notes: e.target.value })} /></label>
+        <div className={ui.summaryLineTotal}><span>Total</span><strong>{money(total, currency)}</strong></div>
+        <DialogError error={error} />
+        <div className={s.dialogActions}><button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={onClose} disabled={busy}>Cancel</button><button className={ui.btn} disabled={busy}>{busy ? 'Saving…' : 'Save invoice'}</button></div>
+      </form>
+    </AdminFormDialog>
+  )
+}

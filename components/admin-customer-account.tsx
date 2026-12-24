@@ -6,16 +6,18 @@ import Link from '@/components/admin-link'
 import { money } from '@/lib/config'
 import { MONEY_LABEL } from '@/lib/pos-returns-shared'
 import { fetchRead } from '@/lib/retry-fetch'
+import { runReauthed, useReauth } from './admin-reauth'
 import s from './admin-customer-detail.module.css'
 import ui from './admin-ui.module.css'
 
 // Admin › Customers › a customer: paying later (GET/POST /api/admin/customers/[id]/account,
 // docs/pos-on-account-2026-12.md). The limit (0 = off), what they owe and how old it is, the latest entries, and for
 // staff who manage customers: change the limit, record a payment made outside the POS, or correct the balance.
-const TYPE: Record<string, string> = { CHARGE: 'Sale on account', PAYMENT: 'Payment', REFUND: 'Return', ADJUSTMENT: 'Correction' }
+const TYPE: Record<string, string> = { CHARGE: 'Sale on account', PAYMENT: 'Payment', REFUND: 'Return', ADJUSTMENT: 'Correction', WRITE_OFF: 'Written off' }
 const newRef = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '')
 
 export default function CustomerAccountCard({ customerId, canManage }: { customerId: string; canManage: boolean }) {
+  const askForConfirmation = useReauth()
   const [data, setData] = useState<any>(null)
   const [error, setError] = useState(''), [message, setMessage] = useState(''), [busy, setBusy] = useState('')
   const [limit, setLimit] = useState(''), [note, setNote] = useState('')
@@ -34,12 +36,18 @@ export default function CustomerAccountCard({ customerId, canManage }: { custome
 
   const send = async (key: string, body: object, done: string) => {
     setBusy(key); setError(''); setMessage('')
-    try {
-      const res = await fetch(`/api/admin/customers/${encodeURIComponent(customerId)}/account`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    // A correction changes what the customer owes: the server asks for the password (or a 2-step code) again.
+    const post = async () => {
+      let res: Response
+      try { res = await fetch(`/api/admin/customers/${encodeURIComponent(customerId)}/account`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) }
+      catch { throw new Error('No connection. Try again.') }
       const d = await res.json().catch(() => ({}))
-      if (!res.ok) { setError(d.error || 'Not saved.'); return false }
-      show(d); setMessage(done); setOpen(''); return true
-    } catch { setError('No connection. Try again.'); return false } finally { setBusy('') }
+      if (!res.ok) throw Object.assign(new Error(d.error || 'Not saved.'), { code: d.code })
+      return d
+    }
+    try {
+      show(await runReauthed(askForConfirmation, post)); setMessage(done); setOpen(''); return true
+    } catch (e) { setError(e instanceof Error ? e.message : 'Not saved.'); return false } finally { setBusy('') }
   }
   const sum = data?.summary, aging = data?.aging
   const owes = sum?.balance ?? 0

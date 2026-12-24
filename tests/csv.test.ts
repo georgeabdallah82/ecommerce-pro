@@ -12,9 +12,13 @@ describe('csv cells', () => {
     assert.equal(csvCell('a,b'), '"a,b"')
     assert.equal(csvCell('say "hi"'), '"say ""hi"""')
     assert.equal(csvCell('12.50'), '12.50')
+    // A negative amount (a payment, a refund) stays a number a spreadsheet can add up.
+    assert.equal(csvCell('-25.00'), '-25.00')
+    assert.equal(csvCell(-3), '-3')
+    for (const bad of ['-1+2', '-2e3', '-A1', '-']) assert.ok(csvCell(bad).startsWith("'"), bad)
     assert.equal(csvCell(null), '')
   })
   it('the product and finance exports use it', () => {
-    for (const f of ['lib/catalog-csv.ts', 'app/api/admin/payables/statement/route.ts', 'app/api/admin/stock-value/route.ts', 'app/api/admin/books/route.ts']) assert.match(readFileSync(f, 'utf8'), /from '@\/lib\/csv'/, f)
+    for (const f of ['lib/catalog-csv.ts', 'app/api/admin/payables/statement/route.ts', 'app/api/admin/stock-value/route.ts', 'app/api/admin/books/route.ts', 'app/api/admin/receivables/[userId]/route.ts']) assert.match(readFileSync(f, 'utf8'), /from '@\/lib\/csv'/, f)
   })
 })

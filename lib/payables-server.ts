@@ -45,7 +45,7 @@ function supplier(value: unknown) {
 const clientRefOf = (value: unknown) => { const r = text(value, 80); return r && /^[A-Za-z0-9:_-]{8,80}$/.test(r) ? r : null }
 
 // BILL-00001, PAY-00001: one counter each, taken inside the transaction so two saves never share a number.
-async function nextNumber(tx: Tx, counter: string, prefix: string) {
+export async function nextNumber(tx: Tx, counter: string, prefix: string) {
   const rows = await tx.$queryRaw<{ value: number }[]>`INSERT INTO "Counter" ("name", "value", "updatedAt") VALUES (${counter}, 1, now())
     ON CONFLICT ("name") DO UPDATE SET "value" = "Counter"."value" + 1, "updatedAt" = now() RETURNING "value"`
   return `${prefix}-${String(rows[0].value).padStart(5, '0')}`

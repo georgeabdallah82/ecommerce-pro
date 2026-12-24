@@ -12,7 +12,7 @@ export type AccountKey =
   | 'payable' | 'prepaid' | 'credit' | 'tax'
   | 'equity' | 'drawings'
   | 'sales' | 'delivery' | 'discounts' | 'refunds'
-  | 'cogs' | 'stock_adjustments' | 'running_costs' | 'supplier_costs' | 'petty_cash' | 'over_short' | 'loyalty' | 'rounding'
+  | 'cogs' | 'stock_adjustments' | 'running_costs' | 'supplier_costs' | 'petty_cash' | 'over_short' | 'loyalty' | 'bad_debts' | 'rounding'
 
 export type AccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'INCOME' | 'EXPENSE'
 export type Line = { account: AccountKey; debit?: number; credit?: number }
@@ -209,6 +209,22 @@ export function accountPaymentPosting(e: { id: string; amount: number; method: s
   const a = Math.abs(e.amount)
   return { documentKey: `acctpay:${e.id}`, source: 'account_payment', date: day(e.createdAt), memo: 'Customer paid their account',
     lines: a > 0 ? [{ account: methodAccount(e.method || 'CASH'), debit: a }, { account: 'receivable', credit: a }] : [] }
+}
+
+// ---------------------------------------------------------------- customer invoices and write-offs (lib/receivables-server.ts)
+
+// An invoice is a sale made outside the till: the customer owes it, the shop earned it. Voided, it posts nothing (the
+// run reverses what it had posted, on the day it was voided).
+export function invoicePosting(i: { id: string; number: string; total: number; issuedOn: Date | string; voidedAt: Date | string | null }): Posting {
+  return { documentKey: `invoice:${i.id}`, source: 'customer_invoice', date: day(i.voidedAt ?? i.issuedOn), memo: `${i.voidedAt ? 'Voided invoice' : 'Invoice'} ${i.number}`,
+    lines: i.voidedAt ? [] : [{ account: 'receivable', debit: i.total }, { account: 'sales', credit: i.total }] }
+}
+
+// Owed money the shop gave up on: an expense, and the customer owes that much less.
+export function writeOffPosting(e: { id: string; amount: number; createdAt: Date | string }): Posting {
+  const a = Math.abs(e.amount)
+  return { documentKey: `writeoff:${e.id}`, source: 'bad_debt', date: day(e.createdAt), memo: 'Customer balance written off',
+    lines: a > 0 ? [{ account: 'bad_debts', debit: a }, { account: 'receivable', credit: a }] : [] }
 }
 
 // ---------------------------------------------------------------- reports
