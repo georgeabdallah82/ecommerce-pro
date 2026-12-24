@@ -1,0 +1,20 @@
+// Cost history (docs/erp-stock-value-2026-12.md): every change of a product's cost, written by the database itself
+// (a trigger on Product."costPrice"), so an edit from any screen, import, API or script is recorded. A delivery that
+// moved the cost by weighted average also says what was on hand, what arrived and at what cost. Never changed or
+// deleted (another trigger refuses it).
+model ProductCostChange {
+  id               String   @id @default(cuid())
+  productId        String
+  oldCost          Int?
+  newCost          Int?
+  // 'receipt' (a purchase order delivery, by weighted average) or 'edit' (anything else).
+  source           String
+  // The purchase order number, for a receipt.
+  reference        String?
+  quantityOnHand   Int?
+  quantityReceived Int?
+  receivedUnitCost Int?
+  createdAt        DateTime @default(now())
+  @@index([productId, createdAt])
+  @@index([createdAt])
+}

@@ -276,6 +276,9 @@
 .alert::before { content: '\2713'; position: absolute; left: 13px; top: 12px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--admin-success); color: var(--admin-surface); font-size: 11px; font-weight: 900; line-height: 1; }
 .alertDanger { border-left-color: var(--admin-danger); }
 .alertDanger::before { content: '!'; background: var(--admin-danger); }
+/* Something to look at, not an error and not good news (Finance > Stock value: products with no cost). */
+.alertWarning { border-color: var(--admin-warning); border-left-color: var(--admin-warning); background: var(--admin-warning-soft); color: var(--admin-text, inherit); }
+.alertWarning::before { content: '!'; background: var(--admin-warning); }
 
 /* Empty state */
 .empty {

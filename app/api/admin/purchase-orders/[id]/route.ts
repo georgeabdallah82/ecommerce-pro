@@ -6,6 +6,7 @@ import { dispatchInventoryUpdated } from '@/lib/webhooks'
 import { userError } from '@/lib/user-error'
 import { routeError } from '@/lib/api-error'
 import { billForReceipt } from '@/lib/payables-server'
+import { applyAverageCost } from '@/lib/stock-cost'
 import type { ReceiptLine } from '@/lib/payables'
 
 const PO_RECEIVE_CONFLICT_MESSAGE = 'This purchase order was just updated — please retry.'
@@ -81,6 +82,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       }
       // What arrived is now owed to the supplier: their bill, in this same transaction.
       if (arrived.length) await billForReceipt(tx, { actorId: actor.id, purchaseOrder: po, lines: arrived })
+      // ...and the products' cost moves to the weighted average of what was on hand and what arrived (lib/stock-cost.ts).
+      if (arrived.length) await applyAverageCost(tx, { reference: po.number, lines: arrived })
       const finalItems = await tx.purchaseOrderItem.findMany({ where: { purchaseOrderId: id } })
       const allReceived = finalItems.length > 0 && finalItems.every(i => i.quantityReceived >= i.quantityOrdered)
       const anyReceived = finalItems.some(i => i.quantityReceived > 0)
