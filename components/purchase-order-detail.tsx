@@ -27,6 +27,8 @@ export default function PurchaseOrderDetail({ initial, canManage }: { initial: a
   const confirm = useConfirm()
   const [po, setPo] = useState(initial)
   const [receiveNow, setReceiveNow] = useState<Record<string, number>>({})
+  // A lot code and expiry date for what arrives now (optional): kept as a batch (Inventory > Batches & expiry).
+  const [lots, setLots] = useState<Record<string, { lot: string; expiresOn: string }>>({})
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
 
@@ -52,15 +54,17 @@ export default function PurchaseOrderDetail({ initial, canManage }: { initial: a
   async function saveReceiving() {
     const items = po.items
       .filter((it: any) => (receiveNow[it.id] || 0) > 0)
-      .map((it: any) => ({ id: it.id, received: Math.min(it.quantityOrdered, it.quantityReceived + (Number(receiveNow[it.id]) || 0)) }))
+      .map((it: any) => ({ id: it.id, received: Math.min(it.quantityOrdered, it.quantityReceived + (Number(receiveNow[it.id]) || 0)), lot: lots[it.id]?.lot.trim() || undefined, expiresOn: lots[it.id]?.expiresOn || undefined }))
     if (!items.length) return setMsg('Enter a quantity to receive for at least one item.')
+    if (items.some((it: any) => it.expiresOn && !it.lot)) return setMsg('Enter the lot code with its expiry date.')
     if (!po.location) return setMsg('This purchase order has no receiving location. Set one before receiving items.')
     setBusy(true); setMsg('')
     try {
       const d = await api(`/api/admin/purchase-orders/${po.id}`, { method: 'PATCH', body: JSON.stringify({ items }) })
       await refresh(d.purchaseOrder)
-      setReceiveNow({})
-      setMsg('Received quantities saved.')
+      const withLots = items.filter((it: any) => it.lot).length
+      setReceiveNow({}); setLots({})
+      setMsg(`Received quantities saved.${withLots ? ` ${withLots} lot${withLots === 1 ? '' : 's'} recorded with ${withLots === 1 ? 'its' : 'their'} expiry date${withLots === 1 ? '' : 's'}.` : ''}`)
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Unable to save received quantities') } finally { setBusy(false) }
   }
 
@@ -119,6 +123,12 @@ export default function PurchaseOrderDetail({ initial, canManage }: { initial: a
                     ) : <span className={ui.muted}>Complete</span>
                   ) : null}
                 </span>
+                {!isTerminal && canManage && (receiveNow[it.id] || 0) > 0 && (
+                  <div className={styles.lotRow}>
+                    <label>Lot code <span className={ui.muted}>(optional)</span><input className={ui.input} value={lots[it.id]?.lot ?? ''} maxLength={60} aria-label={`Lot code for ${it.product?.name || 'this item'}`} onChange={e => setLots(prev => ({ ...prev, [it.id]: { lot: e.target.value, expiresOn: prev[it.id]?.expiresOn ?? '' } }))} /></label>
+                    <label>Expiry date<input className={ui.input} type="date" value={lots[it.id]?.expiresOn ?? ''} aria-label={`Expiry date for ${it.product?.name || 'this item'}`} onChange={e => setLots(prev => ({ ...prev, [it.id]: { lot: prev[it.id]?.lot ?? '', expiresOn: e.target.value } }))} /></label>
+                  </div>
+                )}
               </div>
             ))}
             {!isTerminal && canManage && (

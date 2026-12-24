@@ -12,6 +12,7 @@ import { getMediaBucket } from '@/lib/media-storage'
 import { SERVER_ERRORS_KEY, parseServerErrors } from '@/lib/server-errors'
 import { CHECKOUT_REFUSALS_KEY, HANGS_KEY, parseWatchState, sumDays, weeklyHealth, type WeeklyHealth } from '@/lib/production-watch'
 import { SCHEDULED_JOBS } from '@/lib/order-alerts'
+import { weekFinance } from '@/lib/weekly-finance-server'
 
 // The week's "Store health" (lib/production-watch.ts): what the Worker counted in the media bucket (server errors,
 // hung requests and refused tries to order, per UTC day, so a few hours of difference at the week's edges), and what
@@ -65,7 +66,7 @@ export async function sendWeeklyReport(now: Date) {
 
   const { week } = weekRanges(today)
   const since = new Date(now.getTime() - 16 * 24 * 60 * 60 * 1000)
-  const [recent, older, currency, store, recipients, cash, stock, ads, health] = await Promise.all([
+  const [recent, older, currency, store, recipients, cash, stock, ads, health, finance] = await Promise.all([
     db.order.findMany({ where: { createdAt: { gte: since } }, select: { createdAt: true, status: true, grandTotal: true, phone: true, shippingAddressJson: true, items: { select: { name: true, quantity: true, unitPrice: true } } }, take: 5000 }),
     db.order.findMany({ where: { createdAt: { lt: since }, status: { notIn: [OrderStatus.CANCELLED, OrderStatus.REFUNDED] }, phone: { not: null } }, select: { phone: true }, take: 50000 }),
     getStoreCurrency(),
@@ -75,6 +76,8 @@ export async function sendWeeklyReport(now: Date) {
     db.inventoryItem.findMany({ where: { lowStockThreshold: { gt: 0 }, product: { status: 'ACTIVE' } }, select: { quantity: true, reserved: true, lowStockThreshold: true }, take: 5000 }),
     db.adSpend.aggregate({ where: { date: { gte: new Date(`${week.from}T00:00:00Z`), lte: new Date(`${week.to}T00:00:00Z`) } }, _sum: { amount: true } }),
     weekHealth(now, timezone, week).catch(error => { console.error('[weekly] store health failed', error); return null }),
+    // Money and stock to act on (docs/weekly-finance-alerts-2026-12.md).
+    weekFinance(now).catch(error => { console.error('[weekly] money and stock failed', error); return null }),
   ])
   const area = (json: string | null) => { try { const a = JSON.parse(json || '{}') || {}; return String(a.region || a.city || '').trim() } catch { return '' } }
   const orders = recent.map(o => ({ dayKey: storeDayKey(o.createdAt, timezone), status: o.status, grandTotal: o.grandTotal, phone: o.phone, area: area(o.shippingAddressJson), items: o.items }))
@@ -96,6 +99,7 @@ export async function sendWeeklyReport(now: Date) {
     lowStock: stock.filter(i => i.quantity - i.reserved <= i.lowStockThreshold).length,
     adSpend: ads._sum.amount || 0,
     health,
+    finance,
   })
   return { sent: !!email.sent, note: '' }
 }

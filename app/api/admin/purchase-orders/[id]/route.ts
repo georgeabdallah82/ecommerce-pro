@@ -26,7 +26,16 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (nextStatus === 'RECEIVED' && !po.location) return json({ error: 'A receiving location is required before receiving a purchase order' }, { status: 400 })
 
     const suppliedReceived = new Map<string, number>()
-    if (Array.isArray(b.items)) for (const x of b.items) suppliedReceived.set(String(x.id), Math.max(0, Math.trunc(Number(x.received) || 0)))
+    // A lot code and expiry date for what arrives now (docs/erp-stock-control-2026-12.md): recorded as a batch with it.
+    const suppliedLots = new Map<string, { lot: string; expiresOn: string | null }>()
+    if (Array.isArray(b.items)) for (const x of b.items) {
+      suppliedReceived.set(String(x.id), Math.max(0, Math.trunc(Number(x.received) || 0)))
+      const lot = String(x.lot ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)
+      const expiresOn = String(x.expiresOn ?? '').trim()
+      if (expiresOn && !(/^\d{4}-\d{2}-\d{2}$/.test(expiresOn) && new Date(`${expiresOn}T00:00:00Z`).toISOString().slice(0, 10) === expiresOn)) return json({ error: 'An expiry date is not a date.' }, { status: 400 })
+      if (expiresOn && !lot) return json({ error: 'Enter the lot code with its expiry date.' }, { status: 400 })
+      if (lot) suppliedLots.set(String(x.id), { lot, expiresOn: expiresOn || null })
+    }
     // Marking a PO RECEIVED means every item is fully received, even if the client only sent
     // partial/no per-item counts - otherwise the PO would be closed out without crediting the
     // stock for the items it forgot to list.
@@ -50,6 +59,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return (variant && variant !== 'Default' ? `${product} - ${variant}` : product).slice(0, 200)
     }
     const arrived: ReceiptLine[] = []
+    let batches = 0
     const updated = await db.$transaction(async tx => {
       // Confirming a large purchase order needs a manager's approval first (lib/approvals.ts; the database checks it too).
       if (po.status === 'DRAFT' && !['DRAFT', 'CANCELLED'].includes(nextStatus)) await approvalGate(tx, actor, { kind: 'purchase_order', entityId: po.id, amount: po.totalCost, summary: `Confirm purchase order ${po.number} for ${(po.totalCost / 100).toFixed(2)} ${po.currency}${po.supplierName ? ` from ${po.supplierName}` : ''}` })
@@ -71,14 +81,21 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           if (guarded.count !== 1) throw userError(PO_RECEIVE_CONFLICT_MESSAGE, 409)
           if (po.location) {
             const inventory = await tx.inventoryItem.findFirst({ where: { productId: item.productId, variantId: item.variantId, locationId: po.locationId } })
+            let inventoryId: string
             if (inventory) {
               await tx.inventoryItem.update({ where: { id: inventory.id }, data: { quantity: { increment } } })
               await tx.inventoryMovement.create({ data: { inventoryId: inventory.id, type: 'RECEIPT', quantity: increment, reason: `Received ${po.number}`, referenceId: po.id } })
-              receivedInventoryIds.add(inventory.id)
+              inventoryId = inventory.id
             } else {
               const created = await tx.inventoryItem.create({ data: { productId: item.productId, variantId: item.variantId, quantity: increment, reserved: 0, lowStockThreshold: 5, locationId: po.locationId } })
               await tx.inventoryMovement.create({ data: { inventoryId: created.id, type: 'RECEIPT', quantity: increment, reason: `Received ${po.number}`, referenceId: po.id } })
-              receivedInventoryIds.add(created.id)
+              inventoryId = created.id
+            }
+            receivedInventoryIds.add(inventoryId)
+            const lot = suppliedLots.get(item.id)
+            if (lot) {
+              await tx.stockBatch.create({ data: { inventoryId, productId: item.productId, variantId: item.variantId, locationId: po.locationId, lot: lot.lot, expiresOn: lot.expiresOn ? new Date(`${lot.expiresOn}T00:00:00Z`) : null, receivedQty: increment, receivedOn: new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`), note: `Received ${po.number}`, createdById: actor.id } })
+              batches++
             }
           }
         }
@@ -93,7 +110,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       const effectiveStatus = nextStatus === 'RECEIVED' || allReceived ? 'RECEIVED' : nextStatus === 'ORDERED' && anyReceived ? 'PARTIALLY_RECEIVED' : nextStatus
       return tx.purchaseOrder.update({ where: { id }, data: { status: effectiveStatus as any, orderedAt: effectiveStatus !== 'DRAFT' && effectiveStatus !== 'CANCELLED' ? (po.orderedAt || new Date()) : po.orderedAt, receivedAt: effectiveStatus === 'RECEIVED' ? new Date() : po.receivedAt }, include: { items: true, location: true } })
     })
-    await audit(actor.id, 'purchase_order.updated', 'PurchaseOrder', id, { from: po.status, to: updated.status, receivedItems: receivedItems.length })
+    await audit(actor.id, 'purchase_order.updated', 'PurchaseOrder', id, { from: po.status, to: updated.status, receivedItems: receivedItems.length, batches })
     dispatchInventoryUpdated(receivedInventoryIds)
     return json({ purchaseOrder: updated })
   } catch (e) {

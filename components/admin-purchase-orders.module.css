@@ -66,3 +66,8 @@
 
 /* Section headings on the detail page: level 2 under the page's h1 (they were h3s, a level skipped), drawn as before. */
 .formSectionTitle { font-size: 1.17em; line-height: 1.5; margin: 1em 0; }
+
+/* Lot code and expiry date for what arrives now (docs/erp-stock-control-2026-12.md). */
+.lotRow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 0 2px; }
+.lotRow label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; flex: 1 1 160px; min-width: 0; }
+.lotRow input { min-height: 36px; width: 100%; box-sizing: border-box; }

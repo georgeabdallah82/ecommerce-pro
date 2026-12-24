@@ -5,6 +5,7 @@ import { runInBackground } from '@/lib/background'
 import { queueRetry } from '@/lib/outbox'
 import type { WeeklyFacts } from '@/lib/weekly-report'
 import type { WeeklyHealth } from '@/lib/production-watch'
+import type { WeeklyFinance } from '@/lib/weekly-finance'
 import { getPublicPaymentMethods } from '@/lib/payment-methods-public'
 import { securityAlertText, type SecurityAlert } from '@/lib/sign-in-devices'
 import { dateLocale, isRtl, translator, type Lang } from '@/lib/i18n'
@@ -692,7 +693,7 @@ export async function sendOrderProblemEmail(to: string, message: { subject: stri
 }
 
 // The owner's weekly report (Mondays, app/api/internal/daily/route.ts, lib/weekly-report.ts).
-export async function sendWeeklyReportEmail(to: string, r: { subject: string; weekLabel: string; currency: string; facts: WeeklyFacts; ordersChange: string; salesChange: string; cashWithDrivers: number; lowStock: number; adSpend: number; health?: WeeklyHealth | null }) {
+export async function sendWeeklyReportEmail(to: string, r: { subject: string; weekLabel: string; currency: string; facts: WeeklyFacts; ordersChange: string; salesChange: string; cashWithDrivers: number; lowStock: number; adSpend: number; health?: WeeklyHealth | null; finance?: WeeklyFinance | null }) {
   const brand = await emailBrand()
   const admin = siteUrl() ? adminLink('/admin', siteUrl()) : ''
   const m = (cents: number) => money(cents, r.currency)
@@ -716,13 +717,16 @@ export async function sendWeeklyReportEmail(to: string, r: { subject: string; we
       <li>${r.lowStock ? `${r.lowStock} product${r.lowStock === 1 ? '' : 's'} low on stock` : 'Stock looks fine'}</li>
       <li>${r.adSpend ? `${escapeHtml(m(r.adSpend))} spent on ads this week` : 'No ad spend entered this week'}</li>
     </ul>
+    ${r.finance ? `<p style="font-size:15px;font-weight:800;margin:24px 0 4px">Money and stock</p>
+    <p style="font-size:13px;color:${r.finance.allClear ? '#15803d' : '#b42318'};font-weight:700;margin:0 0 8px">${r.finance.allClear ? 'Nothing to chase this week.' : 'Some of this needs you: the lines in red.'}</p>
+    <table role="presentation" width="100%" style="border-collapse:collapse">${r.finance.lines.map(line => `<tr><td style="padding:6px 0;font-size:14px;border-bottom:1px solid #eee">${admin ? `<a href="${escapeHtml(`${admin}${line.path}`)}" style="color:#121212;text-decoration:none">${escapeHtml(line.label)}</a>` : escapeHtml(line.label)}</td><td style="padding:6px 0 6px 12px;font-size:14px;text-align:right;border-bottom:1px solid #eee;font-weight:700;color:${line.bad ? '#b42318' : '#121212'}">${escapeHtml(line.value)}</td></tr>`).join('')}</table>` : ''}
     ${r.health ? `<p style="font-size:15px;font-weight:800;margin:24px 0 4px">Store health</p>
     <p style="font-size:13px;color:${r.health.allClear ? '#15803d' : '#b42318'};font-weight:700;margin:0 0 8px">${r.health.allClear ? 'All clear: nothing went wrong that shoppers would notice.' : 'Something needs a look: see the lines in red, and Website status.'}</p>
     <table role="presentation" width="100%" style="border-collapse:collapse">${r.health.lines.map(line => `<tr><td style="padding:6px 0;font-size:14px;border-bottom:1px solid #eee">${escapeHtml(line.label)}</td><td style="padding:6px 0 6px 12px;font-size:14px;text-align:right;border-bottom:1px solid #eee;font-weight:700;color:${line.bad ? '#b42318' : '#121212'}">${escapeHtml(line.value)}</td></tr>`).join('')}</table>` : ''}
     ${admin ? `<p style="font-size:14px;margin:24px 0 0">${[link('/reports', 'Profit report'), link('/inventory/reorder', 'What to reorder'), link('/orders/drivers', 'Drivers'), ...(r.health && !r.health.allClear ? [link('/website-status', 'Website status')] : [])].join(' &nbsp;·&nbsp; ')}</p>` : ''}
     <p style="font-size:12px;color:#6b7280;margin:24px 0 0">You can turn this email off in Admin &gt; Settings &gt; Notifications.</p>
   `, brand)
-  const text = [`Your week (${r.weekLabel}): ${f.orders} order(s), ${m(f.sales)} in sales (${r.salesChange || 'no change'} vs last week).`, `${f.delivered} delivered, ${f.cancelled} cancelled, ${f.newCustomers} new customer${f.newCustomers === 1 ? "" : "s"}.`, ...(f.topProducts.length ? ['Best sellers:', ...f.topProducts.map(p => `- ${p.name}: ${p.units}`)] : []), ...(r.health ? [`Store health: ${r.health.allClear ? 'all clear' : 'something needs a look'}.`, ...r.health.lines.map(line => `- ${line.label}: ${line.value}`)] : []), ...(admin ? [`Admin: ${admin}`] : [])].join('\n')
+  const text = [`Your week (${r.weekLabel}): ${f.orders} order(s), ${m(f.sales)} in sales (${r.salesChange || 'no change'} vs last week).`, `${f.delivered} delivered, ${f.cancelled} cancelled, ${f.newCustomers} new customer${f.newCustomers === 1 ? "" : "s"}.`, ...(f.topProducts.length ? ['Best sellers:', ...f.topProducts.map(p => `- ${p.name}: ${p.units}`)] : []), ...(r.finance ? [`Money and stock: ${r.finance.allClear ? 'nothing to chase' : 'some of this needs you'}.`, ...r.finance.lines.map(line => `- ${line.label}: ${line.value}`)] : []), ...(r.health ? [`Store health: ${r.health.allClear ? 'all clear' : 'something needs a look'}.`, ...r.health.lines.map(line => `- ${line.label}: ${line.value}`)] : []), ...(admin ? [`Admin: ${admin}`] : [])].join('\n')
   return sendEmail(to, r.subject, html, text)
 }
 
