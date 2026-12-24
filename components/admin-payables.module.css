@@ -118,3 +118,15 @@ table th.groupHead { text-transform: none; letter-spacing: normal; font-size: 13
   .stack td.rowActions { display: flex; gap: 16px; }
   .stack td.emptyCell { display: none; }
 }
+
+/* Bank reconciliation (components/admin-bank.tsx). */
+.stat small { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.sectionNote { padding: 14px 16px 4px; margin: 0; font-size: 13px; }
+.importSummary { display: grid; gap: 4px; padding: 12px 14px; font-size: 14px; }
+.importSummary p { margin: 0; }
+.previewList { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.previewList li { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 8px; }
+.candList { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 320px; overflow: auto; }
+.cand { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--admin-border, #e5e7eb); border-radius: 10px; cursor: pointer; min-height: 44px; }
+.cand input { margin-top: 3px; }
+.candText { display: grid; gap: 2px; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }

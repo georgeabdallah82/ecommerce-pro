@@ -1,0 +1,63 @@
+// Bank reconciliation (docs/erp-bank-reconciliation-2026-12.md): the bank's own statement, line by line, matched to
+// the books' Bank account, so the shop knows every dollar the books say came in or went out really did.
+// - BankStatementLine: one line of the bank's statement (imported from the bank's CSV, or typed in). amount is signed:
+//   + money in, - money out. A file imported twice adds nothing the second time (fingerprint).
+// - BankMatch: a book line (JournalLine on the Bank account) that a statement line is. A statement line may be several
+//   book lines (one transfer paying three bills); a book line is at most one statement line.
+// - BankReconciliation: "the statement and the books agree up to this day", with the bank's closing balance. Lines and
+//   matches up to it can no longer change.
+// The database keeps these rules itself (migration erp_bank_reconciliation).
+model BankStatementImport {
+  id          String   @id @default(cuid())
+  accountKey  String
+  fileName    String
+  rows        Int
+  added       Int
+  createdById String?
+  createdAt   DateTime @default(now())
+}
+
+model BankStatementLine {
+  id          String      @id @default(cuid())
+  accountKey  String
+  date        DateTime    @db.Date
+  description String
+  reference   String?
+  amount      Int
+  currency    String
+  importId    String?
+  fingerprint String      @unique
+  createdById String?
+  createdAt   DateTime    @default(now())
+  matches     BankMatch[]
+
+  @@index([accountKey, date])
+}
+
+model BankMatch {
+  id              String            @id @default(cuid())
+  statementLineId String
+  statementLine   BankStatementLine @relation(fields: [statementLineId], references: [id], onDelete: Restrict)
+  journalLineId   String            @unique
+  // The book line's debit - credit (what it moved the Bank account by), kept so the sum is checked without a join.
+  amount          Int
+  // Set when the book line was made here to explain the statement line (bank charges, a card payout...).
+  explained       Boolean           @default(false)
+  createdById     String?
+  createdAt       DateTime          @default(now())
+
+  @@index([statementLineId])
+}
+
+model BankReconciliation {
+  id               String   @id @default(cuid())
+  accountKey       String
+  throughDate      DateTime @db.Date
+  statementBalance Int
+  bookBalance      Int
+  outstanding      Int
+  createdById      String?
+  createdAt        DateTime @default(now())
+
+  @@unique([accountKey, throughDate])
+}

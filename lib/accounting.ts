@@ -12,7 +12,7 @@ export type AccountKey =
   | 'payable' | 'prepaid' | 'credit' | 'tax'
   | 'equity' | 'drawings'
   | 'sales' | 'delivery' | 'discounts' | 'refunds'
-  | 'cogs' | 'stock_adjustments' | 'running_costs' | 'supplier_costs' | 'petty_cash' | 'over_short' | 'loyalty' | 'bad_debts' | 'rounding'
+  | 'cogs' | 'stock_adjustments' | 'running_costs' | 'supplier_costs' | 'petty_cash' | 'over_short' | 'loyalty' | 'bad_debts' | 'bank_charges' | 'rounding'
 
 export type AccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'INCOME' | 'EXPENSE'
 export type Line = { account: AccountKey; debit?: number; credit?: number }
