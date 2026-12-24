@@ -4,7 +4,7 @@ import { db } from '@/lib/prisma'
 import { json } from '@/lib/utils'
 import { routeError } from '@/lib/api-error'
 import { userError } from '@/lib/user-error'
-import { sendEmail } from '@/lib/email'
+import { emailInvoice } from '@/lib/invoice-email'
 import { invoiceDocument, invoiceHtml, invoiceWhatsapp } from '@/lib/invoice-doc'
 import { invoiceLink, linkState, storeBaseFor } from '@/lib/invoice-access'
 import { checkInvoicePayment, invoicePaymentsFor, renewInvoiceLink, setInvoiceLink } from '@/lib/invoice-online'
@@ -47,9 +47,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return true
     })
     if (!claimed) throw userError('This invoice was emailed in the last few minutes.', 429, 'SENT_RECENTLY')
-    const text = [`Invoice ${doc.number} from ${doc.shop.name}`, `Date: ${doc.issuedOn}  Due: ${doc.dueOn}`, '', ...doc.lines.map(l => `${l.quantity} x ${l.description}: ${(l.total / 100).toFixed(2)}`), '', `Total: ${doc.currency} ${(doc.total / 100).toFixed(2)}`, `Due: ${doc.currency} ${(doc.due / 100).toFixed(2)}`].join('\n')
-    const link = linkState({ linkOffAt: doc.link.offAt, linkExpiresOn: doc.link.expiresOn }) === 'on' ? invoiceLink(doc.id, storeBaseFor(req.url), doc.link.version) : undefined
-    const r = await sendEmail(doc.customer.email, `Invoice ${doc.number} from ${doc.shop.name}`, invoiceHtml(doc, link), link ? `${text}\n\nView and pay it online: ${link}` : text)
+    const r = await emailInvoice(doc, storeBaseFor(req.url))
     return json({ sent: r.sent, skipped: r.skipped, to: doc.customer.email }, { headers: NO_STORE })
   } catch (e) { return routeError(e, 'Unable to send the invoice', 400, NO_STORE) }
 }

@@ -1,0 +1,42 @@
+// Repeat invoices (docs/repeat-invoices-2026-12.md): an invoice set up once for a customer billed on a schedule
+// (every 1, 3, 6 or 12 months, on a day from 1 to 28). The morning job issues it on its day, as an ordinary invoice,
+// and emails it with its link when asked. A repeat is a plan, not money: only the invoices it makes owe anything.
+model RepeatInvoice {
+  id            String              @id @default(cuid())
+  userId        String
+  currency      String
+  total         Int
+  everyMonths   Int
+  dayOfMonth    Int
+  nextOn        DateTime
+  endOn         DateTime?
+  // active, paused, ended
+  status        String              @default("active")
+  sendEmail     Boolean             @default(true)
+  reference     String?
+  notes         String?
+  issuedCount   Int                 @default(0)
+  lastInvoiceId String?
+  lastError     String?
+  createdById   String?
+  clientRef     String?             @unique
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  lines         RepeatInvoiceLine[]
+
+  @@index([status, nextOn])
+  @@index([userId])
+}
+
+model RepeatInvoiceLine {
+  id          String        @id @default(cuid())
+  repeatId    String
+  repeat      RepeatInvoice @relation(fields: [repeatId], references: [id], onDelete: Restrict)
+  description String
+  productId   String?
+  quantity    Int
+  unitPrice   Int
+  total       Int
+
+  @@index([repeatId])
+}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from '@/components/admin-link'
-import { FileText, Plus, Search, Trash2 } from 'lucide-react'
+import { FileText, Plus, Repeat, Search, Trash2 } from 'lucide-react'
 import { money } from '@/lib/config'
 import { fetchRead } from '@/lib/retry-fetch'
 import type { Buckets } from '@/lib/receivables'
@@ -72,6 +72,7 @@ export default function AdminReceivables() {
         </div>
         <div className={s.actions}>
           <Link className={`${ui.btn} ${ui.btnSecondary}`} href="/admin/receivables/quotes"><FileText size={15} aria-hidden="true" /> Quotes</Link>
+          <Link className={`${ui.btn} ${ui.btnSecondary}`} href="/admin/receivables/repeat"><Repeat size={15} aria-hidden="true" /> Repeat invoices</Link>
           {data.canManage && <button className={ui.btn} onClick={() => setInvoiceFor({})}><Plus size={15} aria-hidden="true" /> New invoice</button>}
         </div>
       </div>
@@ -125,8 +126,10 @@ type Found = { id: string; name: string | null; email: string; phone: string | n
 // A new invoice: the customer (searched by name, email or phone), the date, an optional due date (empty: their terms),
 // the lines. Saved once even if the button is pressed twice (clientRef).
 // kind 'quote': the same form makes a quote (docs/customer-quotes-2026-12.md): the second date is how long it holds.
-export function InvoiceDialog({ preset, currency, onClose, onDone, kind = 'invoice' }: { preset: { userId?: string; name?: string }; currency: string; onClose: () => void; onDone: (number: string, overLimit: boolean, id?: string) => void; kind?: 'invoice' | 'quote' }) {
-  const quote = kind === 'quote'
+// kind 'repeat': a repeat invoice (docs/repeat-invoices-2026-12.md): a first date, how often, an optional last date.
+export function InvoiceDialog({ preset, currency, onClose, onDone, kind = 'invoice' }: { preset: { userId?: string; name?: string }; currency: string; onClose: () => void; onDone: (number: string, overLimit: boolean, id?: string) => void; kind?: 'invoice' | 'quote' | 'repeat' }) {
+  const quote = kind === 'quote', repeat = kind === 'repeat'
+  const [plan, setPlan] = useState({ everyMonths: '1', endOn: '', sendEmail: true })
   const [who, setWho] = useState<{ id: string; label: string } | null>(preset.userId ? { id: preset.userId, label: preset.name || '' } : null)
   const [search, setSearch] = useState('')
   const [found, setFound] = useState<Found[]>([])
@@ -154,13 +157,14 @@ export function InvoiceDialog({ preset, currency, onClose, onDone, kind = 'invoi
       const bad = lines.findIndex(l => !l.description.trim() || !Number.isFinite(toCents(l.unitPrice)))
       if (bad >= 0) throw new Error(`Line ${bad + 1} needs a description and a price.`)
       const payload = { userId: who.id, issuedOn: form.issuedOn, reference: form.reference, notes: form.notes, clientRef, lines: lines.map(l => ({ description: l.description, quantity: Number(l.quantity), unitPrice: toCents(l.unitPrice) })) }
+      if (repeat) { const d = await api('/api/admin/receivables/repeat', { method: 'POST', body: JSON.stringify({ action: 'create', ...payload, startOn: form.issuedOn, everyMonths: Number(plan.everyMonths), endOn: plan.endOn || null, sendEmail: plan.sendEmail }) }); onDone('', false, d.repeat.id); return }
       if (quote) { const d = await api('/api/admin/receivables/quotes', { method: 'POST', body: JSON.stringify({ action: 'quote', ...payload, validUntil: form.dueOn }) }); onDone(d.quote.number, false, d.quote.id); return }
       const d = await api('/api/admin/receivables', { method: 'POST', body: JSON.stringify({ action: 'invoice', ...payload, dueOn: form.dueOn }) })
       onDone(d.invoice.number, !!d.overLimit, d.invoice.id)
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not save.') } finally { setBusy(false) }
   }
   return (
-    <AdminFormDialog open eyebrow={quote ? 'NEW QUOTE' : 'NEW INVOICE'} title={quote ? 'Quote a customer' : 'Invoice a customer'} description={quote ? 'A price you offer. The customer accepts it from its link and it becomes an invoice; until then they owe nothing.' : 'For a sale made outside the till: wholesale, an order by phone. The customer owes it from the invoice date.'} busy={busy} onClose={onClose}>
+    <AdminFormDialog open eyebrow={repeat ? 'NEW REPEAT INVOICE' : quote ? 'NEW QUOTE' : 'NEW INVOICE'} title={repeat ? 'Invoice a customer on a schedule' : quote ? 'Quote a customer' : 'Invoice a customer'} description={repeat ? 'Set up once. Each invoice is made on its day in the morning run, due by the customer\'s terms, and emailed with its pay link if you like.' : quote ? 'A price you offer. The customer accepts it from its link and it becomes an invoice; until then they owe nothing.' : 'For a sale made outside the till: wholesale, an order by phone. The customer owes it from the invoice date.'} busy={busy} onClose={onClose}>
       <form onSubmit={save} className={s.form}>
         {who ? (
           <div className={s.chosen}><span>Customer: <strong>{who.label}</strong></span>{!preset.userId && <button type="button" className={ui.textLink} onClick={() => { setWho(null); setFound([]) }}>Change</button>}</div>
@@ -172,10 +176,19 @@ export function InvoiceDialog({ preset, currency, onClose, onDone, kind = 'invoi
             ))}</ul>}
           </div>
         )}
-        <div className={s.twoUp}>
+        {repeat ? <>
+          <div className={s.twoUp}>
+            <label className={ui.fieldLabel}>First invoice on <span className={ui.muted}>(the 1st to the 28th)</span><input className={ui.input} type="date" value={form.issuedOn} min={today()} onChange={e => setForm({ ...form, issuedOn: e.target.value })} required /></label>
+            <label className={ui.fieldLabel}>Every<select className={ui.select} value={plan.everyMonths} onChange={e => setPlan({ ...plan, everyMonths: e.target.value })}><option value="1">Month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">Year</option></select></label>
+          </div>
+          <label className={ui.fieldLabel}>Last invoice on <span className={ui.muted}>(optional)</span><input className={ui.input} type="date" value={plan.endOn} min={form.issuedOn} onChange={e => setPlan({ ...plan, endOn: e.target.value })} /></label>
+          <label className={s.check}><input type="checkbox" checked={plan.sendEmail} onChange={e => setPlan({ ...plan, sendEmail: e.target.checked })} /> Email each invoice to the customer, with its pay link</label>
+        </> : (
+          <div className={s.twoUp}>
           <label className={ui.fieldLabel}>{quote ? 'Quote date' : 'Invoice date'}<input className={ui.input} type="date" value={form.issuedOn} max={today()} onChange={e => setForm({ ...form, issuedOn: e.target.value })} required /></label>
           <label className={ui.fieldLabel}>{quote ? 'Valid until' : 'Due date'} <span className={ui.muted}>{quote ? '(empty: 14 days)' : '(empty: their terms)'}</span><input className={ui.input} type="date" value={form.dueOn} min={form.issuedOn} onChange={e => setForm({ ...form, dueOn: e.target.value })} /></label>
         </div>
+        )}
         <label className={ui.fieldLabel}>Their order number <span className={ui.muted}>(optional)</span><input className={ui.input} value={form.reference} maxLength={60} onChange={e => setForm({ ...form, reference: e.target.value })} /></label>
         <fieldset className={s.lines}>
           <legend className={ui.fieldLabel}>Lines</legend>
@@ -192,7 +205,7 @@ export function InvoiceDialog({ preset, currency, onClose, onDone, kind = 'invoi
         <label className={ui.fieldLabel}>{quote ? 'Note on the quote' : 'Note on the invoice'} <span className={ui.muted}>(optional)</span><textarea className={ui.textarea} value={form.notes} maxLength={500} onChange={e => setForm({ ...form, notes: e.target.value })} /></label>
         <div className={`${ui.summaryLine} ${ui.summaryLineTotal}`}><span>Total</span><strong>{money(total, currency)}</strong></div>
         <DialogError error={error} />
-        <div className={s.dialogActions}><button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={onClose} disabled={busy}>Cancel</button><button className={ui.btn} disabled={busy}>{busy ? 'Saving…' : quote ? 'Save quote' : 'Save invoice'}</button></div>
+        <div className={s.dialogActions}><button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={onClose} disabled={busy}>Cancel</button><button className={ui.btn} disabled={busy}>{busy ? 'Saving…' : repeat ? 'Set up' : quote ? 'Save quote' : 'Save invoice'}</button></div>
       </form>
     </AdminFormDialog>
   )

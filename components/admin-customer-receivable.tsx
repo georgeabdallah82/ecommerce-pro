@@ -8,6 +8,7 @@ import type { Buckets } from '@/lib/receivables'
 import AdminFormDialog, { DialogError } from './admin-form-dialog'
 import { runReauthed, useReauth } from './admin-reauth'
 import { BUCKETS, InvoiceDialog, api, day, ref, toCents } from './admin-receivables'
+import AdminRepeatInvoices from './admin-repeat-invoices'
 import ui from './admin-ui.module.css'
 import s from './admin-payables.module.css'
 
@@ -165,6 +166,8 @@ export default function AdminCustomerReceivable({ userId }: { userId: string }) 
           </table>
         )}
       </div>
+
+      <AdminRepeatInvoices userId={userId} customerName={data.customer.name} />
 
       <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-labelledby="ar-ledger">
         <h2 id="ar-ledger" className={s.sectionTitle}>Every entry</h2>
