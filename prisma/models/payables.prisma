@@ -1,0 +1,76 @@
+// Supplier bills and payables (docs/erp-payables-2026-12.md): what the shop owes its suppliers.
+// - A bill is made when purchase order stock is received (one per receipt) or entered by hand (transport, services).
+// - A payment may name the bill it pays; one that doesn't pays the supplier's oldest bills first.
+// - What is paid, owed and overdue is worked out from these rows every time, never stored, so it cannot drift.
+// - Nothing is deleted: a wrong bill or payment is voided with a reason, and stays on the statement.
+// - Suppliers are matched by name like purchase orders (lib/suppliers.ts supplierKey): supplierKey is that match.
+
+enum SupplierBillSource {
+  PURCHASE_ORDER
+  MANUAL
+}
+
+model SupplierBill {
+  id              String             @id @default(cuid())
+  number          String             @unique
+  supplierName    String
+  supplierKey     String
+  source          SupplierBillSource @default(MANUAL)
+  purchaseOrderId String?
+  // The supplier's own invoice number, if they sent one.
+  reference       String?
+  currency        String
+  total           Int
+  issuedOn        DateTime
+  dueOn           DateTime
+  notes           String?
+  createdById     String?
+  voidedAt        DateTime?
+  voidedById      String?
+  voidReason      String?
+  // A retried save (double tap, a receipt saved twice) makes one bill, not two.
+  clientRef       String?            @unique
+  createdAt       DateTime           @default(now())
+  lines           SupplierBillLine[]
+  payments        SupplierPayment[]
+  @@index([supplierKey, issuedOn])
+  @@index([purchaseOrderId])
+  @@index([dueOn])
+}
+
+model SupplierBillLine {
+  id          String       @id @default(cuid())
+  billId      String
+  description String
+  productId   String?
+  variantId   String?
+  quantity    Int
+  unitCost    Int
+  total       Int
+  bill        SupplierBill @relation(fields: [billId], references: [id], onDelete: Restrict)
+  @@index([billId])
+}
+
+model SupplierPayment {
+  id           String        @id @default(cuid())
+  number       String        @unique
+  supplierName String
+  supplierKey  String
+  billId       String?
+  amount       Int
+  currency     String
+  // CASH, BANK_TRANSFER, CARD, CHEQUE, OTHER
+  method       String
+  paidOn       DateTime
+  reference    String?
+  notes        String?
+  createdById  String?
+  voidedAt     DateTime?
+  voidedById   String?
+  voidReason   String?
+  clientRef    String?       @unique
+  createdAt    DateTime      @default(now())
+  bill         SupplierBill? @relation(fields: [billId], references: [id], onDelete: Restrict)
+  @@index([supplierKey, paidOn])
+  @@index([billId])
+}

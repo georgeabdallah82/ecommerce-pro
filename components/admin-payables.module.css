@@ -1,0 +1,48 @@
+.page { display: grid; gap: 18px; }
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.head p { max-width: 62ch; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.cards { display: grid; gap: 10px; }
+.cardRow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.stat { display: grid; gap: 4px; padding: 14px 16px; }
+.stat span { font-size: 13px; color: var(--admin-muted, #6b7280); }
+.stat strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.statLate strong { color: #b42318; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--admin-border, #e5e7eb); }
+.tab, .tabOn { border: 0; background: none; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; color: var(--admin-muted, #6b7280); border-bottom: 2px solid transparent; margin-bottom: -1px; min-height: 44px; }
+.tabOn { color: inherit; border-bottom-color: currentColor; }
+.tab:focus-visible, .tabOn:focus-visible { outline: 2px solid var(--admin-accent, #2563eb); outline-offset: 2px; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.late { color: #b42318; }
+.voided { opacity: .6; }
+.voided th, .voided td:nth-child(-n+6) { text-decoration: line-through; }
+.rowActions { display: flex; gap: 12px; justify-content: flex-end; align-items: center; white-space: nowrap; }
+.filter { display: flex; justify-content: flex-end; padding: 0 0 10px; }
+.filter label { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.form { display: grid; gap: 12px; }
+.twoUp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lines { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.line { display: grid; grid-template-columns: minmax(0, 1fr) 70px 110px 40px; gap: 6px; align-items: center; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; min-height: 32px; }
+.dialogActions { display: flex; justify-content: flex-end; gap: 8px; }
+.termsList { display: grid; gap: 6px; max-height: 260px; overflow: auto; padding-right: 4px; }
+.termsRow { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 8px; align-items: center; font-size: 14px; }
+.statementHead { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.statementHead label { display: grid; gap: 4px; font-size: 13px; }
+.totalsLine { display: flex; gap: 24px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 900px) {
+  .cardRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .twoUp { grid-template-columns: 1fr; }
+  .line { grid-template-columns: minmax(0, 1fr) 56px 90px 40px; }
+  .stat strong { font-size: 18px; }
+}
+@media print {
+  .actions, .statementHead button, .noPrint { display: none !important; }
+}
+
+/* A row's own name (the supplier, the bill number) reads like the rest of the row, not like the column headings. */
+table th.rowHead { text-transform: none; letter-spacing: normal; font-size: inherit; font-weight: 600; background: none; color: inherit; text-align: left; }
+.note { font-size: 12px; font-weight: 400; margin-top: 2px; }

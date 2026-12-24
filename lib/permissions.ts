@@ -6,6 +6,8 @@ export type Permission =
   | 'inventory.view' | 'inventory.manage'
   | 'transfers.view' | 'transfers.manage'
   | 'purchaseOrders.view' | 'purchaseOrders.manage'
+  // Supplier bills and payments (lib/payables-server.ts): see what is owed; enter bills, pay and void them.
+  | 'payables.view' | 'payables.manage'
   | 'orders.view' | 'orders.manage' | 'orders.refund'
   | 'draftOrders.view' | 'draftOrders.manage'
   | 'fulfillments.view' | 'fulfillments.manage'
@@ -47,6 +49,7 @@ export const ALL_PERMISSIONS: Permission[] = [
   'inventory.view', 'inventory.manage',
   'transfers.view', 'transfers.manage',
   'purchaseOrders.view', 'purchaseOrders.manage',
+  'payables.view', 'payables.manage',
   'orders.view', 'orders.manage', 'orders.refund',
   'draftOrders.view', 'draftOrders.manage',
   'fulfillments.view', 'fulfillments.manage',
@@ -90,7 +93,9 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   MANAGER: ALL_PERMISSIONS.filter(p => ![
     'settings.manage', 'users.view', 'users.manage', 'activity.view',
     'media.manage', 'content.manage', 'themes.manage', 'navigation.manage',
-    'apiCredentials.manage', 'assistant.manage', 'pos.rates'
+    'apiCredentials.manage', 'assistant.manage', 'pos.rates',
+    // Paying suppliers is the owner's or an admin's; a manager sees what is owed.
+    'payables.manage'
   ].includes(p)),
   SUPPORT: [
     'dashboard.view',

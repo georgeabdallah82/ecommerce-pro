@@ -5,6 +5,8 @@ import { json } from '@/lib/utils'
 import { dispatchInventoryUpdated } from '@/lib/webhooks'
 import { userError } from '@/lib/user-error'
 import { routeError } from '@/lib/api-error'
+import { billForReceipt } from '@/lib/payables-server'
+import type { ReceiptLine } from '@/lib/payables'
 
 const PO_RECEIVE_CONFLICT_MESSAGE = 'This purchase order was just updated — please retry.'
 
@@ -35,6 +37,17 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // for any receiving action, not just the "mark fully received" one.
     if (receivedItems.length && !po.location) return json({ error: 'A receiving location is required before receiving items' }, { status: 400 })
     const receivedInventoryIds = new Set<string>()
+    // Names for the supplier's bill lines (lib/payables-server.ts billForReceipt).
+    const [products, variants] = receivedItems.length ? await Promise.all([
+      db.product.findMany({ where: { id: { in: po.items.map(i => i.productId) } }, select: { id: true, name: true } }),
+      db.productVariant.findMany({ where: { id: { in: po.items.map(i => i.variantId).filter((v): v is string => !!v) } }, select: { id: true, name: true } }),
+    ]) : [[], []]
+    const nameOf = (productId: string, variantId: string | null) => {
+      const product = products.find(p => p.id === productId)?.name || 'Item'
+      const variant = variantId ? variants.find(v => v.id === variantId)?.name : null
+      return (variant && variant !== 'Default' ? `${product} - ${variant}` : product).slice(0, 200)
+    }
+    const arrived: ReceiptLine[] = []
     const updated = await db.$transaction(async tx => {
       if (receivedItems.length) {
         for (const received of receivedItems) {
@@ -43,6 +56,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           const nextReceived = Math.min(item.quantityOrdered, received.received)
           const increment = Math.max(0, nextReceived - item.quantityReceived)
           if (!increment) continue
+          arrived.push({ productId: item.productId, variantId: item.variantId, description: nameOf(item.productId, item.variantId), quantity: increment, unitCost: item.unitCost })
           // item.quantityReceived was read from `po` before this transaction started, so a
           // concurrent PATCH on the same PO (a double-submit, or two staff receiving the same
           // shipment) could compute the same increment from the same stale value and both apply
@@ -65,6 +79,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           }
         }
       }
+      // What arrived is now owed to the supplier: their bill, in this same transaction.
+      if (arrived.length) await billForReceipt(tx, { actorId: actor.id, purchaseOrder: po, lines: arrived })
       const finalItems = await tx.purchaseOrderItem.findMany({ where: { purchaseOrderId: id } })
       const allReceived = finalItems.length > 0 && finalItems.every(i => i.quantityReceived >= i.quantityOrdered)
       const anyReceived = finalItems.some(i => i.quantityReceived > 0)

@@ -48,6 +48,10 @@ const groups: AdminSidebarGroup[] = [
     { href: '/admin/inventory/transfers', label: 'Transfers', permission: 'transfers.view', icon: 'transfers', more: true },
     { href: '/admin/operations', label: 'Operations', permission: 'inventory.view', icon: 'operations', more: true },
   ]},
+  // Money the shop owes and its books (docs/erp-payables-2026-12.md).
+  { id: 'finance', label: 'Finance', items: [
+    { href: '/admin/payables', label: 'Supplier bills', permission: 'payables.view', icon: 'payables', alsoActive: ['/admin/payables/statement'] },
+  ]},
   { id: 'customers', label: 'Customers', items: [
     { href: '/admin/customers', label: 'Customers', permission: 'customers.view', icon: 'customers' },
     { href: '/admin/wholesale', label: 'Wholesale inquiries', permission: 'customers.view', icon: 'customers' },
