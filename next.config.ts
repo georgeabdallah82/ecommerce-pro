@@ -19,6 +19,9 @@ const nextConfig: NextConfig = {
   },
 }
 
+// Lets `next dev` and `next build` read Cloudflare bindings through a stand-in Worker. That stand-in is not worker.ts,
+// so during the build wrangler warns that LIVE_CHAT's class "LiveChatHub" is not exported. It is (worker.ts), and the
+// real deploy binds it: harmless, checked 2026-12-24 (docs/deploy-check-2026-12.md).
 initOpenNextCloudflareForDev()
 
 export default nextConfig
