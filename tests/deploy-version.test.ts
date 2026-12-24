@@ -52,3 +52,14 @@ describe('the deploy waits for the live store to run its commit', () => {
     assert.match(step, /exit 1/)
   })
 })
+
+// Unit tests never touch a real database (scripts/unit-tests.mjs): a database address in the environment is dropped,
+// so a run matches CI and can never write test orders into the database it points at.
+describe('unit tests run on the in-memory store', () => {
+  it('npm test drops the database addresses before running', () => {
+    assert.equal(JSON.parse(readFileSync('package.json', 'utf8')).scripts.test, 'node scripts/unit-tests.mjs')
+    const runner = readFileSync('scripts/unit-tests.mjs', 'utf8')
+    for (const key of ['DATABASE_URL', 'NEON_DATABASE_URL']) assert.match(runner, new RegExp(`'${key}'`))
+    assert.match(runner, /delete env\[key\]/)
+  })
+})
