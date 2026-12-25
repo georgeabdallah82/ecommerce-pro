@@ -24,6 +24,7 @@ import { REVIEW_REQUESTS_PER_DAY, REVIEW_REQUEST_MARK, dailySummaryMessage, dayL
 import { loadDatabaseHoursAdvice } from '@/lib/database-hours-server'
 import { sendDueRefillReminders } from '@/lib/refill-reminders'
 import { runAutomaticReminders } from '@/lib/receivables-reminders'
+import { runMonthlyStatements } from '@/lib/monthly-statements'
 import { issueDueRepeatInvoices } from '@/lib/repeat-invoices'
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' }
@@ -158,6 +159,8 @@ export async function POST(req: Request) {
   const repeatInvoices = await issueDueRepeatInvoices(now, site).catch(error => { console.error('[daily] repeat invoices failed', error); return { issued: 0, emailed: 0, ended: 0, failed: -1 } })
   // Overdue customer accounts (lib/receivables-reminders.ts), when the owner has turned them on.
   const accountReminders = await runAutomaticReminders(now, site).catch(error => { console.error('[daily] account reminders failed', error); return { sent: 0, skipped: 0, failed: 0, considered: 0, note: 'Error' } })
+  // Monthly statements (lib/monthly-statements.ts), from the chosen day of the month when the owner has turned them on.
+  const monthlyStatements = await runMonthlyStatements(now, site).catch(error => { console.error('[daily] monthly statements failed', error); return { sent: 0, skipped: 0, failed: 0, considered: 0, note: 'Error' } })
   const summary = await sendSummary(now, reviewEmails.sent).catch(error => { console.error('[daily] summary failed', error); return { sent: false, pushed: 0, note: 'Error' } })
   const weekly = await sendWeeklyReport(now).catch(error => { console.error('[daily] weekly report failed', error); return { sent: false, note: 'Error' } })
   const visitors = await pruneVisitorData(now).catch(error => { console.error('[daily] visitor cleanup failed', error); return { sessions: -1, views: -1 } })
@@ -170,5 +173,5 @@ export async function POST(req: Request) {
   // The books, in full once a day (lib/accounting-sync.ts): catches anything an incremental run could miss.
   const books = await syncBooks({ full: true }).then(r => r.entries).catch(error => { console.error('[daily] books failed', error); return -1 })
   console.log('[daily] done', { reviewEmails, refillReminders, summary, weekly, waiting, visitors, searches, assistantChats, teamChat, sealedSecrets, books })
-  return json({ reviewEmails, refillReminders, repeatInvoices, accountReminders, summary, weekly, waiting }, { headers: NO_STORE })
+  return json({ reviewEmails, refillReminders, repeatInvoices, accountReminders, monthlyStatements, summary, weekly, waiting }, { headers: NO_STORE })
 }

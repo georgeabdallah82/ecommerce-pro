@@ -1,3 +1,4 @@
+import { statementStatusFor } from '@/lib/monthly-statements'
 import { requirePermission } from '@/lib/auth'
 import { hasPermission } from '@/lib/permissions'
 import { json } from '@/lib/utils'
@@ -21,7 +22,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ userId: 
       const name = `statement-${s.customer.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'customer'}.csv`
       return new Response(body, { headers: { ...NO_STORE, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${name}"` } })
     }
-    return json({ ...s, autoReminders: await reminderStatusFor(s.customer.id), canManage: hasPermission(user, 'receivables.manage') }, { headers: NO_STORE })
+    return json({ ...s, autoReminders: await reminderStatusFor(s.customer.id), monthlyStatements: await statementStatusFor(s.customer.id), canManage: hasPermission(user, 'receivables.manage') }, { headers: NO_STORE })
   } catch (e) {
     return routeError(e, 'Unable to load the statement', 400, NO_STORE)
   }

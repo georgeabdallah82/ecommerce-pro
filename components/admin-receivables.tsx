@@ -17,7 +17,7 @@ import s from './admin-payables.module.css'
 
 type Row = { userId: string; name: string; email: string; phone: string | null; termsDays: number; limit: number; owed: number; credit: number; overdue: number; buckets: Buckets; oldestDue: string | null; maxOverdueDays: number; openInvoices: number; lastPayment: string | null; lastReminder: string | null }
 type Reminders = { on: boolean; afterDays: number; everyDays: number; max: number }
-type Data = { currency: string; rows: Row[]; totals: { owed: number; overdue: number; customers: number; overdueCustomers: number; buckets: Buckets }; autoReminders: Reminders; waitingProofs: { id: string; at: string; statedAmount: number | null; invoiceId: string; number: string; currency: string }[]; canManage: boolean }
+type Data = { currency: string; rows: Row[]; totals: { owed: number; overdue: number; customers: number; overdueCustomers: number; buckets: Buckets }; autoReminders: Reminders; monthlyStatements: { on: boolean; day: number }; waitingProofs: { id: string; at: string; statedAmount: number | null; invoiceId: string; number: string; currency: string }[]; canManage: boolean }
 export type InvoiceLine = { description: string; quantity: string; unitPrice: string; productId?: string | null }
 
 export async function api(path: string, init?: RequestInit) {
@@ -88,6 +88,7 @@ export default function AdminReceivables() {
       </section>}
 
       <AutoReminders value={data.autoReminders} canManage={data.canManage} onSaved={async message => { await load(); setNotice(message) }} />
+      <MonthlyStatements value={data.monthlyStatements} canManage={data.canManage} onSaved={async message => { await load(); setNotice(message) }} />
 
       <div className={s.cardRow}>
         <div className={`${ui.card} ${s.stat}`}><span>Customers owe</span><strong>{money(t.owed, cur)}</strong></div>
@@ -263,6 +264,43 @@ export function InvoiceDialog({ preset, currency, onClose, onDone, kind = 'invoi
         <div className={s.dialogActions}><button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={onClose} disabled={busy}>Cancel</button><button className={ui.btn} disabled={busy}>{busy ? 'Saving…' : repeat ? 'Set up' : quote ? 'Save quote' : 'Save invoice'}</button></div>
       </form>
     </AdminFormDialog>
+  )
+}
+
+// Monthly statements by email (docs/monthly-statements-2026-12.md): off until the owner turns them on.
+const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`
+function MonthlyStatements({ value, canManage, onSaved }: { value: { on: boolean; day: number }; canManage: boolean; onSaved: (message: string) => Promise<void> }) {
+  const [editing, setEditing] = useState(false)
+  const [form, setForm] = useState(value)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const save = async () => {
+    setSaving(true); setError('')
+    try {
+      await api('/api/admin/receivables', { method: 'POST', body: JSON.stringify({ action: 'statement-settings', ...form }) })
+      setEditing(false)
+      await onSaved(form.on ? `Monthly statements are on. They go out from the ${ordinal(form.day)} of each month, with the morning run.` : 'Monthly statements are off.')
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not save.') } finally { setSaving(false) }
+  }
+  return (
+    <section className={`${ui.card} ${s.noPrint}`} aria-labelledby="statements-title">
+      <div className={s.remind}>
+        <div><strong id="statements-title">Monthly statements</strong><p className={ui.muted}>{value.on ? `On: from the ${ordinal(value.day)} of each month, every customer who owes something gets their statement by email: what they owe, what is overdue, and each open invoice with its pay link. Once a month each.` : 'Off. Customers get a statement only when you print or send one.'}</p></div>
+        {canManage && !editing && <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => { setForm(value); setEditing(true) }}>Change</button>}
+      </div>
+      {editing && <div className={s.form}>
+        {error && <div className={`${ui.alert} ${ui.alertDanger}`} role="alert">{error}</div>}
+        <label className={s.check}><input type="checkbox" checked={form.on} onChange={e => setForm({ ...form, on: e.target.checked })} /> Email every customer who owes something their statement each month</label>
+        <div className={ui.fieldLabel}><label htmlFor="ms-day">From this day of the month <span className={ui.muted}>(1 to 28)</span></label>
+          <NumInput id="ms-day" className={ui.input} min={1} max={28} value={form.day} empty={null} onValue={v => setForm(f => ({ ...f, day: v ?? 1 }))} />
+        </div>
+        <p className={ui.muted}>Customers without an email address, or with statements off on their page, are left out. If the morning run misses the day, the statements go the next morning.</p>
+        <div className={s.dialogActions}>
+          <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => setEditing(false)} disabled={saving}>Cancel</button>
+          <button className={ui.btn} onClick={() => void save()} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+        </div>
+      </div>}
+    </section>
   )
 }
 

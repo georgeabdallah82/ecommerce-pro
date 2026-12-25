@@ -7,13 +7,15 @@ import { waitingProofList } from '@/lib/invoice-proof'
 import { currentRate } from '@/lib/pos-fx'
 import { productsForCustomer } from '@/lib/price-lists'
 import { readReminderSettings, saveReminderSettings, setCustomerRemindersOff } from '@/lib/receivables-reminders'
+import { readStatementSettings, saveStatementSettings, setCustomerStatementsOff } from '@/lib/monthly-statements'
 import { createInvoice, loadReceivables, noteWhatsappReminder, recordCustomerPayment, saveTermsDays, sendReminder, voidInvoice, writeOff } from '@/lib/receivables-server'
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
 
 // Admin > Finance > Customer accounts (docs/erp-receivables-2026-12.md). GET: everyone who owes, what is overdue and by
 // how long, and the automatic reminder settings. POST: { action: 'invoice' | 'void-invoice' | 'payment' | 'write-off' |
-// 'terms' | 'remind' | 'remind-whatsapp' | 'reminder-settings' | 'reminders-off' } (docs/receivables-reminders-2026-12.md).
+// 'terms' | 'remind' | 'remind-whatsapp' | 'reminder-settings' | 'reminders-off' | 'statement-settings' | 'statements-off' }
+// (docs/receivables-reminders-2026-12.md, docs/monthly-statements-2026-12.md).
 // Voiding an invoice and writing off also need the password or a 2-step code from the last few minutes.
 export async function GET(req: Request) {
   try {
@@ -23,7 +25,7 @@ export async function GET(req: Request) {
     const params = new URL(req.url).searchParams
     if (params.get('products') !== null) return json(await productsForCustomer(params.get('customer') || null, params.get('products') || ''), { headers: NO_STORE })
     if (new URL(req.url).searchParams.get('rate')) return json({ lbpRate: (await currentRate())?.lbpPerUsd ?? null }, { headers: NO_STORE })
-    return json({ ...(await loadReceivables()), autoReminders: await readReminderSettings(), waitingProofs: await waitingProofList(), canManage: hasPermission(user, 'receivables.manage') }, { headers: NO_STORE })
+    return json({ ...(await loadReceivables()), autoReminders: await readReminderSettings(), monthlyStatements: await readStatementSettings(), waitingProofs: await waitingProofList(), canManage: hasPermission(user, 'receivables.manage') }, { headers: NO_STORE })
   } catch (e) {
     return routeError(e, 'Unable to load customer accounts', 500, NO_STORE)
   }
@@ -61,6 +63,8 @@ export async function POST(req: Request) {
       case 'remind-whatsapp': await noteWhatsappReminder(actor, body.userId); return json({ ok: true }, { headers: NO_STORE })
       case 'reminder-settings': return json({ autoReminders: await saveReminderSettings(actor, body) }, { headers: NO_STORE })
       case 'reminders-off': return json(await setCustomerRemindersOff(actor, body.userId, body.off), { headers: NO_STORE })
+      case 'statement-settings': return json({ monthlyStatements: await saveStatementSettings(actor, body) }, { headers: NO_STORE })
+      case 'statements-off': return json(await setCustomerStatementsOff(actor, body.userId, body.off), { headers: NO_STORE })
       default: throw userError('Unknown action.', 400)
     }
   } catch (e) {
