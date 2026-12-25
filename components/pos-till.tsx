@@ -195,6 +195,8 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
   // A customer account found at the POS (by whole phone or email): the sale goes to their history, and their store
   // credit can pay. A gift card paying part of the sale: its code and checked balance.
   const [account, setAccount] = useState<Account | null>(null)
+  // The customer's price list, as the last cart check found it (docs/price-lists-2026-12.md).
+  const [priceList, setPriceList] = useState<string | null>(null)
   const [accountQuery, setAccountQuery] = useState('')
   const [accountFound, setAccountFound] = useState<Account[] | null>(null)
   const [accountError, setAccountError] = useState('')
@@ -228,7 +230,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
     linesRef.current = next
     setLines(next)
   }, [])
-  const checkCartRef = useRef<((current: Line[], why: 'restore' | 'pay') => Promise<string>) | null>(null)
+  const checkCartRef = useRef<((current: Line[], why: 'restore' | 'pay' | 'customer') => Promise<string>) | null>(null)
   useDialogFocus(!!picker, pickerRef)
   useDialogFocus(paying, payRef)
   useDialogFocus(!!done, doneRef)
@@ -258,7 +260,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
   const lineProblem = (key: string) => problems.find(p => p.key === key)?.message
 
   // ---- The cart against the server: today's prices, what is still for sale, what is on the shelf ----
-  const checkCart = useCallback(async (current: Line[], why: 'restore' | 'pay', approvalNow?: Approval | null): Promise<'ok' | 'changed' | 'blocked' | 'error'> => {
+  const checkCart = useCallback(async (current: Line[], why: 'restore' | 'pay' | 'customer', approvalNow?: Approval | null): Promise<'ok' | 'changed' | 'blocked' | 'error'> => {
     if (!current.length) return 'ok'
     try {
       const res = await fetch('/api/pos/cart', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lines: current.map(wire), discount: canDiscount && manualDiscount > 0 ? { type: discount.type, value: discount.type === 'percent' ? Number(discount.value) : toCents(discount.value) } : null, coupon: coupon?.code ?? null, customer: couponCustomer, approval: approvalNow ?? discountApproval }) })
@@ -279,7 +281,10 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
         return { ...l, name: f.name, price: list, pool: f.pool, available: f.available }
       })
       updateLines(next)
+      setPriceList(data.priceList ?? null)
       setProblems((data.problems || []).map((p: any) => ({ key: p.key, message: p.message })))
+      // A customer chosen or taken off: their prices (docs/price-lists-2026-12.md) apply at once, said in a line, not a review.
+      if (why === 'customer') { if (changes.length) setNotice({ tone: 'info', text: data.priceList ? `Prices from the ${data.priceList} list: ${changes.join(', ')}` : `Back to the shop's own prices: ${changes.join(', ')}` }); return changes.length ? 'changed' : 'ok' }
       if (changes.length) setReview([why === 'restore' ? 'Prices changed since this cart was saved:' : 'Prices changed. Check the total, then charge again:', ...changes])
       if ((data.problems || []).length) return 'blocked'
       return changes.length ? 'changed' : 'ok'
@@ -289,6 +294,20 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
     }
   }, [canDiscount, discount, manualDiscount, money, updateLines, discountApproval, coupon, couponCustomer])
   useEffect(() => { checkCartRef.current = checkCart }, [checkCart])
+  // The customer's prices: checked when a customer is chosen or taken off, and when items are added for a customer with
+  // a price list. Only what is in the cart (not its prices) starts a check, so a check that changes prices ends there.
+  const cartShape = lines.map(l => `${l.key}`).join('|')
+  const accountId = account?.id ?? null
+  const lastPriced = useRef<string>('')
+  useEffect(() => {
+    const sig = `${accountId}|${cartShape}`
+    if (sig === lastPriced.current) return
+    const customerChanged = lastPriced.current.split('|')[0] !== String(accountId)
+    lastPriced.current = sig
+    if (!linesRef.current.length || (!customerChanged && !priceList)) return
+    const t = setTimeout(() => { void checkCartRef.current?.(linesRef.current, 'customer') }, 250)
+    return () => clearTimeout(t)
+  }, [accountId, cartShape, priceList])
 
   // This POS's name, and this cashier's cart, back after a reload. A cart older than a working day is dropped; the
   // round-1 cart (not tied to a cashier, and holding customer details) is removed.
@@ -1128,7 +1147,7 @@ export default function PosTill({ cashierId, cashierName, storeName, logoUrl = n
         <Modal title="Customer" onClose={closePanel}>
           <div id="pos-customer" className={s.customer}>
                 {account ? (
-                  <div className={s.credit}><span>Account: {account.name}{account.phone ? ` · ${account.phone}` : account.email ? ` · ${account.email}` : ''}{account.storeCredit ? ` · store credit ${money(account.storeCredit)}` : ''}{account.coins ? ` · ${account.coins.toLocaleString('en-US')} coins` : ''}{account.account?.enabled ? ` · pays later: owes ${money(account.account.balance)} of ${money(account.account.limit)}` : account.account?.balance ? ` · owes ${money(account.account.balance)}` : ''}</span><button type="button" className={s.remove} onClick={() => setAccount(null)} aria-label="Remove the customer account from this sale"><X size={16}/></button></div>
+                  <div className={s.credit}><span>Account: {account.name}{account.phone ? ` · ${account.phone}` : account.email ? ` · ${account.email}` : ''}{account.storeCredit ? ` · store credit ${money(account.storeCredit)}` : ''}{account.coins ? ` · ${account.coins.toLocaleString('en-US')} coins` : ''}{priceList ? ` · prices: ${priceList}` : ''}{account.account?.enabled ? ` · pays later: owes ${money(account.account.balance)} of ${money(account.account.limit)}` : account.account?.balance ? ` · owes ${money(account.account.balance)}` : ''}</span><button type="button" className={s.remove} onClick={() => setAccount(null)} aria-label="Remove the customer account from this sale"><X size={16}/></button></div>
                 ) : (
                   <form className={s.inlineForm} onSubmit={e => { e.preventDefault(); findAccount() }}>
                     <label className={s.srOnly} htmlFor="pos-account">Find a customer account by whole phone or email</label>

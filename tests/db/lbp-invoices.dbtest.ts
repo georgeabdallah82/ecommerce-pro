@@ -25,7 +25,7 @@ before(async () => {
   db = guardWrites(db)
   ar = await import('@/lib/receivables-server'); doc = await import('@/lib/invoice-doc'); lbp = await import('@/lib/lbp-invoice'); rep = await import('@/lib/repeat-invoices')
   actor = { id: (await db.user.create({ data: { email: `${stamp.toLowerCase()}@example.com`, name: 'Pounds test', role: 'ADMIN', passwordHash: 'x' } })).id }
-  if (!(await db.posExchangeRate.findFirst({ where: { effectiveAt: { lte: new Date() } } }))) addedRate = (await db.posExchangeRate.create({ data: { lbpPerUsd: 89_500, effectiveAt: new Date('2000-01-01T00:00:00Z'), note: `test ${stamp}` } })).id
+  if (!(await db.posExchangeRate.findFirst({ where: { effectiveAt: { lte: new Date() } } }))) addedRate = (await db.posExchangeRate.create({ data: { lbpPerUsd: 89_500, effectiveAt: new Date('2000-01-01T00:00:00Z'), setById: actor.id, note: `test ${stamp}` } })).id
 })
 after(async () => { if (addedRate) await db.posExchangeRate.deleteMany({ where: { id: addedRate } }) })
 

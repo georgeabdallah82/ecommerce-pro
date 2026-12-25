@@ -17,8 +17,9 @@ export async function POST(req: Request) {
     const cashier = await requirePermission('pos.sell')
     const body = await req.json()
     const opts = { canDiscount: hasPermission(cashier, 'pos.discount'), discountLimit: await discountLimitForUser(cashier, await getDiscountLimit()) }
-    // A discount code is checked here too (docs/pos-coupons-loyalty-2026-12.md), for the customer on the sale.
-    const account = body?.coupon ? await saleCustomer(body?.customer?.accountId) : null
+    // The customer on the sale: a discount code is checked for them (docs/pos-coupons-loyalty-2026-12.md), and their
+    // price list gives their prices (docs/price-lists-2026-12.md).
+    const account = body?.customer?.accountId ? await saleCustomer(body.customer.accountId) : null
     const extra = { coupon: body?.coupon, customer: { userId: account?.id ?? null, phone: String(body?.customer?.phone ?? '').trim() || null, email: String(body?.customer?.email ?? '').trim().toLowerCase() || null } }
     // A discount above the limit is priced only with a manager's approval (checked again when the sale is recorded).
     const priced = await priceCart(body?.lines, body?.discount, opts, extra).catch(async (error: any) => {

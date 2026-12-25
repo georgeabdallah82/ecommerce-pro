@@ -18,7 +18,7 @@ import s from './admin-payables.module.css'
 type Row = { userId: string; name: string; email: string; phone: string | null; termsDays: number; limit: number; owed: number; credit: number; overdue: number; buckets: Buckets; oldestDue: string | null; maxOverdueDays: number; openInvoices: number; lastPayment: string | null; lastReminder: string | null }
 type Reminders = { on: boolean; afterDays: number; everyDays: number; max: number }
 type Data = { currency: string; rows: Row[]; totals: { owed: number; overdue: number; customers: number; overdueCustomers: number; buckets: Buckets }; autoReminders: Reminders; waitingProofs: { id: string; at: string; statedAmount: number | null; invoiceId: string; number: string; currency: string }[]; canManage: boolean }
-export type InvoiceLine = { description: string; quantity: string; unitPrice: string }
+export type InvoiceLine = { description: string; quantity: string; unitPrice: string; productId?: string | null }
 
 export async function api(path: string, init?: RequestInit) {
   const r = await fetchRead(path, { ...init, headers: { 'content-type': 'application/json', ...(init?.headers as Record<string, string> | undefined) }, cache: 'no-store' })
@@ -130,6 +130,7 @@ export default function AdminReceivables() {
 }
 
 type Found = { id: string; name: string | null; email: string; phone: string | null }
+type ProductHit = { productId: string; variantId: string | null; name: string; sku: string; own: number; price: number; fromList: boolean }
 
 // A new invoice: the customer (searched by name, email or phone), the date, an optional due date (empty: their terms),
 // the lines. Saved once even if the button is pressed twice (clientRef).
@@ -154,6 +155,23 @@ export function InvoiceDialog({ preset, currency, onClose, onDone, kind = 'invoi
   const [found, setFound] = useState<Found[]>([])
   const [form, setForm] = useState({ issuedOn: today(), dueOn: '', reference: '', notes: '' })
   const [lines, setLines] = useState<InvoiceLine[]>([{ description: '', quantity: '1', unitPrice: '' }])
+  // A product from the shop at the price this customer pays (their price list, docs/price-lists-2026-12.md).
+  const [productQuery, setProductQuery] = useState('')
+  const [productHits, setProductHits] = useState<{ list: { name: string } | null; products: ProductHit[] } | null>(null)
+  useEffect(() => {
+    const q = productQuery.trim()
+    if (q.length < 2) return
+    let live = true
+    const timer = setTimeout(() => {
+      api(`/api/admin/receivables?products=${encodeURIComponent(q)}&customer=${encodeURIComponent(who?.id ?? '')}`).then(d => { if (live) setProductHits(d) }, () => { if (live) setProductHits(null) })
+    }, 250)
+    return () => { live = false; clearTimeout(timer) }
+  }, [productQuery, who])
+  const addProduct = (h: ProductHit) => {
+    const line = { description: `${h.name}${h.sku ? ` (${h.sku})` : ''}`.slice(0, 200), quantity: '1', unitPrice: (h.price / 100).toFixed(2), productId: h.productId }
+    setLines(ls => ls.length === 1 && !ls[0].description.trim() && !ls[0].unitPrice.trim() ? [line] : [...ls, line])
+    setProductQuery(''); setProductHits(null)
+  }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [clientRef] = useState(ref)
@@ -178,7 +196,7 @@ export function InvoiceDialog({ preset, currency, onClose, onDone, kind = 'invoi
       if (!who) throw new Error('Choose the customer.')
       const bad = lines.findIndex(l => !l.description.trim() || !Number.isFinite(toCents(l.unitPrice)))
       if (bad >= 0) throw new Error(`Line ${bad + 1} needs a description and a price.`)
-      const payload = { userId: who.id, issuedOn: form.issuedOn, reference: form.reference, notes: form.notes, vatPercent: vatPercent.trim() || null, inLbp: !quote && inLbp, lbpRate: inLbp ? lbpRate : null, clientRef, lines: lines.map(l => ({ description: l.description, quantity: Number(l.quantity), unitPrice: toCents(l.unitPrice) })) }
+      const payload = { userId: who.id, issuedOn: form.issuedOn, reference: form.reference, notes: form.notes, vatPercent: vatPercent.trim() || null, inLbp: !quote && inLbp, lbpRate: inLbp ? lbpRate : null, clientRef, lines: lines.map(l => ({ description: l.description, quantity: Number(l.quantity), unitPrice: toCents(l.unitPrice), productId: l.productId ?? null })) }
       if (repeat) { const d = await api('/api/admin/receivables/repeat', { method: 'POST', body: JSON.stringify({ action: 'create', ...payload, startOn: form.issuedOn, everyMonths: Number(plan.everyMonths), endOn: plan.endOn || null, sendEmail: plan.sendEmail }) }); onDone('', false, d.repeat.id); return }
       if (quote) { const d = await api('/api/admin/receivables/quotes', { method: 'POST', body: JSON.stringify({ action: 'quote', ...payload, validUntil: form.dueOn }) }); onDone(d.quote.number, false, d.quote.id); return }
       const d = await api('/api/admin/receivables', { method: 'POST', body: JSON.stringify({ action: 'invoice', ...payload, dueOn: form.dueOn }) })
@@ -212,6 +230,14 @@ export function InvoiceDialog({ preset, currency, onClose, onDone, kind = 'invoi
         </div>
         )}
         <label className={ui.fieldLabel}>Their order number <span className={ui.muted}>(optional)</span><input className={ui.input} value={form.reference} maxLength={60} onChange={e => setForm({ ...form, reference: e.target.value })} /></label>
+        <div className={s.pick}>
+          <label className={ui.fieldLabel}>Add a product <span className={ui.muted}>(optional: at {who ? 'this customer\'s' : 'the shop\'s'} price)</span><input className={ui.input} type="search" value={productQuery} onChange={e => { setProductQuery(e.target.value); if (e.target.value.trim().length < 2) setProductHits(null) }} placeholder="Product name or SKU" maxLength={60} /></label>
+          {productHits?.list && <p className={ui.muted}>Prices from the <strong>{productHits.list.name}</strong> list.</p>}
+          {productHits && productHits.products.length > 0 && <ul className={s.pickList} aria-label="Matching products">{productHits.products.map(h => (
+            <li key={`${h.productId}:${h.variantId ?? ''}`}><button type="button" className={s.pickItem} onClick={() => addProduct(h)}><strong>{h.name}</strong><span className={ui.muted}>{h.sku ? `${h.sku} · ` : ''}{money(h.price, currency)}{h.fromList && h.price !== h.own ? ` (usually ${money(h.own, currency)})` : ''}</span></button></li>
+          ))}</ul>}
+          {productHits && productQuery.trim().length >= 2 && !productHits.products.length && <p className={ui.muted}>No product matches.</p>}
+        </div>
         <fieldset className={s.lines}>
           <legend className={ui.fieldLabel}>Lines</legend>
           {lines.map((l, i) => (

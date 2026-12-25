@@ -32,7 +32,10 @@ describe('POS security (every route)', () => {
   })
   it('prices, totals, discounts and refunds are the server\'s: the POS screen only says what and how many', () => {
     const pos = read('lib/pos.ts')
-    assert.match(pos, /const listPrice = variant\?\.price \?\? product\.basePrice/)
+    // The product's own price, then the customer's price list (docs/price-lists-2026-12.md), both read on the server.
+    assert.match(pos, /const ownPrice = variant\?\.price \?\? product\.basePrice/)
+    assert.match(pos, /const customerList = await customerPriceList\(extra\.customer\?\.userId\)/)
+    assert.match(pos, /const listPrice = fromList\.price/)
     assert.match(pos, /Math\.round\(Number\(input\.expectedTotal\)\) !== priced\.total/)
     assert.match(read('lib/pos-returns.ts'), /if \(value !== prepared\.value\) throw userError/)
   })

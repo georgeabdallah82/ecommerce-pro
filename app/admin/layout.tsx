@@ -64,6 +64,7 @@ const groups: AdminSidebarGroup[] = [
   ]},
   { id: 'customers', label: 'Customers', items: [
     { href: '/admin/customers', label: 'Customers', permission: 'customers.view', icon: 'customers' },
+    { href: '/admin/price-lists', label: 'Price lists', permission: 'priceLists.view', icon: 'prices' },
     { href: '/admin/wholesale', label: 'Wholesale inquiries', permission: 'customers.view', icon: 'customers' },
     { href: '/admin/customer-segments', label: 'Segments', permission: 'customerSegments.view', icon: 'segments' },
     { href: '/admin/gift-cards', label: 'Gift cards', permission: 'giftCards.view', icon: 'giftCards' },

@@ -1,0 +1,40 @@
+// Customer price lists (docs/price-lists-2026-12.md): special prices for chosen customers, or for every customer with a
+// tag. The till, invoices and quotes price products for a customer from their list: a price set for the exact option,
+// else for the product, else the list's percentage off the product's own price, else the product's own price.
+model PriceList {
+  id            String              @id @default(cuid())
+  name          String              @unique
+  // Off everything without a price of its own on the list, in basis points (1000 = 10%); 0 for none.
+  discountBps   Int                 @default(0)
+  // Every customer with this tag gets the list (unless they have one of their own). Null: chosen customers only.
+  customerTagId String?
+  active        Boolean             @default(true)
+  createdById   String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  items         PriceListItem[]
+  customers     PriceListCustomer[]
+}
+
+model PriceListItem {
+  id          String    @id @default(cuid())
+  priceListId String
+  productId   String
+  // '' for the whole product (every option), else the option's id.
+  variantKey  String    @default("")
+  price       Int
+  updatedAt   DateTime  @updatedAt
+  priceList   PriceList @relation(fields: [priceListId], references: [id], onDelete: Cascade)
+  @@unique([priceListId, productId, variantKey])
+  @@index([productId])
+}
+
+// One list per customer, chosen by hand. It wins over a list given by a tag.
+model PriceListCustomer {
+  userId       String    @id
+  priceListId  String
+  assignedById String?
+  createdAt    DateTime  @default(now())
+  priceList    PriceList @relation(fields: [priceListId], references: [id], onDelete: Cascade)
+  @@index([priceListId])
+}

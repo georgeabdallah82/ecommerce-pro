@@ -166,3 +166,12 @@ table th.groupHead { text-transform: none; letter-spacing: normal; font-size: 13
 .returnLines { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .returnLine { display: grid; grid-template-columns: minmax(0, 1fr) 84px auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--admin-border-soft); font-size: 13.5px; }
 .returnLine input { text-align: center; }
+
+/* Price lists (docs/price-lists-2026-12.md). */
+.plHit { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; gap: 10px; align-items: center; padding: 8px 12px; }
+.page input.plPrice { width: 110px; max-width: 110px; text-align: right; margin-left: auto; display: block; }
+.page .plCell { text-align: right; }
+.plMembers { list-style: none; margin: 0; padding: 0; display: grid; }
+.plMembers li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--admin-border-soft); }
+@media (max-width: 560px) { .plHit { grid-template-columns: minmax(0, 1fr) 96px; } .plHit button { grid-column: 1 / -1; justify-self: end; } }
+.plTitle { margin: 0; font-size: 16px; }

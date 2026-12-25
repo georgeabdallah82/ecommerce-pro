@@ -5,6 +5,7 @@ import { routeError } from '@/lib/api-error'
 import { userError } from '@/lib/user-error'
 import { waitingProofList } from '@/lib/invoice-proof'
 import { currentRate } from '@/lib/pos-fx'
+import { productsForCustomer } from '@/lib/price-lists'
 import { readReminderSettings, saveReminderSettings, setCustomerRemindersOff } from '@/lib/receivables-reminders'
 import { createInvoice, loadReceivables, noteWhatsappReminder, recordCustomerPayment, saveTermsDays, sendReminder, voidInvoice, writeOff } from '@/lib/receivables-server'
 
@@ -18,6 +19,9 @@ export async function GET(req: Request) {
   try {
     const user = await requirePermission('receivables.view')
     // ?rate=1: the LBP rate in force, for an invoice in pounds or pounds received (docs/lbp-invoices-2026-12.md).
+    // ?products=<search>&customer=<id>: products with the price this customer pays (docs/price-lists-2026-12.md).
+    const params = new URL(req.url).searchParams
+    if (params.get('products') !== null) return json(await productsForCustomer(params.get('customer') || null, params.get('products') || ''), { headers: NO_STORE })
     if (new URL(req.url).searchParams.get('rate')) return json({ lbpRate: (await currentRate())?.lbpPerUsd ?? null }, { headers: NO_STORE })
     return json({ ...(await loadReceivables()), autoReminders: await readReminderSettings(), waitingProofs: await waitingProofList(), canManage: hasPermission(user, 'receivables.manage') }, { headers: NO_STORE })
   } catch (e) {

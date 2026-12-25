@@ -1,4 +1,5 @@
 import { db } from '@/lib/prisma'
+import { customerPriceList, listPrice as listPriceFor } from '@/lib/price-lists'
 import { fulfillOrderStock, reserveStock } from '@/lib/inventory'
 import { nextOrderNumber } from '@/lib/order-number'
 import { getStoreCurrency } from '@/lib/store-currency'
@@ -71,7 +72,7 @@ export function validTerminalId(id: unknown): string | null {
 // ---- Pricing a cart (the POS's check before payment, and the sale itself) ----
 export type CartProblem = { key: string; productId: string; variantId: string | null; kind: 'gone' | 'not_for_sale' | 'gift_card' | 'choose_option' | 'no_option' | 'stock'; message: string; available?: number }
 // listPrice: the product's own price; unitPrice is lower when the price was changed at the POS (override).
-export type PricedLine = { key: string; productId: string; variantId: string | null; name: string; sku: string; quantity: number; unitPrice: number; listPrice: number; totalPrice: number; pool: string | null; available: number | null; giftCard: boolean; override: { reason: string } | null }
+export type PricedLine = { key: string; productId: string; variantId: string | null; name: string; sku: string; quantity: number; unitPrice: number; listPrice: number; ownPrice: number; priceList: string | null; totalPrice: number; pool: string | null; available: number | null; giftCard: boolean; override: { reason: string } | null }
 
 function normalizeLines(raw: unknown) {
   const list = Array.isArray(raw) ? raw as SaleLineInput[] : []
@@ -101,6 +102,8 @@ export async function priceCart(rawLines: unknown, rawDiscount: DiscountInput, o
   const products = await db.product.findMany({ where: { id: { in: [...new Set(lines.map(l => l.productId))] } }, include: { variants: true, inventory: true } })
   const shopLocationId = await getShopLocationId()
   const byId = new Map(products.map(p => [p.id, p]))
+  // The customer on the sale: their price list (docs/price-lists-2026-12.md) gives the price they pay.
+  const customerList = await customerPriceList(extra.customer?.userId)
   const problems: CartProblem[] = []
   const priced: PricedLine[] = []
   const demand: Record<string, number> = {}
@@ -114,7 +117,9 @@ export async function priceCart(rawLines: unknown, rawDiscount: DiscountInput, o
     if (!line.variantId && product.variants.length > 0) { problems.push({ ...base, kind: 'choose_option', message: `Choose an option for ${product.name}.` }); continue }
     const stock = stockView(product, shopLocationId)
     const pool = stock.unlimited ? null : (variant ? stock.variantPools[variant.id] : stock.productPool) ?? null
-    const listPrice = variant?.price ?? product.basePrice
+    const ownPrice = variant?.price ?? product.basePrice
+    const fromList = listPriceFor(customerList, { productId: product.id, variantId: variant?.id ?? null, ownPrice })
+    const listPrice = fromList.price
     // A price changed at the POS: only lower than the product's own, with a reason, by staff who may give discounts.
     let unitPrice = listPrice, override: { reason: string } | null = null
     if (line.price !== null && line.price !== listPrice) {
@@ -123,7 +128,7 @@ export async function priceCart(rawLines: unknown, rawDiscount: DiscountInput, o
       if (line.reason.length < 3) throw userError(`${product.name}: say why the price was changed.`)
       unitPrice = line.price; override = { reason: line.reason }
     }
-    priced.push({ ...base, name: product.name + (variant ? ` — ${variant.name}` : ''), sku: variant?.sku ?? product.sku, quantity: line.quantity, unitPrice, listPrice, override, totalPrice: unitPrice * line.quantity, pool, available: pool ? stock.pools[pool] ?? 0 : null, giftCard: product.giftCard })
+    priced.push({ ...base, name: product.name + (variant ? ` — ${variant.name}` : ''), sku: variant?.sku ?? product.sku, quantity: line.quantity, unitPrice, listPrice, ownPrice, priceList: fromList.fromList ? customerList!.name : null, override, totalPrice: unitPrice * line.quantity, pool, available: pool ? stock.pools[pool] ?? 0 : null, giftCard: product.giftCard })
     if (pool) demand[pool] = (demand[pool] ?? 0) + line.quantity
   }
   // Options that share the product's stock are checked together: two lines may not each take the same units.
@@ -146,7 +151,7 @@ export async function priceCart(rawLines: unknown, rawDiscount: DiscountInput, o
   const coupon = normalizeCode(extra.coupon) && !problems.length ? await priceCoupon(extra.coupon, priced, subtotal, extra.customer ?? {}) : null
   if (coupon && wantsDiscount) throw userError('Use either a discount code or a discount you give, not both.', 409, 'COUPON_AND_DISCOUNT')
   const off = coupon ? coupon.discount : discount
-  return { lines: priced, problems, subtotal, discount: off, total: subtotal - off, overrides, coupon }
+  return { lines: priced, problems, subtotal, discount: off, total: subtotal - off, overrides, coupon, priceList: customerList ? customerList.name : null }
 }
 
 // ---- Recording a sale ----

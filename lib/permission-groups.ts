@@ -30,6 +30,7 @@ export const PERMISSION_SECTIONS: PermissionSection[] = [
   ] },
   { title: 'Customers', areas: [
     { key: 'customers', label: 'Customers', view: 'customers.view', manage: 'customers.manage' },
+    { key: 'priceLists', label: 'Customer price lists', hint: 'Special prices for chosen customers or customer tags, used at the till and on invoices and quotes; changing covers prices and who gets them', view: 'priceLists.view', manage: 'priceLists.manage' },
     { key: 'segments', label: 'Customer segments', view: 'customerSegments.view', manage: 'customerSegments.manage' },
     { key: 'tags', label: 'Customer tags', view: 'customerTags.view', manage: 'customerTags.manage' },
     { key: 'credit', label: 'Store credit & coins', view: 'storeCredit.view', manage: 'storeCredit.manage' },
