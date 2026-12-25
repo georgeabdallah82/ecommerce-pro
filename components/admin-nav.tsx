@@ -344,7 +344,7 @@ export default function AdminNav({
 
           <div className={styles.column}>
             {banner}
-            <main className={`adminMain ${styles.mainCol}`}>{children}</main>
+            <main className={`adminMain ${styles.mainCol}`}><div key={pathname} className={styles.pageEnter}>{children}</div></main>
           </div>
         </div>
       </div>

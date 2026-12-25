@@ -350,11 +350,11 @@
   .sectionHead:not(.sectionHeadSmall) > :not(:first-child) :is(a, button) { white-space: nowrap; }
   .sectionHead .title { font-size: var(--admin-page-title); }
 }
-.title { margin: 0; font-size: var(--admin-page-title); line-height: 1.04; letter-spacing: -.045em; color: var(--admin-ink); }
+.title { margin: 0; font-size: var(--admin-page-title); font-weight: 850; line-height: 1.04; letter-spacing: -.045em; color: var(--admin-ink); }
 /* Standalone page heading (not inside .sectionHead/.catalogHead) -- those get the
    larger .title treatment above via a context override in the old system; a bare
    `.h2` outside that context only ever got globals.css's plain 32px style. */
-.heading { margin: 0; font-size: 32px; letter-spacing: -.035em; color: var(--admin-ink); }
+.heading { margin: 0; font-size: var(--admin-page-title); font-weight: 850; line-height: 1.06; letter-spacing: -.04em; color: var(--admin-ink); }
 .tiny { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 800; }
 .muted { color: var(--admin-muted); }
 

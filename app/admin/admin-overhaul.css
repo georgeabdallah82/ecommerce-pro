@@ -69,7 +69,7 @@ body:has(.adminShell){
   --admin-radius-lg:20px;
   --admin-radius-pill:999px;
   /* One size for every admin page title (phones: the phone rule at the end of this file). */
-  --admin-page-title:34px;
+  --admin-page-title:38px;
   --admin-shadow-sm:0 1px 2px rgba(27,26,22,.045);
   --admin-shadow-md:0 8px 24px rgba(27,26,22,.07);
   --admin-shadow-lg:0 26px 80px rgba(27,26,22,.18);

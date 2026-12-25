@@ -6,7 +6,7 @@
 .cardRow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .stat { display: grid; gap: 4px; padding: 14px 16px; }
 .stat span { font-size: 13px; color: var(--admin-muted, #6b7280); }
-.stat strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.stat strong { font-size: 27px; font-weight: 850; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .statLate strong { color: #b42318; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--admin-border, #e5e7eb); overflow-x: auto; scrollbar-width: none; max-width: 100%; }
 .tabs::-webkit-scrollbar { display: none; }

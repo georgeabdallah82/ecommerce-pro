@@ -39,8 +39,22 @@ How it's built: `lib/admin-areas.ts` is the one map of areas, sections and pages
 `app/admin/layout.tsx` and `components/admin-nav.tsx` for the top bar, the sidebar, the browser tab title, search and
 "Recent". `tests/admin-areas.test.ts` checks that every admin page has exactly one place and every link is a real page.
 
+## Phase 2: bold & premium look
+
+- **Dark sidebar** in light and dark mode alike: deep graphite with a faint glow of the brand colour at the top. The
+  logo's corner of the top bar is part of it, so logo and sidebar read as one dark column. The page you are on is
+  filled with the brand colour and softly glows; the area's name sits large at the top.
+- **Phone drawer** wears the same dark look.
+- **Bigger headings and figures:** page titles 38px and heavier; the money figures on finance pages (You owe, Overdue,
+  ...) 27px and heavier.
+- **Page transitions:** each page slides in gently when you move to it. Off when the device asks for reduced motion,
+  or when Appearance > animations is off.
+- The sidebar and its corner narrow together on smaller screens (220px under 1360px, 200px under 1000px) so the
+  areas in the top bar always fit.
+
+Contrast was checked with the full accessibility test (every admin page, light, desktop and phone).
+
 ## Next phases
 
-2. The bold & premium look: dark sidebar, larger headings and numbers, stronger brand red, page transitions.
 3. A home page for each area with its key numbers and what needs doing.
 4. Pinned and recent pages everywhere, and search that also runs actions ("New invoice", "Record payment").
