@@ -82,3 +82,14 @@ instant can still race; that only delays an alert, never makes a false one.
 - The browser tests from the audit (cart, stock, coupons, checkout) still pass with the per-request timer.
 - The local store was left as it was: test entries, the weekly report's sent marker and the test order were removed
   or cancelled, and the stock put back.
+
+## Database time limits (25 December 2026)
+
+After a hang alert on two admin background requests (`/api/admin/notices`, `/api/admin/notifications/push`), each only
+two small reads, single database queries got a time limit (`lib/prisma.ts`, "Time limits"):
+
+- A plain read (`SELECT` that locks nothing) gets 8 seconds, then one more try on a new connection, so a short stall
+  heals itself inside the 20-second hang mark.
+- Anything that may write (including Prisma's `INSERT ... RETURNING`) gets 15 seconds and is never repeated, since the
+  first attempt may already have landed; it fails with "The database did not answer within 15 seconds".
+- Transactions keep Prisma's own limits.

@@ -40,8 +40,9 @@ describe('a NUL character never reaches the database', () => {
   })
   it('is how every query and transaction reaches the database', () => {
     const prisma = read('lib/prisma.ts')
-    assert.match(prisma, /queryRaw: async query => \(await queryConnection\(\)\)\.queryRaw\(withoutNul\(query\)\)/)
-    assert.match(prisma, /executeRaw: async query => \(await queryConnection\(\)\)\.executeRaw\(withoutNul\(query\)\)/)
+    // NUL is dropped before the time limit (lib/prisma.ts "Time limits") runs the query.
+    assert.match(prisma, /queryRaw: async query => \{ const q = withoutNul\(query\); return timedQuery\(q\.sql, async \(\) => \(await queryConnection\(\)\)\.queryRaw\(q\)\) \}/)
+    assert.match(prisma, /executeRaw: async query => \{ const q = withoutNul\(query\); return timedQuery\(q\.sql, async \(\) => \(await queryConnection\(\)\)\.executeRaw\(q\)\) \}/)
     assert.match(prisma, /startTransaction: async isolationLevel => nulFreeTransaction\(await \(await poolConnection\(\)\)\.startTransaction\(isolationLevel\)\)/)
   })
 })

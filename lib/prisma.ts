@@ -2658,6 +2658,42 @@ function queryConnection(): Promise<SqlDriverAdapter> {
   return (connections.http ??= new PrismaNeonHTTP(databaseUrl, {}).connect())
 }
 
+// ---- Time limits ------------------------------------------------------------------------------
+// A database call that never answers (a stalled connection to Neon) used to hold the request until the
+// visitor gave up, and the production watch reported it as hung (20 seconds). Single queries now have a
+// time limit. A plain read (a SELECT that locks nothing) that runs out is tried once more on a fresh
+// connection, so a short stall heals itself well inside the 20 seconds; anything that may write (INSERT,
+// UPDATE, DELETE, also when Prisma reads the row back with RETURNING) is never repeated, since the first
+// attempt may already have landed, and fails with a clear error instead. Transactions keep Prisma's own
+// limits (maxWait, timeout).
+export const READ_TIMEOUT_MS = 8_000
+export const WRITE_TIMEOUT_MS = 15_000
+export class DatabaseTimeoutError extends Error {
+  constructor(ms: number) { super(`The database did not answer within ${Math.round(ms / 1000)} seconds`); this.name = 'DatabaseTimeoutError' }
+}
+export function withTimeLimit<T>(work: () => Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const limit = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new DatabaseTimeoutError(ms)), ms) })
+  return Promise.race([Promise.resolve().then(work), limit]).finally(() => clearTimeout(timer))
+}
+export const isPlainRead = (sql: string) => /^\s*select\b/i.test(sql) && !/\bfor\s+(update|share|no\s+key\s+update|key\s+share)\b/i.test(sql)
+// The next query opens a new connection instead of the one that stalled.
+function dropQueryConnection() {
+  const connections = currentConnections()
+  if (isNeon) connections.http = undefined
+}
+export async function timedQuery<T>(sql: string, run: () => Promise<T>, onRetry: () => void = dropQueryConnection): Promise<T> {
+  const read = isPlainRead(sql)
+  try {
+    return await withTimeLimit(run, read ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS)
+  } catch (error) {
+    if (!(error instanceof DatabaseTimeoutError) || !read) throw error
+    console.warn('[db] a read got no answer in time; trying once more on a new connection')
+    onRetry()
+    return await withTimeLimit(run, READ_TIMEOUT_MS)
+  }
+}
+
 // Postgres text cannot hold the NUL character (U+0000): a query with one in any value fails with
 // "invalid byte sequence for encoding UTF8: 0x00" (22021), and so does the request. People never type
 // it; it comes from broken or hostile requests (an input fuzz had it crash the newsletter, password
@@ -2685,8 +2721,8 @@ export function nulFreeTransaction(tx: Transaction): Transaction {
 const requestScopedAdapter: SqlDriverAdapter = {
   provider: 'postgres',
   adapterName: isNeon ? '@prisma/adapter-neon' : '@prisma/adapter-pg',
-  queryRaw: async query => (await queryConnection()).queryRaw(withoutNul(query)),
-  executeRaw: async query => (await queryConnection()).executeRaw(withoutNul(query)),
+  queryRaw: async query => { const q = withoutNul(query); return timedQuery(q.sql, async () => (await queryConnection()).queryRaw(q)) },
+  executeRaw: async query => { const q = withoutNul(query); return timedQuery(q.sql, async () => (await queryConnection()).executeRaw(q)) },
   executeScript: async script => (await poolConnection()).executeScript(script),
   startTransaction: async isolationLevel => nulFreeTransaction(await (await poolConnection()).startTransaction(isolationLevel)),
   // What the underlying query adapter reports: Neon's HTTP adapter reports nothing, node-postgres
