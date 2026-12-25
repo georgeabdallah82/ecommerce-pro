@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Link from '@/components/admin-link'
-import { ArrowLeft, Check, ClipboardList, Copy, MessageCircle, PackageCheck } from 'lucide-react'
+import { ArrowLeft, Check, ClipboardList, Copy, FilePlus2, MessageCircle, PackageCheck } from 'lucide-react'
 import { money } from '@/lib/config'
 import { REORDER_COVER_DAYS, REORDER_SALES_DAYS, daysLeftText, groupBySupplier, supplierOrderMessage, type ReorderRow } from '@/lib/reorder'
 import { supplierKey } from '@/lib/suppliers'
@@ -12,9 +12,28 @@ import s from './bring-back.module.css'
 import ui from './admin-ui.module.css'
 
 // Inventory > What to reorder (app/admin/inventory/reorder).
-export default function ReorderAdmin({ rows, cover, storeName, currency, phones = {} }: { rows: ReorderRow[]; cover: number; storeName: string; currency: string; phones?: Record<string, string> }) {
+type Drafted = { id: string; number: string; supplier: string | null; items: number; totalCost: number; missingCosts: number }
+
+export default function ReorderAdmin({ rows, cover, storeName, currency, phones = {}, canOrder = false }: { rows: ReorderRow[]; cover: number; storeName: string; currency: string; phones?: Record<string, string>; canOrder?: boolean }) {
   const [qty, setQty] = useState<Record<string, number>>(() => Object.fromEntries(rows.map(r => [r.key, r.suggested])))
   const [copied, setCopied] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [drafted, setDrafted] = useState<Drafted[]>([])
+  // The chosen quantities become draft purchase orders, one per supplier, at the last cost paid
+  // (docs/reorder-purchase-orders-2026-12.md). supplier: only that supplier's.
+  const draft = async (list: ReorderRow[], supplier?: string) => {
+    setBusy(true); setError('')
+    try {
+      const lines = list.map(r => ({ productId: r.productId, variantId: r.key.split(':')[1] || null, quantity: qty[r.key] || 0 })).filter(l => l.quantity > 0)
+      if (!lines.length) throw new Error('Set how many to buy first.')
+      const res = await fetch('/api/admin/purchase-orders/from-reorder', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(supplier === undefined ? { lines } : { lines, supplier }) })
+      const d = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(d.error || 'Could not create the purchase orders.')
+      setDrafted(current => [...(d.purchaseOrders as Drafted[]), ...current])
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not create the purchase orders.') } finally { setBusy(false) }
+  }
+  const draftedFor = (supplier: string) => drafted.filter(d => (d.supplier ?? 'No supplier') === supplier)
   const groups = useMemo(() => groupBySupplier(rows), [rows])
 
   const lines = (list: ReorderRow[]) => list.map(r => ({ name: r.name, variant: r.variant, sku: r.sku, quantity: qty[r.key] || 0 }))
@@ -26,6 +45,9 @@ export default function ReorderAdmin({ rows, cover, storeName, currency, phones 
       <h1 className={s.title}>What to reorder</h1>
       <p className={s.subtitle}>Products that are low on stock or will run out within {cover} days at the speed they sold in the last {REORDER_SALES_DAYS} days, the ones running out first at the top. The quantity to buy is what lasts {cover} days; change it as you like, then send the list to the supplier.</p>
     </div>
+    {canOrder && rows.length > 0 && <div className={s.actions}><button type="button" className={ui.btn} disabled={busy} onClick={() => void draft(rows)}><FilePlus2 size={16} aria-hidden="true" /> Draft purchase orders for every supplier</button></div>}
+    {error && <div className={`${ui.alert} ${ui.alertDanger}`} role="alert">{error}</div>}
+    {drafted.length > 0 && <div className={ui.alert} role="status">Draft purchase order{drafted.length === 1 ? '' : 's'} saved: {drafted.map((d, i) => <span key={d.id}>{i ? ', ' : ''}<Link className={ui.textLink} href={`/admin/purchase-orders/${d.id}`}>{d.number}</Link> ({d.supplier ?? 'no supplier'}, {money(d.totalCost, currency)}{d.missingCosts ? `, ${d.missingCosts} without a cost` : ''})</span>)}. Check them and order when ready.</div>}
     <div className={s.chips} role="group" aria-label="Buy enough for">
       {REORDER_COVER_DAYS.map(d => <Link key={d} className={`${s.chip}${d === cover ? ` ${s.chipOn}` : ''}`} href={`/admin/inventory/reorder?cover=${d}`}>Enough for {d} days</Link>)}
     </div>
@@ -54,10 +76,12 @@ export default function ReorderAdmin({ rows, cover, storeName, currency, phones 
           <div className={s.actions}>
             <a className={`${ui.btn} ${s.whatsapp}`} href={phone ? whatsappChatLink(phone, message) : `https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer"><MessageCircle size={16} /> {phone ? `Send to ${group.supplier}` : 'Send to the supplier'}</a>
             <button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => copy(group.supplier, message)}>{copied === group.supplier ? <Check size={16} /> : <Copy size={16} />} {copied === group.supplier ? 'Copied' : 'Copy the list'}</button>
+            {canOrder && <button type="button" className={`${ui.btn} ${ui.btnSecondary}`} disabled={busy} onClick={() => void draft(group.rows, group.supplier === 'No supplier' ? '' : group.supplier)}><FilePlus2 size={16} aria-hidden="true" /> Draft purchase order</button>}
           </div>
+          {draftedFor(group.supplier).map(d => <p key={d.id} className={ui.muted} role="status">Saved as <Link className={ui.textLink} href={`/admin/purchase-orders/${d.id}`}>{d.number}</Link>, a draft for {money(d.totalCost, currency)}.</p>)}
           {!phone && group.supplier !== 'No supplier' && <p className={ui.muted}><Link className={ui.textLink} href="/admin/inventory/suppliers">Add {group.supplier}&apos;s WhatsApp number</Link> to send the list straight to their chat.</p>}
         </section>
       })}
-    <p className={ui.muted}>The supplier is the &quot;Vendor&quot; on each product (<Link className={ui.textLink} href="/admin/inventory/suppliers">Suppliers</Link>). Free gifts are not counted as sales.</p>
+    <p className={ui.muted}>The supplier is the &quot;Vendor&quot; on each product (<Link className={ui.textLink} href="/admin/inventory/suppliers">Suppliers</Link>). Free gifts are not counted as sales. Costs are the last ones paid on a received purchase order, else the product&apos;s cost.</p>
   </div>
 }

@@ -1,4 +1,6 @@
 import { requirePermission } from '@/lib/auth'
+import { hasPermission } from '@/lib/permissions'
+import { lastCosts } from '@/lib/reorder-po'
 import { db } from '@/lib/prisma'
 import { getStoreIdentity } from '@/lib/store-identity'
 import { getStoreCurrency } from '@/lib/store-currency'
@@ -8,9 +10,10 @@ import ReorderAdmin from '@/components/reorder-admin'
 
 export const dynamic = 'force-dynamic'
 
-// Inventory > What to reorder (lib/reorder.ts): sales of the last 30 days against the stock left.
+// Inventory > What to reorder (lib/reorder.ts): sales of the last 30 days against the stock left, priced at the last
+// cost paid; the list can become draft purchase orders (docs/reorder-purchase-orders-2026-12.md).
 export default async function ReorderPage({ searchParams }: { searchParams: Promise<{ cover?: string }> }) {
-  await requirePermission('inventory.view')
+  const user = await requirePermission('inventory.view')
   const coverRaw = Number((await searchParams).cover)
   const cover = (REORDER_COVER_DAYS as readonly number[]).includes(coverRaw) ? coverRaw : 30
   const since = new Date(Date.now() - REORDER_SALES_DAYS * 24 * 60 * 60 * 1000)
@@ -38,6 +41,9 @@ export default async function ReorderPage({ searchParams }: { searchParams: Prom
       supplier: String(item.product.vendor || '').trim(), cost: item.product.costPrice ?? null, available, threshold: item.lowStockThreshold,
     })
   }
+  // The cost to buy at: the last one paid on a received purchase order, else the product's cost (lib/reorder-po.ts).
+  const last = await lastCosts([...stock.values()].map(st => ({ productId: st.productId, variantId: st.key.split(':')[1] || null })))
+  for (const st of stock.values()) { const c = last.get(st.key); if (c !== undefined) st.cost = c }
   const rows = reorderList([...stock.values()], sales.map(s => ({ productId: s.productId, variantId: s.variantId, quantity: s._sum.quantity || 0 })), { coverDays: cover })
-  return <ReorderAdmin rows={rows} cover={cover} storeName={store.name} currency={currency} phones={supplierPhones(readSuppliers(suppliers?.value))} />
+  return <ReorderAdmin rows={rows} cover={cover} storeName={store.name} currency={currency} phones={supplierPhones(readSuppliers(suppliers?.value))} canOrder={hasPermission(user, 'purchaseOrders.manage')} />
 }
