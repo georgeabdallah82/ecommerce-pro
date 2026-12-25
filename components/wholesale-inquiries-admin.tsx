@@ -3,6 +3,10 @@
 import { useState } from 'react'
 import ui from './admin-ui.module.css'
 import { useToast } from './admin-toast'
+
+// The email and phone links sit one above the other: each is at least 24px tall, so a tap can't land on the wrong one
+// (WCAG 2.2 target size).
+const CONTACT_LINK = { display: 'inline-block', minHeight: 24, lineHeight: '24px' } as const
 import { useConfirm } from './admin-confirm'
 
 export type InquiryRow = {
@@ -69,7 +73,7 @@ export default function WholesaleInquiriesAdmin({ rows: initial, canManage }: { 
         <tbody>{shown.map(row => <tr key={row.id}>
           <td>{new Date(row.createdAt).toLocaleDateString('en-GB')}</td>
           <td><strong>{row.businessName}</strong>{row.city ? <div className={ui.muted}>{row.city}</div> : null}</td>
-          <td><div>{row.contactName}</div><a href={`mailto:${row.email}`}>{row.email}</a><div><a href={`tel:${row.phone.replace(/[^\d+]/g, '')}`}>{row.phone}</a></div></td>
+          <td><div>{row.contactName}</div><a href={`mailto:${row.email}`} style={CONTACT_LINK}>{row.email}</a><div><a href={`tel:${row.phone.replace(/[^\d+]/g, '')}`} style={CONTACT_LINK}>{row.phone}</a></div></td>
           <td>{row.interest || '—'}</td>
           <td style={{ maxWidth: 300, whiteSpace: 'pre-wrap' }}>{row.message || '—'}</td>
           <td>
