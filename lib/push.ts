@@ -203,6 +203,15 @@ export async function sendPaymentProofPush(order: { id: string; orderNumber: str
   return sendToSubscriptions({ title: 'Payment screenshot received', body: `#${order.orderNumber} · ${(order.grandTotal / 100).toFixed(2)} ${order.currency}: check it and mark the order as paid`, url: `/admin/orders/${order.id}` })
 }
 
+// A customer sent a transfer receipt for an invoice (lib/invoice-proof.ts): staff check it on the invoice. Uses the
+// order alerts switch, like an order's payment screenshot.
+export async function sendInvoiceProofPush(invoice: { id: string; number: string; amount: number; currency: string }) {
+  const settings = await db.setting.findMany({ where: { key: { in: ['notifications.newOrder', 'notifications.orderEmail'] } }, select: { key: true, value: true } })
+  const configured = Object.fromEntries(settings.map(setting => [setting.key, setting.value]))
+  if ((configured['notifications.newOrder'] ?? configured['notifications.orderEmail']) === 'false') return { sent: 0, skipped: true, failed: 0 }
+  return sendToSubscriptions({ title: 'Transfer receipt received', body: `Invoice ${invoice.number} · ${(invoice.amount / 100).toFixed(2)} ${invoice.currency}: check it and approve it`, url: `/admin/receivables/invoice/${encodeURIComponent(invoice.id)}` })
+}
+
 // A shopper asked about a product (app/api/questions): staff answer it in Admin > Questions. Uses
 // the review alerts switch (Settings > Notifications), as both wait for the owner.
 export async function sendNewQuestionAlert(question: { id: string; productName: string }) {

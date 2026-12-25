@@ -41,14 +41,15 @@ export type InvoiceDoc = Awaited<ReturnType<typeof invoiceDocument>>
 // link: the customer's private copy (lib/invoice-access.ts), shown in the email; the printed page has none.
 // customer: the customer's own copy (app/bill): a bar above the invoice with "Pay by card" when it can be paid online,
 // and how a payment just made went. Neither is printed.
-export type CustomerBar = { payUrl?: string | null; notice?: { kind: 'ok' | 'warn'; text: string } | null }
+// transferUrl: "Paid by transfer? Send the receipt" (docs/invoice-transfer-proof-2026-12.md).
+export type CustomerBar = { payUrl?: string | null; transferUrl?: string | null; notice?: { kind: 'ok' | 'warn'; text: string } | null }
 export function invoiceHtml(d: InvoiceDoc, link?: string, customer?: CustomerBar) {
   const m = (c: number) => esc(money(c, d.currency))
   const status = d.voided ? `VOID: ${d.voidReason ?? ''}` : d.due === 0 ? 'PAID' : d.paid > 0 ? 'PART PAID' : ''
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(`Invoice ${d.number}`)}</title>
 <style>
 ${DOC_CSS}</style></head><body><div class="page">
-${customer?.notice ? `<div class="bar ${customer.notice.kind}" role="status">${esc(customer.notice.text)}</div>` : ''}${customer?.payUrl ? `<div class="bar"><span>Due: <strong>${m(d.due)}</strong> by ${esc(nice(d.dueOn))}</span><a class="pay" href="${esc(customer.payUrl)}">Pay ${m(d.due)} by card</a></div>` : ''}
+${customer?.notice ? `<div class="bar ${customer.notice.kind}" role="status">${esc(customer.notice.text)}</div>` : ''}${customer?.payUrl || customer?.transferUrl ? `<div class="bar"><span>Due: <strong>${m(d.due)}</strong> by ${esc(nice(d.dueOn))}</span><span class="acts">${customer.payUrl ? `<a class="pay" href="${esc(customer.payUrl)}">Pay ${m(d.due)} by card</a>` : ''}${customer.transferUrl ? ` <a class="${customer.payUrl ? 'plainlink' : 'pay'}" href="${esc(customer.transferUrl)}">Paid by transfer? Send the receipt</a>` : ''}</span></div>` : ''}
 <div class="top">
   <div class="shop">${d.shop.logoUrl ? `<img src="${esc(d.shop.logoUrl)}" alt="${esc(d.shop.name)}">` : ''}<strong>${esc(d.shop.name)}</strong><div class="muted">${[d.shop.address, d.shop.phone && `Tel ${d.shop.phone}`, d.shop.taxId && `VAT / MOF no. ${d.shop.taxId}`].filter(Boolean).map(esc).join('<br>')}</div></div>
   <div class="meta"><h1>INVOICE</h1><table><tr><td class="muted">Number</td><td><strong>${esc(d.number)}</strong></td></tr><tr><td class="muted">Date</td><td>${esc(nice(d.issuedOn))}</td></tr><tr><td class="muted">Due</td><td><strong>${esc(nice(d.dueOn))}</strong></td></tr>${d.reference ? `<tr><td class="muted">Your order</td><td>${esc(d.reference)}</td></tr>` : ''}</table>${status ? `<span class="status${d.voided ? ' void' : ''}">${esc(status)}</span>` : ''}</div>
@@ -93,6 +94,8 @@ export const DOC_CSS = `  @page { size: A4; margin: 16mm; }
   .bar.warn { background: #fff7e6; border-color: #f3d28b; color: #6b4300; }
   .pay { display: inline-block; background: #121212; color: #fff; text-decoration: none; font-weight: 700; padding: 11px 18px; border-radius: 10px; min-height: 44px; line-height: 22px; }
   .pay:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+  .plainlink { color: #121212; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
   @media print { body { padding: 0; } .bar { display: none; } }
 `
 

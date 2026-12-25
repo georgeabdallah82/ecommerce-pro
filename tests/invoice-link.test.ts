@@ -181,3 +181,18 @@ describe('a payment made from an invoice\'s link', () => {
     assert.match(readFileSync('worker.ts', 'utf8'), /if \(hourly\) paths\.push\('\/api\/internal\/invoice-payments'\)/)
   })
 })
+
+// Paying by transfer from the link (docs/invoice-transfer-proof-2026-12.md).
+describe('the transfer link on the customer copy', () => {
+  it('card and transfer together; transfer alone is the main button; neither is printed', () => {
+    const both = invoiceHtml(doc(), undefined, { payUrl: '/bill/i1/abc/pay', transferUrl: '/bill/i1/abc/pay#transfer' })
+    assert.match(both, /<a class="pay" href="\/bill\/i1\/abc\/pay">Pay USD 65\.00 by card<\/a> <a class="plainlink" href="\/bill\/i1\/abc\/pay#transfer">Paid by transfer\? Send the receipt<\/a>/)
+    assert.match(invoiceHtml(doc(), undefined, { transferUrl: '/x#transfer' }), /<a class="pay" href="\/x#transfer">Paid by transfer\? Send the receipt<\/a>/)
+  })
+  it('the upload route and the staff picture route are in place; the picture is never run or framed', () => {
+    assert.match(readFileSync('app/api/payments/invoice-proof/route.ts', 'utf8'), /sniffProofType\(bytes\)/)
+    const pic = readFileSync('app/api/admin/receivables/invoice/[id]/proof/[proofId]/route.ts', 'utf8')
+    assert.match(pic, /requirePermission\('receivables\.view'\)/)
+    assert.match(pic, /'Content-Security-Policy': "default-src 'none'; img-src 'self'; sandbox"/)
+  })
+})

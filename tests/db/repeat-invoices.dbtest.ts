@@ -114,7 +114,8 @@ describe('the morning run', () => {
 
   it('a month whose books are closed: no invoice, the reason kept on the repeat, tried again', async () => {
     const userId = await newCustomer()
-    const r = await setUp(userId, { sendEmail: false })
+    // A month far ahead, so closing it can't refuse what other test files post today.
+    const r = await setUp(userId, { sendEmail: false, startOn: startIn(300) })
     const month = ymd(r.nextOn).slice(0, 7)
     const existing = await db.accountingPeriodClose.findUnique({ where: { month } })
     if (!existing) await db.accountingPeriodClose.create({ data: { month, closedById: actor.id } })

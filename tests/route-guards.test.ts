@@ -61,6 +61,7 @@ const PUBLIC: Record<string, string> = {
   'orders/payment-proof': 'the order\'s own view code, email or account; size and type checked',
   'payments/areeba/return': 'payment verified with the gateway, never trusted from the browser',
   'payments/areeba/invoice-return': 'an invoice card payment (lib/invoice-online.ts): server-signed return link, verified with the gateway',
+  'payments/invoice-proof': 'a customer sending a transfer receipt from an invoice\'s private link: the link\'s signed code is the key, rate limited, the file checked by what it is',
   'payments/invoice-pay': 'a customer paying an invoice from its private link: the link\'s signed code is the key, rate limited',
   'payments/areeba/webhook': 'payment verified with the gateway, never trusted from the body',
   'products': 'public catalogue, rate limited',

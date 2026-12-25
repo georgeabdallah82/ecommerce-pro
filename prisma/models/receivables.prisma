@@ -33,6 +33,7 @@ model CustomerInvoice {
   linkVersion   Int                 @default(0)
   lines       CustomerInvoiceLine[]
   payments    InvoicePayment[]
+  proofs      InvoicePaymentProof[]
 
   @@index([userId, issuedOn])
   @@index([dueOn])
@@ -71,6 +72,34 @@ model InvoicePayment {
   reviewReason     String?
   createdAt        DateTime        @default(now())
   paidAt           DateTime?
+
+  @@index([invoiceId, createdAt])
+  @@index([status, createdAt])
+}
+
+// "I paid by transfer" (bank, Whish or OMT) from the invoice link (docs/invoice-transfer-proof-2026-12.md): the
+// customer sends a screenshot, staff check it and approve or reject it. Approved, entryId is the PAYMENT entry on the
+// customer's account (method BANK_TRANSFER) for the amount staff confirmed. The picture is kept privately
+// (lib/payment-proof-storage.ts), never at a public address.
+model InvoicePaymentProof {
+  id           String          @id @default(cuid())
+  invoiceId    String
+  invoice      CustomerInvoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  userId       String
+  key          String          @unique
+  contentType  String
+  sizeBytes    Int
+  // What the customer says they sent, and their note.
+  statedAmount Int?
+  note         String?
+  // waiting, approved, rejected
+  status       String          @default("waiting")
+  amount       Int?
+  entryId      String?         @unique
+  reviewedById String?
+  reviewedAt   DateTime?
+  rejectReason String?
+  createdAt    DateTime        @default(now())
 
   @@index([invoiceId, createdAt])
   @@index([status, createdAt])
