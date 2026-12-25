@@ -86,7 +86,9 @@ admin page (docs/admin-liquid-glass-2026-12.md):
   brand glow, inputs, dropdowns and focus rings.
 - **Brand colour.** The accent follows the store's published Primary colour (`lib/admin-accent.ts`), as in the
   admin: buttons, the selected payment method, links and highlights are the brand red. Text on light accent
-  backgrounds uses the stronger accent shade, so it stays readable (WCAG AA).
+  backgrounds uses the stronger accent shade, so it stays readable (WCAG AA). Only errors are red: information
+  ("Sending 2 kept sales…", "shift ended by…", the customer account and exchange credit boxes) is neutral grey,
+  and good news (a coupon applied, the sale done tick) is green, so none of it reads as an error when the brand is red.
 - **Liquid Glass.** The bar is the admin's glass top bar; the cart, product tiles, search, gate cards and dialogs use
   the admin's glass surfaces, hairlines and depth; buttons are the admin's buttons. The store's logo shows in the bar
   (its dark version in dark mode) when one is set.

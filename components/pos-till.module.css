@@ -10,6 +10,7 @@
   --soft: var(--admin-border-soft, #edeae0); --soft-hover: var(--admin-border, #e4e1d6); --hover: var(--admin-border-soft, #edeae0);
   --ring: var(--admin-focus, rgba(0, 128, 96, .16)); --tile-bg: var(--admin-border-soft, #edeae0); --initial: var(--admin-muted, #6e6b5e);
   --review-bg: var(--admin-warning-soft, #fdf3df); --review-text: var(--admin-warning, #9a6a00); --accent-hover: var(--admin-accent-strong, #005e46); --accent-on-soft: var(--admin-accent-strong, #005e46);
+  --success-soft: var(--admin-success-soft, #e3f1ec); --success-on-soft: var(--admin-success-strong, #005e46);
   --paper-bg: var(--admin-border-soft, #edeae0); --scrim: rgba(15, 18, 16, .46); --tile-shadow: rgba(27, 26, 22, .08);
   /* The admin's Liquid Glass surfaces: cards, things that float, their hairline and depth. */
   --panel: var(--glass-sheen, none), var(--glass-fill, var(--admin-surface, #fff));
@@ -53,7 +54,8 @@
 .clearSearch { position: absolute; right: 6px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; border-radius: 10px; color: var(--muted); }
 .noticeError, .noticeInfo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; font-weight: 500; }
 .noticeError { background: var(--danger-soft); color: var(--danger); }
-.noticeInfo { background: var(--accent-soft); color: var(--accent-on-soft); }
+/* Information is neutral, so it can't be mistaken for an error when the brand colour is red; errors stay red. */
+.noticeInfo { background: var(--soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
 .noticeError button, .noticeInfo button { width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: transparent; border-radius: 8px; color: inherit; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; align-content: start; overflow-y: auto; padding-bottom: 16px; }
@@ -159,7 +161,7 @@
 
 .doneDialog { align-items: center; text-align: center; }
 .doneDialog h2 { margin: 0; font-size: 22px; }
-.doneIcon { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-on-soft); }
+.doneIcon { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--success-soft); color: var(--success-on-soft); }
 .doneChange { margin: 0; font-size: 20px; }
 .doneChange strong { font-size: 30px; display: block; }
 .doneDetail { margin: 0; color: var(--muted); }
@@ -236,7 +238,7 @@
 .returnLine select:disabled { opacity: .55; }
 .qtyOut { width: 46px; text-align: center; font-weight: 600; }
 .methods button:disabled { opacity: .45; cursor: not-allowed; }
-.credit { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--text); font-weight: 600; }
+.credit { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); font-weight: 600; }
 @media (max-width: 560px) { .returnLine { grid-template-columns: minmax(0, 1fr) auto; } .returnLine select { grid-column: 1 / -1; } }
 
 /* Held sales, customer account, gift card (docs/pos-retail-2026-12.md) */
@@ -268,7 +270,7 @@
 .couponRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .couponRow input { flex: 1 1 140px; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 15px; letter-spacing: .04em; }
 .couponRow .fieldError { flex-basis: 100%; margin: 0; }
-.couponOn { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-on-soft); font-weight: 600; }
+.couponOn { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--success-soft); color: var(--success-on-soft); font-weight: 600; }
 .couponOn button { margin-left: auto; color: inherit; }
 
 /* ---- The invoice layout (docs/pos-invoice-layout-2026-12.md) ----
