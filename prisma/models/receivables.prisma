@@ -61,8 +61,9 @@ model CustomerInvoiceLine {
 // gatewayRef is the gateway's order id (INVPAY-...). Paid: entryId is the PAYMENT entry on the customer's account.
 model InvoicePayment {
   id               String          @id @default(cuid())
-  invoiceId        String
-  invoice          CustomerInvoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  // Empty: a payment of the customer's whole balance from their account page (docs/balance-payment-2026-12.md).
+  invoiceId        String?
+  invoice          CustomerInvoice? @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
   userId           String
   gatewayRef       String          @unique
   provider         String
@@ -79,6 +80,7 @@ model InvoicePayment {
 
   @@index([invoiceId, createdAt])
   @@index([status, createdAt])
+  @@index([userId, createdAt])
 }
 
 // "I paid by transfer" (bank, Whish or OMT) from the invoice link (docs/invoice-transfer-proof-2026-12.md): the
@@ -87,8 +89,9 @@ model InvoicePayment {
 // (lib/payment-proof-storage.ts), never at a public address.
 model InvoicePaymentProof {
   id           String          @id @default(cuid())
-  invoiceId    String
-  invoice      CustomerInvoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  // Empty: a receipt for the customer's whole balance, sent from their account page.
+  invoiceId    String?
+  invoice      CustomerInvoice? @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
   userId       String
   key          String          @unique
   contentType  String
@@ -107,6 +110,7 @@ model InvoicePaymentProof {
 
   @@index([invoiceId, createdAt])
   @@index([status, createdAt])
+  @@index([userId, createdAt])
 }
 
 // Credit notes (docs/credit-notes-2026-12.md): part or all of an invoice taken back (a price corrected, goods returned,

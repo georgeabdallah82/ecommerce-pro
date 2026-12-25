@@ -35,4 +35,11 @@ describe('monthly statements', () => {
     assert.equal(none[2], 'You owe USD 1.00, none of it overdue yet.')
     assert.ok(none.some(l => l.startsWith('You also have USD 2.50 in credit')))
   })
+
+  it('offers paying the whole balance from the account page when a link is given', () => {
+    const base = { name: 'Rana', shop: 'S', currency: 'USD', month: 'M', owed: 15000, overdue: 0, credit: 0, items: [] }
+    const lines = statementLines({ ...base, payLink: 'https://shop/account/invoices#pay-balance' })
+    assert.equal(lines[3], 'Pay all of it, USD 150.00, in one go from your account (sign in first): https://shop/account/invoices#pay-balance')
+    assert.ok(!statementLines(base).some(l => l.startsWith('Pay all of it')))
+  })
 })

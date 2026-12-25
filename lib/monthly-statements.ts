@@ -1,4 +1,6 @@
 import { db } from '@/lib/prisma'
+import { getPaymentProvider } from '@/lib/payments'
+import { getPublicPaymentMethods } from '@/lib/payment-methods-public'
 import { userError } from '@/lib/user-error'
 import { openItems, termsOf, type EntryRow, type InvoiceRow } from '@/lib/receivables'
 import { getStoreCurrency } from '@/lib/store-currency'
@@ -72,11 +74,13 @@ const nice = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '
 
 type StatementItem = { label: string; at: string; dueOn: string; open: number; overdueDays: number; link: string | null; lbp: string | null }
 // The email's lines (tested): a greeting, the totals, one line per open item, credit, and how to pay.
-export function statementLines(p: { name: string; shop: string; currency: string; month: string; owed: number; overdue: number; credit: number; items: StatementItem[] }) {
+// payLink: the account page, where they can pay all of it at once (docs/balance-payment-2026-12.md).
+export function statementLines(p: { name: string; shop: string; currency: string; month: string; owed: number; overdue: number; credit: number; items: StatementItem[]; payLink?: string | null }) {
   return [
     `Hello${p.name ? ` ${p.name}` : ''},`,
     `Here is your statement from ${p.shop} for ${p.month}.`,
     `You owe ${money(p.owed, p.currency)}${p.overdue > 0 ? `, of which ${money(p.overdue, p.currency)} is overdue` : ', none of it overdue yet'}.`,
+    ...(p.payLink && p.owed > 0 ? [`Pay all of it, ${money(p.owed, p.currency)}, in one go from your account (sign in first): ${p.payLink}`] : []),
     ...p.items.map(i => `${i.label} (${nice(i.at)}): ${money(i.open, p.currency)}${i.lbp ? ` (${i.lbp})` : ''} ${i.overdueDays > 0 ? `was due on ${nice(i.dueOn)}, ${i.overdueDays} day${i.overdueDays === 1 ? '' : 's'} ago` : `due by ${nice(i.dueOn)}`}.${i.link ? ` View and pay it here: ${i.link}` : ''}`),
     ...(p.credit > 0 ? [`You also have ${money(p.credit, p.currency)} in credit with us, which your next purchases use.`] : []),
     'If you have already paid, thank you, and please ignore this email. Questions about your account? Just reply.',
@@ -106,6 +110,9 @@ export async function runMonthlyStatements(now: Date, site: string, only?: strin
   const orderIds = [...new Set(entries.map(e => e.orderId).filter((x): x is string => !!x))]
   const orders = orderIds.length ? await db.order.findMany({ where: { id: { in: orderIds } }, select: { id: true, orderNumber: true } }) : []
   const shop = (await getStoreIdentity()).name
+  // The whole balance can be paid from the account page when a card gateway or transfers are set up.
+  const [provider, methods] = await Promise.all([getPaymentProvider().catch(() => null), getPublicPaymentMethods().catch(() => null)])
+  const payLink = site && (provider?.name === 'areeba_mpgs' || methods?.bank) ? `${site.replace(/\/$/, '')}/account/invoices#pay-balance` : null
   for (const user of users) {
     if (result.sent >= STATEMENTS_PER_RUN) break
     if (done.has(user.id)) continue
@@ -133,7 +140,7 @@ export async function runMonthlyStatements(now: Date, site: string, only?: strin
         lbp: inv?.lbpRate ? lbpText(lbpOf(i.open, inv.lbpRate)) : null,
       }
     })
-    const lines = statementLines({ name: user.name?.trim() || '', shop, currency, month: monthName(now), owed: r.owed, overdue: r.overdue, credit: r.credit, items })
+    const lines = statementLines({ name: user.name?.trim() || '', shop, currency, month: monthName(now), owed: r.owed, overdue: r.overdue, credit: r.credit, items, payLink })
     const res = await sendCustomerReminderEmail(user.email, { shop, lines, subject: `Your statement from ${shop}, ${monthName(now)}` }).catch(e => { console.error('[statements] email failed', e); return { sent: false, skipped: false } })
     if (res.sent) { result.sent += 1; continue }
     // Not sent: the month is given back, so tomorrow's run tries again.

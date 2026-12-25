@@ -205,11 +205,14 @@ export async function sendPaymentProofPush(order: { id: string; orderNumber: str
 
 // A customer sent a transfer receipt for an invoice (lib/invoice-proof.ts): staff check it on the invoice. Uses the
 // order alerts switch, like an order's payment screenshot.
-export async function sendInvoiceProofPush(invoice: { id: string; number: string; amount: number; currency: string }) {
+// No invoice: a receipt for the customer's whole balance (docs/balance-payment-2026-12.md), checked on their statement.
+export async function sendInvoiceProofPush(invoice: { id: string | null; userId?: string; number: string | null; amount: number; currency: string }) {
   const settings = await db.setting.findMany({ where: { key: { in: ['notifications.newOrder', 'notifications.orderEmail'] } }, select: { key: true, value: true } })
   const configured = Object.fromEntries(settings.map(setting => [setting.key, setting.value]))
   if ((configured['notifications.newOrder'] ?? configured['notifications.orderEmail']) === 'false') return { sent: 0, skipped: true, failed: 0 }
-  return sendToSubscriptions({ title: 'Transfer receipt received', body: `Invoice ${invoice.number} · ${(invoice.amount / 100).toFixed(2)} ${invoice.currency}: check it and approve it`, url: `/admin/receivables/invoice/${encodeURIComponent(invoice.id)}` })
+  const what = invoice.id ? `Invoice ${invoice.number}` : 'Account balance'
+  const url = invoice.id ? `/admin/receivables/invoice/${encodeURIComponent(invoice.id)}` : `/admin/receivables/${encodeURIComponent(invoice.userId ?? '')}`
+  return sendToSubscriptions({ title: 'Transfer receipt received', body: `${what} · ${(invoice.amount / 100).toFixed(2)} ${invoice.currency}: check it and approve it`, url })
 }
 
 // A shopper asked about a product (app/api/questions): staff answer it in Admin > Questions. Uses

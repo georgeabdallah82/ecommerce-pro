@@ -238,3 +238,48 @@ describe('the link\'s controls', () => {
     await assert.rejects(db.invoicePayment.delete({ where: { id: paid.id } }), /never deleted/)
   })
 })
+
+// The whole balance from the account page (docs/balance-payment-2026-12.md): the same attempts with no invoice. Here,
+// because this file owns the card settings while it runs.
+describe('paying the whole balance from the account page', () => {
+  it('one attempt for everything owed; paid, one card payment with no invoice that clears the oldest first', async () => {
+    const bal = await import('@/lib/balance-payment')
+    const userId = await newCustomer()
+    const older = await invoiceFor(userId, 3000, '2026-11-01')
+    const newer = await invoiceFor(userId, 2000, '2026-12-01')
+    const state = await bal.balancePayState(userId)
+    assert.deepEqual([state.owed, state.card], [5000, true])
+    const r = await bal.startBalanceCardPayment(userId, SITE!)
+    assert.equal(r.amount, 5000)
+    const attempt = await db.invoicePayment.findFirst({ where: { userId, invoiceId: null } })
+    assert.equal(attempt.status, 'pending')
+    // The customer comes back from the gateway: their account page, not an invoice.
+    const get = (q: string) => back.GET(new Request(`${SITE}/api/payments/areeba/invoice-return?${q}`, { headers: { 'x-forwarded-for': `10.7.1.${++n % 250}` } }))
+    const sig = payments.paymentReturnToken(attempt.gatewayRef)
+    captured(attempt.gatewayRef, 5000)
+    const ok = await get(`ref=${attempt.gatewayRef}&token=${sig}&resultIndicator=${attempt.successIndicator}`)
+    assert.equal(ok.headers.get('location'), '/account/invoices?payment=paid#pay-balance')
+    assert.equal((await notify(attempt.gatewayRef)).status, 200)
+    const pays = (await entriesOf(userId)).filter((e: any) => e.type === 'PAYMENT')
+    assert.equal(pays.length, 1, 'one payment, however it is settled')
+    assert.deepEqual([pays[0].amount, pays[0].method, pays[0].invoiceId], [-5000, 'CARD', null])
+    assert.deepEqual([await online.openOnInvoice(db, older), await online.openOnInvoice(db, newer)], [0, 0])
+    assert.equal(await db.auditLog.count({ where: { entityId: userId, action: 'receivables.paid_online' } }), 1)
+    assert.equal((await refusal(bal.startBalanceCardPayment(userId, SITE!)))?.code, 'ALREADY_PAID')
+    assert.equal((await bal.balancePayState(userId)).card, false, 'nothing owed: no card button')
+  })
+
+  it('only the oldest is cleared when the balance grew after the attempt started; staff can ask the bank; another customer cannot check it', async () => {
+    const bal = await import('@/lib/balance-payment')
+    const userId = await newCustomer()
+    const older = await invoiceFor(userId, 1500, '2026-10-01')
+    await bal.startBalanceCardPayment(userId, SITE!)
+    const attempt = await db.invoicePayment.findFirst({ where: { userId, invoiceId: null } })
+    const later = await invoiceFor(userId, 900, '2026-12-01')
+    assert.equal((await refusal(bal.checkBalancePayment(actor, await newCustomer(), attempt.id)))?.status, 404)
+    captured(attempt.gatewayRef, 1500)
+    assert.equal((await bal.checkBalancePayment(actor, userId, attempt.id))?.status, 'paid')
+    assert.deepEqual([await online.openOnInvoice(db, older), await online.openOnInvoice(db, later)], [0, 900])
+    assert.equal((await bal.balancePayState(userId)).owed, 900)
+  })
+})

@@ -20,7 +20,9 @@ export async function GET(req: Request) {
   const limit = await consumeDurableRateLimit(`invoice-return:${clientIp(req.headers)}:${ref}`, 20, 60_000)
   const p = await db.invoicePayment.findUnique({ where: { gatewayRef: ref }, include: { invoice: { select: { id: true, linkVersion: true } } } })
   if (!p) return seeOther('/')
-  const back = (status: string) => seeOther(`/bill/${encodeURIComponent(p.invoice.id)}/${invoiceViewToken(p.invoice.id, p.invoice.linkVersion)}?payment=${status}`)
+  // A payment of the whole balance (no invoice) goes back to the customer's account page (docs/balance-payment-2026-12.md).
+  const inv = p.invoice
+  const back = (status: string) => seeOther(inv ? `/bill/${encodeURIComponent(inv.id)}/${invoiceViewToken(inv.id, inv.linkVersion)}?payment=${status}` : `/account/invoices?payment=${status}#pay-balance`)
   if (!limit.allowed) return back('pending')
   // The gateway's result indicator must match the one it gave when the session was made; otherwise the notification
   // or the hourly check decides.

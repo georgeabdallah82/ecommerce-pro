@@ -116,3 +116,48 @@ describe('a transfer receipt from the invoice link', () => {
     await assert.rejects(db.invoicePaymentProof.delete({ where: { id: p.id } }), /never deleted/)
   })
 })
+
+// A receipt for the whole balance from the account page (docs/balance-payment-2026-12.md). Here, because this file
+// owns the transfer settings while it runs.
+describe('a transfer receipt for the whole balance', () => {
+  it('the customer sends it; staff approve it on their statement: one bank transfer payment with no invoice', async () => {
+    const bal = await import('@/lib/balance-payment')
+    const userId = await newCustomer()
+    const older = await invoiceFor(userId, 4000)
+    const newer = await invoiceFor(userId, 1000)
+    const state = await bal.balancePayState(userId)
+    assert.equal(state.owed, 5000)
+    assert.ok(state.bank, 'transfers are on')
+    const p = await bal.addBalanceProof(userId, { key: `test/${stamp}-${++n}.png`, contentType: 'image/png', sizeBytes: 16 }, { statedAmount: '50', note: 'ref 77' })
+    assert.deepEqual([p.invoiceId, p.statedAmount, p.note], [null, 5000, 'ref 77'])
+    assert.equal((await bal.balancePayState(userId)).waitingProofs, 1)
+    const list = await proofs.waitingProofList()
+    const row = list.find(x => x.id === p.id)!
+    assert.deepEqual([row.invoiceId, row.userId, row.customer], [null, userId, `Transfer ${n - 1}`])
+    // Not this customer's, or through an invoice: not found.
+    assert.equal((await refusal(proofs.approveBalanceProof(actor, await newCustomer(), p.id, 5000)))?.message, 'Receipt not found.')
+    assert.equal((await refusal(proofs.approveInvoiceProof(actor, older.id, p.id, 5000)))?.message, 'Receipt not found.')
+    const r = await proofs.approveBalanceProof(actor, userId, p.id, undefined)
+    assert.deepEqual([r.proof.amount, r.overpaid], [5000, 0])
+    const pay = await db.customerAccountEntry.findFirst({ where: { userId, type: 'PAYMENT' } })
+    assert.deepEqual([pay.amount, pay.method, pay.invoiceId, pay.id], [-5000, 'BANK_TRANSFER', null, r.proof.entryId])
+    assert.deepEqual([await online.openOnInvoice(db, older), await online.openOnInvoice(db, newer)], [0, 0])
+    assert.equal((await refusal(proofs.approveBalanceProof(actor, userId, p.id, 5000)))?.code, 'PROOF_CHECKED')
+    assert.equal((await bal.balanceProofsFor(userId))[0].status, 'approved')
+  })
+
+  it('nothing owed: no receipt; a rejected one says why; at most three wait at once', async () => {
+    const bal = await import('@/lib/balance-payment')
+    const free = await newCustomer()
+    assert.match((await refusal(bal.addBalanceProof(free, { key: `test/${stamp}-${++n}.png`, contentType: 'image/png', sizeBytes: 16 }, {})))!.message, /nothing to pay/)
+    const userId = await newCustomer()
+    await invoiceFor(userId, 2500)
+    const sent: { id: string }[] = []
+    for (let i = 0; i < 3; i++) sent.push(await bal.addBalanceProof(userId, { key: `test/${stamp}-${++n}.png`, contentType: 'image/png', sizeBytes: 16 }, {}))
+    assert.equal((await refusal(bal.addBalanceProof(userId, { key: `test/${stamp}-${++n}.png`, contentType: 'image/png', sizeBytes: 16 }, {})))?.code, 'PROOF_LIMIT')
+    await proofs.rejectBalanceProof(actor, userId, sent[0].id, 'Nothing arrived')
+    const rows = await bal.balanceProofsFor(userId)
+    assert.equal(rows.find(x => x.id === sent[0].id)!.rejectReason, 'Nothing arrived')
+    assert.equal((await bal.balancePayState(userId)).owed, 2500)
+  })
+})

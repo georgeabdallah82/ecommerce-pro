@@ -17,7 +17,7 @@ import s from './admin-payables.module.css'
 
 type Row = { userId: string; name: string; email: string; phone: string | null; termsDays: number; limit: number; owed: number; credit: number; overdue: number; buckets: Buckets; oldestDue: string | null; maxOverdueDays: number; openInvoices: number; lastPayment: string | null; lastReminder: string | null }
 type Reminders = { on: boolean; afterDays: number; everyDays: number; max: number }
-type Data = { currency: string; rows: Row[]; totals: { owed: number; overdue: number; customers: number; overdueCustomers: number; buckets: Buckets }; autoReminders: Reminders; monthlyStatements: { on: boolean; day: number }; waitingProofs: { id: string; at: string; statedAmount: number | null; invoiceId: string; number: string; currency: string }[]; canManage: boolean }
+type Data = { currency: string; rows: Row[]; totals: { owed: number; overdue: number; customers: number; overdueCustomers: number; buckets: Buckets }; autoReminders: Reminders; monthlyStatements: { on: boolean; day: number }; waitingProofs: { id: string; at: string; statedAmount: number | null; invoiceId: string | null; number: string | null; userId: string; customer: string | null; currency: string }[]; canManage: boolean }
 export type InvoiceLine = { description: string; quantity: string; unitPrice: string; productId?: string | null }
 
 export async function api(path: string, init?: RequestInit) {
@@ -83,7 +83,7 @@ export default function AdminReceivables() {
       {data.waitingProofs.length > 0 && <section className={`${ui.card} ${s.noPrint}`} aria-labelledby="proofs-title">
         <div className={s.form}>
           <strong id="proofs-title">Transfer receipts to check ({data.waitingProofs.length})</strong>
-          <ul className={s.setupList}>{data.waitingProofs.map(p => <li key={p.id}><Link className={ui.textLink} href={`/admin/receivables/invoice/${encodeURIComponent(p.invoiceId)}`}>Invoice {p.number}</Link>{p.statedAmount ? `: ${money(p.statedAmount, p.currency)}` : ''}, sent {day(p.at)}</li>)}</ul>
+          <ul className={s.setupList}>{data.waitingProofs.map(p => <li key={p.id}>{p.invoiceId ? <Link className={ui.textLink} href={`/admin/receivables/invoice/${encodeURIComponent(p.invoiceId)}`}>Invoice {p.number}</Link> : <Link className={ui.textLink} href={`/admin/receivables/${encodeURIComponent(p.userId)}`}>{p.customer}: whole balance</Link>}{p.statedAmount ? `: ${money(p.statedAmount, p.currency)}` : ''}, sent {day(p.at)}</li>)}</ul>
         </div>
       </section>}
 

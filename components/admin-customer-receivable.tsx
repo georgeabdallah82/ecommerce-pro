@@ -10,6 +10,7 @@ import { runReauthed, useReauth } from './admin-reauth'
 import { BUCKETS, InvoiceDialog, api, day, ref, toCents } from './admin-receivables'
 import { centsOfLbp, lbpOf, lbpText } from '@/lib/lbp-invoice'
 import AdminRepeatInvoices from './admin-repeat-invoices'
+import AdminBalancePayments from './admin-balance-payments'
 import ui from './admin-ui.module.css'
 import s from './admin-payables.module.css'
 
@@ -175,6 +176,7 @@ export default function AdminCustomerReceivable({ userId }: { userId: string }) 
         )}
       </div>
 
+      <AdminBalancePayments userId={userId} currency={cur} onChange={load} />
       <AdminRepeatInvoices userId={userId} customerName={data.customer.name} />
 
       <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-labelledby="ar-ledger">

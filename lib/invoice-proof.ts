@@ -9,6 +9,7 @@ import { sendEmail } from '@/lib/email'
 import { sendInvoiceProofPush } from '@/lib/push'
 import { runInBackground } from '@/lib/background'
 import { MAX_INVOICE_TOTAL } from '@/lib/receivables'
+import { getStoreCurrency } from '@/lib/store-currency'
 
 // "I paid by transfer" from an invoice's link (docs/invoice-transfer-proof-2026-12.md): bank, Whish or OMT, the
 // owner's "Bank transfer" method (Settings > Payments). The customer sends a screenshot and, if they like, the amount;
@@ -63,51 +64,63 @@ export async function addInvoiceProof(id: string, token: string, stored: { key: 
 }
 
 // Staff confirm what arrived. amount: cents actually received (default: what the customer stated).
-export async function approveInvoiceProof(actor: Actor, invoiceId: unknown, proofId: unknown, amount: unknown) {
+export const approveInvoiceProof = (actor: Actor, invoiceId: unknown, proofId: unknown, amount: unknown) => approveProof(actor, { invoiceId: String(invoiceId ?? '') }, proofId, amount)
+// A receipt for a customer's whole balance (no invoice, docs/balance-payment-2026-12.md), checked on their statement.
+export const approveBalanceProof = (actor: Actor, userId: unknown, proofId: unknown, amount: unknown) => approveProof(actor, { invoiceId: null, userId: String(userId ?? '') }, proofId, amount)
+
+type Expect = { invoiceId: string } | { invoiceId: null; userId: string }
+const matches = (proof: { invoiceId: string | null; userId: string }, expect: Expect) => expect.invoiceId === null ? proof.invoiceId === null && proof.userId === expect.userId : proof.invoiceId === expect.invoiceId
+
+async function approveProof(actor: Actor, expect: Expect, proofId: unknown, amount: unknown) {
   const id = String(proofId ?? '').slice(0, 40)
   const result = await db.$transaction(async tx => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`invproof:${id}`}))`
     const proof = await tx.invoicePaymentProof.findUnique({ where: { id } })
-    if (!proof || proof.invoiceId !== String(invoiceId ?? '')) throw userError('Receipt not found.', 404)
+    if (!proof || !matches(proof, expect)) throw userError('Receipt not found.', 404)
     if (proof.status !== 'waiting') throw userError('This receipt was already checked.', 409, 'PROOF_CHECKED')
     const cents = amount === undefined || amount === null || amount === '' ? proof.statedAmount : Number(amount)
     if (!Number.isSafeInteger(cents) || !cents || cents < 1 || cents > MAX_INVOICE_TOTAL) throw userError('Enter the amount that arrived.', 400)
     await lockCustomer(tx, proof.userId)
-    const invoice = await tx.customerInvoice.findUnique({ where: { id: proof.invoiceId } })
-    if (!invoice) throw userError('Invoice not found.', 404)
+    const invoice = proof.invoiceId ? await tx.customerInvoice.findUnique({ where: { id: proof.invoiceId } }) : null
+    if (proof.invoiceId && !invoice) throw userError('Invoice not found.', 404)
+    const currency = invoice?.currency ?? (await getStoreCurrency())
     const owedBefore = await accountBalance(tx, proof.userId)
-    const dueBefore = await openOnInvoice(tx as unknown as typeof db, invoice)
+    const dueBefore = invoice ? await openOnInvoice(tx as unknown as typeof db, invoice) : Math.max(0, owedBefore)
     const entry = await tx.customerAccountEntry.create({ data: {
-      userId: proof.userId, type: 'PAYMENT', amount: -cents, currency: invoice.currency, method: 'BANK_TRANSFER', invoiceId: invoice.voidedAt ? null : invoice.id,
-      actorId: actor.id, note: `Transfer for invoice ${invoice.number} (receipt checked)`, clientRef: `invproof:${proof.id}`,
+      userId: proof.userId, type: 'PAYMENT', amount: -cents, currency, method: 'BANK_TRANSFER', invoiceId: invoice && !invoice.voidedAt ? invoice.id : null,
+      actorId: actor.id, note: invoice ? `Transfer for invoice ${invoice.number} (receipt checked)` : 'Transfer for the account balance (receipt checked)', clientRef: `invproof:${proof.id}`,
     } })
     const saved = await tx.invoicePaymentProof.update({ where: { id: proof.id }, data: { status: 'approved', amount: cents, entryId: entry.id, reviewedById: actor.id, reviewedAt: new Date() } })
     const overpaid = Math.max(0, cents - Math.max(0, owedBefore))
-    await tx.auditLog.create({ data: { actorId: actor.id, action: 'receivables.transfer_proof_approved', entity: 'CustomerInvoice', entityId: invoice.id, metadataJson: JSON.stringify({ number: invoice.number, proof: proof.id, amount: cents, stated: proof.statedAmount, dueBefore, owedBefore, overpaid, voided: !!invoice.voidedAt }) } })
-    return { proof: saved, invoice, overpaid, dueAfter: Math.max(0, dueBefore - cents) }
+    await tx.auditLog.create({ data: { actorId: actor.id, action: 'receivables.transfer_proof_approved', entity: invoice ? 'CustomerInvoice' : 'CustomerAccount', entityId: invoice?.id ?? proof.userId, metadataJson: JSON.stringify({ number: invoice?.number ?? null, balance: !invoice, proof: proof.id, amount: cents, stated: proof.statedAmount, dueBefore, owedBefore, overpaid, voided: !!invoice?.voidedAt }) } })
+    return { proof: saved, invoice, currency, overpaid, dueAfter: Math.max(0, dueBefore - cents) }
   })
   const customer = await db.user.findUnique({ where: { id: result.proof.userId }, select: { email: true, name: true } })
   const to = realEmail(customer?.email)
   if (to) {
-    const amt = money(result.proof.amount!, result.invoice.currency)
-    const text = `Thank you${customer?.name ? `, ${customer.name.split(/\s+/)[0]}` : ''}. We received your transfer of ${amt} for invoice ${result.invoice.number}.${result.dueAfter > 0 ? ` ${money(result.dueAfter, result.invoice.currency)} is still due.` : ''}`
+    const amt = money(result.proof.amount!, result.currency)
+    const what = result.invoice ? `invoice ${result.invoice.number}` : 'your account balance'
+    const text = `Thank you${customer?.name ? `, ${customer.name.split(/\s+/)[0]}` : ''}. We received your transfer of ${amt} for ${what}.${result.dueAfter > 0 ? ` ${money(result.dueAfter, result.currency)} is still due.` : ''}`
     const esc = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
-    await sendEmail(to, `Payment received: invoice ${result.invoice.number}`, `<p>${esc(text)}</p>`, text).catch(e => console.error('[invoice-proof] receipt email failed', e))
+    await sendEmail(to, result.invoice ? `Payment received: invoice ${result.invoice.number}` : 'Payment received: your account', `<p>${esc(text)}</p>`, text).catch(e => console.error('[invoice-proof] receipt email failed', e))
   }
   return result
 }
 
-export async function rejectInvoiceProof(actor: Actor, invoiceId: unknown, proofId: unknown, reason: unknown) {
+export const rejectInvoiceProof = (actor: Actor, invoiceId: unknown, proofId: unknown, reason: unknown) => rejectProof(actor, { invoiceId: String(invoiceId ?? '') }, proofId, reason)
+export const rejectBalanceProof = (actor: Actor, userId: unknown, proofId: unknown, reason: unknown) => rejectProof(actor, { invoiceId: null, userId: String(userId ?? '') }, proofId, reason)
+
+async function rejectProof(actor: Actor, expect: Expect, proofId: unknown, reason: unknown) {
   const why = String(reason ?? '').replace(/\s+/g, ' ').trim().slice(0, 300)
   if (why.length < 3) throw userError('Say why the receipt is not accepted.', 400)
   const id = String(proofId ?? '').slice(0, 40)
   return db.$transaction(async tx => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`invproof:${id}`}))`
     const proof = await tx.invoicePaymentProof.findUnique({ where: { id } })
-    if (!proof || proof.invoiceId !== String(invoiceId ?? '')) throw userError('Receipt not found.', 404)
+    if (!proof || !matches(proof, expect)) throw userError('Receipt not found.', 404)
     if (proof.status !== 'waiting') throw userError('This receipt was already checked.', 409, 'PROOF_CHECKED')
     const saved = await tx.invoicePaymentProof.update({ where: { id }, data: { status: 'rejected', rejectReason: why, reviewedById: actor.id, reviewedAt: new Date() } })
-    await tx.auditLog.create({ data: { actorId: actor.id, action: 'receivables.transfer_proof_rejected', entity: 'CustomerInvoice', entityId: proof.invoiceId, metadataJson: JSON.stringify({ proof: id, reason: why }) } })
+    await tx.auditLog.create({ data: { actorId: actor.id, action: 'receivables.transfer_proof_rejected', entity: proof.invoiceId ? 'CustomerInvoice' : 'CustomerAccount', entityId: proof.invoiceId ?? proof.userId, metadataJson: JSON.stringify({ proof: id, reason: why, balance: !proof.invoiceId }) } })
     return saved
   })
 }
@@ -120,5 +133,14 @@ export async function proofsFor(invoiceId: string) {
 // Receipts waiting to be checked, for Customer accounts: newest first, with their invoice.
 export async function waitingProofList() {
   const rows = await db.invoicePaymentProof.findMany({ where: { status: 'waiting' }, orderBy: { createdAt: 'desc' }, take: 50, include: { invoice: { select: { id: true, number: true, currency: true } } } })
-  return rows.map(p => ({ id: p.id, at: p.createdAt.toISOString(), statedAmount: p.statedAmount, invoiceId: p.invoice.id, number: p.invoice.number, currency: p.invoice.currency }))
+  // A receipt for the whole balance has no invoice: it is checked on the customer's statement.
+  const balanceUsers = [...new Set(rows.filter(p => !p.invoice).map(p => p.userId))]
+  const [names, currency] = await Promise.all([
+    balanceUsers.length ? db.user.findMany({ where: { id: { in: balanceUsers } }, select: { id: true, name: true, email: true } }) : [],
+    getStoreCurrency(),
+  ])
+  return rows.map(p => {
+    const u = names.find(n => n.id === p.userId)
+    return { id: p.id, at: p.createdAt.toISOString(), statedAmount: p.statedAmount, invoiceId: p.invoice?.id ?? null, number: p.invoice?.number ?? null, userId: p.userId, customer: p.invoice ? null : (u?.name?.trim() || u?.email || 'Customer'), currency: p.invoice?.currency ?? currency }
+  })
 }

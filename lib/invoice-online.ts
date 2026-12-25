@@ -110,7 +110,7 @@ export async function settleInvoicePayment(ref: string, source: SettleSource) {
   if (verdict.status === 'failed' && p.status === 'pending') return db.invoicePayment.update({ where: { id: p.id }, data: { status: 'failed' } })
   if (verdict.status === 'review' && p.status !== 'review') {
     const flagged = await db.invoicePayment.update({ where: { id: p.id }, data: { status: 'review', reviewReason: verdict.reason.slice(0, 300) } })
-    await db.auditLog.create({ data: { action: 'receivables.online_payment_review', entity: 'CustomerInvoice', entityId: p.invoiceId, metadataJson: JSON.stringify({ ref, amount: p.amount, reason: verdict.reason, source }) } })
+    await db.auditLog.create({ data: { action: 'receivables.online_payment_review', entity: p.invoiceId ? 'CustomerInvoice' : 'CustomerAccount', entityId: p.invoiceId ?? p.userId, metadataJson: JSON.stringify({ ref, amount: p.amount, reason: verdict.reason, source }) } })
     return flagged
   }
   return p
@@ -122,28 +122,31 @@ async function recordPaid(paymentId: string, source: SettleSource) {
     const p = await tx.invoicePayment.findUnique({ where: { id: paymentId } })
     if (!p || p.status === 'paid') return { payment: p, fresh: false, invoice: null, overpaid: 0 }
     await lockCustomer(tx, p.userId)
-    const invoice = await tx.customerInvoice.findUnique({ where: { id: p.invoiceId } })
-    if (!invoice) throw new Error('Invoice payment without its invoice')
+    // No invoice: the customer paid their whole balance from their account page (docs/balance-payment-2026-12.md); the
+    // payment goes to their oldest charges first, like any payment on the account.
+    const invoice = p.invoiceId ? await tx.customerInvoice.findUnique({ where: { id: p.invoiceId } }) : null
+    if (p.invoiceId && !invoice) throw new Error('Invoice payment without its invoice')
     const owed = await accountBalance(tx, p.userId)
-    const due = await openOnInvoice(tx as unknown as Client, invoice)
+    const due = invoice ? await openOnInvoice(tx as unknown as Client, invoice) : owed
     // Paid for a voided invoice: the money is the customer's credit, not a payment on that invoice.
     const entry = await tx.customerAccountEntry.create({ data: {
-      userId: p.userId, type: 'PAYMENT', amount: -p.amount, currency: p.currency, method: 'CARD', invoiceId: invoice.voidedAt ? null : invoice.id,
-      note: `Paid online by card: invoice ${invoice.number} (${p.gatewayRef})`, clientRef: `invpay:${p.id}`,
+      userId: p.userId, type: 'PAYMENT', amount: -p.amount, currency: p.currency, method: 'CARD', invoiceId: invoice && !invoice.voidedAt ? invoice.id : null,
+      note: invoice ? `Paid online by card: invoice ${invoice.number} (${p.gatewayRef})` : `Paid online by card: account balance (${p.gatewayRef})`, clientRef: `invpay:${p.id}`,
     } })
     const payment = await tx.invoicePayment.update({ where: { id: p.id }, data: { status: 'paid', entryId: entry.id, paidAt: new Date(), reviewReason: null } })
     const overpaid = Math.max(0, p.amount - Math.max(0, owed))
-    await tx.auditLog.create({ data: { action: 'receivables.paid_online', entity: 'CustomerInvoice', entityId: invoice.id, metadataJson: JSON.stringify({ number: invoice.number, ref: p.gatewayRef, amount: p.amount, currency: p.currency, dueBefore: due, owedBefore: owed, overpaid, voided: !!invoice.voidedAt, source }) } })
+    await tx.auditLog.create({ data: { action: 'receivables.paid_online', entity: invoice ? 'CustomerInvoice' : 'CustomerAccount', entityId: invoice?.id ?? p.userId, metadataJson: JSON.stringify({ number: invoice?.number ?? null, balance: !invoice, ref: p.gatewayRef, amount: p.amount, currency: p.currency, dueBefore: due, owedBefore: owed, overpaid, voided: !!invoice?.voidedAt, source }) } })
     return { payment, fresh: true, invoice, overpaid }
   })
-  if (result.fresh && result.invoice && result.payment) {
+  if (result.fresh && result.payment) {
     const customer = await db.user.findUnique({ where: { id: result.payment.userId }, select: { email: true, name: true } })
     const to = realEmail(customer?.email)
     if (to) {
       const amount = money(result.payment.amount, result.payment.currency)
-      const text = `Thank you${customer?.name ? `, ${customer.name.split(/\s+/)[0]}` : ''}. We received your card payment of ${amount} for invoice ${result.invoice.number}.`
+      const what = result.invoice ? `invoice ${result.invoice.number}` : 'your account balance'
+      const text = `Thank you${customer?.name ? `, ${customer.name.split(/\s+/)[0]}` : ''}. We received your card payment of ${amount} for ${what}.`
       const esc = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
-      await sendEmail(to, `Payment received: invoice ${result.invoice.number}`, `<p>${esc(text)}</p><p>Reference: ${esc(result.payment.gatewayRef)}</p>`, `${text}\nReference: ${result.payment.gatewayRef}`).catch(e => console.error('[invoice-pay] receipt email failed', e))
+      await sendEmail(to, result.invoice ? `Payment received: invoice ${result.invoice.number}` : 'Payment received: your account', `<p>${esc(text)}</p><p>Reference: ${esc(result.payment.gatewayRef)}</p>`, `${text}\nReference: ${result.payment.gatewayRef}`).catch(e => console.error('[invoice-pay] receipt email failed', e))
     }
   }
   return result.payment
