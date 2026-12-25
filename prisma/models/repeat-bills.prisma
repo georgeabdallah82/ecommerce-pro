@@ -1,0 +1,31 @@
+// Repeat supplier bills (docs/repeat-bills-2026-12.md): rent, internet, a cleaner, set up once and made as an ordinary
+// supplier bill on a schedule by the morning job. Each bill's clientRef is repeatbill:<id>:<date>, so a repeated run
+// makes one bill for that date. The amount and schedule never change; a new amount is a new repeat.
+model RepeatBill {
+  id           String    @id @default(cuid())
+  supplierName String
+  supplierKey  String
+  description  String
+  currency     String
+  // Cents, VAT included; vatAmount is the part of it that is VAT, to reclaim.
+  total        Int
+  vatAmount    Int       @default(0)
+  everyMonths  Int
+  dayOfMonth   Int
+  nextOn       DateTime
+  endOn        DateTime?
+  // active, paused, ended
+  status       String    @default("active")
+  reference    String?
+  notes        String?
+  issuedCount  Int       @default(0)
+  lastBillId   String?
+  lastError    String?
+  createdById  String?
+  clientRef    String?   @unique
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([status, nextOn])
+  @@index([supplierKey])
+}

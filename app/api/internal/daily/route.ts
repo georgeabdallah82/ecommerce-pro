@@ -26,6 +26,7 @@ import { sendDueRefillReminders } from '@/lib/refill-reminders'
 import { runAutomaticReminders } from '@/lib/receivables-reminders'
 import { runMonthlyStatements } from '@/lib/monthly-statements'
 import { issueDueRepeatInvoices } from '@/lib/repeat-invoices'
+import { issueDueRepeatBills } from '@/lib/repeat-bills'
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' }
 const SUMMARY_LAST_SENT = 'notifications.dailySummaryLast'
@@ -157,6 +158,8 @@ export async function POST(req: Request) {
   const refillReminders = await sendDueRefillReminders(now, site).catch(error => { console.error('[daily] running low reminders failed', error); return { sent: 0, skipped: 0, failed: 0, note: 'Error' } })
   // Repeat invoices due today (lib/repeat-invoices.ts), before the reminders so a new invoice is never chased the day it is made.
   const repeatInvoices = await issueDueRepeatInvoices(now, site).catch(error => { console.error('[daily] repeat invoices failed', error); return { issued: 0, emailed: 0, ended: 0, failed: -1 } })
+  // Repeat supplier bills due today (lib/repeat-bills.ts): rent and the like, made as ordinary bills.
+  const repeatBills = await issueDueRepeatBills(now).catch(error => { console.error('[daily] repeat bills failed', error); return { issued: 0, ended: 0, failed: -1 } })
   // Overdue customer accounts (lib/receivables-reminders.ts), when the owner has turned them on.
   const accountReminders = await runAutomaticReminders(now, site).catch(error => { console.error('[daily] account reminders failed', error); return { sent: 0, skipped: 0, failed: 0, considered: 0, note: 'Error' } })
   // Monthly statements (lib/monthly-statements.ts), from the chosen day of the month when the owner has turned them on.
@@ -173,5 +176,5 @@ export async function POST(req: Request) {
   // The books, in full once a day (lib/accounting-sync.ts): catches anything an incremental run could miss.
   const books = await syncBooks({ full: true }).then(r => r.entries).catch(error => { console.error('[daily] books failed', error); return -1 })
   console.log('[daily] done', { reviewEmails, refillReminders, summary, weekly, waiting, visitors, searches, assistantChats, teamChat, sealedSecrets, books })
-  return json({ reviewEmails, refillReminders, repeatInvoices, accountReminders, monthlyStatements, summary, weekly, waiting }, { headers: NO_STORE })
+  return json({ reviewEmails, refillReminders, repeatInvoices, repeatBills, accountReminders, monthlyStatements, summary, weekly, waiting }, { headers: NO_STORE })
 }

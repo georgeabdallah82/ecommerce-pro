@@ -9,6 +9,7 @@ import { METHOD_LABELS, PAYMENT_METHODS, type Aging, type SupplierTotals } from 
 import { REFUND_LABELS, REFUND_METHODS, returnVat } from '@/lib/supplier-returns-shared'
 import AdminFormDialog, { DialogError } from './admin-form-dialog'
 import { runReauthed, useReauth } from './admin-reauth'
+import AdminRepeatBills from './admin-repeat-bills'
 import ui from './admin-ui.module.css'
 import s from './admin-payables.module.css'
 
@@ -201,6 +202,8 @@ export default function AdminPayables({ suppliersKnown }: { suppliersKnown: stri
           )}
         </div>
       )}
+
+      <AdminRepeatBills suppliersKnown={names} />
 
       {dialog?.kind === 'bill' && <BillDialog names={names} currency={data.currency} onClose={() => setDialog(null)} onDone={b => done(`Bill ${b.number} saved.`)} />}
       {dialog?.kind === 'payment' && <PaymentDialog names={names} data={data} preset={dialog} onClose={() => setDialog(null)} onDone={p => done(`Payment ${p.number} recorded.`)} />}
