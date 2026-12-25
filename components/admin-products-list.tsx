@@ -5,6 +5,7 @@ import Link from '@/components/admin-link'
 import { Archive, CheckCircle2, ChevronDown, Download, ChevronLeft, ChevronRight, MoreHorizontal, Plus, Search, Star, StarOff, Tag, Trash2, Upload, X } from 'lucide-react'
 import ProductExportDialog from './product-export-dialog'
 import AdminMenu from './admin-menu'
+import { SavedViewsBar } from './admin-saved-views'
 import { useConfirm } from './admin-confirm'
 import { money } from '@/lib/config'
 import { channelsShowing, type ProductViewCounts } from '@/lib/product-editor'
@@ -34,12 +35,15 @@ const statusClass: Record<string, string> = { ACTIVE: styles.statusActive, DRAFT
 const STATUS_LABEL: Record<string, string> = { ACTIVE: 'Active', DRAFT: 'Draft', ARCHIVED: 'Archived' }
 type Channel = { id: string; name: string }
 
-export default function AdminProductsList({ initial }: { initial: any }) {
+export default function AdminProductsList({ initial, filters = {} }: { initial: any; filters?: Record<string, string> }) {
   const firstRows = Array.isArray(initial) ? initial : initial?.rows || []
   const [rows, setRows] = useState<ProductRow[]>(firstRows)
-  const [q, setQ] = useState('')
-  const [status, setStatus] = useState('ALL')
-  const [sort, setSort] = useState('updated_desc')
+  // The filters start from the address (?status=…&sort=…&q=…: a saved view or a shared link).
+  const [q, setQ] = useState(filters.q || '')
+  const [status, setStatus] = useState(filters.status || 'ALL')
+  const [sort, setSort] = useState(filters.sort || 'updated_desc')
+  // The search the list shows (it runs on Enter), for the address and saved views.
+  const [searched, setSearched] = useState(filters.q || '')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(25)
   const [total, setTotal] = useState(Number(initial?.total || firstRows.length || 0))
@@ -61,6 +65,7 @@ export default function AdminProductsList({ initial }: { initial: any }) {
     setError('')
     try {
       const params = new URLSearchParams({ q, status, sort, page: String(nextPage), pageSize: String(pageSize) })
+      setSearched(q.trim())
       const data = await api(`/api/admin/products?${params.toString()}`)
       setRows(data.rows || [])
       if (data.counts) setCounts(data.counts)
@@ -78,7 +83,8 @@ export default function AdminProductsList({ initial }: { initial: any }) {
 
   // The page arrives with the first page of the default view, so the first run loads nothing (it asked for the
   // same rows again on every visit); a change of view, sort or page size loads.
-  const firstRun = useRef(true)
+  // A saved view or link with filters (not the default view) loads its own rows on the first run.
+  const firstRun = useRef(!filters.q && (filters.status || 'ALL') === 'ALL' && (filters.sort || 'updated_desc') === 'updated_desc')
   useEffect(() => {
     if (firstRun.current) { firstRun.current = false; return }
     void load(1)
@@ -163,6 +169,8 @@ export default function AdminProductsList({ initial }: { initial: any }) {
 
       {error && <div className={`${ui.alert} ${ui.alertDanger}`} role="alert">{error}</div>}
       {notice && <div className={ui.alert} role="status">{notice}</div>}
+
+      <SavedViewsBar path="/admin/products" filters={{ status, sort, q: searched }} />
 
       <div className={`${styles.viewBar} ${ui.card}`}>
         <div className={styles.views} role="tablist" aria-label="Product views">

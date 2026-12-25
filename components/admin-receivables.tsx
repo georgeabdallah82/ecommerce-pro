@@ -12,6 +12,7 @@ import AdminFormDialog, { DialogError } from './admin-form-dialog'
 import { NumInput } from './num-input'
 import ui from './admin-ui.module.css'
 import s from './admin-payables.module.css'
+import { SavedViewsBar } from './admin-saved-views'
 
 // Admin > Finance > Customer accounts (docs/erp-receivables-2026-12.md): who owes the shop, how much is overdue and by
 // how long, and a new invoice for a sale made outside the till. Each customer's statement is one click away.
@@ -36,11 +37,12 @@ export const BUCKETS: { key: keyof Buckets; label: string }[] = [
   { key: 'current', label: 'Not due' }, { key: 'd30', label: '1-30 days' }, { key: 'd60', label: '31-60' }, { key: 'd90', label: '61-90' }, { key: 'over90', label: '90+' },
 ]
 
-export default function AdminReceivables() {
+export default function AdminReceivables({ filters = {} }: { filters?: Record<string, string> }) {
   const [data, setData] = useState<Data | null>(null)
   const [loadError, setLoadError] = useState('')
-  const [filter, setFilter] = useState<'owing' | 'overdue' | 'all'>('owing')
-  const [query, setQuery] = useState('')
+  // The filters start from the address (?show=…&q=…: a saved view or a shared link).
+  const [filter, setFilter] = useState<'owing' | 'overdue' | 'all'>((filters.show || 'owing') as 'owing' | 'overdue' | 'all')
+  const [query, setQuery] = useState(filters.q || '')
   const [notice, setNotice] = useState('')
   const [invoiceFor, setInvoiceFor] = useState<null | { userId?: string; name?: string }>(() => openedFromSearch('invoice') ? {} : null)
   useEffect(() => { clearOpenParam() }, [])
@@ -98,6 +100,8 @@ export default function AdminReceivables() {
         <div className={`${ui.card} ${s.stat}`}><span>Customers who owe</span><strong>{t.customers}</strong></div>
         <div className={`${ui.card} ${s.stat} ${t.overdueCustomers ? s.statLate : ''}`}><span>Of them overdue</span><strong>{t.overdueCustomers}</strong></div>
       </div>
+
+      <SavedViewsBar path="/admin/receivables" filters={{ show: filter, q: query.trim() }} />
 
       <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="What each customer owes">
         <div className={s.statementHead}>

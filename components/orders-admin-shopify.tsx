@@ -12,6 +12,7 @@ import { useConfirm } from './admin-confirm'
 import AdminMenu from './admin-menu'
 import { runReauthed, useReauth } from './admin-reauth'
 import { useModalFocus } from './use-modal-focus'
+import { SavedViewsBar } from './admin-saved-views'
 import styles from './admin-orders-board.module.css'
 import ui from './admin-ui.module.css'
 import { fetchRead } from '@/lib/retry-fetch'
@@ -46,7 +47,7 @@ function MoreMenu({ label, children, badge = 0, down = false }: { label: string;
     badge={badge ? <span className={`${styles.menuBadge} ${styles.menuBadgeCorner}`} aria-hidden="true">{badge}</span> : null}>{children}</AdminMenu>
 }
 
-export function OrdersAdminShopify({ initial, canRefund = false, storeTimezone, storeName = '', storeCountry = 'Lebanon', unfinishedCount = 0 }: { initial: Initial; canRefund?: boolean; storeTimezone?: string; storeName?: string; storeCountry?: string; unfinishedCount?: number }) {
+export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, storeTimezone, storeName = '', storeCountry = 'Lebanon', unfinishedCount = 0 }: { initial: Initial; filters?: Record<string, string>; canRefund?: boolean; storeTimezone?: string; storeName?: string; storeCountry?: string; unfinishedCount?: number }) {
   const confirm = useConfirm()
   const [rows, setRows] = useState<Order[]>(initial?.rows || [])
   const [counts, setCounts] = useState<Record<string, number>>(initial?.counts || {})
@@ -54,8 +55,9 @@ export function OrdersAdminShopify({ initial, canRefund = false, storeTimezone, 
   const [page, setPage] = useState(Number(initial?.page || 1))
   const [pageSize, setPageSize] = useState(Number(initial?.pageSize || 50))
   const [pages, setPages] = useState(Number(initial?.pages || 1))
-  const [q, setQ] = useState('')
-  const [view, setView] = useState<OrderViewId>('all')
+  // The filters start from the address (?view=…&q=…), so a saved view or a shared link opens as it was saved.
+  const [q, setQ] = useState(filters.q || '')
+  const [view, setView] = useState<OrderViewId>((filters.view || 'all') as OrderViewId)
   const [selected, setSelected] = useState<string[]>([])
   const [modal, setModal] = useState<Modal>(null)
   const [refundAmount, setRefundAmount] = useState('')
@@ -98,8 +100,8 @@ export function OrdersAdminShopify({ initial, canRefund = false, storeTimezone, 
   }
 
   // Search (after a short pause), the view and the page size reload the list as they change.
-  // The first render already has the server's rows.
-  const applied = useRef(JSON.stringify([q.trim(), view, pageSize]))
+  // The first render already has the server's rows for the default view; a saved view or link loads its own.
+  const applied = useRef(JSON.stringify(['', 'all', pageSize]))
   useEffect(() => {
     const key = JSON.stringify([q.trim(), view, pageSize])
     if (key === applied.current) return
@@ -239,6 +241,8 @@ export function OrdersAdminShopify({ initial, canRefund = false, storeTimezone, 
           <Link className={ui.btn} href="/admin/orders/new"><Plus size={15} /> Create order</Link>
         </div>
       </div>
+
+      <SavedViewsBar path="/admin/orders" filters={{ view, q: q.trim() }} />
 
       <div className={`${styles.viewsWrap}${viewsMore ? ` ${styles.viewsMore}` : ''}`}>
         <nav ref={viewsRef} className={styles.views} aria-label="Order views" onScroll={checkViews}>

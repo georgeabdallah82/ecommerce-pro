@@ -6,6 +6,7 @@ import ui from './admin-ui.module.css'
 import s from './admin-inventory.module.css'
 import { fetchRead } from '@/lib/retry-fetch'
 import { useModalFocus } from './use-modal-focus'
+import { SavedViewsBar } from './admin-saved-views'
 
 async function api(path: string, init?: RequestInit) {
   const r = await fetchRead(path, { ...init, headers: { 'content-type': 'application/json', ...(init?.headers || {}) } })
@@ -38,11 +39,12 @@ function formatMovement(row: any) {
 
 type StoreLocationRow = { id: string; name: string; isDefault?: boolean }
 
-export default function InventoryAdminPro({ initial, locations: locationOptions, canManage = true }: { initial: InventoryRow[]; locations?: StoreLocationRow[]; canManage?: boolean }) {
+export default function InventoryAdminPro({ initial, filters = {}, locations: locationOptions, canManage = true }: { initial: InventoryRow[]; filters?: Record<string, string>; locations?: StoreLocationRow[]; canManage?: boolean }) {
   const [rows, setRows] = useState<InventoryRow[]>(initial || [])
-  const [q, setQ] = useState('')
-  const [filter, setFilter] = useState<Filter>('ALL')
-  const [location, setLocation] = useState('ALL')
+  // The filters start from the address (?stock=…&location=…&q=…: a saved view or a shared link).
+  const [q, setQ] = useState(filters.q || '')
+  const [filter, setFilter] = useState<Filter>((filters.stock || 'ALL') as Filter)
+  const [location, setLocation] = useState(filters.location || 'ALL')
   const [selected, setSelected] = useState<InventoryRow | null>(null)
   const [drawerTab, setDrawerTab] = useState<DrawerTab>('ADJUST')
   const [delta, setDelta] = useState('1')
@@ -129,6 +131,8 @@ export default function InventoryAdminPro({ initial, locations: locationOptions,
 
     {error && !selected && <div className={`${ui.alert} ${ui.alertDanger}`}>{error}</div>}
     {notice && <div className={ui.alert}><Check size={15}/>{notice}</div>}
+
+    <SavedViewsBar path="/admin/inventory" filters={{ stock: filter, location, q: q.trim() }} />
 
     <div className={s.statsGrid}>
       <button type="button" className={`${ui.card} ${s.stat} ${s.statClickable} ${filter === 'ALL' ? s.statActive : ''}`} onClick={() => setFilter('ALL')}>

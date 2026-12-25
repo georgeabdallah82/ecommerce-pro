@@ -1,0 +1,18 @@
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
+.label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--admin-muted); margin-right: 2px; }
+.chip { display: inline-flex; align-items: stretch; border: 1px solid var(--admin-border); border-radius: 999px; background: var(--admin-surface); overflow: hidden; }
+.chipOn { border-color: var(--admin-ink); box-shadow: 0 0 0 1px var(--admin-ink) inset; }
+.chipLink { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 6px 0 12px; font-size: 13px; font-weight: 650; color: var(--admin-ink); text-decoration: none; }
+.chipLink:hover { text-decoration: underline; }
+.chipRemove { display: inline-grid; place-items: center; min-width: 30px; min-height: 32px; border: 0; background: transparent; color: var(--admin-muted); cursor: pointer; }
+.chipRemove:hover { color: var(--admin-ink); background: var(--admin-bg); }
+.chipLink:focus-visible, .chipRemove:focus-visible, .saveBtn:focus-visible, .formSave:focus-visible, .formCancel:focus-visible { outline: 2px solid var(--admin-focus, var(--admin-ink)); outline-offset: 2px; }
+.saveBtn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px dashed var(--admin-border); border-radius: 999px; background: transparent; font: inherit; font-size: 13px; font-weight: 650; color: var(--admin-ink); cursor: pointer; }
+.saveBtn:hover { border-style: solid; background: var(--admin-surface); }
+.form { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.input { min-height: 34px; width: min(260px, 70vw); padding: 0 10px; border: 1px solid var(--admin-border); border-radius: 9px; background: var(--admin-surface); color: var(--admin-ink); font: inherit; font-size: 14px; }
+.formSave, .formCancel { min-height: 34px; padding: 0 12px; border-radius: 9px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.formSave { border: 1px solid var(--admin-ink); background: var(--admin-ink); color: var(--admin-surface); }
+.formSave:disabled { opacity: .5; cursor: not-allowed; }
+.formCancel { border: 1px solid var(--admin-border); background: var(--admin-surface); color: var(--admin-ink); }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

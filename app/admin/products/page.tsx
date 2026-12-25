@@ -2,9 +2,12 @@ import { requirePermission } from '@/lib/auth'
 import { db } from '@/lib/prisma'
 import { productViewCounts, withChannelOptOuts } from '@/lib/product-editor'
 import AdminProductsList from '@/components/admin-products-list'
+import { filtersQuery, readFilters } from '@/lib/admin-saved-views'
 
-export default async function Products() {
+export default async function Products({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requirePermission('products.view')
+  // Filters from the address (a saved view or a shared link: lib/admin-saved-views.ts); the list loads them itself.
+  const filters = readFilters('/admin/products', await searchParams)
   const pageSize = 25
   const [counts, rows, channels, optOuts] = await Promise.all([
     // Every view's count, not only the open one's (lib/product-editor.ts).
@@ -19,5 +22,5 @@ export default async function Products() {
     db.productPublication.findMany({ where: { available: false }, select: { productId: true, channelId: true } }),
   ])
   const total = counts.ALL
-  return <AdminProductsList initial={JSON.parse(JSON.stringify({ rows: withChannelOptOuts(rows, optOuts), total, counts, channels, page: 1, pageSize, pages: Math.max(1, Math.ceil(total / pageSize)) }))} />
+  return <AdminProductsList key={filtersQuery('/admin/products', filters)} filters={filters} initial={JSON.parse(JSON.stringify({ rows: withChannelOptOuts(rows, optOuts), total, counts, channels, page: 1, pageSize, pages: Math.max(1, Math.ceil(total / pageSize)) }))} />
 }

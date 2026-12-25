@@ -9,6 +9,7 @@ import { useToast } from './admin-toast'
 import { useConfirm } from './admin-confirm'
 import { fetchRead } from '@/lib/retry-fetch'
 import { useModalFocus } from './use-modal-focus'
+import { SavedViewsBar } from './admin-saved-views'
 
 async function api(path: string, init?: RequestInit) {
   const r = await fetchRead(path, { ...init, headers: { 'content-type': 'application/json', ...(init?.headers || {}) } })
@@ -19,13 +20,14 @@ async function api(path: string, init?: RequestInit) {
 
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(x => x[0]?.toUpperCase() || '').join('') || '?'
 
-export default function CustomersAdmin({ initial }: { initial: any }) {
+export default function CustomersAdmin({ initial, filters = {} }: { initial: any; filters?: Record<string, string> }) {
   const confirm = useConfirm()
   const toast = useToast()
   const [rows, setRows] = useState<any[]>(initial?.rows || [])
-  const [q, setQ] = useState('')
-  const [status, setStatus] = useState('ALL')
-  const [tag, setTag] = useState('')
+  // The filters start from the address (?status=…&tag=…&q=…: a saved view or a shared link).
+  const [q, setQ] = useState(filters.q || '')
+  const [status, setStatus] = useState(filters.status || 'ALL')
+  const [tag, setTag] = useState(filters.tag || '')
   const [availableTags, setAvailableTags] = useState<any[]>(initial?.availableTags || [])
   const [page, setPage] = useState(Number(initial?.page || 1))
   const [pages, setPages] = useState(Number(initial?.pages || 1))
@@ -130,6 +132,8 @@ export default function CustomersAdmin({ initial }: { initial: any }) {
     </div>
 
     {error && <div className={`${ui.alert} ${ui.alertDanger}`}>{error}</div>}
+
+    <SavedViewsBar path="/admin/customers" filters={{ status, tag, q: q.trim() }} />
 
     <div className="catalogStats">
       <button className={status === 'ALL' ? 'statCard active' : 'statCard'} onClick={() => setStatus('ALL')}><span className={ui.muted}>All customers</span><strong>{total}</strong></button>

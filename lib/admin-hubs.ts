@@ -54,11 +54,11 @@ export async function loadHub(area: Exclude<AdminAreaId, 'home'>, can: Can, now 
       })
       if (r) {
         figures.push({ label: 'Sales today', value: m(r.today._sum.grandTotal ?? 0), hint: plural(r.today._count, 'order'), href: '/admin/orders' })
-        figures.push({ label: 'To confirm', value: String(r.toConfirm), href: '/admin/orders', tone: r.toConfirm ? 'warn' : undefined })
-        figures.push({ label: 'To prepare', value: String(r.toPrepare), href: '/admin/orders' })
+        figures.push({ label: 'To confirm', value: String(r.toConfirm), href: '/admin/orders?view=action', tone: r.toConfirm ? 'warn' : undefined })
+        figures.push({ label: 'To prepare', value: String(r.toPrepare), href: '/admin/orders?view=prepare' })
         figures.push({ label: 'Out for delivery', value: String(r.delivering), href: '/admin/orders/drivers' })
-        todo(r.toConfirm, `${r.toConfirm === 1 ? 'order' : 'orders'} to confirm with the customer`, '/admin/orders')
-        todo(r.toPrepare, `${r.toPrepare === 1 ? 'order' : 'orders'} to prepare`, '/admin/orders')
+        todo(r.toConfirm, `${r.toConfirm === 1 ? 'order' : 'orders'} to confirm with the customer`, '/admin/orders?view=action')
+        todo(r.toPrepare, `${r.toPrepare === 1 ? 'order' : 'orders'} to prepare`, '/admin/orders?view=prepare')
       }
     }
     if (can('returns.view')) {
@@ -79,7 +79,7 @@ export async function loadHub(area: Exclude<AdminAreaId, 'home'>, can: Can, now 
       })
       if (r) {
         figures.push({ label: 'Low on stock', value: String(r.low), href: '/admin/inventory/reorder', tone: r.low ? 'warn' : undefined })
-        figures.push({ label: 'Sold out', value: String(r.out), href: '/admin/inventory', tone: r.out ? 'danger' : undefined })
+        figures.push({ label: 'Sold out', value: String(r.out), href: '/admin/inventory?stock=OUT', tone: r.out ? 'danger' : undefined })
         figures.push({ label: 'Batches expiring in 30 days', value: String(r.expiring), href: '/admin/inventory/expiry', tone: r.expiring ? 'warn' : undefined })
         todo(r.low, `${r.low === 1 ? 'product is' : 'products are'} low: see what to reorder`, '/admin/inventory/reorder')
         todo(r.expiring, `${r.expiring === 1 ? 'batch expires' : 'batches expire'} within 30 days`, '/admin/inventory/expiry')
@@ -92,7 +92,7 @@ export async function loadHub(area: Exclude<AdminAreaId, 'home'>, can: Can, now 
       }))
       if (r) {
         figures.push({ label: 'Purchase orders on the way', value: String(r.coming), href: '/admin/purchase-orders' })
-        todo(r.drafts, `draft purchase ${r.drafts === 1 ? 'order' : 'orders'} to check and order`, '/admin/purchase-orders')
+        todo(r.drafts, `draft purchase ${r.drafts === 1 ? 'order' : 'orders'} to check and order`, '/admin/purchase-orders?status=DRAFT')
         todo(r.coming, `purchase ${r.coming === 1 ? 'order' : 'orders'} to receive`, '/admin/purchase-orders')
       }
     }
@@ -103,9 +103,9 @@ export async function loadHub(area: Exclude<AdminAreaId, 'home'>, can: Can, now 
       const r = await safe(async () => ({ rec: await loadReceivables(now), proofs: await db.invoicePaymentProof.count({ where: { status: 'waiting' } }) }))
       if (r) {
         figures.push({ label: 'Customers owe you', value: m(r.rec.totals.owed), hint: plural(r.rec.totals.customers, 'customer'), href: '/admin/receivables' })
-        figures.push({ label: 'Overdue from customers', value: m(r.rec.totals.overdue), href: '/admin/receivables', tone: r.rec.totals.overdue ? 'danger' : undefined })
+        figures.push({ label: 'Overdue from customers', value: m(r.rec.totals.overdue), href: '/admin/receivables?show=overdue', tone: r.rec.totals.overdue ? 'danger' : undefined })
         todo(r.proofs, `transfer ${r.proofs === 1 ? 'receipt' : 'receipts'} to check`, '/admin/receivables')
-        todo(r.rec.totals.overdueCustomers, `${r.rec.totals.overdueCustomers === 1 ? 'customer is' : 'customers are'} late paying`, '/admin/receivables')
+        todo(r.rec.totals.overdueCustomers, `${r.rec.totals.overdueCustomers === 1 ? 'customer is' : 'customers are'} late paying`, '/admin/receivables?show=overdue')
       }
     }
     if (can('payables.view')) {
@@ -121,7 +121,7 @@ export async function loadHub(area: Exclude<AdminAreaId, 'home'>, can: Can, now 
       if (r) {
         figures.push({ label: 'You owe suppliers', value: m(r.owed), href: '/admin/payables' })
         figures.push({ label: 'Due in the next 7 days', value: m(r.dueSoon), href: '/admin/payables', tone: r.overdue ? 'danger' : undefined, hint: r.overdue ? `${m(r.overdue)} already late` : undefined })
-        todo(r.dueSoonCount, `supplier ${r.dueSoonCount === 1 ? 'bill is' : 'bills are'} due within 7 days`, '/admin/payables')
+        todo(r.dueSoonCount, `supplier ${r.dueSoonCount === 1 ? 'bill is' : 'bills are'} due within 7 days`, '/admin/payables?tab=bills')
       }
     }
     if (can('payroll.view')) {
@@ -150,8 +150,8 @@ export async function loadHub(area: Exclude<AdminAreaId, 'home'>, can: Can, now 
     if (can('reviews.view')) {
       const r = await safe(async () => ({ reviews: await db.review.count({ where: { approved: false } }), questions: await db.productQuestion.count({ where: { answeredAt: null } }) }))
       if (r) {
-        figures.push({ label: 'Reviews to approve', value: String(r.reviews), href: '/admin/reviews', tone: r.reviews ? 'warn' : undefined })
-        todo(r.reviews, `${r.reviews === 1 ? 'review' : 'reviews'} to approve`, '/admin/reviews')
+        figures.push({ label: 'Reviews to approve', value: String(r.reviews), href: '/admin/reviews?tab=pending', tone: r.reviews ? 'warn' : undefined })
+        todo(r.reviews, `${r.reviews === 1 ? 'review' : 'reviews'} to approve`, '/admin/reviews?tab=pending')
         todo(r.questions, `${r.questions === 1 ? 'question' : 'questions'} to answer`, '/admin/questions')
       }
     }

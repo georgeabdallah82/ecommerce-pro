@@ -6,6 +6,7 @@ import { Boxes, Plus } from 'lucide-react'
 import { money } from '@/lib/config'
 import styles from './admin-purchase-orders.module.css'
 import ui from './admin-ui.module.css'
+import { SavedViewsBar } from './admin-saved-views'
 
 type PO = {
   id: string
@@ -34,9 +35,10 @@ function receivingProgress(items: PO['items']) {
   return { ordered, received, pct: ordered ? Math.min(100, Math.round((received / ordered) * 100)) : 0 }
 }
 
-export default function PurchaseOrdersList({ initial, canManage }: { initial: PO[]; canManage: boolean }) {
+export default function PurchaseOrdersList({ initial, canManage, filters = {} }: { initial: PO[]; canManage: boolean; filters?: Record<string, string> }) {
   const [rows] = useState<PO[]>(initial || [])
-  const [status, setStatus] = useState('ALL')
+  // Starts from the address (?status=…: a saved view or a shared link).
+  const [status, setStatus] = useState(filters.status || 'ALL')
 
   const filtered = useMemo(() => rows.filter(r => status === 'ALL' || r.status === status), [rows, status])
 
@@ -54,6 +56,8 @@ export default function PurchaseOrdersList({ initial, canManage }: { initial: PO
         </div>
         {canManage && <Link className={`${ui.btn} ${styles.headerBtn}`} href="/admin/purchase-orders/new"><Plus size={16} /> New purchase order</Link>}
       </div>
+
+      <SavedViewsBar path="/admin/purchase-orders" filters={{ status }} />
 
       <div className={`${ui.card} ${styles.views}`}>
         {views.map(([value, label]) => (

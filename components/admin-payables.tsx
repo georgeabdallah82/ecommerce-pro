@@ -13,6 +13,7 @@ import { runReauthed, useReauth } from './admin-reauth'
 import AdminRepeatBills from './admin-repeat-bills'
 import ui from './admin-ui.module.css'
 import s from './admin-payables.module.css'
+import { SavedViewsBar } from './admin-saved-views'
 
 // Admin > Finance > Supplier bills (docs/erp-payables-2026-12.md): what the shop owes each supplier, how late it is,
 // every bill and payment, and the forms to add, pay and void them. The numbers come from the server
@@ -41,12 +42,13 @@ const STATUS: Record<Bill['status'], { label: string; cls: string }> = {
   PAID: { label: 'Paid', cls: ui.statusPillSuccess }, PART_PAID: { label: 'Part paid', cls: ui.statusPillWarning }, OPEN: { label: 'Unpaid', cls: '' }, VOID: { label: 'Voided', cls: ui.statusPillDanger },
 }
 
-export default function AdminPayables({ suppliersKnown }: { suppliersKnown: string[] }) {
+export default function AdminPayables({ suppliersKnown, filters = {} }: { suppliersKnown: string[]; filters?: Record<string, string> }) {
   const askForConfirmation = useReauth()
   const [data, setData] = useState<Data | null>(null)
   const [loadError, setLoadError] = useState('')
-  const [tab, setTab] = useState<'suppliers' | 'bills' | 'payments'>('suppliers')
-  const [billFilter, setBillFilter] = useState<'open' | 'overdue' | 'all'>('open')
+  // The tab and bill filter start from the address (?tab=…&bills=…: a saved view or a shared link).
+  const [tab, setTab] = useState<'suppliers' | 'bills' | 'payments'>((filters.tab || 'suppliers') as 'suppliers' | 'bills' | 'payments')
+  const [billFilter, setBillFilter] = useState<'open' | 'overdue' | 'all'>((filters.bills || 'open') as 'open' | 'overdue' | 'all')
   const [notice, setNotice] = useState('')
   const [dialog, setDialog] = useState<null | { kind: 'bill' } | { kind: 'payment'; supplier?: string; billId?: string; currency?: string } | { kind: 'void'; what: 'bill' | 'payment'; id: string; label: string } | { kind: 'settings' } | { kind: 'return'; billId: string }>(() => openedFromSearch('bill') ? { kind: 'bill' } : openedFromSearch('payment') ? { kind: 'payment' } : null)
   useEffect(() => { clearOpenParam() }, [])
@@ -117,6 +119,8 @@ export default function AdminPayables({ suppliersKnown }: { suppliersKnown: stri
           </div>
         ))}
       </div>
+
+      <SavedViewsBar path="/admin/payables" filters={{ tab, bills: billFilter }} />
 
       <div className={s.tabs} role="tablist" aria-label="Supplier bills">
         {(['suppliers', 'bills', 'payments'] as const).map(t => (

@@ -19,6 +19,8 @@ import { iconMap } from '@/lib/admin-icons'
 import AdminThemeToggle from '@/components/admin-theme-toggle'
 import OrderAlerts from '@/components/order-alerts'
 import { areaHref, areaItems, itemMatches, locate, type AdminAction, type AdminArea, type AdminNavItem } from '@/lib/admin-areas'
+import { useSavedViews } from '@/components/admin-saved-views'
+import { viewPath } from '@/lib/admin-saved-views'
 import styles from './admin-nav.module.css'
 
 type AdminSidebarItem = AdminNavItem
@@ -88,8 +90,9 @@ function NavLink({ item, active, onNavigate, badge, pinned, onTogglePin }: { ite
   )
 }
 
-// One area's sidebar: its sections, with this person's pinned pages (from any area) above them.
-function AreaNav({ area, pathname, current, onNavigate, badges = {}, pinnedItems = [], pinned = [], onTogglePin, recentItems = [] }: { area: AdminArea; pathname: string; current: AdminSidebarItem | null; onNavigate?: () => void; badges?: Record<string, string>; pinnedItems?: AdminSidebarItem[]; pinned?: string[]; onTogglePin?: (href: string) => void; recentItems?: AdminSidebarItem[] }) {
+// One area's sidebar: its sections, with this person's pinned pages (from any area) above them and their saved views
+// of this area's lists (components/admin-saved-views.tsx).
+function AreaNav({ area, pathname, current, onNavigate, badges = {}, pinnedItems = [], pinned = [], onTogglePin, recentItems = [], savedItems = [] }: { area: AdminArea; pathname: string; current: AdminSidebarItem | null; onNavigate?: () => void; badges?: Record<string, string>; pinnedItems?: AdminSidebarItem[]; pinned?: string[]; onTogglePin?: (href: string) => void; recentItems?: AdminSidebarItem[]; savedItems?: (AdminSidebarItem & { areaId: string })[] }) {
   // Only the page you are on is lit, even where two addresses overlap (Inventory and What to reorder).
   const lit = (item: AdminSidebarItem) => current ? item.href === current.href : itemActive(pathname, item)
   return <>
@@ -98,6 +101,10 @@ function AreaNav({ area, pathname, current, onNavigate, badges = {}, pinnedItems
       {pinnedItems.map(item => <NavLink key={`pin-${item.href}`} item={item} active={lit(item)} onNavigate={onNavigate} badge={badges[item.href]} pinned onTogglePin={onTogglePin} />)}
     </div>}
     <div className={styles.areaTitle}>{area.label}</div>
+    {savedItems.some(i => i.areaId === area.id) && <div className={styles.sidebarGroup} aria-label="Saved views">
+      <div className={styles.sidebarGroupLabel}>Saved views</div>
+      {savedItems.filter(i => i.areaId === area.id).map(item => <NavLink key={`view-${item.href}`} item={item} active={false} onNavigate={onNavigate} />)}
+    </div>}
     {area.sections.map((section, i) => <div key={section.label ?? i} className={styles.sidebarGroup}>
       {section.label && <div className={styles.sidebarGroupLabel}>{section.label}</div>}
       {section.items.map(item => <NavLink key={item.href} item={item} active={lit(item)} onNavigate={onNavigate} badge={badges[item.href]} pinned={pinned.includes(item.href)} onTogglePin={onTogglePin} />)}
@@ -191,6 +198,13 @@ export default function AdminNav({
   const [drawerAreaId, setDrawerAreaId] = useState<string | null>(null)
   const drawerArea = areas.find(a => a.id === drawerAreaId) ?? currentArea
   const pinnedItems = useMemo(() => pinned.map(href => allItems.find(item => item.href === href)).filter((item): item is (typeof allItems)[number] => Boolean(item)), [pinned, allItems])
+  // Saved views of list pages this person can open, each in the area of its page.
+  const { views } = useSavedViews()
+  const savedItems = useMemo(() => views.flatMap(v => {
+    const page = allItems.find(item => item.href === viewPath(v.href))
+    const area = page ? locate(areas, page.href).area : null
+    return page && area ? [{ href: v.href, label: v.name, icon: page.icon, permission: page.permission, group: `${page.label} view`, areaId: area.id }] : []
+  }), [views, allItems, areas])
   const recentItems = useMemo(() => recent.map(href => allItems.find(item => item.href === href)).filter((item): item is (typeof allItems)[number] => Boolean(item)).slice(0, RECENT_LIMIT), [recent, allItems])
 
   // Every page you open goes to the top of "Recent" (the most specific menu item for the address).
@@ -244,6 +258,11 @@ export default function AdminNav({
     () => (!words.length ? [] : allItems.filter(item => matches(`${item.group} ${item.label} ${item.keywords ?? ''}`)).sort((a, b) => rank(a.label) - rank(b.label)).slice(0, 8)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [allItems, normalizedQuery],
+  )
+  const viewResults = useMemo(
+    () => (!words.length ? [] : savedItems.filter(v => matches(`${v.label} ${v.group}`)).sort((a, b) => rank(a.label) - rank(b.label)).slice(0, 5)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [savedItems, normalizedQuery],
   )
   const actionResults = useMemo(
     () => (!words.length ? [] : actions.filter(a => matches(`${a.label} ${a.keywords ?? ''}`)).sort((a, b) => rank(a.label) - rank(b.label)).slice(0, 5)),
@@ -342,7 +361,7 @@ export default function AdminNav({
           <aside className={`${styles.sidebar}${collapsed ? ` ${styles.sidebarCollapsed}` : ''}`} aria-label="Admin sections">
             <button type="button" className={styles.collapseBtn} onClick={toggleCollapsed} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><ChevronLeft size={14} aria-hidden="true" /></button>
             <nav className={styles.sidebarNav}>
-              {currentArea && <AreaNav area={currentArea} pathname={pathname} current={here.item} badges={badges} pinnedItems={pinnedItems} pinned={pinned} onTogglePin={togglePin} recentItems={recentItems.filter(i => i.href !== here.item?.href).slice(0, 5)} />}
+              {currentArea && <AreaNav area={currentArea} pathname={pathname} current={here.item} badges={badges} pinnedItems={pinnedItems} pinned={pinned} onTogglePin={togglePin} recentItems={recentItems.filter(i => i.href !== here.item?.href).slice(0, 5)} savedItems={savedItems} />}
             </nav>
             <div className={styles.userCard}>
               <span className={styles.userAvatar}>{avatarUrl ? <img className={styles.avatarImg} src={avatarUrl} alt="" /> : initials}</span>
@@ -400,16 +419,19 @@ export default function AdminNav({
               }
               if (!normalizedQuery) {
                 const quick = actions.slice(0, 5)
-                if (!pinnedItems.length && !recentItems.length && !quick.length) return null
+                const quickViews = savedItems.slice(0, 5)
+                if (!pinnedItems.length && !recentItems.length && !quick.length && !quickViews.length) return null
                 return <div className={styles.searchResults}>
                   {pinnedItems.length > 0 && <><div className={styles.searchHeading}>Pinned</div>{pinnedItems.map(i => row(`p-${i.href}`, i.href, i.icon, i.label, i.group))}</>}
+                  {quickViews.length > 0 && <><div className={styles.searchHeading}>Saved views</div>{quickViews.map(v => row(`v-${v.href}`, v.href, v.icon, v.label, v.group))}</>}
                   {recentItems.length > 0 && <><div className={styles.searchHeading}>Recent</div>{recentItems.map(i => row(`r-${i.href}`, i.href, i.icon, i.label, i.group))}</>}
                   {quick.length > 0 && <><div className={styles.searchHeading}>Quick actions</div>{quick.map(a => row(`a-${a.href}`, a.href, a.icon, a.label, 'Action'))}</>}
                 </div>
               }
-              if (!results.length && !actionResults.length) return <div className={styles.searchEmpty}>Nothing matches &ldquo;{query}&rdquo;.</div>
+              if (!results.length && !actionResults.length && !viewResults.length) return <div className={styles.searchEmpty}>Nothing matches &ldquo;{query}&rdquo;.</div>
               return <div className={styles.searchResults}>
                 {actionResults.length > 0 && <><div className={styles.searchHeading}>Actions</div>{actionResults.map(a => row(`a-${a.href}`, a.href, a.icon, a.label, 'Action'))}</>}
+                {viewResults.length > 0 && <><div className={styles.searchHeading}>Saved views</div>{viewResults.map(v => row(`v-${v.href}`, v.href, v.icon, v.label, v.group))}</>}
                 {results.length > 0 && <><div className={styles.searchHeading}>Pages</div>{results.map(i => row(i.href, i.href, i.icon, i.label, i.group))}</>}
               </div>
             })()}
@@ -437,7 +459,7 @@ export default function AdminNav({
                   return <button key={area.id} type="button" className={`${styles.drawerArea}${on ? ` ${styles.drawerAreaOn}` : ''}`} aria-pressed={on} onClick={() => setDrawerAreaId(area.id)}><Icon size={16} aria-hidden="true" /><span>{area.label}</span></button>
                 })}
               </div>
-              {drawerArea && <AreaNav area={drawerArea} pathname={pathname} current={here.item} onNavigate={() => setMobileOpen(false)} badges={badges} pinnedItems={pinnedItems} pinned={pinned} onTogglePin={togglePin} recentItems={recentItems.filter(i => i.href !== here.item?.href).slice(0, 5)} />}
+              {drawerArea && <AreaNav area={drawerArea} pathname={pathname} current={here.item} onNavigate={() => setMobileOpen(false)} badges={badges} pinnedItems={pinnedItems} pinned={pinned} onTogglePin={togglePin} recentItems={recentItems.filter(i => i.href !== here.item?.href).slice(0, 5)} savedItems={savedItems} />}
             </nav>
             <div className={styles.mobileFoot}>
               {role && <span className={styles.rolePill}>{role}</span>}
