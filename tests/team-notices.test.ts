@@ -107,7 +107,7 @@ test('wiring: posting needs the permission, is audited and rate limited; only st
   assert.match(route, /audit\(actor\.id, 'notice\.removed'/)
   assert.match(route, /consumeDurableRateLimit\(`team-notice:\$\{actor\.id\}`/)
   assert.match(read('app/admin/layout.tsx'), /const notices = activeNotices\(await getNotices\(\)/, 'customers are sent away before this line, so the board is staff-only')
-  assert.match(read('app/admin/layout.tsx'), /permission: 'notices\.manage', icon: 'notices'/)
+  assert.match(read('lib/admin-areas.ts'), /permission: 'notices\.manage', icon: 'notices'/)
   assert.match(read('app/admin/notices/page.tsx'), /requirePermission\('notices\.manage'\)/)
   assert.ok(!/team\.notices/.test(read('scripts/launch-cleanup.mjs')), 'the launch wipe may only delete a short fixed list of settings; notices can be real messages')
   assert.ok(!/team\.notices|TEAM_NOTICES/.test(read('app/api/store/settings/route.ts')), 'never public')

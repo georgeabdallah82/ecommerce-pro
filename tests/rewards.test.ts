@@ -104,7 +104,7 @@ describe('rewards: the code, the database and the launch clean-up', () => {
     assert.match(sql, /"PhoneReward_phone_milestone_key" ON "PhoneReward"\("phone", "milestone"\)/)
   })
   it('is in the menu and cleaned at launch (list wiped, codes switched off)', () => {
-    assert.match(read('app/admin/layout.tsx'), /href: '\/admin\/marketing\/rewards', label: 'Rewards'/)
+    assert.match(read('lib/admin-areas.ts'), /href: '\/admin\/marketing\/rewards', label: 'Rewards'/)
     const cleanup = read('scripts/launch-cleanup.mjs')
     assert.match(cleanup, /UPDATE "Coupon" SET "isActive" = false, "updatedAt" = now\(\) WHERE code IN \(SELECT code FROM "PhoneReward"\)/)
     assert.match(cleanup, /'WinbackContact', 'PhoneReward'/)

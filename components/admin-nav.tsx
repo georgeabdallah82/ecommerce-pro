@@ -1,9 +1,10 @@
 'use client'
 
 /*
- * The admin's whole navigation surface: a full-height dark sidebar (store logo, sections,
- * signed-in user) beside a column with the sticky top bar (search, notifications, account)
- * and the page. Below 900px the sidebar becomes a bottom tab bar plus a full menu drawer.
+ * The admin's whole navigation surface (docs/admin-redesign-2026-12.md): the areas (Home, Sell, Stock, Money, ...)
+ * as tabs across the sticky top bar, and a full-height sidebar with only the current area's sections. The map of
+ * areas, sections and pages is lib/admin-areas.ts. Below 900px the sidebar becomes a bottom tab bar plus a menu
+ * drawer that switches between areas.
  * A command-palette search opens from the search bar or Ctrl/Cmd+K. Layout comes entirely
  * from CSS Modules (admin-nav.module.css): no global !important rule or body:has() selector,
  * so there is no specificity race to lose.
@@ -13,17 +14,13 @@ import Link from '@/components/admin-link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Activity, Armchair, CalendarClock, Target, HandCoins, Landmark, ArrowLeftRight, FileStack, Newspaper, Route, ChevronDown, Rocket, Star, BarChart3, Boxes, ClipboardList, CreditCard, FileEdit, FileText, Gauge, Image as ImageIcon, Layers3, LayoutDashboard, LogOut, Mail, Megaphone, Menu, MessageSquare, PackageCheck, Palette, Percent, Radio, RotateCcw, Search, Settings2, ShoppingBag, MoreHorizontal, Store, Tag, Truck, UserCog, Users, UsersRound, Workflow, X, PackagePlus, MessageCircleQuestion, HeartHandshake, UserPlus, PackageSearch, ScanBarcode, Barcode, BadgeDollarSign, Contact, CalendarHeart, Sparkles, MessagesSquare, MessageSquareText, type LucideIcon, Gift, ChevronLeft, UserRound, Receipt, Warehouse, BookOpenCheck, Timer, Stamp } from 'lucide-react'
+import { Activity, Armchair, CalendarClock, Target, HandCoins, Landmark, ArrowLeftRight, FileStack, Newspaper, Route, Rocket, Star, BarChart3, Boxes, ClipboardList, CreditCard, FileEdit, FileText, Gauge, Image as ImageIcon, Layers3, LayoutDashboard, LogOut, Mail, Megaphone, Menu, MessageSquare, PackageCheck, Palette, Percent, Radio, RotateCcw, Search, Settings2, ShoppingBag, MoreHorizontal, Store, Tag, Truck, UserCog, Users, UsersRound, Workflow, X, PackagePlus, MessageCircleQuestion, HeartHandshake, UserPlus, PackageSearch, ScanBarcode, Barcode, BadgeDollarSign, Contact, CalendarHeart, Sparkles, MessagesSquare, MessageSquareText, type LucideIcon, Gift, ChevronLeft, UserRound, Receipt, Warehouse, BookOpenCheck, Timer, Stamp, Wallet, ListTree, Building2, SearchCheck } from 'lucide-react'
 import AdminThemeToggle from '@/components/admin-theme-toggle'
 import OrderAlerts from '@/components/order-alerts'
-import type { Permission } from '@/lib/permissions'
+import { areaHref, areaItems, itemMatches, locate, type AdminArea, type AdminNavItem } from '@/lib/admin-areas'
 import styles from './admin-nav.module.css'
 
-// `more` items sit behind a "More" toggle under their group (rarely used pages); `alsoActive` lists
-// other addresses that count as this item (the pages of one tabbed section).
-// permission 'staff': every staff member (Team chat).
-export type AdminSidebarItem = { href: string; label: string; permission: Permission | 'staff'; icon: string; more?: boolean; alsoActive?: string[] }
-export type AdminSidebarGroup = { id: string; label: string; moreLabel?: string; items: AdminSidebarItem[] }
+type AdminSidebarItem = AdminNavItem
 
 const iconMap: Record<string, LucideIcon> = {
   dashboard: LayoutDashboard, orders: ShoppingBag, products: Boxes, inventory: PackageCheck, operations: Workflow,
@@ -36,9 +33,10 @@ const iconMap: Record<string, LucideIcon> = {
   segments: UsersRound, giftCards: CreditCard,
   liveVisitors: Radio, notices: Megaphone, pushCampaigns: Megaphone, newsletter: Mail, bundles: PackagePlus,
   questions: MessageCircleQuestion, winback: HeartHandshake, rewards: Gift, invites: UserPlus, influencers: Star, quantityDeals: Layers3, drivers: Truck, reorder: PackageSearch, stockCount: ScanBarcode, stockTakes: ClipboardList, expiry: CalendarClock, labels: Barcode, prices: BadgeDollarSign, suppliers: Contact, occasions: CalendarHeart, assistant: Sparkles, liveChat: MessagesSquare, teamChat: MessageSquareText, receivables: HandCoins, bank: Landmark, budgets: Target, fixedAssets: Armchair, payables: Receipt, stockValue: Warehouse, books: BookOpenCheck, staffTime: Timer, approvals: Stamp,
+  payslips: FileText, payroll: Wallet, pos: Store, metafields: ListTree, wholesale: Building2, searches: SearchCheck,
 }
 
-// Pinned pages, recent pages and open "More" sections are remembered in this browser only.
+// Pinned and recent pages are remembered in this browser only.
 // Every read and write is guarded: private windows and blocked storage must never break the menu.
 const PINNED_KEY = 'admin.nav.pinned'
 const RECENT_KEY = 'admin.nav.recent'
@@ -50,8 +48,6 @@ function readList(key: string): string[] {
   } catch { return [] }
 }
 function writeList(key: string, list: string[]) { try { window.localStorage.setItem(key, JSON.stringify(list)) } catch { /* storage unavailable */ } }
-function readFlag(key: string) { try { return window.localStorage.getItem(key) === '1' } catch { return false } }
-function writeFlag(key: string, open: boolean) { try { window.localStorage.setItem(key, open ? '1' : '0') } catch { /* storage unavailable */ } }
 
 function normalizePath(pathname: string) { return pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname }
 function isActivePath(pathname: string, href: string) {
@@ -79,12 +75,9 @@ function useFocusTrap(active: boolean, containerRef: React.RefObject<HTMLElement
   }, [active, containerRef, onClose])
 }
 
-function itemActive(pathname: string, item: AdminSidebarItem) {
-  return isActivePath(pathname, item.href) || !!item.alsoActive?.some(href => isActivePath(pathname, href))
-}
+const itemActive = itemMatches
 
-function NavLink({ item, pathname, onNavigate, badge, pinned, onTogglePin }: { item: AdminSidebarItem; pathname: string; onNavigate?: () => void; badge?: string; pinned?: boolean; onTogglePin?: (href: string) => void }) {
-  const active = itemActive(pathname, item)
+function NavLink({ item, active, onNavigate, badge, pinned, onTogglePin }: { item: AdminSidebarItem; active: boolean; onNavigate?: () => void; badge?: string; pinned?: boolean; onTogglePin?: (href: string) => void }) {
   const Icon = iconMap[item.icon] ?? Boxes
   return (
     <div className={styles.linkRow}>
@@ -108,38 +101,20 @@ function NavLink({ item, pathname, onNavigate, badge, pinned, onTogglePin }: { i
   )
 }
 
-function NavGroup({ group, pathname, onNavigate, badges, pinned, onTogglePin }: { group: AdminSidebarGroup; pathname: string; onNavigate?: () => void; badges: Record<string, string>; pinned?: string[]; onTogglePin?: (href: string) => void }) {
-  const main = group.items.filter(item => !item.more)
-  const more = group.items.filter(item => item.more)
-  // Opens by itself when you are on one of the tucked-away pages, so the menu never hides where you are.
-  // Otherwise it keeps whatever you last chose for this group.
-  const onMorePage = more.some(item => itemActive(pathname, item))
-  const moreKey = `admin.nav.more.${group.id}`
-  const [open, setOpen] = useState(false)
-  useEffect(() => { setOpen(onMorePage || readFlag(moreKey)) }, [onMorePage, moreKey])
-  function toggleMore() { setOpen(value => { writeFlag(moreKey, !value); return !value }) }
-  return (
-    <div className={styles.sidebarGroup}>
-      <div className={styles.sidebarGroupLabel}>{group.label}</div>
-      {main.map(item => <NavLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} badge={badges[item.href]} pinned={pinned?.includes(item.href)} onTogglePin={onTogglePin} />)}
-      {more.length > 0 && <>
-        <button type="button" className={styles.sidebarMore} onClick={toggleMore} aria-expanded={open}>
-          <ChevronDown size={14} aria-hidden="true" className={open ? styles.sidebarMoreOpen : undefined} />
-          <span>{group.moreLabel || 'More'}</span>
-        </button>
-        {open && more.map(item => <NavLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} badge={badges[item.href]} pinned={pinned?.includes(item.href)} onTogglePin={onTogglePin} />)}
-      </>}
-    </div>
-  )
-}
-
-function NavGroups({ groups, pathname, onNavigate, badges = {}, pinnedItems = [], pinned = [], onTogglePin }: { groups: AdminSidebarGroup[]; pathname: string; onNavigate?: () => void; badges?: Record<string, string>; pinnedItems?: AdminSidebarItem[]; pinned?: string[]; onTogglePin?: (href: string) => void }) {
+// One area's sidebar: its sections, with this person's pinned pages (from any area) above them.
+function AreaNav({ area, pathname, current, onNavigate, badges = {}, pinnedItems = [], pinned = [], onTogglePin }: { area: AdminArea; pathname: string; current: AdminSidebarItem | null; onNavigate?: () => void; badges?: Record<string, string>; pinnedItems?: AdminSidebarItem[]; pinned?: string[]; onTogglePin?: (href: string) => void }) {
+  // Only the page you are on is lit, even where two addresses overlap (Inventory and What to reorder).
+  const lit = (item: AdminSidebarItem) => current ? item.href === current.href : itemActive(pathname, item)
   return <>
     {pinnedItems.length > 0 && <div className={`${styles.sidebarGroup} ${styles.pinnedGroup}`} aria-label="Pinned pages">
       <div className={styles.sidebarGroupLabel}>Pinned</div>
-      {pinnedItems.map(item => <NavLink key={`pin-${item.href}`} item={item} pathname={pathname} onNavigate={onNavigate} badge={badges[item.href]} pinned onTogglePin={onTogglePin} />)}
+      {pinnedItems.map(item => <NavLink key={`pin-${item.href}`} item={item} active={lit(item)} onNavigate={onNavigate} badge={badges[item.href]} pinned onTogglePin={onTogglePin} />)}
     </div>}
-    {groups.map(group => <NavGroup key={group.id} group={group} pathname={pathname} onNavigate={onNavigate} badges={badges} pinned={pinned} onTogglePin={onTogglePin} />)}
+    <div className={styles.areaTitle}>{area.label}</div>
+    {area.sections.map((section, i) => <div key={section.label ?? i} className={styles.sidebarGroup}>
+      {section.label && <div className={styles.sidebarGroupLabel}>{section.label}</div>}
+      {section.items.map(item => <NavLink key={item.href} item={item} active={lit(item)} onNavigate={onNavigate} badge={badges[item.href]} pinned={pinned.includes(item.href)} onTogglePin={onTogglePin} />)}
+    </div>)}
   </>
 }
 
@@ -154,8 +129,8 @@ const TAB_HREFS = [
 ]
 
 export default function AdminNav({
-  groups, name, email, role, avatarUrl, vapidPublicKey, brand: storeBrand, ordersToFulfill = 0, teamChatUnread = 0, banner, children,
-}: { groups: AdminSidebarGroup[]; name: string | null; email: string; role?: string; avatarUrl?: string | null; vapidPublicKey?: string; brand?: AdminBrand; ordersToFulfill?: number; teamChatUnread?: number; banner?: React.ReactNode; children: React.ReactNode }) {
+  areas, name, email, role, avatarUrl, vapidPublicKey, brand: storeBrand, ordersToFulfill = 0, teamChatUnread = 0, banner, children,
+}: { areas: AdminArea[]; name: string | null; email: string; role?: string; avatarUrl?: string | null; vapidPublicKey?: string; brand?: AdminBrand; ordersToFulfill?: number; teamChatUnread?: number; banner?: React.ReactNode; children: React.ReactNode }) {
   const pathname = usePathname()
   const [mounted, setMounted] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
@@ -217,15 +192,19 @@ export default function AdminNav({
   useFocusTrap(searchOpen, searchPanelRef, () => setSearchOpen(false))
   useFocusTrap(mobileOpen, mobilePanelRef, () => setMobileOpen(false))
 
-  const allItems = useMemo(() => groups.flatMap(group => group.items.map(item => ({ ...item, group: group.label }))), [groups])
+  const allItems = useMemo(() => areas.flatMap(area => areaItems(area).map(item => ({ ...item, group: area.label }))), [areas])
+  // Where this page sits: its area (lit in the top bar, shown in the sidebar) and its menu item.
+  const here = useMemo(() => locate(areas, pathname), [areas, pathname])
+  const currentArea = here.area
+  // The phone drawer starts on the current area and can switch to another without leaving the page.
+  const [drawerAreaId, setDrawerAreaId] = useState<string | null>(null)
+  const drawerArea = areas.find(a => a.id === drawerAreaId) ?? currentArea
   const pinnedItems = useMemo(() => pinned.map(href => allItems.find(item => item.href === href)).filter((item): item is (typeof allItems)[number] => Boolean(item)), [pinned, allItems])
   const recentItems = useMemo(() => recent.map(href => allItems.find(item => item.href === href)).filter((item): item is (typeof allItems)[number] => Boolean(item)).slice(0, RECENT_LIMIT), [recent, allItems])
 
   // Every page you open goes to the top of "Recent" (the most specific menu item for the address).
   useEffect(() => {
-    const here = normalizePath(pathname)
-    const match = allItems.find(item => normalizePath(item.href) === here)
-      ?? allItems.filter(item => isActivePath(pathname, item.href)).sort((a, b) => b.href.length - a.href.length)[0]
+    const match = locate(areas, pathname).item
     if (!match) return
     setRecent(list => {
       const next = [match.href, ...list.filter(href => href !== match.href)].slice(0, RECENT_LIMIT)
@@ -248,7 +227,7 @@ export default function AdminNav({
   // A page can name itself more exactly with data-admin-title on an element ("Order #1001"), so several orders
   // open in tabs can be told apart; it is looked for again as the page's content arrives.
   useEffect(() => {
-    const current = allItems.filter(item => itemActive(pathname, item)).sort((a, b) => b.href.length - a.href.length)[0]
+    const current = locate(areas, pathname).item
     if (!current) return
     const wantedTitle = () => `${document.querySelector<HTMLElement>('[data-admin-title]')?.dataset.adminTitle || current.label} \u00b7 Admin`
     const apply = () => {
@@ -263,11 +242,11 @@ export default function AdminNav({
     const content = new MutationObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { if (document.title !== wantedTitle()) apply() }) })
     content.observe(document.body, { childList: true, subtree: true })
     return () => { observer.disconnect(); content.disconnect(); cancelAnimationFrame(frame) }
-  }, [allItems, pathname])
+  }, [areas, pathname])
 
   const normalizedQuery = query.trim().toLowerCase()
   const results = useMemo(
-    () => (!normalizedQuery ? [] : allItems.filter(item => `${item.group} ${item.label}`.toLowerCase().includes(normalizedQuery)).slice(0, 8)),
+    () => (!normalizedQuery ? [] : allItems.filter(item => `${item.group} ${item.label} ${item.keywords ?? ''}`.toLowerCase().includes(normalizedQuery)).slice(0, 8)),
     [allItems, normalizedQuery],
   )
 
@@ -325,40 +304,48 @@ export default function AdminNav({
   return (
     <>
       <div className={styles.shell}>
-        <aside className={`${styles.sidebar}${collapsed ? ` ${styles.sidebarCollapsed}` : ''}`} aria-label="Admin sections">
-          <button type="button" className={styles.collapseBtn} onClick={toggleCollapsed} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><ChevronLeft size={14} aria-hidden="true" /></button>
-          <Link href="/admin" className={styles.sidebarBrand} aria-label={`${storeName} admin home`}>
-            <span className={styles.brandFull}>{lightLogo}</span>
-            {/* In the icon rail: the store's square icon (Theme › favicon), or its initials; a wide logo shrunk to 34 px was unreadable. */}
-            <span className={styles.brandMark} aria-hidden="true">{storeBrand?.iconUrl ? <img src={storeBrand.iconUrl} alt="" /> : storeInitials}</span>
-          </Link>
-          <nav className={styles.sidebarNav}>
-            <NavGroups groups={groups} pathname={pathname} badges={badges} pinnedItems={pinnedItems} pinned={pinned} onTogglePin={togglePin} />
+        <header className={`${styles.topbar} adminTopbar`}>
+          {/* The store's logo in the top-left corner, above the sidebar; its square icon when the sidebar is a rail. */}
+          <Link href="/admin" className={`${styles.topbarLogo}${collapsed ? ` ${styles.topbarLogoRail}` : ''}`} aria-label={`${storeName} admin home`}><span className="adminLogoLight">{lightLogo}</span><span className="adminLogoDark">{darkLogo}</span><span className={styles.brandMark} aria-hidden="true">{storeBrand?.iconUrl ? <img src={storeBrand.iconUrl} alt="" /> : storeInitials}</span></Link>
+          <nav className={styles.areaTabs} aria-label="Admin areas">
+            {areas.map(area => {
+              const Icon = iconMap[area.icon] ?? Boxes
+              const on = currentArea?.id === area.id
+              const areaBadge = areaItems(area).map(i => badges[i.href as keyof typeof badges]).find(Boolean)
+              return <Link key={area.id} href={areaHref(area)} className={`${styles.areaTab}${on ? ` ${styles.areaTabActive}` : ''}`} aria-current={on ? 'true' : undefined}>
+                <Icon size={15} aria-hidden="true" /><span>{area.label}</span>{areaBadge && <span className={styles.areaBadge} aria-label={`${areaBadge} waiting`}>{areaBadge}</span>}
+              </Link>
+            })}
           </nav>
-          <div className={styles.userCard}>
-            <span className={styles.userAvatar}>{avatarUrl ? <img className={styles.avatarImg} src={avatarUrl} alt="" /> : initials}</span>
-            <span className={styles.userText}><strong>{name || 'Administrator'}</strong><small>{role || email}</small></span>
-            <form action="/api/auth/logout" method="post">
-              <button className={styles.userSignOut} type="submit" aria-label="Sign out" title="Sign out"><LogOut size={15} aria-hidden="true" /></button>
-            </form>
+          <button type="button" className={styles.topbarSearch} onClick={() => setSearchOpen(true)}>
+            <Search size={15} aria-hidden="true" />
+            <span className={styles.topbarSearchText}>Search admin…</span>
+            <kbd>{shortcut}</kbd>
+          </button>
+          <div className={styles.topbarRight}>
+            <OrderAlerts vapidPublicKey={vapidPublicKey} />
+            {accountMenu}
           </div>
-        </aside>
-
-        <div className={styles.column}>
-          <header className={`${styles.topbar} adminTopbar`}>
-            <Link href="/admin" className={styles.topbarLogo} aria-label={`${storeName} admin home`}><span className="adminLogoLight">{lightLogo}</span><span className="adminLogoDark">{darkLogo}</span></Link>
-            <button type="button" className={styles.topbarSearch} onClick={() => setSearchOpen(true)}>
-              <Search size={15} aria-hidden="true" />
-              <span>Search admin…</span>
-              <kbd>{shortcut}</kbd>
-            </button>
-            <div className={styles.topbarRight}>
-              <OrderAlerts vapidPublicKey={vapidPublicKey} />
-              {accountMenu}
+        </header>
+        <div className={styles.body}>
+          <aside className={`${styles.sidebar}${collapsed ? ` ${styles.sidebarCollapsed}` : ''}`} aria-label="Admin sections">
+            <button type="button" className={styles.collapseBtn} onClick={toggleCollapsed} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><ChevronLeft size={14} aria-hidden="true" /></button>
+            <nav className={styles.sidebarNav}>
+              {currentArea && <AreaNav area={currentArea} pathname={pathname} current={here.item} badges={badges} pinnedItems={pinnedItems} pinned={pinned} onTogglePin={togglePin} />}
+            </nav>
+            <div className={styles.userCard}>
+              <span className={styles.userAvatar}>{avatarUrl ? <img className={styles.avatarImg} src={avatarUrl} alt="" /> : initials}</span>
+              <span className={styles.userText}><strong>{name || 'Administrator'}</strong><small>{role || email}</small></span>
+              <form action="/api/auth/logout" method="post">
+                <button className={styles.userSignOut} type="submit" aria-label="Sign out" title="Sign out"><LogOut size={15} aria-hidden="true" /></button>
+              </form>
             </div>
-          </header>
-          {banner}
-          <main className={`adminMain ${styles.mainCol}`}>{children}</main>
+          </aside>
+
+          <div className={styles.column}>
+            {banner}
+            <main className={`adminMain ${styles.mainCol}`}>{children}</main>
+          </div>
         </div>
       </div>
 
@@ -373,7 +360,7 @@ export default function AdminNav({
             </Link>
           )
         })}
-        <button type="button" className={styles.tab} onClick={() => setMobileOpen(true)} aria-label="More admin sections">
+        <button type="button" className={styles.tab} onClick={() => { setDrawerAreaId(null); setMobileOpen(true) }} aria-label="More admin sections">
           <span className={styles.tabIcon}><MoreHorizontal size={19} aria-hidden="true" /></span>
           More
         </button>
@@ -447,7 +434,14 @@ export default function AdminNav({
               <Search size={15} aria-hidden="true" /> Search admin…
             </button>
             <nav className={styles.mobileNav} aria-label="Admin sections">
-              <NavGroups groups={groups} pathname={pathname} onNavigate={() => setMobileOpen(false)} badges={badges} pinnedItems={pinnedItems} pinned={pinned} onTogglePin={togglePin} />
+              <div className={styles.drawerAreas} role="group" aria-label="Areas">
+                {areas.map(area => {
+                  const Icon = iconMap[area.icon] ?? Boxes
+                  const on = drawerArea?.id === area.id
+                  return <button key={area.id} type="button" className={`${styles.drawerArea}${on ? ` ${styles.drawerAreaOn}` : ''}`} aria-pressed={on} onClick={() => setDrawerAreaId(area.id)}><Icon size={16} aria-hidden="true" /><span>{area.label}</span></button>
+                })}
+              </div>
+              {drawerArea && <AreaNav area={drawerArea} pathname={pathname} current={here.item} onNavigate={() => setMobileOpen(false)} badges={badges} pinnedItems={pinnedItems} pinned={pinned} onTogglePin={togglePin} />}
             </nav>
             <div className={styles.mobileFoot}>
               {role && <span className={styles.rolePill}>{role}</span>}

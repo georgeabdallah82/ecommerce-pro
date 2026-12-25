@@ -2,9 +2,10 @@ import './admin-overhaul.css'
 import './admin-glass.css'
 import { unreadTotal } from '@/lib/team-chat/server'
 import { getCurrentUser } from '@/lib/auth'
-import { hasPermission, type Permission } from '@/lib/permissions'
+import { hasPermission } from '@/lib/permissions'
 import { redirect } from 'next/navigation'
-import AdminNav, { type AdminSidebarGroup } from '@/components/admin-nav'
+import AdminNav from '@/components/admin-nav'
+import { visibleAreas } from '@/lib/admin-areas'
 import { ToastProvider } from '@/components/admin-toast'
 import { AdminAppearanceProvider } from '@/components/admin-appearance'
 import { appearanceSettingKey, parseAppearance } from '@/lib/admin-appearance'
@@ -20,103 +21,7 @@ import TeamNotices from '@/components/team-notices'
 import { getNotices } from '@/lib/team-notices-server'
 import { activeNotices, noticeAge } from '@/lib/team-notices'
 
-const groups: AdminSidebarGroup[] = [
-  { id: 'home', label: 'Home', items: [
-    { href: '/admin', label: 'Dashboard', permission: 'dashboard.view', icon: 'dashboard' },
-    { href: '/admin/notices', label: 'Team notices', permission: 'notices.manage', icon: 'notices' },
-    // Every staff member (no permission needed): app/admin/team-chat.
-    { href: '/admin/team-chat', label: 'Team chat', permission: 'staff', icon: 'teamChat' },
-    { href: '/admin/staff-time', label: 'Staff time', permission: 'staff', icon: 'staffTime' },
-  ]},
-  { id: 'orders', label: 'Orders', moreLabel: 'Advanced', items: [
-    { href: '/admin/orders', label: 'Orders', permission: 'orders.view', icon: 'orders' },
-    { href: '/admin/orders/drivers', label: 'Drivers', permission: 'orders.view', icon: 'drivers' },
-    { href: '/admin/returns', label: 'Returns', permission: 'returns.view', icon: 'returns' },
-    { href: '/admin/draft-orders', label: 'Draft orders', permission: 'draftOrders.view', icon: 'draftOrders', more: true },
-    { href: '/admin/pos', label: 'POS', permission: 'settings.view', icon: 'draftOrders', more: true },
-    { href: '/admin/order-edits', label: 'Order edits', permission: 'orderEdits.view', icon: 'orderEdits', more: true },
-  ]},
-  { id: 'products', label: 'Products', moreLabel: 'Stock tools', items: [
-    { href: '/admin/products', label: 'Products', permission: 'products.view', icon: 'products' },
-    { href: '/admin/collections', label: 'Collections', permission: 'collections.view', icon: 'collections' },
-    { href: '/admin/inventory', label: 'Inventory', permission: 'inventory.view', icon: 'inventory' },
-    { href: '/admin/inventory/reorder', label: 'What to reorder', permission: 'inventory.view', icon: 'reorder' },
-    { href: '/admin/products/prices', label: 'Change prices', permission: 'products.manage', icon: 'prices' },
-    { href: '/admin/inventory/count', label: 'Stock count', permission: 'inventory.view', icon: 'stockCount', more: true },
-    { href: '/admin/inventory/stock-takes', label: 'Stock takes', permission: 'inventory.view', icon: 'stockTakes', more: true },
-    { href: '/admin/inventory/expiry', label: 'Batches & expiry', permission: 'inventory.view', icon: 'expiry', more: true },
-    { href: '/admin/inventory/labels', label: 'Barcode stickers', permission: 'inventory.view', icon: 'labels', more: true },
-    { href: '/admin/inventory/suppliers', label: 'Suppliers', permission: 'inventory.view', icon: 'suppliers', more: true },
-    { href: '/admin/purchase-orders', label: 'Purchase orders', permission: 'purchaseOrders.view', icon: 'purchaseOrders', more: true },
-    { href: '/admin/inventory/transfers', label: 'Transfers', permission: 'transfers.view', icon: 'transfers', more: true },
-    { href: '/admin/operations', label: 'Operations', permission: 'inventory.view', icon: 'operations', more: true },
-  ]},
-  // Money customers owe, money the shop owes, and its books (docs/erp-receivables-2026-12.md, erp-payables-2026-12.md).
-  { id: 'finance', label: 'Finance', items: [
-    { href: '/admin/receivables', label: 'Customer accounts', permission: 'receivables.view', icon: 'receivables', alsoActive: ['/admin/receivables/invoice'] },
-    { href: '/admin/payables', label: 'Supplier bills', permission: 'payables.view', icon: 'payables', alsoActive: ['/admin/payables/statement'] },
-    { href: '/admin/payroll', label: 'Payroll', permission: 'payroll.view', icon: 'staffTime' },
-    { href: '/admin/books', label: 'Books', permission: 'accounting.view', icon: 'books', alsoActive: ['/admin/books/setup'] },
-    { href: '/admin/bank', label: 'Bank reconciliation', permission: 'accounting.view', icon: 'bank' },
-    { href: '/admin/budgets', label: 'Budgets', permission: 'accounting.view', icon: 'budgets' },
-    { href: '/admin/fixed-assets', label: 'Fixed assets', permission: 'accounting.view', icon: 'fixedAssets' },
-    { href: '/admin/approvals', label: 'Approvals', permission: 'staff', icon: 'approvals' },
-    { href: '/admin/stock-value', label: 'Stock value', permission: 'reports.view', icon: 'stockValue' },
-  ]},
-  { id: 'customers', label: 'Customers', items: [
-    { href: '/admin/customers', label: 'Customers', permission: 'customers.view', icon: 'customers' },
-    { href: '/admin/price-lists', label: 'Price lists', permission: 'priceLists.view', icon: 'prices' },
-    { href: '/admin/wholesale', label: 'Wholesale inquiries', permission: 'customers.view', icon: 'customers' },
-    { href: '/admin/customer-segments', label: 'Segments', permission: 'customerSegments.view', icon: 'segments' },
-    { href: '/admin/gift-cards', label: 'Gift cards', permission: 'giftCards.view', icon: 'giftCards' },
-  ]},
-  { id: 'content', label: 'Content', items: [
-    { href: '/admin/media', label: 'Files', permission: 'media.view', icon: 'files' },
-    { href: '/admin/reviews', label: 'Reviews', permission: 'reviews.view', icon: 'reviews' },
-    { href: '/admin/questions', label: 'Questions', permission: 'reviews.view', icon: 'questions' },
-  ]},
-  // Pages, Blog and URL redirects are listed too (behind "More"): without them those pages took the browser tab title
-  // of the Overview, lit up Overview here, and the admin search could not find them.
-  { id: 'online-store', label: 'Online Store', moreLabel: 'More', items: [
-    { href: '/admin/online-store', label: 'Overview', permission: 'content.view', icon: 'store' },
-    { href: '/admin/online-store/theme-editor', label: 'Theme editor', permission: 'content.view', icon: 'theme' },
-    { href: '/admin/online-store/navigation', label: 'Navigation', permission: 'content.view', icon: 'navigation' },
-    { href: '/admin/online-store/policies', label: 'Policies', permission: 'content.view', icon: 'content' },
-    { href: '/admin/online-store/assistant', label: 'AI assistant', permission: 'assistant.view', icon: 'assistant' },
-    { href: '/admin/online-store/assistant/live', label: 'Live chat', permission: 'assistant.view', icon: 'liveChat' },
-    { href: '/admin/online-store/pages', label: 'Pages', permission: 'content.view', icon: 'pages', more: true },
-    { href: '/admin/online-store/blog', label: 'Blog', permission: 'content.view', icon: 'blog', more: true },
-    { href: '/admin/online-store/redirects', label: 'URL redirects', permission: 'content.view', icon: 'redirects', more: true },
-  ]},
-  { id: 'marketing', label: 'Marketing', moreLabel: 'More marketing', items: [
-    { href: '/admin/coupons', label: 'Discounts', permission: 'coupons.view', icon: 'discounts' },
-    { href: '/admin/bundles', label: 'Bundles', permission: 'products.view', icon: 'bundles' },
-    { href: '/admin/marketing/quantity-deals', label: 'Quantity deals', permission: 'coupons.view', icon: 'quantityDeals' },
-    { href: '/admin/newsletter', label: 'Email subscribers', permission: 'customers.view', icon: 'newsletter' },
-    { href: '/admin/push-campaigns', label: 'Push campaigns', permission: 'customers.manage', icon: 'pushCampaigns' },
-    { href: '/admin/marketing/win-back', label: 'Win back', permission: 'customers.view', icon: 'winback' },
-    { href: '/admin/marketing/influencers', label: 'Influencers', permission: 'coupons.view', icon: 'influencers' },
-    { href: '/admin/marketing/rewards', label: 'Rewards', permission: 'customers.view', icon: 'rewards', more: true },
-    { href: '/admin/marketing/invites', label: 'Invite a friend', permission: 'customers.view', icon: 'invites', more: true },
-    { href: '/admin/marketing/occasions', label: 'Occasions', permission: 'coupons.view', icon: 'occasions', more: true },
-  ]},
-  { id: 'analytics', label: 'Analytics', items: [
-    { href: '/admin/reports', label: 'Analytics & reports', permission: 'reports.view', icon: 'analytics' },
-    { href: '/admin/live-visitors', label: 'Live visitors', permission: 'reports.view', icon: 'liveVisitors' },
-    { href: '/admin/searches', label: 'Searches', permission: 'reports.view', icon: 'analytics' },
-  ]},
-  { id: 'settings', label: 'Settings', items: [
-    { href: '/admin/shipping', label: 'Shipping', permission: 'shipping.view', icon: 'shipping' },
-    { href: '/admin/tax', label: 'Tax', permission: 'tax.view', icon: 'tax' },
-    // One "Health" entry; its tabs (components/health-tabs.tsx) switch between the three pages.
-    { href: '/admin/system', label: 'Health', permission: 'settings.view', icon: 'system', alsoActive: ['/admin/launch', '/admin/website-status'] },
-    { href: '/admin/users', label: 'Users & roles', permission: 'users.view', icon: 'users' },
-    { href: '/admin/activity', label: 'Activity log', permission: 'activity.view', icon: 'activity' },
-    { href: '/admin/settings', label: 'Settings', permission: 'settings.view', icon: 'settings' },
-    // Personal (theme and Liquid Glass level, saved per staff member): every staff member.
-    { href: '/admin/appearance', label: 'Appearance', permission: 'staff', icon: 'theme' },
-  ]},
-]
+// The areas, sections and pages of the admin live in lib/admin-areas.ts (docs/admin-redesign-2026-12.md).
 
 /*
  * Design tokens and shared page-content rules (cards, buttons, tables, the shell's
@@ -165,7 +70,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const user = await getCurrentUser()
   // Customer accounts sign in on the storefront; the admin is for staff only.
   if (!user || user.role === 'CUSTOMER') redirect('/admin/login')
-  const visibleGroups = groups.map(group => ({ ...group, items: group.items.filter(item => item.permission === 'staff' || hasPermission(user, item.permission as Permission)) })).filter(group => group.items.length)
+  // The areas this person may open, in the order that suits their job (lib/admin-areas.ts).
+  const areas = visibleAreas(p => hasPermission(user, p), user.role, !!user.staffRoleId)
   // The admin's accent follows the store's published Primary colour (see lib/admin-accent.ts).
   // If the theme can't be read, the admin keeps its default accent.
   const theme = await getThemeState().then(state => state.theme).catch(() => null)
@@ -191,7 +97,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <AdminAppearanceProvider initial={appearance}>
       <ToastProvider>
         <ConfirmProvider>
-          <AdminNav groups={visibleGroups} brand={brand} ordersToFulfill={ordersToFulfill} teamChatUnread={teamChatUnread} banner={<TeamNotices notices={notices} />} name={user.name} email={user.email} role={roleLabel} avatarUrl={user.avatarUrl ?? null} vapidPublicKey={process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY}>
+          <AdminNav areas={areas} brand={brand} ordersToFulfill={ordersToFulfill} teamChatUnread={teamChatUnread} banner={<TeamNotices notices={notices} />} name={user.name} email={user.email} role={roleLabel} avatarUrl={user.avatarUrl ?? null} vapidPublicKey={process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY}>
             <ReauthProvider>{children}</ReauthProvider>
           </AdminNav>
         </ConfirmProvider>

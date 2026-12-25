@@ -161,7 +161,7 @@ describe('quantity deals: how it is wired', () => {
     assert.match(route, /await audit\(actor\.id, 'quantity_deals\.updated'/)
     assert.match(route, /dealsProblem\(config\)/)
     assert.match(read('app/admin/marketing/quantity-deals/page.tsx'), /requirePermission\('coupons\.view'\)/)
-    assert.match(read('app/admin/layout.tsx'), /href: '\/admin\/marketing\/quantity-deals', label: 'Quantity deals', permission: 'coupons\.view'/)
+    assert.match(read('lib/admin-areas.ts'), /href: '\/admin\/marketing\/quantity-deals', label: 'Quantity deals', permission: 'coupons\.view'/)
   })
 
   it('needs no database change: it lives in one setting row', () => {

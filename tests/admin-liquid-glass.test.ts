@@ -48,7 +48,7 @@ describe('applied to the admin only', () => {
     const layout = read('app/admin/layout.tsx')
     assert.ok(layout.includes("import './admin-glass.css'"))
     assert.ok(layout.includes('<AdminAppearanceProvider initial={appearance}>'))
-    assert.ok(layout.includes("{ href: '/admin/appearance', label: 'Appearance', permission: 'staff', icon: 'theme' }"))
+    assert.ok(read('lib/admin-areas.ts').includes("{ href: '/admin/appearance', label: 'Appearance', permission: 'staff', icon: 'theme'"))
   })
   it('the pre-paint script only runs on admin pages and sets the level and effects', () => {
     const root = read('app/layout.tsx')

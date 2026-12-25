@@ -1,0 +1,46 @@
+# Admin redesign (December 2026)
+
+The admin had grown to 69 pages in one long sidebar. It is being reorganised and restyled in phases; each phase is
+released on its own.
+
+## Phase 1: areas across the top, one area in the sidebar
+
+The top bar holds the store's logo, the **areas**, search and the account menu. Click an area and the sidebar shows
+only that area's pages, grouped under small headings. The page you are on is lit in the sidebar and its area in the
+top bar.
+
+| Area | Sections and pages |
+|---|---|
+| **Home** | Dashboard · Team: Team notices, Team chat, Staff time, Approvals · You: My profile, My payslips, Appearance |
+| **Sell** | Orders: Orders, Drivers, Returns, Draft orders, Order edits · In the shop: POS |
+| **Stock** | Catalog: Products, Collections, Change prices, Custom fields · Inventory: Inventory, What to reorder, Stock count, Stock takes, Batches & expiry, Transfers, Barcode stickers · Buying: Suppliers, Purchase orders, Operations |
+| **Money** | Money in: Customer accounts · Money out: Supplier bills, Payroll · Books: Books, Bank reconciliation, Budgets, Fixed assets, Stock value |
+| **Customers** | People: Customers, Segments, Price lists, Wholesale inquiries, Gift cards · Conversations: Live chat, Reviews, Questions |
+| **Marketing** | Offers: Discounts, Quantity deals, Bundles, Occasions · Reach: Email subscribers, Push campaigns, Win back · Loyalty: Influencers, Rewards, Invite a friend |
+| **Website** | Online store: Overview, Theme editor, Navigation · Content: Pages, Blog, Policies, Files, URL redirects · Help: AI assistant |
+| **Insights** | Analytics & reports, Live visitors, Searches |
+| **Settings** | Store: Settings, Shipping, Tax · Team & safety: Users & roles, Activity log, Health |
+
+Nothing was hidden behind "More" any more: every page is one click from its area.
+
+- **Only what you may open.** Each page keeps its permission; an area with nothing you may open isn't shown.
+- **In the order of your job.** Owner and admins: Home, Sell, Stock, Money, Customers, Marketing, Website, Insights,
+  Settings. A manager has Money after Insights; support starts with Sell and Customers; an editor with Website. A
+  custom role uses the owner's order.
+- **Badges** travel with the area: the orders waiting to ship show on Sell as well as on Orders.
+- **Every width.** On narrower screens the area icons go first, then the order alerts text (the bell stays) and the
+  search box shrinks to its icon (Ctrl K still opens it), so all nine areas always fit without scrolling.
+- **Phones:** the bottom bar is unchanged; **More** opens a drawer with the nine areas as buttons and the chosen
+  area's pages below them.
+- The sidebar still folds to an icon rail (the corner then shows the store's square icon), and pinned pages stay at
+  the top of every area's sidebar.
+
+How it's built: `lib/admin-areas.ts` is the one map of areas, sections and pages (with search keywords), used by
+`app/admin/layout.tsx` and `components/admin-nav.tsx` for the top bar, the sidebar, the browser tab title, search and
+"Recent". `tests/admin-areas.test.ts` checks that every admin page has exactly one place and every link is a real page.
+
+## Next phases
+
+2. The bold & premium look: dark sidebar, larger headings and numbers, stronger brand red, page transitions.
+3. A home page for each area with its key numbers and what needs doing.
+4. Pinned and recent pages everywhere, and search that also runs actions ("New invoice", "Record payment").

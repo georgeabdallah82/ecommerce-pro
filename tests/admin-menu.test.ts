@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 
-// The admin menu keeps rarely used pages behind a "More" toggle (components/admin-nav.tsx) and shows
-// the three health pages as one "Health" entry. Nothing may become unreachable by that.
-const layout = readFileSync('app/admin/layout.tsx', 'utf8')
+// The admin's map (lib/admin-areas.ts): areas across the top bar, each with its own sidebar; the three health pages
+// are one "Health" entry. Nothing may become unreachable (tests/admin-areas.test.ts checks every page has a place).
+const layout = readFileSync('lib/admin-areas.ts', 'utf8')
 const hrefs = [...layout.matchAll(/href: '(\/admin[^']*)'/g)].map(m => m[1])
 const pageFor = (href: string) => `app${href}/page.tsx`
 
@@ -13,12 +13,11 @@ describe('admin menu', () => {
     assert.equal(new Set(hrefs).size, hrefs.length)
     for (const href of hrefs) assert.ok(existsSync(pageFor(href)) || href === '/admin' && existsSync('app/admin/page.tsx'), `${href} has no page`)
   })
-  it('tucks only rarely used pages behind More, never the everyday ones', () => {
-    const tucked = [...layout.matchAll(/href: '(\/admin[^']*)', label: '([^']*)'[^\n]*more: true/g)].map(m => m[2])
-    // Pages, Blog and URL redirects were in no menu at all (docs/admin-online-store-pages-2026-11.md); they are
-    // listed behind Online Store's More.
-    assert.deepEqual(tucked.sort(), ['Barcode stickers', 'Blog', 'Draft orders', 'Occasions', 'Invite a friend', 'Operations', 'Order edits', 'Pages', 'Purchase orders', 'Rewards', 'Stock count', 'Stock takes', 'Batches & expiry', 'Suppliers', 'POS', 'Transfers', 'URL redirects'].sort())
-    for (const everyday of ['Orders', 'Products', 'Collections', 'Inventory', 'Customers', 'Discounts', 'Health']) assert.ok(!tucked.includes(everyday))
+  it('keeps the everyday pages in their areas', () => {
+    for (const [area, label] of [['sell', 'Orders'], ['stock', 'Products'], ['stock', 'Inventory'], ['customers', 'Customers'], ['marketing', 'Discounts'], ['money', 'Books'], ['settings', 'Health']]) {
+      const start = layout.indexOf(`{ id: '${area}'`), end = layout.indexOf("{ id: '", start + 5)
+      assert.ok(layout.slice(start, end === -1 ? undefined : end).includes(`label: '${label}'`), `${label} in ${area}`)
+    }
   })
   it('keeps the launch checklist and website status inside the Health entry', () => {
     assert.match(layout, /label: 'Health'.*alsoActive: \['\/admin\/launch', '\/admin\/website-status'\]/)

@@ -105,7 +105,7 @@ describe('launch checklist: ticking itself', () => {
 describe('launch checklist: wired in', () => {
   const read = (path: string) => readFileSync(path, 'utf8')
   it('is reachable from the Health menu entry, owner only, and its save route checks the permission', () => {
-    assert.match(read('app/admin/layout.tsx'), /label: 'Health'.*alsoActive: \['\/admin\/launch'/)
+    assert.match(read('lib/admin-areas.ts'), /label: 'Health'.*alsoActive: \['\/admin\/launch'/)
     assert.match(read('components/health-tabs.tsx'), /href: '\/admin\/launch', label: 'Launch checklist'/)
     assert.match(read('app/admin/launch/page.tsx'), /<HealthTabs current="launch"/)
     assert.match(read('app/admin/launch/page.tsx'), /requirePermission\('settings\.manage'\)/)

@@ -116,10 +116,11 @@ test('pages and posts are written in the text editor, show their address and can
 })
 
 test('Pages, Blog and URL redirects are in the sidebar, so their tab titles and the admin search are right', () => {
-  const layout = read('app/admin/layout.tsx')
-  assert.match(layout, /\{ href: '\/admin\/online-store\/pages', label: 'Pages', permission: 'content\.view', icon: 'pages', more: true \}/)
-  assert.match(layout, /\{ href: '\/admin\/online-store\/blog', label: 'Blog', permission: 'content\.view', icon: 'blog', more: true \}/)
-  assert.match(layout, /\{ href: '\/admin\/online-store\/redirects', label: 'URL redirects', permission: 'content\.view', icon: 'redirects', more: true \}/)
+  // The admin's map (lib/admin-areas.ts): Website > Content.
+  const layout = read('lib/admin-areas.ts')
+  assert.match(layout, /\{ href: '\/admin\/online-store\/pages', label: 'Pages', permission: 'content\.view', icon: 'pages' \}/)
+  assert.match(layout, /\{ href: '\/admin\/online-store\/blog', label: 'Blog', permission: 'content\.view', icon: 'blog' \}/)
+  assert.match(layout, /\{ href: '\/admin\/online-store\/redirects', label: 'URL redirects', permission: 'content\.view', icon: 'redirects' \}/)
   assert.match(read('components/admin-nav.tsx'), /pages: FileStack, blog: Newspaper, redirects: Route,/)
 })
 

@@ -117,7 +117,7 @@ describe('influencer codes: how it is wired', () => {
   })
 
   it('is in the Marketing menu', () => {
-    assert.match(read('app/admin/layout.tsx'), /href: '\/admin\/marketing\/influencers', label: 'Influencers', permission: 'coupons\.view', icon: 'influencers'/)
+    assert.match(read('lib/admin-areas.ts'), /href: '\/admin\/marketing\/influencers', label: 'Influencers', permission: 'coupons\.view', icon: 'influencers'/)
     assert.match(read('components/admin-nav.tsx'), /influencers: Star/)
   })
 
