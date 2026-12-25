@@ -52,7 +52,7 @@ export async function nextNumber(tx: Tx, counter: string, prefix: string) {
 }
 
 // Held until the transaction ends: every write for this supplier waits for the one before.
-async function lockSupplier(tx: Tx, key: string) {
+export async function lockSupplier(tx: Tx, key: string) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`payables:${key}`}))`
 }
 
@@ -201,6 +201,8 @@ export async function voidBill(actor: Actor, id: string, rawReason: unknown) {
     const found = await tx.supplierBill.findUnique({ where: { id }, select: { supplierKey: true } })
     if (!found) throw userError('Bill not found.', 404)
     await lockSupplier(tx, found.supplierKey)
+    // The database refuses this too (SupplierBill_returns_block_void): this says it in plain words first.
+    if (await tx.supplierReturn.count({ where: { billId: id } })) throw userError('Goods were returned from this bill, so it cannot be voided. Record a new bill for any difference instead.', 409)
     const done = await tx.supplierBill.updateMany({ where: { id, voidedAt: null }, data: { voidedAt: new Date(), voidedById: actor.id, voidReason: reason } })
     if (done.count !== 1) throw userError('This bill was already voided.', 409)
     const bill = await tx.supplierBill.findUniqueOrThrow({ where: { id } })
@@ -212,8 +214,9 @@ export async function voidBill(actor: Actor, id: string, rawReason: unknown) {
 export async function voidPayment(actor: Actor, id: string, rawReason: unknown) {
   const reason = reasonOf(rawReason)
   return db.$transaction(async tx => {
-    const found = await tx.supplierPayment.findUnique({ where: { id }, select: { supplierKey: true } })
+    const found = await tx.supplierPayment.findUnique({ where: { id }, select: { supplierKey: true, method: true } })
     if (!found) throw userError('Payment not found.', 404)
+    if (found.method === 'RETURN') throw userError('This is the credit from a return of goods, and it stays with the return. Record a new bill for any difference instead.', 409)
     await lockSupplier(tx, found.supplierKey)
     const done = await tx.supplierPayment.updateMany({ where: { id, voidedAt: null }, data: { voidedAt: new Date(), voidedById: actor.id, voidReason: reason } })
     if (done.count !== 1) throw userError('This payment was already voided.', 409)

@@ -9,7 +9,8 @@
 
 export const PAYMENT_METHODS = ['CASH', 'BANK_TRANSFER', 'CARD', 'CHEQUE', 'OTHER'] as const
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
-export const METHOD_LABELS: Record<PaymentMethod, string> = { CASH: 'Cash', BANK_TRANSFER: 'Bank transfer', CARD: 'Card', CHEQUE: 'Cheque', OTHER: 'Other' }
+// RETURN is not a way to pay: it is the credit a return of goods leaves (lib/supplier-returns.ts), shown with the payments.
+export const METHOD_LABELS: Record<PaymentMethod | 'RETURN', string> = { CASH: 'Cash', BANK_TRANSFER: 'Bank transfer', CARD: 'Card', CHEQUE: 'Cheque', OTHER: 'Other', RETURN: 'Returned goods' }
 
 export const DEFAULT_TERMS_DAYS = 30
 export const MAX_TERMS_DAYS = 365

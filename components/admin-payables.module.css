@@ -161,3 +161,8 @@ table th.groupHead { text-transform: none; letter-spacing: normal; font-size: 13
 .invoiceFrame { width: 100%; min-height: 1100px; border: 1px solid var(--admin-border, #e5e7eb); border-radius: 12px; background: #fff; }
 @media (max-width: 640px) { .invoiceFrame { min-height: 900px; } }
 .linkRow { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+
+/* Return goods to a supplier (docs/supplier-returns-2026-12.md): one row per bill line. */
+.returnLines { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.returnLine { display: grid; grid-template-columns: minmax(0, 1fr) 84px auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--admin-border-soft); font-size: 13.5px; }
+.returnLine input { text-align: center; }

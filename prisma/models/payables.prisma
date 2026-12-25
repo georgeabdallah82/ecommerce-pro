@@ -35,6 +35,7 @@ model SupplierBill {
   createdAt       DateTime           @default(now())
   lines           SupplierBillLine[]
   payments        SupplierPayment[]
+  returns         SupplierReturn[]
   @@index([supplierKey, issuedOn])
   @@index([purchaseOrderId])
   @@index([dueOn])
@@ -73,6 +74,53 @@ model SupplierPayment {
   clientRef    String?       @unique
   createdAt    DateTime      @default(now())
   bill         SupplierBill? @relation(fields: [billId], references: [id], onDelete: Restrict)
+  supplierReturn SupplierReturn?
   @@index([supplierKey, paidOn])
   @@index([billId])
+}
+
+// Goods sent back to a supplier from one of their bills (docs/supplier-returns-2026-12.md). Never changed or deleted.
+// Stock leaves the location it went into; what the shop owes them goes down by the return's total less any money they
+// paid back, through a SupplierPayment with method RETURN (so bills, statements and credit work as for any payment);
+// the books take the stock and the VAT back.
+model SupplierReturn {
+  id           String               @id @default(cuid())
+  number       String               @unique
+  billId       String
+  supplierName String
+  supplierKey  String
+  currency     String
+  // The goods' value at the bill's unit costs, plus their share of the bill's VAT.
+  total        Int
+  vatAmount    Int                  @default(0)
+  reason       String
+  issuedOn     DateTime
+  locationId   String?
+  // Money the supplier paid back now (CASH, BANK_TRANSFER, CARD); the rest is taken off what the shop owes them.
+  refundMethod String?
+  refundAmount Int                  @default(0)
+  paymentId    String?              @unique
+  createdById  String?
+  clientRef    String?              @unique
+  createdAt    DateTime             @default(now())
+  bill         SupplierBill         @relation(fields: [billId], references: [id], onDelete: Restrict)
+  payment      SupplierPayment?     @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  lines        SupplierReturnLine[]
+  @@index([billId])
+  @@index([supplierKey, issuedOn])
+}
+
+model SupplierReturnLine {
+  id          String         @id @default(cuid())
+  returnId    String
+  billLineId  String
+  description String
+  productId   String?
+  variantId   String?
+  quantity    Int
+  unitCost    Int
+  total       Int
+  supplierReturn SupplierReturn @relation(fields: [returnId], references: [id], onDelete: Restrict)
+  @@index([returnId])
+  @@index([billLineId])
 }

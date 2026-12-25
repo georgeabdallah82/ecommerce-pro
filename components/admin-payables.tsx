@@ -6,6 +6,7 @@ import { Ban, FileText, Plus, Settings2, Trash2, Wallet } from 'lucide-react'
 import { money } from '@/lib/config'
 import { fetchRead } from '@/lib/retry-fetch'
 import { METHOD_LABELS, PAYMENT_METHODS, type Aging, type SupplierTotals } from '@/lib/payables'
+import { REFUND_LABELS, REFUND_METHODS, returnVat } from '@/lib/supplier-returns-shared'
 import AdminFormDialog, { DialogError } from './admin-form-dialog'
 import { runReauthed, useReauth } from './admin-reauth'
 import ui from './admin-ui.module.css'
@@ -45,7 +46,7 @@ export default function AdminPayables({ suppliersKnown }: { suppliersKnown: stri
   const [tab, setTab] = useState<'suppliers' | 'bills' | 'payments'>('suppliers')
   const [billFilter, setBillFilter] = useState<'open' | 'overdue' | 'all'>('open')
   const [notice, setNotice] = useState('')
-  const [dialog, setDialog] = useState<null | { kind: 'bill' } | { kind: 'payment'; supplier?: string; billId?: string; currency?: string } | { kind: 'void'; what: 'bill' | 'payment'; id: string; label: string } | { kind: 'settings' }>(null)
+  const [dialog, setDialog] = useState<null | { kind: 'bill' } | { kind: 'payment'; supplier?: string; billId?: string; currency?: string } | { kind: 'void'; what: 'bill' | 'payment'; id: string; label: string } | { kind: 'settings' } | { kind: 'return'; billId: string }>(null)
 
   const load = useCallback(async () => {
     try { setData(await api('/api/admin/payables')); setLoadError('') } catch (e) { setLoadError(e instanceof Error ? e.message : 'Could not load.') }
@@ -166,6 +167,7 @@ export default function AdminPayables({ suppliersKnown }: { suppliersKnown: stri
                     <td><span className={`${ui.statusPill} ${STATUS[b.status].cls}`}>{STATUS[b.status].label}</span>{b.voidReason && <div className={`${ui.muted} ${s.note}`}>{b.voidReason}</div>}</td>
                     <td className={s.rowActions}>
                       {data.canManage && b.open > 0 && <button className={ui.textLink} onClick={() => setDialog({ kind: 'payment', supplier: b.supplierName, billId: b.id, currency: b.currency })}>Pay</button>}
+                      {data.canManage && b.status !== 'VOID' && <button className={ui.textLink} onClick={() => setDialog({ kind: 'return', billId: b.id })}>Return goods</button>}
                       {data.canManage && b.status !== 'VOID' && <button className={ui.textButtonDanger} onClick={() => setDialog({ kind: 'void', what: 'bill', id: b.id, label: `${b.number} from ${b.supplierName} (${money(b.total, b.currency)})` })}>Void</button>}
                     </td>
                   </tr>
@@ -191,7 +193,7 @@ export default function AdminPayables({ suppliersKnown }: { suppliersKnown: stri
                     <td>{METHOD_LABELS[p.method as keyof typeof METHOD_LABELS] || p.method}</td>
                     <td>{p.billId ? data.bills.find(b => b.id === p.billId)?.number || '-' : 'Oldest bills'}</td>
                     <td className={s.num}>{money(p.amount, p.currency)}{p.voidedAt && <div className={`${s.note} ${s.late}`}>Voided: {p.voidReason}</div>}</td>
-                    <td className={s.rowActions}>{data.canManage && !p.voidedAt && <button className={ui.textButtonDanger} onClick={() => setDialog({ kind: 'void', what: 'payment', id: p.id, label: `${p.number} to ${p.supplierName} (${money(p.amount, p.currency)})` })}>Void</button>}</td>
+                    <td className={s.rowActions}>{data.canManage && !p.voidedAt && p.method !== 'RETURN' && <button className={ui.textButtonDanger} onClick={() => setDialog({ kind: 'void', what: 'payment', id: p.id, label: `${p.number} to ${p.supplierName} (${money(p.amount, p.currency)})` })}>Void</button>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -203,6 +205,7 @@ export default function AdminPayables({ suppliersKnown }: { suppliersKnown: stri
       {dialog?.kind === 'bill' && <BillDialog names={names} currency={data.currency} onClose={() => setDialog(null)} onDone={b => done(`Bill ${b.number} saved.`)} />}
       {dialog?.kind === 'payment' && <PaymentDialog names={names} data={data} preset={dialog} onClose={() => setDialog(null)} onDone={p => done(`Payment ${p.number} recorded.`)} />}
       {dialog?.kind === 'void' && <VoidDialog what={dialog.what} id={dialog.id} label={dialog.label} askForConfirmation={askForConfirmation} onClose={() => setDialog(null)} onDone={() => done(`${dialog.what === 'bill' ? 'Bill' : 'Payment'} voided.`)} />}
+      {dialog?.kind === 'return' && <ReturnDialog billId={dialog.billId} askForConfirmation={askForConfirmation} onClose={() => setDialog(null)} onDone={r => done(`Return ${r.number} saved: ${money(r.total, r.currency)}${r.refundAmount ? `, ${money(r.refundAmount, r.currency)} paid back` : ''}.`)} />}
       {dialog?.kind === 'settings' && <TermsDialog data={data} names={names} onClose={() => setDialog(null)} onDone={() => done('Terms saved.')} />}
     </div>
   )
@@ -326,6 +329,80 @@ function VoidDialog({ what, id, label, askForConfirmation, onClose, onDone }: { 
         <DialogError error={error} />
         <div className={s.dialogActions}><button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={onClose} disabled={busy}>Keep it</button><button className={`${ui.btn} ${ui.btnDangerSolid}`} disabled={busy}><Ban size={15} aria-hidden="true" /> {busy ? 'Voiding…' : `Void ${what}`}</button></div>
       </form>
+    </AdminFormDialog>
+  )
+}
+
+type Returnable = {
+  bill: { id: string; number: string; supplierName: string; currency: string; total: number; vatAmount: number; source: string; voided: boolean }
+  stock: { locationName: string; purchaseOrder: string } | null
+  lines: { id: string; description: string; unitCost: number; billed: number; returned: number; left: number }[]
+  vatReturned: number
+  returns: { id: string; number: string; total: number; refundAmount: number; reason: string; issuedOn: string }[]
+}
+
+// Goods going back to the supplier from one bill (docs/supplier-returns-2026-12.md).
+function ReturnDialog({ billId, askForConfirmation, onClose, onDone }: { billId: string; askForConfirmation: ReturnType<typeof useReauth>; onClose: () => void; onDone: (r: { number: string; total: number; refundAmount: number; currency: string }) => void }) {
+  const [info, setInfo] = useState<Returnable | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [qty, setQty] = useState<Record<string, string>>({})
+  const [reason, setReason] = useState('')
+  const [refund, setRefund] = useState('')
+  const [method, setMethod] = useState<string>('CASH')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [clientRef] = useState(ref)
+  useEffect(() => {
+    let live = true
+    api(`/api/admin/payables?returnable=${encodeURIComponent(billId)}`).then(d => { if (live) setInfo(d) }, e => { if (live) setLoadError(e instanceof Error ? e.message : 'Could not load the bill.') })
+    return () => { live = false }
+  }, [billId])
+  const cur = info?.bill.currency || 'USD'
+  const goods = info ? info.lines.reduce((n, l) => n + Math.min(l.left, Number(qty[l.id]) || 0) * l.unitCost, 0) : 0
+  const vat = info ? returnVat({ billTotal: info.bill.total, billVat: info.bill.vatAmount, vatReturned: info.vatReturned, goods }) : 0
+  const total = goods + vat
+  const refundCents = refund.trim() ? toCents(refund) : 0
+  const anyLeft = !!info && info.lines.some(l => l.left > 0)
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true); setError('')
+    try {
+      if (!Number.isFinite(refundCents) || refundCents < 0) throw new Error('Enter the money paid back as an amount, or leave it empty.')
+      const lines = Object.entries(qty).map(([billLineId, q]) => ({ billLineId, quantity: Number(q) || 0 })).filter(l => l.quantity > 0)
+      const d = await runReauthed(askForConfirmation, () => api('/api/admin/payables', { method: 'POST', body: JSON.stringify({ action: 'return', billId, reason, lines, refundAmount: refundCents, refundMethod: refundCents > 0 ? method : null, clientRef }) }))
+      onDone({ ...d.supplierReturn, currency: cur })
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not save.') } finally { setBusy(false) }
+  }
+  return (
+    <AdminFormDialog open eyebrow="RETURN TO SUPPLIER" title={info ? `Return goods from ${info.bill.number}` : 'Return goods'} description={info ? `${info.bill.supplierName}. ${info.stock ? `What goes back leaves stock at ${info.stock.locationName} (${info.stock.purchaseOrder}).` : 'A bill typed in by hand: nothing leaves stock; the books reduce supplier costs.'} The total comes off what you owe them, less any money they pay back now.` : undefined} busy={busy} onClose={onClose}>
+      {loadError ? <DialogError error={loadError} /> : !info ? <p className={ui.muted}>Loading the bill…</p> : (
+        <form onSubmit={save} className={s.form}>
+          {info.returns.length > 0 && <p className={ui.muted}>Already returned: {info.returns.map(r => `${r.number} (${money(r.total, cur)})`).join(', ')}.</p>}
+          {!anyLeft ? <p>Everything on this bill has already gone back.</p> : <>
+            <fieldset className={s.returnLines}>
+              <legend className={ui.fieldLabel}>How many go back</legend>
+              {info.lines.map((l, i) => (
+                <div key={l.id} className={s.returnLine}>
+                  <span><strong>{l.description}</strong><br /><span className={ui.muted}>{money(l.unitCost, cur)} each · billed {l.billed}{l.returned ? ` · ${l.returned} already back` : ''}</span></span>
+                  <input className={ui.input} aria-label={`How many of ${l.description} go back (up to ${l.left})`} inputMode="numeric" placeholder="0" disabled={l.left === 0} value={qty[l.id] ?? ''} data-autofocus={i === info.lines.findIndex(x => x.left > 0) || undefined}
+                    onChange={e => { const v = e.target.value.replace(/[^0-9]/g, '').slice(0, 7); setQty({ ...qty, [l.id]: v && Number(v) > l.left ? String(l.left) : v }) }} />
+                  <span className={ui.muted}>of {l.left}</span>
+                </div>
+              ))}
+            </fieldset>
+            <label className={ui.fieldLabel}>Why are they going back<input className={ui.input} value={reason} onChange={e => setReason(e.target.value)} minLength={3} maxLength={300} required placeholder="Broken, wrong item, expired…" /></label>
+            <div className={s.twoUp}>
+              <label className={ui.fieldLabel}>Money they pay back now <span className={ui.muted}>(optional)</span><input className={ui.input} inputMode="decimal" placeholder="0.00" value={refund} onChange={e => setRefund(e.target.value.replace(/[^0-9.,]/g, '').slice(0, 14))} /></label>
+              <label className={ui.fieldLabel}>Paid back by<select className={ui.input} value={method} disabled={!(refundCents > 0)} onChange={e => setMethod(e.target.value)}>{REFUND_METHODS.map(m => <option key={m} value={m}>{REFUND_LABELS[m]}</option>)}</select></label>
+            </div>
+            <div className={ui.summaryLine}><span>Goods</span><strong>{money(goods, cur)}</strong></div>
+            {info.bill.vatAmount > 0 && <div className={ui.summaryLine}><span>Their VAT on them</span><strong>{money(vat, cur)}</strong></div>}
+            <div className={`${ui.summaryLine} ${ui.summaryLineTotal}`}><span>Return total</span><strong>{money(total, cur)}</strong></div>
+            {total > 0 && <div className={ui.summaryLine}><span>Off what you owe them</span><strong>{money(Math.max(0, total - (refundCents || 0)), cur)}</strong></div>}
+          </>}
+          <DialogError error={error} />
+          <div className={s.dialogActions}><button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={onClose} disabled={busy}>Cancel</button>{anyLeft && <button className={ui.btn} disabled={busy || goods <= 0}>{busy ? 'Saving…' : 'Save return'}</button>}</div>
+        </form>
+      )}
     </AdminFormDialog>
   )
 }

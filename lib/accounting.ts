@@ -161,7 +161,22 @@ export function billPosting(b: { id: string; number: string; supplierName: strin
 
 export function supplierPaymentPosting(p: { id: string; number: string; supplierName: string; amount: number; method: string; paidOn: Date | string; voidedAt: Date | string | null }): Posting {
   return { documentKey: `spay:${p.id}`, source: 'supplier_payment', date: day(p.voidedAt ?? p.paidOn), memo: `${p.voidedAt ? 'Voided payment' : 'Payment'} ${p.number} to ${p.supplierName}`,
-    lines: p.voidedAt ? [] : [{ account: 'payable', debit: p.amount }, { account: p.method === 'CASH' ? 'cash' : 'bank', credit: p.amount }] }
+    // A return's credit moves no money: the return's own posting (supplierReturnPosting) takes it off what is owed.
+    lines: p.voidedAt || p.method === 'RETURN' ? [] : [{ account: 'payable', debit: p.amount }, { account: p.method === 'CASH' ? 'cash' : 'bank', credit: p.amount }] }
+}
+
+// Goods sent back to a supplier (lib/supplier-returns.ts): what they still owe the shop comes off the payable, money they
+// paid back goes to the till or bank; the goods leave stock (a purchase order's bill) or reduce supplier costs (a bill
+// typed in by hand, as billPosting put them), and their VAT comes off VAT paid.
+export function supplierReturnPosting(r: { id: string; number: string; supplierName: string; total: number; vatAmount: number; refundAmount: number; refundMethod: string | null; issuedOn: Date | string; billSource: string }): Posting {
+  const goods = r.total - r.vatAmount
+  return { documentKey: `sret:${r.id}`, source: 'supplier_return', date: day(r.issuedOn), memo: `Returned to ${r.supplierName}, ${r.number}`,
+    lines: [
+      ...(r.total - r.refundAmount > 0 ? [{ account: 'payable' as const, debit: r.total - r.refundAmount }] : []),
+      ...(r.refundAmount > 0 ? [{ account: methodAccount(r.refundMethod || 'CASH'), debit: r.refundAmount }] : []),
+      ...(goods > 0 ? [{ account: (r.billSource === 'PURCHASE_ORDER' ? 'stock' : 'supplier_costs') as AccountKey, credit: goods }] : []),
+      ...(r.vatAmount > 0 ? [{ account: 'vat_input' as const, credit: r.vatAmount }] : []),
+    ] }
 }
 
 // ---------------------------------------------------------------- running costs (Reports > Profit > expenses)

@@ -34,14 +34,16 @@ before(async () => {
 
 describe('bills', () => {
   it('a bill gets the next number, the supplier\'s terms, and its log entry in the same transaction', async () => {
-    await pay.saveTerms(actor, { default: 30, suppliers: { [supplierName('terms').toLowerCase()]: 10 } })
+    // Adds this supplier's terms to the saved ones and keeps the usual terms as they are: other test files read them too.
+    const saved = calc.readTerms((await db.setting.findUnique({ where: { key: calc.TERMS_KEY } }))?.value)
+    await pay.saveTerms(actor, { default: saved.default, suppliers: { ...saved.suppliers, [supplierName('terms').toLowerCase()]: 10 } })
     const a = await pay.createBill(actor, { supplierName: supplierName('terms'), issuedOn: '2026-12-01', lines: [line(1500, 2)] })
     const b = await pay.createBill(actor, { supplierName: supplierName('other'), issuedOn: '2026-12-01', lines: [line(100)] })
     assert.match(a.number, /^BILL-\d{5}$/)
     assert.equal(Number(b.number.slice(5)), Number(a.number.slice(5)) + 1)
     assert.equal(a.total, 3000)
     assert.equal(a.dueOn.toISOString().slice(0, 10), '2026-12-11')
-    assert.equal(b.dueOn.toISOString().slice(0, 10), '2026-12-31')
+    assert.equal(b.dueOn.toISOString().slice(0, 10), new Date(Date.UTC(2026, 11, 1 + saved.default)).toISOString().slice(0, 10))
     assert.ok(await auditFor(a.id, 'payables.bill_created'))
   })
 
@@ -168,12 +170,16 @@ describe('bills from purchase order receipts', () => {
     assert.equal(first.reference, po.number)
     assert.equal(await db.supplierBillLine.count({ where: { billId: first.id } }), 1)
     assert.equal(await db.$transaction((tx: any) => pay.billForReceipt(tx, { actorId: actor.id, purchaseOrder: { ...po, supplierName: null }, lines })), null)
-    await pay.saveTerms(actor, { billOnReceipt: false })
-    try {
-      assert.equal(await db.$transaction((tx: any) => pay.billForReceipt(tx, { actorId: actor.id, purchaseOrder: po, lines })), null)
-    } finally {
-      await pay.saveTerms(actor, { billOnReceipt: true })
-    }
+    // Turned off inside a transaction that is then rolled back: no other connection (test file, or the owner's own
+    // setting) ever sees the switch change.
+    const ROLLBACK = new Error('roll back')
+    let offResult: unknown = 'not run'
+    await db.$transaction(async (tx: any) => {
+      await tx.setting.upsert({ where: { key: calc.AUTO_BILL_KEY }, create: { key: calc.AUTO_BILL_KEY, value: 'false' }, update: { value: 'false' } })
+      offResult = await pay.billForReceipt(tx, { actorId: actor.id, purchaseOrder: po, lines })
+      throw ROLLBACK
+    }).catch((e: unknown) => { if (e !== ROLLBACK) throw e })
+    assert.equal(offResult, null)
   })
 
   it('the supplier\'s VAT at the order\'s rate is added on top of what arrived, to reclaim', async () => {
