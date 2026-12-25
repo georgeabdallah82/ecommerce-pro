@@ -11,7 +11,7 @@ import { dashboardAccess } from '@/lib/dashboard-access'
 import { formatAdminDateTime } from '@/lib/admin-datetime'
 import { publicUserSelect } from '@/lib/user-public'
 import { getDashboardAggregates } from '@/lib/admin-dashboard-data'
-import { MonthlyBars, YearAreas, Gauge } from '@/components/admin-dashboard-charts'
+import { MonthlyBars, YearAreas, Gauge, Sparkline, RevenueLines } from '@/components/admin-dashboard-charts'
 import ui from '@/components/admin-ui.module.css'
 import s from '@/components/admin-dashboard.module.css'
 import v from '@/components/admin-dashboard-v2.module.css'
@@ -83,6 +83,16 @@ export default async function Admin() {
   const topTyped = agg.topProducts
   const productById = new Map(agg.products.map(product => [product.id, product]))
 
+  // The 14 days before those, for the revenue chart's dashed line (lib/admin-dashboard-data.ts reads 29 days).
+  const prevKeys = [...new Set(Array.from({ length: 29 }, (_, i) => dayKey(new Date(now.getTime() - (28 - i) * DAY_MS))))].filter(k => k < keys[0]).slice(-14)
+  const salesSeries = keys.map(k => salesByDay.get(k) || 0)
+  const prevSalesSeries = prevKeys.map(k => salesByDay.get(k) || 0)
+  const ordersSeries = keys.map(k => ordersByDay.get(k) || 0)
+  const revenue14 = salesSeries.reduce((t, v) => t + v, 0)
+  const revenuePrev14 = prevSalesSeries.reduce((t, v) => t + v, 0)
+  const revenueChange = revenuePrev14 ? Math.round(((revenue14 - revenuePrev14) / revenuePrev14) * 100) : null
+  const shortDay = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+  const dayLabel = (key: string) => key === todayKey ? 'Today' : shortDay.format(new Date(`${key}T12:00:00Z`))
   const lastWeekKey = keys[keys.length - 8]
   const salesToday = salesByDay.get(todayKey) || 0
   const ordersToday = ordersByDay.get(todayKey) || 0
@@ -140,6 +150,14 @@ export default async function Admin() {
       {notices.map(n => <Link key={n.key} className={v.needsItem} href={n.href}><b>{n.count}</b> {n.text.replace(/^[\d,]+ /, '')} <span>Open</span></Link>)}
     </section> : null,
     views: <HomeSavedViews />,
+    // Midnight Pro's revenue chart: the last 14 days against the 14 before, behind the money permission.
+    revenue: access.money ? <section className={v.card} aria-labelledby="revenue-14">
+      <div className={v.cardHead}>
+        <div><h2 id="revenue-14" className={v.cardTitle}>Revenue, last 14 days</h2><p className={v.cardSub}><span className={v.legendLine} aria-hidden="true" />This period <span className={v.legendDash} aria-hidden="true" style={{ marginLeft: 14 }} />The 14 days before</p></div>
+        <div style={{ textAlign: 'right' }}><div className={v.revenueTotal}>{money(revenue14, currency)}</div>{revenueChange != null && <span className={revenueChange >= 0 ? v.delta : v.deltaDown}>{revenueChange >= 0 ? '+' : ''}{revenueChange}% vs the 14 days before</span>}</div>
+      </div>
+      <RevenueLines labels={keys.map(dayLabel)} current={salesSeries} previous={prevSalesSeries} format={formatCompact} label={`Revenue by day for the last 14 days: ${money(revenue14, currency)} in all${revenueChange != null ? `, ${revenueChange >= 0 ? 'up' : 'down'} ${Math.abs(revenueChange)}% on the 14 days before` : ''}.`} />
+    </section> : null,
     needs: <>
     <section className={v.needs} aria-label="Needs attention">
       <span className={v.needsLabel}>Needs attention</span>
@@ -154,10 +172,12 @@ export default async function Admin() {
       {access.money && <div className={v.kpi}>
         <span className={v.kpiTop}><span className={v.kpiIcon}><Wallet size={18} /></span><span className={v.kpiLabel}>Sales today</span></span>
         <div className={v.kpiRow}><strong className={v.kpiValue}>{money(salesToday, currency)}</strong><span className={salesChange.up ? v.delta : v.deltaDown}>{salesChange.text}</span></div>
+        <Sparkline values={salesSeries} />
       </div>}
       <div className={v.kpi}>
         <span className={v.kpiTop}><span className={v.kpiIcon}><ShoppingBag size={18} /></span><span className={v.kpiLabel}>Orders today</span></span>
         <div className={v.kpiRow}><strong className={v.kpiValue}>{ordersToday}</strong><span className={ordersChange.up ? v.delta : v.deltaDown}>{ordersChange.text}</span></div>
+        <Sparkline values={ordersSeries} tone="warm" />
       </div>
       <Link className={v.kpi} href="/admin/live-visitors">
         <span className={v.kpiTop}><span className={v.kpiIcon}><Users size={18} /></span><span className={v.kpiLabel}>Visitors now</span></span>

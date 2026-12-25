@@ -231,7 +231,8 @@
    doesn't even match the light-mode --admin-danger token (#c1372a), and has no
    dark-mode value at all, so a "Remove image" style text button rendered the
    wrong red in light mode and an unreadably dark red on dark surfaces. */
-.textButtonDanger { color: var(--admin-danger); }
+/* Self-contained, so a button with only this class doesn't show the browser's own (grey, in dark mode) button face. */
+.textButtonDanger { display: inline; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; color: var(--admin-danger); }
 
 /* Pills / badges */
 .pill {

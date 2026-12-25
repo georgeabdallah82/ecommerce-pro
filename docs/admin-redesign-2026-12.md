@@ -133,3 +133,10 @@ System control in the top bar and in Admin > Appearance (each staff member's cho
 
 Code: `app/admin/admin-midnight.css` (the two themes' tokens), `components/admin-nav.module.css` (sidebar, logo corner
 and phone drawer follow the theme), `lib/admin-appearance.ts` and `app/layout.tsx` (dark default for the admin only).
+
+## Home charts
+
+- **Sales today** and **Orders today** carry a 14-day trend line (decorative; the number beside it is the fact).
+- A new Home block, **Revenue, last 14 days**, draws daily sales as a line with the 14 days before as a dashed line, the total, and the change. It shows only to people with money access and can be hidden or moved under Customize Home.
+- The dashboard data now covers 28 days so both periods come from one query.
+- Fixes found on the way: the area under chart lines faded in to fully solid (it now stays at 12%), and in dark mode the coupon table headers and the danger text buttons (for example "Write off" on expiry) were unreadable.

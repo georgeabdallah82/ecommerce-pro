@@ -29,7 +29,8 @@ function netSales(order: { grandTotal: number; paymentTransactions: { status: st
 
 export async function readAggregates(timezone: string, monthFromIso: string): Promise<DashboardAggregates> {
   const now = new Date()
-  const since = new Date(now.getTime() - 15 * DAY_MS)
+  // 29 days: the Home revenue chart compares the last 14 days with the 14 before.
+  const since = new Date(now.getTime() - 29 * DAY_MS)
   const since30 = new Date(now.getTime() - 30 * DAY_MS)
   const monthFrom = new Date(monthFromIso)
   const dayKey = (date: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)

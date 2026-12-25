@@ -50,10 +50,10 @@ body:has(.adminShell) .productTableCard { border-radius:15px; box-shadow:0 1px 2
 body:has(.adminShell) .tableTopline { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--admin-border-soft); }
 body:has(.adminShell) .tableTopline .input.compact { height:34px; min-width:74px; }
 body:has(.adminShell) .productTable { min-width:980px; }
-body:has(.adminShell) .productTable th { background:#fbfbf9; padding:12px 14px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; border-bottom:1px solid #e8e8e3; }
+body:has(.adminShell) .productTable th { background:color-mix(in srgb, var(--admin-ink) 2.5%, var(--admin-surface)); padding:12px 14px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; border-bottom:1px solid var(--admin-border); }
 body:has(.adminShell) .productTable td { padding:13px 14px; height:68px; vertical-align:middle; }
-body:has(.adminShell) .productTable tbody tr:hover { background:#fcfcfa; }
-body:has(.adminShell) .productTable tbody tr.selectedRow { background:#f3f3ef; }
+body:has(.adminShell) .productTable tbody tr:hover { background:color-mix(in srgb, var(--admin-ink) 2.5%, var(--admin-surface)); }
+body:has(.adminShell) .productTable tbody tr.selectedRow { background:color-mix(in srgb, var(--admin-ink) 6%, var(--admin-surface)); }
 body:has(.adminShell) .productListName { min-width:280px; }
 body:has(.adminShell) .statusPill { padding:6px 9px; border:1px solid transparent; }
 body:has(.adminShell) .table .iconBtn { width:34px; height:34px; border-radius:9px; }

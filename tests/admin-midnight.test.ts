@@ -30,4 +30,8 @@ describe('Midnight Pro', () => {
     assert.match(nav, /\.sidebar, \.mobilePanel \{\n  background: var\(--admin-sidebar-bg, var\(--admin-surface\)\);/)
     assert.match(nav, /:global\(html\[data-admin-theme='dark'\]\) \.sidebar, :global\(html\[data-admin-theme='dark'\]\) \.mobilePanel \{/)
   })
+  it('shared table headers and danger text buttons read well in dark mode too', () => {
+    assert.match(read('app/admin/layout.tsx'), /\.productTable th \{ background:color-mix\(in srgb, var\(--admin-ink\) 2\.5%, var\(--admin-surface\)\);/)
+    assert.match(read('components/admin-ui.module.css'), /\.textButtonDanger \{[^}]*background: none;[^}]*color: var\(--admin-danger\); \}/)
+  })
 })
