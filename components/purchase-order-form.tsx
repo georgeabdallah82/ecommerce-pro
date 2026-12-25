@@ -29,6 +29,8 @@ export default function PurchaseOrderForm({ products, locations }: { products: P
   const [locationId, setLocationId] = useState(locations.find(l => l.isDefault)?.id || '')
   const [currency, setCurrency] = useState(config.currency)
   const [notes, setNotes] = useState('')
+  // The supplier's VAT rate, added to each receipt's bill to reclaim (docs/purchase-vat-2026-12.md).
+  const [vatPercent, setVatPercent] = useState('')
   const [productId, setProductId] = useState('')
   const [variantId, setVariantId] = useState('')
   const [qty, setQty] = useState(1)
@@ -41,6 +43,8 @@ export default function PurchaseOrderForm({ products, locations }: { products: P
   const unitCost = product?.costPrice ?? 0
 
   const totalCost = useMemo(() => lines.reduce((sum, l) => sum + l.quantityOrdered * l.unitCost, 0), [lines])
+  const vatPct = Number(vatPercent || 0)
+  const vat = Number.isFinite(vatPct) && vatPct > 0 && vatPct <= 50 ? Math.round(totalCost * Math.round(vatPct * 100) / 10000) : 0
 
   function addLine() {
     if (!product) return setError('Select a product')
@@ -63,6 +67,7 @@ export default function PurchaseOrderForm({ products, locations }: { products: P
           locationId: locationId || undefined,
           currency,
           notes: notes || undefined,
+          vatPercent: vatPercent.trim() || null,
           items: lines.map(l => ({ productId: l.productId, variantId: l.variantId, quantityOrdered: l.quantityOrdered, unitCost: l.unitCost })),
         }),
       })
@@ -92,7 +97,10 @@ export default function PurchaseOrderForm({ products, locations }: { products: P
               <label className={ui.fieldLabel}>Supplier name<input className={ui.input} value={supplierName} onChange={e => setSupplierName(e.target.value)} placeholder="Supplier or vendor name" /></label>
               <label className={ui.fieldLabel}>Receiving location<select className={ui.select} value={locationId} onChange={e => setLocationId(e.target.value)}><option value="">Unassigned</option>{locations.map(l => <option key={l.id} value={l.id}>{l.name}{l.isDefault ? ' (default)' : ''}</option>)}</select></label>
             </div>
-            <label className={ui.fieldLabel}>Currency<CurrencySelect className={ui.select} style={{ maxWidth: 140 }} value={currency} onChange={setCurrency} /></label>
+            <div className={ui.twoCol}>
+              <label className={ui.fieldLabel}>Currency<CurrencySelect className={ui.select} style={{ maxWidth: 140 }} value={currency} onChange={setCurrency} /></label>
+              <label className={ui.fieldLabel}>Supplier&apos;s VAT % <span className={ui.muted}>(optional, like 11)</span><input className={ui.input} style={{ maxWidth: 140 }} inputMode="decimal" placeholder="0" value={vatPercent} onChange={e => setVatPercent(e.target.value.replace(/[^0-9.]/g, '').slice(0, 6))} /></label>
+            </div>
           </section>
 
           <section className={ui.card} style={{ padding: 20 }}>
@@ -136,6 +144,7 @@ export default function PurchaseOrderForm({ products, locations }: { products: P
             <div className={`${ui.sectionHead} ${ui.sectionHeadSmall}`}><h2 className={s.formSectionTitle}>Summary</h2></div>
             <div className={s.summaryLine}><span>Items</span><strong>{lines.length}</strong></div>
             <div className={`${s.summaryLine} ${s.summaryLineTotal}`}><span>Total cost</span><strong>{money(totalCost, currency)}</strong></div>
+            {vat > 0 && <><div className={s.summaryLine}><span>Supplier&apos;s VAT {vatPercent}%</span><strong>{money(vat, currency)}</strong></div><div className={s.summaryLine}><span>With VAT</span><strong>{money(totalCost + vat, currency)}</strong></div></>}
             <button className={`${ui.btn} ${ui.btnWide}`} disabled={saving || !lines.length} onClick={create} style={{ marginTop: 14 }}>{saving ? 'Creating…' : 'Create purchase order'}</button>
           </section>
         </aside>

@@ -294,6 +294,8 @@ model PurchaseOrder {
   status       PurchaseOrderStatus @default(DRAFT)
   currency     String              @default("USD")
   totalCost    Int                 @default(0)
+  // The supplier's VAT rate in basis points (1100 = 11%), added to each receipt's bill to reclaim (docs/purchase-vat-2026-12.md).
+  vatBps       Int                 @default(0)
   orderedAt    DateTime?
   receivedAt   DateTime?
   notes        String?

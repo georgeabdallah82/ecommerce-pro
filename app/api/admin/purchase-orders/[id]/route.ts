@@ -9,6 +9,7 @@ import { billForReceipt } from '@/lib/payables-server'
 import { applyAverageCost } from '@/lib/stock-cost'
 import { approvalGate } from '@/lib/approvals'
 import type { ReceiptLine } from '@/lib/payables'
+import { vatFor } from '@/lib/receivables'
 
 const PO_RECEIVE_CONFLICT_MESSAGE = 'This purchase order was just updated — please retry.'
 
@@ -25,6 +26,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (po.status === 'RECEIVED' || po.status === 'CANCELLED') return json({ error: `Purchase order is already ${po.status.toLowerCase()}` }, { status: 409 })
     if (nextStatus === 'RECEIVED' && !po.location) return json({ error: 'A receiving location is required before receiving a purchase order' }, { status: 400 })
 
+    // The supplier's VAT rate can be set or corrected while the order is open; it applies to what arrives from now on
+    // (docs/purchase-vat-2026-12.md). Bills already made keep theirs.
+    const vatBps = b.vatPercent === undefined ? po.vatBps : vatFor(0, b.vatPercent).vatBps
     const suppliedReceived = new Map<string, number>()
     // A lot code and expiry date for what arrives now (docs/erp-stock-control-2026-12.md): recorded as a batch with it.
     const suppliedLots = new Map<string, { lot: string; expiresOn: string | null }>()
@@ -101,16 +105,16 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         }
       }
       // What arrived is now owed to the supplier: their bill, in this same transaction.
-      if (arrived.length) await billForReceipt(tx, { actorId: actor.id, purchaseOrder: po, lines: arrived })
+      if (arrived.length) await billForReceipt(tx, { actorId: actor.id, purchaseOrder: { ...po, vatBps }, lines: arrived })
       // ...and the products' cost moves to the weighted average of what was on hand and what arrived (lib/stock-cost.ts).
       if (arrived.length) await applyAverageCost(tx, { reference: po.number, lines: arrived })
       const finalItems = await tx.purchaseOrderItem.findMany({ where: { purchaseOrderId: id } })
       const allReceived = finalItems.length > 0 && finalItems.every(i => i.quantityReceived >= i.quantityOrdered)
       const anyReceived = finalItems.some(i => i.quantityReceived > 0)
       const effectiveStatus = nextStatus === 'RECEIVED' || allReceived ? 'RECEIVED' : nextStatus === 'ORDERED' && anyReceived ? 'PARTIALLY_RECEIVED' : nextStatus
-      return tx.purchaseOrder.update({ where: { id }, data: { status: effectiveStatus as any, orderedAt: effectiveStatus !== 'DRAFT' && effectiveStatus !== 'CANCELLED' ? (po.orderedAt || new Date()) : po.orderedAt, receivedAt: effectiveStatus === 'RECEIVED' ? new Date() : po.receivedAt }, include: { items: true, location: true } })
+      return tx.purchaseOrder.update({ where: { id }, data: { status: effectiveStatus as any, orderedAt: effectiveStatus !== 'DRAFT' && effectiveStatus !== 'CANCELLED' ? (po.orderedAt || new Date()) : po.orderedAt, receivedAt: effectiveStatus === 'RECEIVED' ? new Date() : po.receivedAt, vatBps }, include: { items: true, location: true } })
     })
-    await audit(actor.id, 'purchase_order.updated', 'PurchaseOrder', id, { from: po.status, to: updated.status, receivedItems: receivedItems.length, batches })
+    await audit(actor.id, 'purchase_order.updated', 'PurchaseOrder', id, { from: po.status, to: updated.status, receivedItems: receivedItems.length, batches, ...(vatBps !== po.vatBps ? { vatBps: { from: po.vatBps, to: vatBps } } : {}) })
     dispatchInventoryUpdated(receivedInventoryIds)
     return json({ purchaseOrder: updated })
   } catch (e) {

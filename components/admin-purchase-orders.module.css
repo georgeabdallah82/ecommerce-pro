@@ -71,3 +71,14 @@
 .lotRow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 0 2px; }
 .lotRow label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; flex: 1 1 160px; min-width: 0; }
 .lotRow input { min-height: 36px; width: 100%; box-sizing: border-box; }
+/* The supplier's VAT rate in the details rail (docs/purchase-vat-2026-12.md). */
+.vatRow { display: grid; gap: 8px; padding: 10px 0 4px; }
+.vatRow input { max-width: 140px; }
+.vatRow button { justify-self: start; }
+/* Phones: six fixed columns are wider than the screen and the product name was squeezed under the numbers. Each row
+   (and the header, so it still lines up) becomes the product, then the four numbers, then the receive field. */
+@media (max-width: 560px) {
+  .itemRow { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 6px; }
+  .itemRow > :first-child, .itemRow > :nth-child(6) { grid-column: 1 / -1; }
+  .itemRow > :nth-child(6):empty { display: none; }
+}

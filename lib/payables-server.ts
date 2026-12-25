@@ -4,7 +4,7 @@ import { userError } from '@/lib/user-error'
 import { approvalGate } from '@/lib/approvals'
 import { getStoreCurrency } from '@/lib/store-currency'
 import { supplierKey as keyOf } from '@/lib/suppliers'
-import { AUTO_BILL_KEY, MAX_AMOUNT, PAYMENT_METHODS, TERMS_KEY, allocate, billLinesFromReceipt, dueDateFor, readTerms, termsFor, utcDay, type BillRow, type PaymentRow, type ReceiptLine } from '@/lib/payables'
+import { AUTO_BILL_KEY, MAX_AMOUNT, PAYMENT_METHODS, TERMS_KEY, allocate, billLinesFromReceipt, dueDateFor, receiptVat, readTerms, termsFor, utcDay, type BillRow, type PaymentRow, type ReceiptLine } from '@/lib/payables'
 
 // Supplier bills and payments, the database side (docs/erp-payables-2026-12.md). Every write:
 // - runs in one transaction that first locks the supplier, so two people paying the same supplier at once are taken
@@ -120,25 +120,27 @@ export async function createBill(actor: Actor, input: BillInput) {
 }
 
 // Inside the purchase order receipt's own transaction (app/api/admin/purchase-orders/[id]): the supplier's bill for
-// what just arrived, at the order's unit costs. Nothing when the order names no supplier, nothing arrived at a cost,
-// or the owner turned it off (Payables > Settings).
-export async function billForReceipt(tx: Tx, input: { actorId: string; purchaseOrder: { id: string; number: string; supplierName: string | null; currency: string }; lines: ReceiptLine[] }) {
+// what just arrived, at the order's unit costs, plus the supplier's VAT at the order's rate (docs/purchase-vat-2026-12.md).
+// Nothing when the order names no supplier, nothing arrived at a cost, or the owner turned it off (Payables > Settings).
+export async function billForReceipt(tx: Tx, input: { actorId: string; purchaseOrder: { id: string; number: string; supplierName: string | null; currency: string; vatBps?: number }; lines: ReceiptLine[] }) {
   const name = text(input.purchaseOrder.supplierName, 80)
   if (!name) return null
   const setting = await tx.setting.findUnique({ where: { key: AUTO_BILL_KEY }, select: { value: true } })
   if (setting?.value === 'false') return null
   const lines = billLinesFromReceipt(input.lines)
-  const total = lines.reduce((n, l) => n + l.total, 0)
-  if (total < 1) return null
+  const linesTotal = lines.reduce((n, l) => n + l.total, 0)
+  if (linesTotal < 1) return null
+  const vatAmount = receiptVat(linesTotal, input.purchaseOrder.vatBps ?? 0)
+  const total = linesTotal + vatAmount
   if (total > MAX_AMOUNT) throw userError('This delivery is worth more than one bill can hold; receive it in parts.', 400)
   const key = keyOf(name)
   await lockSupplier(tx, key)
   const issuedOn = new Date(utcDay(new Date()))
   const number = await nextNumber(tx, 'supplierBill', 'BILL')
   const bill = await tx.supplierBill.create({
-    data: { number, supplierName: name, supplierKey: key, source: 'PURCHASE_ORDER', purchaseOrderId: input.purchaseOrder.id, reference: input.purchaseOrder.number, currency: input.purchaseOrder.currency, total, issuedOn, dueOn: dueDateFor(issuedOn, termsFor(await terms(tx), key)), createdById: input.actorId, lines: { create: lines } },
+    data: { number, supplierName: name, supplierKey: key, source: 'PURCHASE_ORDER', purchaseOrderId: input.purchaseOrder.id, reference: input.purchaseOrder.number, currency: input.purchaseOrder.currency, total, vatAmount, issuedOn, dueOn: dueDateFor(issuedOn, termsFor(await terms(tx), key)), createdById: input.actorId, lines: { create: lines } },
   })
-  await log(tx, input.actorId, 'payables.bill_created', 'SupplierBill', bill.id, { number, supplier: name, total, currency: bill.currency, source: 'PURCHASE_ORDER', purchaseOrder: input.purchaseOrder.number })
+  await log(tx, input.actorId, 'payables.bill_created', 'SupplierBill', bill.id, { number, supplier: name, total, vat: vatAmount, currency: bill.currency, source: 'PURCHASE_ORDER', purchaseOrder: input.purchaseOrder.number })
   return bill
 }
 

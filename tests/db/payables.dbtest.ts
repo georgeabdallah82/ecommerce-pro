@@ -176,6 +176,24 @@ describe('bills from purchase order receipts', () => {
     }
   })
 
+  it('the supplier\'s VAT at the order\'s rate is added on top of what arrived, to reclaim', async () => {
+    const name = supplierName('vat')
+    const po = { id: `${stamp}-povat`, number: `POV-${stamp}`, supplierName: name, currency: 'USD', vatBps: 1100 }
+    const bill = await db.$transaction((tx: any) => pay.billForReceipt(tx, { actorId: actor.id, purchaseOrder: po, lines: [{ productId: 'p1', variantId: null, description: 'Cups', quantity: 4, unitCost: 250 }] }))
+    assert.equal(bill.vatAmount, 110)
+    assert.equal(bill.total, 1110)
+    const lines = await db.supplierBillLine.findMany({ where: { billId: bill.id } })
+    assert.equal(lines.reduce((n: number, l: any) => n + l.total, 0), 1000)
+    const none = await db.$transaction((tx: any) => pay.billForReceipt(tx, { actorId: actor.id, purchaseOrder: { ...po, vatBps: 0 }, lines: [{ productId: 'p1', variantId: null, description: 'Cups', quantity: 1, unitCost: 250 }] }))
+    assert.equal(none.vatAmount, 0)
+    assert.equal(none.total, 250)
+  })
+
+  it('an order\'s VAT rate stays between 0 and 50%', async () => {
+    const refused = await db.$executeRawUnsafe(`INSERT INTO "PurchaseOrder" (id, number, "vatBps", "updatedAt") VALUES ('${stamp}-povbad', 'POB-${stamp}', 6000, now())`).then(() => null, (e: Error) => e)
+    assert.match(refused!.message, /PurchaseOrder_vat_range|check constraint/)
+  })
+
   it('a receipt transaction that fails keeps no bill', async () => {
     const name = supplierName('rollback')
     const po = { id: `${stamp}-po2`, number: `PO2-${stamp}`, supplierName: name, currency: 'USD' }

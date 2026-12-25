@@ -153,3 +153,10 @@ export function billLinesFromReceipt(lines: ReceiptLine[]) {
 
 // The largest total a bill or payment may have: the column is a 32-bit whole number of cents.
 export const MAX_AMOUNT = 1_000_000_000
+
+// The supplier's VAT on what arrived: the order's rate (basis points, 1100 = 11%) on the lines, rounded to the cent.
+// Stock and cost averages stay at the order's unit costs; the VAT goes to VAT paid, to reclaim.
+export function receiptVat(linesTotal: number, vatBps: number): number {
+  if (!Number.isInteger(vatBps) || vatBps <= 0 || linesTotal <= 0) return 0
+  return Math.round(linesTotal * Math.min(vatBps, 5000) / 10000)
+}

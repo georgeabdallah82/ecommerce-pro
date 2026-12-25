@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { agingBucket, allocate, allocateAll, billLinesFromReceipt, daysLate, dueDateFor, readTerms, statement, termsFor, type BillRow, type PaymentRow } from '@/lib/payables'
+import { agingBucket, allocate, allocateAll, billLinesFromReceipt, daysLate, receiptVat, dueDateFor, readTerms, statement, termsFor, type BillRow, type PaymentRow } from '@/lib/payables'
 import { ALL_PERMISSIONS, ROLE_PERMISSIONS } from '@/lib/permissions'
 import { PERMISSION_SECTIONS } from '@/lib/permission-groups'
 
@@ -146,5 +146,14 @@ describe('who may see and pay', () => {
     for (const t of ['SupplierBill', 'SupplierBillLine', 'SupplierPayment']) assert.match(dir, new RegExp(`CREATE TRIGGER "${t}_keep_history" BEFORE UPDATE OR DELETE ON "${t}"`))
     assert.match(dir, /CHECK \("amount" > 0\)/)
     assert.match(dir, /CHECK \("total" > 0\)/)
+  })
+
+  it('a delivery\'s VAT is the order\'s rate on what arrived, rounded to the cent', () => {
+    assert.equal(receiptVat(1000, 1100), 110)
+    assert.equal(receiptVat(999, 1100), 110)
+    assert.equal(receiptVat(1000, 0), 0)
+    assert.equal(receiptVat(0, 1100), 0)
+    assert.equal(receiptVat(1000, 9000), 500)
+    assert.equal(receiptVat(1000, 11.5), 0)
   })
 })

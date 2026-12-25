@@ -112,6 +112,8 @@ describe('posting only the difference', () => {
 describe('everything else the shop records', () => {
   it('supplier bills (stock or other costs) and payments (cash or bank)', () => {
     assert.deepEqual(Object.fromEntries(net(billPosting({ id: 'b', number: 'B', supplierName: 'A', source: 'PURCHASE_ORDER', total: 500, issuedOn: '2026-12-01', voidedAt: null }).lines)), { stock: 500, payable: -500 })
+    // A receipt bill with the supplier's VAT: stock at cost, the VAT to reclaim (docs/purchase-vat-2026-12.md).
+    assert.deepEqual(Object.fromEntries(net(billPosting({ id: 'b', number: 'B', supplierName: 'A', source: 'PURCHASE_ORDER', total: 1110, vatAmount: 110, issuedOn: '2026-12-01', voidedAt: null }).lines)), { stock: 1000, vat_input: 110, payable: -1110 })
     assert.deepEqual(Object.fromEntries(net(supplierPaymentPosting({ id: 'p', number: 'P', supplierName: 'A', amount: 300, method: 'CHEQUE', paidOn: '2026-12-02', voidedAt: null }).lines)), { payable: 300, bank: -300 })
     assert.deepEqual(Object.fromEntries(net(supplierPaymentPosting({ id: 'p', number: 'P', supplierName: 'A', amount: 300, method: 'CASH', paidOn: '2026-12-02', voidedAt: null }).lines)), { payable: 300, cash: -300 })
   })

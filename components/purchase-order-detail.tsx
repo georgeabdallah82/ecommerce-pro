@@ -30,6 +30,11 @@ export default function PurchaseOrderDetail({ initial, canManage }: { initial: a
   // A lot code and expiry date for what arrives now (optional): kept as a batch (Inventory > Batches & expiry).
   const [lots, setLots] = useState<Record<string, { lot: string; expiresOn: string }>>({})
   const [busy, setBusy] = useState(false)
+  // The supplier's VAT rate: added to each receipt's bill from now on (docs/purchase-vat-2026-12.md).
+  const [vatPercent, setVatPercent] = useState(initial.vatBps ? String(initial.vatBps / 100) : '')
+  const savedVat = po.vatBps ? String(po.vatBps / 100) : ''
+  const vatChanged = Math.round(Number(vatPercent || 0) * 100) !== (po.vatBps || 0)
+  const vatField = vatChanged ? { vatPercent: vatPercent.trim() || null } : {}
   const [msg, setMsg] = useState('')
 
   const isTerminal = po.status === 'RECEIVED' || po.status === 'CANCELLED'
@@ -45,7 +50,7 @@ export default function PurchaseOrderDetail({ initial, canManage }: { initial: a
     if (status === 'CANCELLED' && !(await confirm({ title: 'Cancel this purchase order?', confirmLabel: 'Cancel order', cancelLabel: 'Keep order' }))) return
     setBusy(true); setMsg('')
     try {
-      const d = await api(`/api/admin/purchase-orders/${po.id}`, { method: 'PATCH', body: JSON.stringify({ status }) })
+      const d = await api(`/api/admin/purchase-orders/${po.id}`, { method: 'PATCH', body: JSON.stringify({ status, ...(status === 'CANCELLED' ? {} : vatField) }) })
       await refresh(d.purchaseOrder)
       setMsg(`Purchase order marked ${d.purchaseOrder.status.toLowerCase().replace('_', ' ')}.`)
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Unable to update purchase order') } finally { setBusy(false) }
@@ -60,12 +65,22 @@ export default function PurchaseOrderDetail({ initial, canManage }: { initial: a
     if (!po.location) return setMsg('This purchase order has no receiving location. Set one before receiving items.')
     setBusy(true); setMsg('')
     try {
-      const d = await api(`/api/admin/purchase-orders/${po.id}`, { method: 'PATCH', body: JSON.stringify({ items }) })
+      const d = await api(`/api/admin/purchase-orders/${po.id}`, { method: 'PATCH', body: JSON.stringify({ items, ...vatField }) })
       await refresh(d.purchaseOrder)
       const withLots = items.filter((it: any) => it.lot).length
       setReceiveNow({}); setLots({})
       setMsg(`Received quantities saved.${withLots ? ` ${withLots} lot${withLots === 1 ? '' : 's'} recorded with ${withLots === 1 ? 'its' : 'their'} expiry date${withLots === 1 ? '' : 's'}.` : ''}`)
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Unable to save received quantities') } finally { setBusy(false) }
+  }
+
+  async function saveVat() {
+    setBusy(true); setMsg('')
+    try {
+      const d = await api(`/api/admin/purchase-orders/${po.id}`, { method: 'PATCH', body: JSON.stringify({ vatPercent: vatPercent.trim() || null }) })
+      await refresh(d.purchaseOrder)
+      setVatPercent(d.purchaseOrder.vatBps ? String(d.purchaseOrder.vatBps / 100) : '')
+      setMsg(d.purchaseOrder.vatBps ? `Supplier's VAT set to ${d.purchaseOrder.vatBps / 100}%. It is added to the bill for what arrives from now on.` : 'Supplier\'s VAT removed. What arrives from now on is billed without VAT.')
+    } catch (e) { setMsg(e instanceof Error ? e.message : 'Unable to save the VAT') } finally { setBusy(false) }
   }
 
   return (
@@ -153,6 +168,14 @@ export default function PurchaseOrderDetail({ initial, canManage }: { initial: a
             <div className={ui.summaryLine}><span>Location</span><strong>{po.location?.name || 'Unassigned'}</strong></div>
             <div className={ui.summaryLine}><span>Currency</span><strong>{po.currency}</strong></div>
             <div className={`${ui.summaryLine} ${ui.summaryLineTotal}`}><span>Total cost</span><strong>{money(po.totalCost, po.currency)}</strong></div>
+            {canManage && !isTerminal ? (
+              <div className={styles.vatRow}>
+                <label className={ui.fieldLabel}>Supplier&apos;s VAT % <span className={ui.muted}>(added to each delivery&apos;s bill)</span><input className={ui.input} inputMode="decimal" placeholder="0" value={vatPercent} onChange={e => setVatPercent(e.target.value.replace(/[^0-9.]/g, '').slice(0, 6))} /></label>
+                {vatChanged && <button className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} onClick={saveVat} disabled={busy}>Save VAT</button>}
+              </div>
+            ) : po.vatBps > 0 && <div className={ui.summaryLine}><span>Supplier&apos;s VAT</span><strong>{savedVat}%</strong></div>}
+            {/* An estimate at today's rate, so only while goods can still arrive: the bills hold what was charged. */}
+            {po.vatBps > 0 && !isTerminal && <div className={ui.summaryLine}><span>With VAT at {savedVat}%</span><strong>{money(po.totalCost + Math.round(po.totalCost * po.vatBps / 10000), po.currency)}</strong></div>}
           </section>
           <section className={ui.card} style={{ padding: 20 }}>
             <div className={`${ui.sectionHead} ${ui.sectionHeadSmall}`}><h2 className={styles.formSectionTitle}>Timeline</h2></div>
