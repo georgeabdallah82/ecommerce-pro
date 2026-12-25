@@ -33,12 +33,14 @@ function Sticker({ row, layout, showPrice, currency }: { row: LabelRow; layout: 
 
 // Products > Barcode stickers (app/admin/inventory/labels): choose how many of each, print on an
 // A4 sticker sheet or a label printer, then scan them in Stock count.
-export default function BarcodeLabels({ rows, currency, canAssign = false }: { rows: LabelRow[]; currency: string; canAssign?: boolean }) {
+export default function BarcodeLabels({ rows, currency, canAssign = false, chosen = [] }: { rows: LabelRow[]; currency: string; canAssign?: boolean; chosen?: string[] }) {
   const router = useRouter()
   const toast = useToast()
   const confirm = useConfirm()
   const [assigning, setAssigning] = useState(false)
-  const [qty, setQty] = useState<Record<string, number>>({})
+  // Products chosen on the Products list (Print barcode stickers): shown on their own, one sticker each to start.
+  const [qty, setQty] = useState<Record<string, number>>(() => Object.fromEntries(rows.filter(r => chosen.includes(r.productId) && canEncode(r.code)).map(r => [r.key, 1])))
+  const [onlyChosen, setOnlyChosen] = useState(chosen.length > 0)
   const [search, setSearch] = useState('')
   const [onlyNoBox, setOnlyNoBox] = useState(false)
   const [layout, setLayout] = useState<LabelLayoutKey>('a4_24')
@@ -55,8 +57,8 @@ export default function BarcodeLabels({ rows, currency, canAssign = false }: { r
 
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return rows.filter(r => (!onlyNoBox || !r.fromBox) && (!q || `${r.name} ${r.variant} ${r.code}`.toLowerCase().includes(q)))
-  }, [rows, search, onlyNoBox])
+    return rows.filter(r => (!onlyChosen || chosen.includes(r.productId)) && (!onlyNoBox || !r.fromBox) && (!q || `${r.name} ${r.variant} ${r.code}`.toLowerCase().includes(q)))
+  }, [rows, search, onlyNoBox, onlyChosen, chosen])
   const setAll = (n: (r: LabelRow) => number) => setQty(current => ({ ...current, ...Object.fromEntries(shown.filter(r => canEncode(r.code)).map(r => [r.key, n(r)])) }))
 
   // Products with no barcode on the box get the shop's own codes (lib/barcodes.ts): EAN-13 from the in-store range.
@@ -103,6 +105,7 @@ export default function BarcodeLabels({ rows, currency, canAssign = false }: { r
         <label className="inline" style={{ flex: '1 1 220px', gap: 6 }}><Search size={16} /><input className={ui.input} value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a product" aria-label="Find a product" /></label>
       </div>
       <div className={s.chips}>
+        {chosen.length > 0 && <button type="button" className={`${s.chip}${onlyChosen ? ` ${s.chipOn}` : ''}`} aria-pressed={onlyChosen} onClick={() => setOnlyChosen(v => !v)}>Only the {chosen.length} chosen</button>}
         <button type="button" className={`${s.chip}${!onlyNoBox ? ` ${s.chipOn}` : ''}`} onClick={() => setOnlyNoBox(false)}>All products</button>
         <button type="button" className={`${s.chip}${onlyNoBox ? ` ${s.chipOn}` : ''}`} onClick={() => setOnlyNoBox(true)}>No barcode on the box</button>
       </div>

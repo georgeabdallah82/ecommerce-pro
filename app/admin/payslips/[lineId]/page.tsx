@@ -41,7 +41,7 @@ export default async function PayslipPage({ params }: { params: Promise<{ lineId
       </div>
       <section className={`${ui.card} ${s.card}`} aria-labelledby="payslip-lines">
         <h2 className={s.h2} id="payslip-lines">{p.monthLabel}</h2>
-        <div className={ui.tableWrap}><table className={`${ui.table} ${s.dense} ${ps.table}`}>
+        <div className={ui.tableWrap}><table data-keep-table className={`${ui.table} ${s.dense} ${ps.table}`}>
           <caption className={ui.srOnly}>Payslip for {p.name}, {p.monthLabel}</caption>
           <thead><tr><th scope="col">What</th><th scope="col" className={ps.amount}>Amount</th></tr></thead>
           <tbody>{payslipRows(p).map(r => <tr key={r.label} className={r.label === 'Net pay' ? ps.total : undefined}>

@@ -17,7 +17,8 @@ import { createPortal } from 'react-dom'
 import { Boxes, LogOut, MoreHorizontal, Palette, Search, Star, Store, X, ChevronLeft, UserRound } from 'lucide-react'
 import { iconMap } from '@/lib/admin-icons'
 import AdminThemeToggle from '@/components/admin-theme-toggle'
-import OrderAlerts from '@/components/order-alerts'
+import AdminNotifications from '@/components/admin-notifications'
+import AdminTableCards from '@/components/admin-table-cards'
 import { areaHref, areaItems, itemMatches, locate, type AdminAction, type AdminArea, type AdminNavItem } from '@/lib/admin-areas'
 import { useSavedViews } from '@/components/admin-saved-views'
 import { viewPath } from '@/lib/admin-saved-views'
@@ -353,7 +354,8 @@ export default function AdminNav({
             <kbd>{shortcut}</kbd>
           </button>
           <div className={styles.topbarRight}>
-            <OrderAlerts vapidPublicKey={vapidPublicKey} />
+            {/* Notifications: what is waiting, and this device's push alerts (components/admin-notifications.tsx). */}
+            <AdminNotifications vapidPublicKey={vapidPublicKey} />
             {accountMenu}
           </div>
         </header>
@@ -375,6 +377,8 @@ export default function AdminNav({
           <div className={styles.column}>
             {banner}
             <main className={`adminMain ${styles.mainCol}`}><div key={pathname} className={styles.pageEnter}>{children}</div></main>
+            {/* Wide tables become cards on phones (components/admin-table-cards.tsx). */}
+            <AdminTableCards />
           </div>
         </div>
       </div>

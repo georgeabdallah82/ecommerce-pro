@@ -146,14 +146,14 @@ export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, s
     }
   }
 
-  async function bulkStatus(status: 'PROCESSING' | 'SHIPPED' | 'CANCELLED') {
+  async function bulkStatus(status: 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED') {
     if (!selected.length) return
     const eligible = rows.filter(o => selected.includes(o.id) && o.status !== status && canTransitionOrder(o.status, status)).map(o => o.id)
-    const words = status === 'CANCELLED' ? 'cancelled' : status === 'SHIPPED' ? 'sent out for delivery' : 'moved to Preparing'
+    const words = status === 'CANCELLED' ? 'cancelled' : status === 'SHIPPED' ? 'sent out for delivery' : status === 'CONFIRMED' ? 'confirmed' : status === 'DELIVERED' ? 'marked delivered' : 'moved to Preparing'
     if (!eligible.length) { setError(`None of the selected orders can be ${words} from where they are now.`); return }
     const ok = await confirm({
       title: `${eligible.length} order${eligible.length === 1 ? '' : 's'} will be ${words}`,
-      message: `${selected.length - eligible.length ? `${selected.length - eligible.length} selected order${selected.length - eligible.length === 1 ? '' : 's'} can't be ${words} and will be left as they are. ` : ''}${status === 'SHIPPED' ? 'Each customer gets an email that the order is on its way. ' : ''}This can't be undone.`,
+      message: `${selected.length - eligible.length ? `${selected.length - eligible.length} selected order${selected.length - eligible.length === 1 ? '' : 's'} can't be ${words} and will be left as they are. ` : ''}${status === 'SHIPPED' ? 'Each customer gets an email that the order is on its way. ' : ''}${status === 'DELIVERED' ? 'Cash-on-delivery orders are recorded as paid (cash collected). ' : ''}This can't be undone.`,
       confirmLabel: status === 'CANCELLED' ? 'Cancel orders' : 'Continue',
       tone: status === 'CANCELLED' ? 'danger' : 'default',
     })
@@ -269,8 +269,12 @@ export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, s
         <div className={styles.bulkBar}>
           <strong>{selected.length} selected</strong>
           <div className={styles.bulkActions}>
+            {/* Each button acts only on the selected orders that can make that step; the rest are left as they are. */}
+            <button className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} disabled={busy === 'bulk'} onClick={() => bulkStatus('CONFIRMED')}>Confirm</button>
             <button className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} disabled={busy === 'bulk'} onClick={() => bulkStatus('PROCESSING')}>Start preparing</button>
             <button className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} disabled={busy === 'bulk'} onClick={() => bulkStatus('SHIPPED')}>Send out for delivery</button>
+            <button className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} disabled={busy === 'bulk'} onClick={() => bulkStatus('DELIVERED')}>Mark delivered</button>
+            <a className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} href={`/admin/orders/packing-slips?ids=${selected.slice(0, 100).map(encodeURIComponent).join(',')}`} target="_blank" rel="noopener"><FileText size={14} aria-hidden="true" /> Print packing slips</a>
             <button className={`${ui.btn} ${ui.btnDanger} ${ui.btnSmall}`} disabled={busy === 'bulk'} onClick={() => bulkStatus('CANCELLED')}>Cancel</button>
             <button className={`${ui.btn} ${ui.btnGhost} ${ui.btnSmall}`} onClick={() => setSelected([])}>Clear</button>
           </div>

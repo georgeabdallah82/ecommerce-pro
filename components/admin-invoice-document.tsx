@@ -123,7 +123,7 @@ export default function AdminInvoiceDocument({ id }: { id: string }) {
         <div className={s.remind}><h2 id="cn-title" className={s.sectionTitleFlat}>Credit notes</h2>{data.canManage && !data.doc.voided && data.creditable > 0 && <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => setCrediting(true)}>Credit note</button>}</div>
         {data.creditNotes.length === 0 ? <p className={`${ui.muted} ${s.sectionNote}`}>None. A credit note takes part or all of this invoice back (a price corrected, goods returned), up to {fmt(data.creditable, data.doc.currency)}.</p> : (
           <div tabIndex={0} role="region" aria-labelledby="cn-title">
-            <table className={ui.table}>
+            <table data-keep-table className={ui.table}>
               <thead><tr><th>Credit note</th><th>Date</th><th>Why</th><th className={s.num}>Amount</th><th>Money back</th></tr></thead>
               <tbody>{data.creditNotes.map(c => <tr key={c.id}>
                 <td><Link className={ui.textLink} href={`/admin/receivables/credit-note/${encodeURIComponent(c.id)}`}>{c.number}</Link></td>
@@ -138,7 +138,7 @@ export default function AdminInvoiceDocument({ id }: { id: string }) {
       {data.proofs.length > 0 && <section className={`${ui.card} ${s.noPrint}`} aria-labelledby="proof-title">
         <h2 id="proof-title" className={s.sectionTitle}>Transfer receipts from the customer</h2>
         <div tabIndex={0} role="region" aria-labelledby="proof-title">
-          <table className={ui.table}>
+          <table data-keep-table className={ui.table}>
             <thead><tr><th>Sent</th><th>Receipt</th><th className={s.num}>They say</th><th>Status</th><th><span className={ui.srOnly}>Actions</span></th></tr></thead>
             <tbody>{data.proofs.map(p => <tr key={p.id}>
               <td>{when(p.at)}{p.note && <div className={`${ui.muted} ${s.note}`}>{p.note}</div>}</td>
@@ -158,7 +158,7 @@ export default function AdminInvoiceDocument({ id }: { id: string }) {
       {data.payments.length > 0 && <section className={`${ui.card} ${s.noPrint}`} aria-labelledby="pay-title">
         <h2 id="pay-title" className={s.sectionTitle}>Card payments from the link</h2>
         <div tabIndex={0} role="region" aria-labelledby="pay-title">
-          <table className={ui.table}>
+          <table data-keep-table className={ui.table}>
             <thead><tr><th>Started</th><th>Reference</th><th className={s.num}>Amount</th><th>Status</th><th><span className={ui.srOnly}>Actions</span></th></tr></thead>
             <tbody>{data.payments.map(p => <tr key={p.id}>
               <td>{when(p.at)}</td><td>{p.ref}</td><td className={s.num}>{fmt(p.amount, p.currency)}</td>

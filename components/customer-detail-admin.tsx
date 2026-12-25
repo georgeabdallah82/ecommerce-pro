@@ -11,6 +11,7 @@ import ui from './admin-ui.module.css'
 import UnsavedBar from './admin-unsaved-bar'
 import { useConfirm } from './admin-confirm'
 import CustomerAccountCard from './admin-customer-account'
+import RecordTimeline from './record-timeline'
 import { useLeaveGuard } from './use-leave-guard'
 import { fetchRead } from '@/lib/retry-fetch'
 
@@ -257,6 +258,10 @@ export default function CustomerDetailAdmin({ initial, canManageAccount = false 
             <div className={s.reviewBody}>{r.body || 'No review text'}</div>
             <span className={r.approved ? s.pillApproved : s.pillPending}>{r.approved ? 'Approved' : 'Pending approval'}</span>
           </div>)}
+        </Card>
+        {/* Orders, invoices and payments on account, credit, tags, emails and edits, with who did each (components/record-timeline.tsx). */}
+        <Card title="Timeline" sub="Everything that happened with this customer, newest first.">
+          <RecordTimeline type="customer" id={customer.id} title={null} refreshKey={`${customer.creditBalance}|${customer.coinBalance}|${customer.updatedAt || ''}|${(customer.tags || []).length}`} />
         </Card>
       </div>
 

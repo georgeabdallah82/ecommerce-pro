@@ -32,7 +32,7 @@ export default function Receipt({ data, paper, printable, copy }: { data: Receip
           {data.customer?.name ? <div><dt>Customer</dt><dd>{data.customer.name}</dd></div> : null}
           {data.customer?.phone ? <div><dt>Phone</dt><dd>{data.customer.phone}</dd></div> : null}
         </dl>
-        <table className={s.items}>
+        <table data-keep-table className={s.items}>
           <thead><tr><th scope="col">Item</th><th scope="col" className={s.num}>Qty</th>{size === 'A4' ? <th scope="col" className={s.num}>Price</th> : null}<th scope="col" className={s.num}>Total</th></tr></thead>
           <tbody>
             {data.items.map((i, n) => (

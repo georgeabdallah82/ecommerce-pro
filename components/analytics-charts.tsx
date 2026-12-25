@@ -122,7 +122,7 @@ export function LineChart({
       <details className={styles.tableToggle}>
         <summary>View as table</summary>
         <div className={styles.tableScroll}>
-          <table>
+          <table data-keep-table>
             <thead><tr><th>Date</th><th>{currentLabel}</th>{previous && <th>{previousLabel}</th>}</tr></thead>
             <tbody>{current.map((p, i) => <tr key={p.date}><td>{formatDate(p.date)}</td><td>{formatValue(p.value)}</td>{previous && <td>{previous[i] ? formatValue(previous[i].value) : '—'}</td>}</tr>)}</tbody>
           </table>

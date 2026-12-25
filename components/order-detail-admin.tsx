@@ -10,6 +10,7 @@ import { formatAdminDate, formatAdminDateTime } from '@/lib/admin-datetime'
 import { canTransitionOrder, canTransitionPayment } from '@/lib/orders'
 import { JOURNEY, addressLines, addressParts, customerName, customerPhone, driverShareLink, mapsLink, nextStep, orderPin, paymentInfo, paymentMethodLabel, statusInfo, telLink } from '@/lib/order-flow'
 import s from './order-detail-admin.module.css'
+import RecordTimeline from './record-timeline'
 import ui from './admin-ui.module.css'
 import { CountrySelect } from './field-selects'
 import DeliveryTrackingAdmin from './delivery-tracking-admin'
@@ -563,12 +564,10 @@ export default function OrderDetailAdmin({ initial, canStartOrderEdit, storeTime
           </div>
         </section>}
         <section className={s.panel}>
-          <div className={s.panelHead}><h2 className={s.panelTitle}>History</h2></div>
+          <div className={s.panelHead}><h2 className={s.panelTitle}>Timeline</h2></div>
           <div className={s.panelBody}>
-            <div className={s.log}>
-              {(o.events || []).map((e: any) => <div className={s.logItem} key={e.id}><span className={s.logDot}/><div><strong>{statusInfo(e.status).label}</strong><p className={ui.muted}>{e.message || 'Order updated'}</p><small className={ui.muted}>{formatAdminDateTime(e.createdAt, storeTimezone)}</small></div></div>)}
-              {!o.events?.length && <p className={ui.muted}>Nothing yet.</p>}
-            </div>
+            {/* Everything that happened to the order, with who did it: status, payments, notes, emails, edits (components/record-timeline.tsx). */}
+            <RecordTimeline type="order" id={o.id} timezone={storeTimezone} title={null} refreshKey={`${o.status}|${o.paymentStatus}|${o.events?.length || 0}|${o.notesHistory?.length || 0}|${o.updatedAt || ''}`} />
           </div>
         </section>
       </aside>

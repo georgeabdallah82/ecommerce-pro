@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from '@/components/admin-link'
-import { Archive, CheckCircle2, ChevronDown, Download, ChevronLeft, ChevronRight, MoreHorizontal, Plus, Search, Star, StarOff, Tag, Trash2, Upload, X } from 'lucide-react'
+import { Archive, Barcode, CheckCircle2, ChevronDown, Download, ChevronLeft, ChevronRight, MoreHorizontal, Plus, Search, Star, StarOff, Tag, Trash2, Upload, X } from 'lucide-react'
 import ProductExportDialog from './product-export-dialog'
 import AdminMenu from './admin-menu'
 import { SavedViewsBar } from './admin-saved-views'
@@ -227,6 +227,9 @@ export default function AdminProductsList({ initial, filters = {} }: { initial: 
             <AdminMenu className={styles.actionMenu} buttonClassName={`${ui.btn} ${ui.btnSecondary}`} menuClassName={styles.menu} content={<>More <ChevronDown size={14} /></>}>
               <button type="button" role="menuitem" onClick={() => bulk('FEATURED_ON')}><Star size={14} /> Feature products</button>
               <button type="button" role="menuitem" onClick={() => bulk('FEATURED_OFF')}><StarOff size={14} /> Unfeature products</button>
+              {/* The chosen products open ready in Change prices and Barcode stickers. */}
+              <Link role="menuitem" href={`/admin/products/prices?ids=${selected.slice(0, 200).map(encodeURIComponent).join(',')}`}><Tag size={14} /> Change prices</Link>
+              <Link role="menuitem" href={`/admin/inventory/labels?products=${selected.slice(0, 200).map(encodeURIComponent).join(',')}`}><Barcode size={14} /> Print barcode stickers</Link>
               <button type="button" role="menuitem" onClick={() => setSelected([])}><X size={14} /> Clear selection</button>
             </AdminMenu>
           </div>

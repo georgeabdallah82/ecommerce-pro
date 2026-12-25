@@ -302,3 +302,20 @@ body:has([data-dashboard-hero]) .adminTopbar button[aria-label="Account menu"]>s
 /* Headings/text pick up ink tokens automatically via inheritance */
 body:has(.adminShell) h1,body:has(.adminShell) h2,body:has(.adminShell) h3,body:has(.adminShell) h4{color:var(--admin-ink)!important}
 @media(max-width:600px){:root{--admin-page-title:28px}}
+
+/* Phone-friendly tables (components/admin-table-cards.tsx, docs/admin-phone-tables-2026-12.md): a table too wide for a
+   phone is marked data-auto-cards and shown as cards: one per row, each value under its column's heading. The first
+   cell is the card's title. Tables with their own phone layout, and documents (data-keep-table), are not touched. */
+@media (max-width: 760px) {
+  .adminMain table[data-auto-cards] { display: block; width: 100% !important; min-width: 0 !important; border-collapse: separate; }
+  .adminMain table[data-auto-cards] thead { display: none; }
+  .adminMain table[data-auto-cards] tbody, .adminMain table[data-auto-cards] tfoot { display: block; }
+  .adminMain table[data-auto-cards] tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; padding: 14px 16px; border-bottom: 1px solid var(--admin-border-soft); height: auto !important; }
+  .adminMain table[data-auto-cards] tr > td, .adminMain table[data-auto-cards] tr > th { display: block; min-width: 0 !important; width: auto !important; max-width: none !important; height: auto !important; padding: 0 !important; border: 0 !important; text-align: left !important; white-space: normal !important; overflow-wrap: anywhere; }
+  .adminMain table[data-auto-cards] tr > :first-child { grid-column: 1 / -1; font-size: 14px; font-weight: 700; }
+  .adminMain table[data-auto-cards] tr > :first-child:has(> input[type="checkbox"]:only-child) { grid-column: auto; }
+  .adminMain table[data-auto-cards] tr > [colspan] { grid-column: 1 / -1; }
+  .adminMain table[data-auto-cards] tr > [data-col]:not(:first-child)::before { content: attr(data-col); display: block; margin-bottom: 3px; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--admin-muted); }
+  .adminMain table[data-auto-cards] tr > :last-child:not(:first-child):has(button, a) { grid-column: 1 / -1; }
+  .adminMain table[data-auto-cards] input:not([type="checkbox"]):not([type="radio"]), .adminMain table[data-auto-cards] select { width: 100%; max-width: 100%; }
+}

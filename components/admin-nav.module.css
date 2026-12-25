@@ -361,11 +361,10 @@
   .topbarSearch kbd { display: none; }
   .topbarSearchText { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 }
-/* Every area must fit without scrolling: icons go first, then the order alerts text (the bell stays, and its words
-   stay readable to screen readers), then the corner logo shrinks to its own width, then the spacing tightens. */
+/* Every area must fit without scrolling: icons go first, then the corner logo shrinks to its own width, then the
+   spacing tightens. (The order alerts button moved into the notifications panel: components/admin-notifications.tsx.) */
 @media (max-width: 1600px) {
   .areaTab svg { display: none; }
-  .topbarRight :global(.orderAlertsBtn > span) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 }
 @media (max-width: 1360px) {
   .topbar { gap: 12px; }

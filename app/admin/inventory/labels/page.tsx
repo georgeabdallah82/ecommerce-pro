@@ -9,8 +9,10 @@ export const dynamic = 'force-dynamic'
 // Products > Barcode stickers: one row per product, or per option when options keep their own
 // stock. The sticker's code is the one Stock count looks up for that stock: the barcode on the
 // box if there is one, otherwise the SKU.
-export default async function BarcodeLabelsPage() {
+export default async function BarcodeLabelsPage({ searchParams }: { searchParams: Promise<{ products?: string }> }) {
   const user = await requirePermission('inventory.view')
+  // ?products=a,b: the products chosen on the Products list, shown on their own with one sticker each.
+  const chosen = String((await searchParams).products || '').split(',').map(id => id.trim()).filter(id => /^[A-Za-z0-9_-]{1,40}$/.test(id)).slice(0, 200)
   const [products, currency] = await Promise.all([
     db.product.findMany({
       where: { status: { not: 'ARCHIVED' } },
@@ -38,5 +40,5 @@ export default async function BarcodeLabelsPage() {
       rows.push({ key: `${p.id}:`, productId: p.id, name: p.name, variant: '', code: p.barcode || p.sku, fromBox: Boolean(p.barcode), price: p.basePrice, stock: Math.max(0, stock.get('') || 0), draft: p.status === 'DRAFT' })
     }
   }
-  return <BarcodeLabels rows={rows} currency={currency} canAssign={hasPermission(user, 'products.manage')} />
+  return <BarcodeLabels rows={rows} currency={currency} canAssign={hasPermission(user, 'products.manage')} chosen={chosen.filter(id => rows.some(r => r.productId === id))} />
 }

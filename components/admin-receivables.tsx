@@ -13,6 +13,7 @@ import { NumInput } from './num-input'
 import ui from './admin-ui.module.css'
 import s from './admin-payables.module.css'
 import { SavedViewsBar } from './admin-saved-views'
+import { useConfirm } from './admin-confirm'
 
 // Admin > Finance > Customer accounts (docs/erp-receivables-2026-12.md): who owes the shop, how much is overdue and by
 // how long, and a new invoice for a sale made outside the till. Each customer's statement is one click away.
@@ -44,6 +45,10 @@ export default function AdminReceivables({ filters = {} }: { filters?: Record<st
   const [filter, setFilter] = useState<'owing' | 'overdue' | 'all'>((filters.show || 'owing') as 'owing' | 'overdue' | 'all')
   const [query, setQuery] = useState(filters.q || '')
   const [notice, setNotice] = useState('')
+  // Customers ticked for a reminder by email (one at a time on the server, as from their statement).
+  const [picked, setPicked] = useState<string[]>([])
+  const [reminding, setReminding] = useState(false)
+  const confirm = useConfirm()
   const [invoiceFor, setInvoiceFor] = useState<null | { userId?: string; name?: string }>(() => openedFromSearch('invoice') ? {} : null)
   useEffect(() => { clearOpenParam() }, [])
 
@@ -62,6 +67,23 @@ export default function AdminReceivables({ filters = {} }: { filters?: Record<st
     return data.rows.filter(r => (filter === 'all' ? true : filter === 'overdue' ? r.overdue > 0 : r.owed > 0 || r.credit > 0)
       && (!q || r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q) || (r.phone || '').includes(q)))
   }, [data, filter, query])
+
+  async function remindPicked() {
+    const chosen = rows.filter(r => picked.includes(r.userId) && r.owed > 0)
+    if (!chosen.length) { setNotice('None of the ticked customers owe anything.'); return }
+    if (!(await confirm({ title: `Email ${chosen.length} reminder${chosen.length === 1 ? '' : 's'}?`, message: 'Each customer gets the same reminder as from their statement: what they owe and how to pay. Customers with no email address, or already reminded today, are skipped.', confirmLabel: 'Send reminders', tone: 'default' }))) return
+    setReminding(true); setNotice('')
+    let sent = 0
+    const skipped: Record<string, number> = {}
+    for (const r of chosen) {
+      try { await api('/api/admin/receivables', { method: 'POST', body: JSON.stringify({ action: 'remind', userId: r.userId }) }); sent++ }
+      catch (e) { const why = e instanceof Error ? e.message : 'Could not send'; skipped[why] = (skipped[why] || 0) + 1 }
+    }
+    setReminding(false); setPicked([])
+    await load()
+    const notes = Object.entries(skipped).map(([why, n]) => `${n} skipped: ${why}`)
+    setNotice([`${sent} reminder${sent === 1 ? '' : 's'} sent.`, ...notes].join(' '))
+  }
 
   if (loadError) return <div className={s.page}><div className={`${ui.alert} ${ui.alertDanger}`} role="alert">{loadError} <button className={ui.textLink} onClick={() => void load()}>Try again</button></div></div>
   if (!data) return <div className={s.page}><p className={ui.muted}>Loading customer accounts…</p></div>
@@ -108,13 +130,21 @@ export default function AdminReceivables({ filters = {} }: { filters?: Record<st
           <label className={s.searchBox}><span className={ui.srOnly}>Find a customer</span><Search size={15} aria-hidden="true" /><input className={ui.inputCompact} type="search" placeholder="Name, email or phone" value={query} onChange={e => setQuery(e.target.value)} maxLength={80} /></label>
           <label>Show <select className={ui.selectCompact} value={filter} onChange={e => setFilter(e.target.value as never)}><option value="owing">Who owes</option><option value="overdue">Overdue</option><option value="all">Every account</option></select></label>
         </div>
+        {data.canManage && picked.length > 0 && <div className={ui.bulkBar}>
+          <div className={ui.bulkCount}><strong>{picked.length}</strong><span> selected</span></div>
+          <div className={ui.bulkActions}>
+            <button className={`${ui.btn} ${ui.btnSecondary}`} disabled={reminding} onClick={() => void remindPicked()}>{reminding ? 'Sending…' : 'Email reminders'}</button>
+            <button className={`${ui.btn} ${ui.btnGhost}`} disabled={reminding} onClick={() => setPicked([])}>Clear</button>
+          </div>
+        </div>}
         {rows.length === 0 ? <p className={ui.empty}>{filter === 'overdue' ? 'Nobody is overdue.' : 'No customer owes anything.'}</p> : (
           <table className={`${ui.table} ${s.stack}`}>
             <caption className={ui.srOnly}>What each customer owes, by how overdue it is</caption>
-            <thead><tr><th scope="col">Customer</th><th scope="col" className={s.num}>Owes</th>{BUCKETS.map(b => <th key={b.key} scope="col" className={s.num}>{b.label}</th>)}<th scope="col">Terms</th><th scope="col">Last paid</th><th scope="col"><span className={ui.srOnly}>Actions</span></th></tr></thead>
+            <thead><tr>{data.canManage && <th scope="col"><input type="checkbox" aria-label="Select every customer shown" checked={rows.length > 0 && rows.every(r => picked.includes(r.userId))} onChange={e => setPicked(e.target.checked ? rows.map(r => r.userId) : [])} /></th>}<th scope="col">Customer</th><th scope="col" className={s.num}>Owes</th>{BUCKETS.map(b => <th key={b.key} scope="col" className={s.num}>{b.label}</th>)}<th scope="col">Terms</th><th scope="col">Last paid</th><th scope="col"><span className={ui.srOnly}>Actions</span></th></tr></thead>
             <tbody>
               {rows.map(r => (
                 <tr key={r.userId}>
+                  {data.canManage && <td data-cell="select"><input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.includes(r.userId)} onChange={() => setPicked(p => p.includes(r.userId) ? p.filter(x => x !== r.userId) : [...p, r.userId])} /></td>}
                   <th scope="row" className={s.rowHead}>{r.name}<div className={`${ui.muted} ${s.note}`}>{r.phone || r.email}{r.credit > 0 ? ` · paid ahead ${money(r.credit, cur)}` : ''}</div></th>
                   <td data-label="Owes" className={s.num}><strong>{money(r.owed, cur)}</strong>{r.limit > 0 && r.owed > r.limit && <div className={`${s.note} ${s.late}`}>Above the {money(r.limit, cur)} limit</div>}</td>
                   {BUCKETS.map(b => <td key={b.key} data-label={b.label} className={`${s.num} ${b.key !== 'current' && r.buckets[b.key] ? s.late : ''} ${r.buckets[b.key] ? '' : s.emptyCell}`}>{r.buckets[b.key] ? money(r.buckets[b.key], cur) : '-'}</td>)}

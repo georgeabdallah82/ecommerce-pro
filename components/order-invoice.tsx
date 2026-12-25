@@ -50,7 +50,7 @@ export default function OrderInvoice({ order, store, note = '', timezone, t, lan
         </div>
       </section>
 
-      <table className={s.items}>
+      <table data-keep-table className={s.items}>
         <thead><tr><th>{tr('Item')}</th><th className={s.num}>{tr('Qty')}</th><th className={s.num}>{tr('Price')}</th><th className={s.num}>{tr('Total')}</th></tr></thead>
         <tbody>
           {order.items.map(i => <tr key={i.id}><td><strong><bdi>{i.name}</bdi></strong>{i.variant && <span className={s.muted}> · <bdi>{i.variant}</bdi></span>}</td><td className={s.num}>{i.quantity}</td><td className={s.num}>{m(i.unitPrice)}</td><td className={s.num}>{m(i.totalPrice)}</td></tr>)}

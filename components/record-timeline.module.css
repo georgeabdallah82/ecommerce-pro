@@ -1,0 +1,25 @@
+.wrap { display: grid; gap: 10px; }
+.wrap h2.title, .wrap h3.title { margin: 0; font-size: 17px; font-weight: 850; color: var(--admin-ink) !important; }
+.muted { margin: 0; color: var(--admin-muted); font-size: 14px; }
+.error { margin: 0; color: #b42318; font-size: 14px; }
+.day { display: grid; gap: 6px; }
+.dayLabel { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--admin-muted); }
+.list { list-style: none; margin: 0; padding: 0; display: grid; }
+.item { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding: 0 0 12px; }
+.item::before { content: ''; position: absolute; left: 13px; top: 28px; bottom: 0; width: 2px; background: var(--admin-border-soft, var(--admin-border)); }
+.item:last-child::before { display: none; }
+.icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--admin-border); background: var(--admin-surface); color: var(--admin-muted); }
+.k_status .icon { color: #1d4ed8; border-color: #bfdbfe; background: #eff6ff; }
+.k_payment .icon, .k_money .icon { color: #047857; border-color: #a7f3d0; background: #ecfdf5; }
+.k_email .icon { color: #7c3aed; border-color: #ddd6fe; background: #f5f3ff; }
+.k_note .icon { color: #b45309; border-color: #fde68a; background: #fffbeb; }
+.k_order .icon { color: var(--admin-ink); }
+.body { min-width: 0; padding-top: 4px; }
+.line { font-size: 14px; line-height: 1.35; }
+.what { font-weight: 750; color: var(--admin-ink); }
+.link { font-weight: 750; color: var(--admin-ink); text-decoration: underline; text-underline-offset: 2px; }
+.detail { margin: 2px 0 0; font-size: 13px; color: var(--admin-ink); opacity: .8; overflow-wrap: anywhere; white-space: pre-wrap; }
+.meta { display: block; margin-top: 2px; font-size: 12px; color: var(--admin-muted); }
+.more { justify-self: start; min-height: 32px; padding: 0 12px; border: 1px solid var(--admin-border); border-radius: 9px; background: var(--admin-surface); color: var(--admin-ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.more:focus-visible, .link:focus-visible { outline: 2px solid var(--admin-focus, var(--admin-ink)); outline-offset: 2px; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

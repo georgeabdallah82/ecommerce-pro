@@ -1,0 +1,33 @@
+.wrap { position: relative; display: flex; align-items: center; }
+.bell { position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--admin-border); border-radius: 12px; background: var(--admin-surface); color: var(--admin-ink); cursor: pointer; }
+.bell:hover { background: var(--admin-bg); }
+.bell:focus-visible { outline: 2px solid var(--admin-focus, var(--admin-ink)); outline-offset: 2px; }
+.badge { position: absolute; top: -6px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: #c62828; color: #fff; font-size: 11px; font-weight: 800; line-height: 19px; text-align: center; box-shadow: 0 0 0 2px var(--admin-surface); }
+.panel { position: absolute; top: calc(100% + 10px); right: 0; z-index: 120; width: min(380px, calc(100vw - 24px)); max-height: min(560px, calc(100vh - 90px)); display: flex; flex-direction: column; border: 1px solid var(--admin-border); border-radius: 16px; background: var(--admin-surface); box-shadow: var(--admin-shadow-lg, 0 18px 48px rgba(0,0,0,.18)); overflow: hidden; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px 10px; border-bottom: 1px solid var(--admin-border-soft, var(--admin-border)); }
+.panel .head h2.title { margin: 0; font-size: 16px; font-weight: 850; color: var(--admin-ink) !important; }
+.markAll { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 10px; border: 1px solid var(--admin-border); border-radius: 9px; background: var(--admin-surface); color: var(--admin-ink); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.markAll:focus-visible, .item:focus-visible { outline: 2px solid var(--admin-focus, var(--admin-ink)); outline-offset: -2px; }
+.list { list-style: none; margin: 0; padding: 6px; overflow-y: auto; }
+.item { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 48px; padding: 8px 10px; border-radius: 10px; color: var(--admin-ink); text-decoration: none; font-size: 14px; }
+.item:hover { background: var(--admin-bg); }
+.itemUnread .text { font-weight: 750; }
+.itemUnread { background: color-mix(in srgb, var(--admin-accent, #008060) 7%, transparent); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--admin-muted); opacity: .5; }
+.itemUnread .dot { opacity: 1; background: var(--admin-accent, #008060); }
+.itemUnread .dotWarn { background: #b45309; }
+.itemUnread .dotDanger { background: #c62828; }
+.text { min-width: 0; overflow-wrap: anywhere; }
+.when { color: var(--admin-muted); font-size: 12px; white-space: nowrap; }
+.empty { margin: 0; padding: 22px 16px; color: var(--admin-muted); font-size: 14px; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--admin-border-soft, var(--admin-border)); background: var(--admin-bg); }
+.footLabel { font-size: 12px; font-weight: 700; color: var(--admin-muted); }
+/* The device-alert buttons keep their words here (the top bar used to squeeze them to icons). */
+.foot :global(.orderAlertsBtn), .foot :global(.orderAlertsIconBtn) { width: auto !important; height: 34px !important; padding: 0 11px !important; border-radius: 999px !important; }
+.foot :global(.orderAlertsBtn span), .foot :global(.orderAlertsIconBtn span) { display: inline !important; }
+.foot :global(.orderAlertsWrap:not([data-open='true']) .orderAlertsActions) { display: flex !important; }
+.foot :global(.orderAlertsActions) { position: static !important; flex-direction: row !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+.foot :global(.orderAlertsMsg) { position: static !important; max-width: none !important; width: 100% !important; margin-top: 6px !important; }
+.foot :global(.orderAlertsWrap) { flex-wrap: wrap; justify-content: flex-start !important; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media (max-width: 560px) { .panel { position: fixed; top: 64px; right: 12px; left: 12px; width: auto; } }

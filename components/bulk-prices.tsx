@@ -33,13 +33,14 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 // Products > Change prices (app/admin/products/prices). Three steps: which products, the new
 // price, then a review of every price that would change. The review updates as you type and
 // nothing is saved until the owner confirms. The last change can be undone.
-export default function BulkPrices({ currency }: { currency: string }) {
+export default function BulkPrices({ currency, preset = [] }: { currency: string; preset?: Picked[] }) {
   const confirm = useConfirm()
   const [options, setOptions] = useState<Options | null>(null)
-  const [scope, setScope] = useState<ScopeType>('all')
+  // Products chosen on the Products list (Change prices) start as the chosen products.
+  const [scope, setScope] = useState<ScopeType>(preset.length ? 'products' : 'all')
   const [collectionId, setCollectionId] = useState('')
   const [supplier, setSupplier] = useState('')
-  const [picked, setPicked] = useState<Picked[]>([])
+  const [picked, setPicked] = useState<Picked[]>(preset)
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<Picked[]>([])
   const [mode, setMode] = useState<PriceMode>('up-percent')

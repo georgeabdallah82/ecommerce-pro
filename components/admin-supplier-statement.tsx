@@ -8,6 +8,7 @@ import { fetchRead } from '@/lib/retry-fetch'
 import { METHOD_LABELS, type StatementLine } from '@/lib/payables'
 import ui from './admin-ui.module.css'
 import s from './admin-payables.module.css'
+import RecordTimeline from './record-timeline'
 
 // A supplier's statement (docs/erp-payables-2026-12.md): what was owed at the start, every bill and payment in the
 // dates chosen with the running balance, and what is owed at the end. Prints on one page; CSV for the accountant.
@@ -81,6 +82,8 @@ export default function SupplierStatement({ supplier, currency: initialCurrency 
           </table>
         </div>
       )}
+      {/* Who recorded each bill and payment, and the purchase orders (components/record-timeline.tsx). Not printed. */}
+      {data && <div className={`${ui.card} ${s.noPrint} ${s.timelineCard}`}><RecordTimeline type="supplier" id={data.supplierName} title="Timeline" /></div>}
     </div>
   )
 }

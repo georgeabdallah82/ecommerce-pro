@@ -35,7 +35,7 @@ function Slip({ order, store, timezone }: { order: SlipOrder; store: SlipStore; 
       <Gift size={22} />
       <div><span className={s.label}>A gift for you</span>{order.giftMessage ? <p dir="auto">{order.giftMessage}</p> : <p>Enjoy your gift!</p>}</div>
     </section>}
-    <table className={s.items}>
+    <table data-keep-table className={s.items}>
       <thead><tr><th className={s.qty}>Qty</th><th>Item</th><th className={s.check}>Packed</th></tr></thead>
       <tbody>{order.items.map(item => <tr key={item.id}><td className={s.qty}>{item.quantity}</td><td>{item.name}{item.variant && <span className={s.variant}> · {item.variant}</span>}</td><td className={s.check}><span className={s.box} /></td></tr>)}</tbody>
     </table>

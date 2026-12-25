@@ -47,7 +47,7 @@ export default function WebsiteStatusChart({ days }: { days: Day[] }) {
     <div className={styles.xAxis} aria-hidden="true"><span>0</span>{days.map(d => <span key={d.date}>{weekday(d.date)}</span>)}</div>
     <details className={styles.numbers}>
       <summary>Show numbers</summary>
-      <table>
+      <table data-keep-table>
         <thead><tr><th>Day (UTC)</th><th>Requests</th><th>Errors</th></tr></thead>
         <tbody>{days.map(d => <tr key={d.date}><td>{d.date}</td><td>{d.requests.toLocaleString('en-US')}</td><td>{d.errors.toLocaleString('en-US')}</td></tr>)}</tbody>
       </table>

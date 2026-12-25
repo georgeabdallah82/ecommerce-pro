@@ -17,6 +17,10 @@ import s from '@/components/admin-dashboard.module.css'
 import v from '@/components/admin-dashboard-v2.module.css'
 import { visitorCounts } from '@/lib/visitor-report' // same numbers as the Live visitors page
 import { loadReminderSettings } from '@/lib/cart-reminders'
+import { Fragment } from 'react'
+import { homeLayoutKey, parseHomeLayout, type HomeBlockId } from '@/lib/admin-home-layout'
+import { loadNotices } from '@/lib/admin-notifications'
+import { HomeCustomizer, HomeSavedViews } from '@/components/admin-home-blocks'
 
 const OPEN_STATUSES = [OrderStatus.PENDING, OrderStatus.CONFIRMED, OrderStatus.PROCESSING]
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -124,19 +128,19 @@ export default async function Admin() {
 
   // Automatic cart reminders are off until the owner turns them on (Operations); say so here.
   const reminders = await loadReminderSettings().catch(() => null)
-  return <div className={v.page}>
-    <header className={v.head}>
-      <div>
-        <div className={v.eyebrow}>{new Intl.DateTimeFormat('en', { timeZone: timezone, weekday: 'long', day: 'numeric', month: 'long' }).format(now)}</div>
-        <h1 className={v.title}>{greeting}</h1>
-        <p className={v.summary}>{summary}</p>
-      </div>
-      <div className={v.actions}>
-        <Link className={ui.btn} href="/?view=store" target="_blank"><Eye size={16} /> View store</Link>
-        <Link className={ui.btn} href="/admin/orders/new"><Plus size={16} /> Create order</Link>
-      </div>
-    </header>
-
+  // This person's Home: their blocks (lib/admin-home-layout.ts) and what is waiting for them (lib/admin-notifications.ts).
+  const [layoutSetting, notices] = await Promise.all([
+    db.setting.findUnique({ where: { key: homeLayoutKey(user.id) } }).catch(() => null),
+    loadNotices(permission => hasPermission(user, permission), user.id, now).catch(() => []),
+  ])
+  const layout = parseHomeLayout(layoutSetting?.value)
+  const blocks: Record<HomeBlockId, React.ReactNode> = {
+    attention: notices.length ? <section className={v.needs} aria-label="Needs your attention">
+      <span className={v.needsLabel}>Needs your attention</span>
+      {notices.map(n => <Link key={n.key} className={v.needsItem} href={n.href}><b>{n.count}</b> {n.text.replace(/^[\d,]+ /, '')} <span>Open</span></Link>)}
+    </section> : null,
+    views: <HomeSavedViews />,
+    needs: <>
     <section className={v.needs} aria-label="Needs attention">
       <span className={v.needsLabel}>Needs attention</span>
       <Link className={v.needsItem} href="/admin/orders"><b>{toFulfill}</b> orders to fulfill <span>Review</span></Link>
@@ -144,7 +148,8 @@ export default async function Admin() {
       <Link className={v.needsItem} href="/admin/reviews"><b>{pendingReviews}</b> reviews to approve <span>Open</span></Link>
       {reminders && !reminders.enabled && access.money && <Link className={v.needsItem} href="/admin/operations"><b>Off</b> automatic cart reminders <span>Turn on</span></Link>}
     </section>
-
+    </>,
+    kpis: <>
     <div className={v.kpis}>
       {access.money && <div className={v.kpi}>
         <span className={v.kpiTop}><span className={v.kpiIcon}><Wallet size={18} /></span><span className={v.kpiLabel}>Sales today</span></span>
@@ -163,7 +168,8 @@ export default async function Admin() {
         <div className={v.kpiRow}><strong className={v.kpiValue}>{conversion}</strong><span className={v.deltaNeutral}>{visitorsToday ? `${plural(visitorsToday, 'visitor')} today` : 'No visitors yet today'}</span></div>
       </div>
     </div>
-
+    </>,
+    charts: <>
     <div className={v.row}>
       <section className={v.card} aria-labelledby="orders-by-month">
         <div className={v.cardHead}>
@@ -186,7 +192,8 @@ export default async function Admin() {
         </div>
       </section>}
     </div>
-
+    </>,
+    sales: <>
     {access.money && <section className={v.card} aria-labelledby="stats-h">
       <input type="radio" name="sales-period" id="stats-m" className={v.radio} defaultChecked />
       <input type="radio" name="sales-period" id="stats-q" className={v.radio} />
@@ -214,7 +221,8 @@ export default async function Admin() {
         </div>
       </div>
     </section>}
-
+    </>,
+    orders: <>
     <div className={v.row}>
       <section className={s.panel} aria-labelledby="recent-orders">
         <div className={s.panelHead}><h2 id="recent-orders">Recent orders</h2><Link href="/admin/orders">View all</Link></div>
@@ -246,7 +254,8 @@ export default async function Admin() {
         })}</div> : <div className={s.empty}><strong>All stocked</strong><p>Products appear here when they reach their low-stock threshold.</p></div>}
       </section>}
     </div>
-
+    </>,
+    products: <>
     <div className={v.row}>
       <section className={s.panel} aria-labelledby="top-products">
         <div className={s.panelHead}><h2 id="top-products">Top products</h2><Link href="/admin/products">All</Link></div>
@@ -269,5 +278,25 @@ export default async function Admin() {
         </li>)}</ol> : <div className={s.empty}><strong>No activity yet</strong><p>Changes staff make to orders, products and settings are listed here.</p></div>}
       </section>}
     </div>
+    </>,
+  }
+  return <div className={v.page}>
+    <header className={v.head}>
+      <div>
+        <div className={v.eyebrow}>{new Intl.DateTimeFormat('en', { timeZone: timezone, weekday: 'long', day: 'numeric', month: 'long' }).format(now)}</div>
+        <h1 className={v.title}>{greeting}</h1>
+        <p className={v.summary}>{summary}</p>
+      </div>
+      <div className={v.actions}>
+        <Link className={ui.btn} href="/?view=store" target="_blank"><Eye size={16} /> View store</Link>
+        <Link className={ui.btn} href="/admin/orders/new"><Plus size={16} /> Create order</Link>
+        {/* Which blocks this Home shows, and in what order: each person's own (lib/admin-home-layout.ts). */}
+        <HomeCustomizer layout={layout} />
+      </div>
+    </header>
+
+
+    {/* This person's blocks, in their order (Customize Home). */}
+    {layout.order.filter(id => !layout.hidden.includes(id)).map(id => <Fragment key={id}>{blocks[id]}</Fragment>)}
   </div>
 }
