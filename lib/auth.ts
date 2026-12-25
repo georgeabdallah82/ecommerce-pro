@@ -2,7 +2,7 @@ import { cookies, headers } from 'next/headers'
 import { SignJWT, jwtVerify } from 'jose'
 import bcrypt from 'bcryptjs'
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
-import { db } from '@/lib/prisma'
+import { db, isDatabaseTimeout } from '@/lib/prisma'
 import { hasPermission, type Permission } from '@/lib/permissions'
 import { getStaffRoles, resolvePermissions } from '@/lib/staff-roles'
 import { Role } from '@prisma/client'
@@ -130,7 +130,12 @@ export async function getCurrentUser() {
     // Staff on a custom role: load what that role allows (one settings read, staff only).
     const permissions = user.role !== 'CUSTOMER' && user.staffRoleId ? resolvePermissions(user, await getStaffRoles()) : null
     return { ...user, permissions }
-  } catch { return null }
+  } catch (error) {
+    // A database that did not answer in time is not a signed-out visitor: answering "not signed in" would send staff
+    // to the sign-in page in the middle of their work. The request fails instead and can simply be tried again.
+    if (isDatabaseTimeout(error)) throw error
+    return null
+  }
 }
 
 // The Android admin app's signed-in staff member: the same rules as the cookie above (active, staff with

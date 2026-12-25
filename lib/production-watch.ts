@@ -14,6 +14,11 @@
 
 export const HANGS_KEY = 'ops/hung-requests.json'
 export const CHECKOUT_REFUSALS_KEY = 'ops/checkout-refusals.json'
+// Database stalls (lib/prisma.ts "Time limits"): reads that got no answer in time and were retried, and calls that
+// ran out of time altogether. Counted per day and by page for Website status and the weekly report; no alert of
+// their own (a stall long enough to matter already shows as a hung request or a server error).
+export const DB_RETRIES_KEY = 'ops/db-retries.json'
+export const DB_TIMEOUTS_KEY = 'ops/db-timeouts.json'
 
 export const HANG_AFTER_MS = 20_000
 export const HANG_WINDOW_MS = 10 * 60_000
@@ -28,7 +33,7 @@ export const DAYS_KEPT = 15
 const MAX_KEYS = 10
 const MAX_VISITORS = 20
 
-export type WatchKind = 'hangs' | 'checkout'
+export type WatchKind = 'hangs' | 'checkout' | 'db'
 
 export type WatchState = {
   windowStart: number
@@ -116,6 +121,21 @@ export function noteHang(state: WatchState | null, now: number, path: string): {
   const next: WatchState = { ...base, count: base.count + 1, keys: bump(base.keys, (path || '/').slice(0, 120)), days: tallyDay(base.days, now) }
   const alert = next.count >= HANG_THRESHOLD && quiet(base, now, HANG_WINDOW_MS)
   return { state: alert ? { ...next, triedAt: now } : next, alert }
+}
+
+// ---------------------------------------------------------------- database stalls
+
+// `times` events on one page (a request can stall more than once); never an alert.
+export function noteDbStall(state: WatchState | null, now: number, path: string, times = 1): { state: WatchState; alert: boolean } {
+  let next = windowFor(state, now, HANG_WINDOW_MS)
+  for (let i = 0; i < Math.max(1, Math.floor(times)); i++) next = { ...next, count: next.count + 1, keys: bump(next.keys, (path || '/').slice(0, 120)), days: tallyDay(next.days, now) }
+  return { state: next, alert: false }
+}
+
+// For Website status: events in the last `days` UTC days (today included), and the pages seen most in the window.
+export function recentDays(state: WatchState | null, now: number, days = 7) {
+  if (!state) return 0
+  return sumDays(state.days, dayKeyUtc(now - (days - 1) * 86_400_000), dayKeyUtc(now))
 }
 
 // "3 requests got no answer within 20 seconds in the last 10 minutes: /checkout (2), /shop (1)."

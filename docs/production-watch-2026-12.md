@@ -93,3 +93,16 @@ two small reads, single database queries got a time limit (`lib/prisma.ts`, "Tim
 - Anything that may write (including Prisma's `INSERT ... RETURNING`) gets 15 seconds and is never repeated, since the
   first attempt may already have landed; it fails with "The database did not answer within 15 seconds".
 - Transactions keep Prisma's own limits.
+
+## Database stalls on Website status, and speed (25 December 2026)
+
+- Every request keeps its own database stats (`lib/db-request-stats.ts`): queries, time, retries, time-outs. When it
+  ends, the Worker adds any retries to `ops/db-retries.json` and time-outs to `ops/db-timeouts.json` (per day and by
+  page; no alert of their own). Website status > Database shows the last 7 days next to requests with no answer.
+- A time-out is answered "The database is slow to answer right now. Please try again in a moment." (503). The session
+  lookup passes it on instead of treating staff as signed out, which would have sent them to the sign-in page.
+- Tested by freezing the local Postgres mid-request: the read waited 8 s, was retried, timed out again at 16 s,
+  answered 503, and both counters showed on Website status.
+- **Speed:** responses on the admin and POS sites and `/api/health` carry `Server-Timing` (`db` = database time and
+  query count, `app` = total), readable in the browser's network panel. The Worker uses Smart Placement
+  (`wrangler.jsonc`), so Cloudflare can run it close to the database when that is faster than close to the visitor.

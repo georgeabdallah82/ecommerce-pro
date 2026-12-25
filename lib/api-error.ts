@@ -1,6 +1,7 @@
 import { json } from '@/lib/utils'
 import { GENERIC_SERVER_ERROR, isUniqueConflict } from '@/lib/error-classify'
 import { UserError } from '@/lib/user-error'
+import { isDatabaseTimeout } from '@/lib/db-timeout'
 
 // The reply for an error caught in an API route:
 //  - sign-in / permission errors → 401 / 403 (json() maps them),
@@ -11,6 +12,8 @@ import { UserError } from '@/lib/user-error'
 //  - anything else (a plain Error: a database, network, provider or code error, or a message nobody
 //    marked for the person) → logged, 500, and the route's generic line. Its text never reaches the browser.
 // `headers` is for a route whose replies carry headers, such as Cache-Control.
+export const DATABASE_SLOW = 'The database is slow to answer right now. Please try again in a moment.'
+
 export function routeError(e: unknown, fallback: string, status = 400, headers?: HeadersInit) {
   const init = (s: number): ResponseInit => (headers ? { status: s, headers } : { status: s })
   if (e instanceof Error && (e.message === 'UNAUTHORIZED' || e.message === 'FORBIDDEN')) return json({ error: e.message }, init(status))
@@ -20,6 +23,8 @@ export function routeError(e: unknown, fallback: string, status = 400, headers?:
   if (needs) return json({ error: `This needs a manager's approval first (${needs[1]}).`, code: 'APPROVAL_REQUIRED' }, init(409))
   // A write that must run as one transaction could not run, so none of it was kept (lib/prisma.ts): ask for a retry.
   if (e instanceof Error && e.name === 'TransactionUnavailableError') return json({ error: e.message }, init(503))
+  // The database did not answer in time (lib/prisma.ts "Time limits"): nothing is wrong with the request, so ask for a retry.
+  if (isDatabaseTimeout(e)) { console.error(`[api] ${fallback}: database time-out`); return json({ error: DATABASE_SLOW }, init(503)) }
   if (e instanceof SyntaxError) return json({ error: 'The request was not valid. Please try again.' }, init(400))
   if (e instanceof Error && e.name === 'ZodError') return json({ error: 'Please check the details and try again.' }, init(400))
   if (isUniqueConflict(e)) return json({ error: 'That value is already used by another record.' }, init(409))

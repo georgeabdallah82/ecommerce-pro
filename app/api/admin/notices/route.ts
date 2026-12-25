@@ -5,6 +5,8 @@ import { runInBackground } from '@/lib/background'
 import { consumeDurableRateLimit } from '@/lib/rate-limit'
 import { sendTeamNoticePush } from '@/lib/push'
 import { json } from '@/lib/utils'
+import { isDatabaseTimeout } from '@/lib/db-timeout'
+import { DATABASE_SLOW } from '@/lib/api-error'
 import { getNotices, saveNotices } from '@/lib/team-notices-server'
 import { activeNotices, addNotice, cleanNoticeText, expiryFor, keepChoice, noticeAge, noticeAlert, removeNotice } from '@/lib/team-notices'
 
@@ -13,6 +15,7 @@ const NO_STORE = { 'Cache-Control': 'private, no-store' }
 function failure(error: unknown) {
   if (error instanceof Error && error.message === 'FORBIDDEN') return json({ error: 'Forbidden' }, { status: 403, headers: NO_STORE })
   if (error instanceof Error && error.message === 'UNAUTHORIZED') return json({ error: 'Unauthorized' }, { status: 401, headers: NO_STORE })
+  if (isDatabaseTimeout(error)) return json({ error: DATABASE_SLOW }, { status: 503, headers: NO_STORE })
   console.error('[admin/notices] failure', error)
   return json({ error: 'Unable to save the notice' }, { status: 500, headers: NO_STORE })
 }

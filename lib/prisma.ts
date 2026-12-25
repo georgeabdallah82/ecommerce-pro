@@ -1,6 +1,9 @@
 import { PrismaClient } from '@prisma/client'
 import { PrismaNeon, PrismaNeonHTTP } from '@prisma/adapter-neon'
 import { PrismaPg } from '@prisma/adapter-pg'
+import { dbStatsFor, type DbRequestStats } from '@/lib/db-request-stats'
+import { DatabaseTimeoutError, isDatabaseTimeout } from '@/lib/db-timeout'
+export { DatabaseTimeoutError, isDatabaseTimeout }
 import type { SqlDriverAdapter, SqlDriverAdapterFactory, SqlQuery, Transaction } from '@prisma/driver-adapter-utils'
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { defaultTheme, defaultSections, defaultNavigation } from './theme-defaults'
@@ -2668,9 +2671,6 @@ function queryConnection(): Promise<SqlDriverAdapter> {
 // limits (maxWait, timeout).
 export const READ_TIMEOUT_MS = 8_000
 export const WRITE_TIMEOUT_MS = 15_000
-export class DatabaseTimeoutError extends Error {
-  constructor(ms: number) { super(`The database did not answer within ${Math.round(ms / 1000)} seconds`); this.name = 'DatabaseTimeoutError' }
-}
 export function withTimeLimit<T>(work: () => Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const limit = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new DatabaseTimeoutError(ms)), ms) })
@@ -2682,15 +2682,32 @@ function dropQueryConnection() {
   const connections = currentConnections()
   if (isNeon) connections.http = undefined
 }
-export async function timedQuery<T>(sql: string, run: () => Promise<T>, onRetry: () => void = dropQueryConnection): Promise<T> {
+// The current request's database stats (lib/db-request-stats.ts); a throwaway set outside a Worker request.
+function requestStats(): DbRequestStats {
+  if (!onWorkers) return processStats
+  try { return dbStatsFor(getCloudflareContext().ctx as object) } catch { return processStats }
+}
+const processStats: DbRequestStats = { queries: 0, ms: 0, retries: 0, timeouts: 0 }
+export async function timedQuery<T>(sql: string, run: () => Promise<T>, onRetry: () => void = dropQueryConnection, stats: DbRequestStats = requestStats()): Promise<T> {
   const read = isPlainRead(sql)
+  const started = Date.now()
+  stats.queries++
   try {
     return await withTimeLimit(run, read ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS)
   } catch (error) {
-    if (!(error instanceof DatabaseTimeoutError) || !read) throw error
+    if (!(error instanceof DatabaseTimeoutError)) throw error
+    if (!read) { stats.timeouts++; throw error }
     console.warn('[db] a read got no answer in time; trying once more on a new connection')
+    stats.retries++
     onRetry()
-    return await withTimeLimit(run, READ_TIMEOUT_MS)
+    try {
+      return await withTimeLimit(run, READ_TIMEOUT_MS)
+    } catch (again) {
+      if (again instanceof DatabaseTimeoutError) stats.timeouts++
+      throw again
+    }
+  } finally {
+    stats.ms += Date.now() - started
   }
 }
 

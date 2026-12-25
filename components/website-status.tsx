@@ -7,6 +7,17 @@ import { PLAN_LIMITS, errorKindLabel, formatBytes, formatCount, formatPercent, m
 import WebsiteStatusChart from './website-status-chart'
 import styles from './admin-website-status.module.css'
 import ui from './admin-ui.module.css'
+import { getMediaBucket } from '@/lib/media-storage'
+import { DB_RETRIES_KEY, DB_TIMEOUTS_KEY, HANGS_KEY, parseWatchState, recentDays, type WatchState } from '@/lib/production-watch'
+
+// The production watch's counter files (worker.ts writes them to the media bucket); null when not readable.
+async function watchFile(key: string): Promise<WatchState | null> {
+  try {
+    const bucket = await getMediaBucket()
+    const object = bucket ? await bucket.get(key) : null
+    return object ? parseWatchState(await object.text()) : null
+  } catch { return null }
+}
 
 // The cards of Admin > Website status. Each is its own async server component, so the page
 // streams: every card shows as soon as its own service has answered.
@@ -106,7 +117,10 @@ export async function StatusSummary({ timezone }: { timezone: string }) {
 // ---------------------------------------------------------------- Database
 
 export async function DatabaseCard({ timezone }: { timezone: string }) {
-  const [section, github] = await Promise.all([getDatabaseStatus(), getGithubStatus()])
+  const [section, github, retries, timeouts, hangs] = await Promise.all([getDatabaseStatus(), getGithubStatus(), watchFile(DB_RETRIES_KEY), watchFile(DB_TIMEOUTS_KEY), watchFile(HANGS_KEY)])
+  const now = Date.now()
+  const stalls = { retried: recentDays(retries, now), timedOut: recentDays(timeouts, now), hung: recentDays(hangs, now) }
+  const stallPages = Object.entries({ ...retries?.keys, ...timeouts?.keys }).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([p]) => p)
   const props = { ...CARDS.database, link: { href: 'https://console.neon.tech', label: 'Neon' } }
   if (section.state !== 'ready') return <Card {...props} tone={section.tone}>{section.state === 'error' && <Problem message={section.message} />}</Card>
   const d = section.data
@@ -123,6 +137,15 @@ export async function DatabaseCard({ timezone }: { timezone: string }) {
       <Tile label="Orders, last 7 days" value={formatCount(d.orders7d)} />
       <Tile label="New customers, 7 days" value={formatCount(d.customers7d)} />
       <Tile label="Admin changes, 24 h" value={formatCount(d.changes24h)} />
+    </div>
+    <div className={styles.block}>
+      <h3 className={styles.blockTitle}>Database answers, last 7 days</h3>
+      <div className={`${styles.tiles} ${styles.tiles3}`}>
+        <Tile label="Slow answers fixed by a retry" value={formatCount(stalls.retried)} sub="A read waited 8 s, then worked on a second try" />
+        <Tile label="Calls that ran out of time" value={formatCount(stalls.timedOut)} sub="The person saw an error and can try again" />
+        <Tile label="Requests with no answer after 20 s" value={formatCount(stalls.hung)} sub="These send the slow store email" />
+      </div>
+      {stallPages.length > 0 && <p className={styles.small}>Seen most on: {stallPages.join(', ')}</p>}
     </div>
     <div className={styles.inline}><span>{plural(d.counts.products, 'product')}</span><span>{plural(d.counts.orders, 'order')}</span><span>{plural(d.counts.customers, 'customer')}</span><span>{plural(d.counts.media, 'image')}</span></div>
     <div className={styles.grid}>

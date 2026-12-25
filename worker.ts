@@ -15,9 +15,10 @@ import { ORDER_WATCH_CRON, ORDER_WATCH_KEY, inQuietHours, parseWatch, reconcileD
 import { HOURLY_JOBS_KEY, hourlyJobsDue, parseHourlyJobs } from './lib/hourly-jobs'
 import { SERVER_ERRORS_KEY, countsAsServerError, noteServerError, parseServerErrors } from './lib/server-errors'
 import {
-  CHECKOUT_REFUSALS_KEY, HANGS_KEY, HANG_AFTER_MS, countsAsCheckoutRefusal, countsAsHang, noteCheckout, noteHang, parseWatchState, visitorTag,
+  CHECKOUT_REFUSALS_KEY, DB_RETRIES_KEY, DB_TIMEOUTS_KEY, HANGS_KEY, HANG_AFTER_MS, countsAsCheckoutRefusal, countsAsHang, noteCheckout, noteDbStall, noteHang, parseWatchState, visitorTag,
   type WatchKind, type WatchState,
 } from './lib/production-watch'
+import { peekDbStats, serverTiming } from './lib/db-request-stats'
 
 type ExecutionContext = { waitUntil(promise: Promise<unknown>): void; passThroughOnException(): void }
 
@@ -139,10 +140,13 @@ async function liveChatSocket(request: Request, env: any): Promise<Response> {
   return namespace.get(namespace.idFromName('hub')).fetch(new Request('https://live-chat/socket', { headers }))
 }
 
+const env_ = (env: any, key: string) => String(env?.[key] || '')
+
 const worker = {
   async fetch(request: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {
     if (new URL(request.url).pathname === '/api/live-chat/socket') return liveChatSocket(request, env)
     requestCounts.started++
+    const startedAt = Date.now()
     const pending: Promise<unknown>[] = []
     // The context OpenNext and the app see: the same, except that waitUntil() tasks are tracked.
     const requestCtx: ExecutionContext = new Proxy(ctx, {
@@ -159,6 +163,11 @@ const worker = {
       hooks.delete(requestCtx)
       await Promise.allSettled(requestHooks.map(hook => Promise.resolve().then(hook)))
       requestCounts.finished++
+      // Database stalls this request had (lib/prisma.ts "Time limits"), for Website status.
+      const db = peekDbStats(requestCtx)
+      const path = new URL(request.url).pathname
+      if (db?.retries) await recordWatch('db', DB_RETRIES_KEY, (state, now) => noteDbStall(state, now, path, db.retries), new URL(request.url).origin, env, ctx)
+      if (db?.timeouts) await recordWatch('db', DB_TIMEOUTS_KEY, (state, now) => noteDbStall(state, now, path, db.timeouts), new URL(request.url).origin, env, ctx)
     }
 
     const url = new URL(request.url)
@@ -186,6 +195,15 @@ const worker = {
     answered()
     noteStatus(response.status)
     noteCheckoutAnswer(request, response, url, env, ctx)
+    // Server-Timing on staff sites and the health check: how long the app and its database took, readable in the
+    // browser's network panel. Not on the public store, so shoppers' pages don't describe the server.
+    if (url.pathname === '/api/health' || url.hostname === env_(env, 'ADMIN_HOST') || url.hostname === env_(env, 'POS_HOST')) {
+      try {
+        const headers = new Headers(response.headers)
+        headers.append('Server-Timing', serverTiming(peekDbStats(requestCtx), Date.now() - startedAt))
+        response = new Response(response.body, { status: response.status, statusText: response.statusText, headers })
+      } catch { /* an immutable or special response keeps its own headers */ }
+    }
     if (response.body) {
       // Pages stream: database queries can still run while the body is being sent.
       const { readable, writable } = new TransformStream()

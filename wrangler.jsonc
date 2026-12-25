@@ -24,6 +24,10 @@
   "migrations": [
     { "tag": "live-chat-v1", "new_sqlite_classes": ["LiveChatHub"] }
   ],
+  // Smart Placement: Cloudflare runs the Worker where it answers fastest. Each page makes several database round
+  // trips to Neon, so close to the database usually beats close to the visitor; Cloudflare measures and only moves
+  // it when that is faster (docs/production-watch-2026-12.md, "Speed").
+  "placement": { "mode": "smart" },
   "observability": {
     "enabled": true
   },

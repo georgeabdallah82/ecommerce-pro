@@ -40,6 +40,7 @@
 /* Stat tiles */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (min-width: 560px) { .tiles4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 560px) { .tiles3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .tile { border: 1px solid var(--admin-border-soft); border-radius: 12px; padding: 12px; display: grid; gap: 4px; min-width: 0; }
 .tileLabel { font-size: 12px; color: var(--admin-muted); }
 .tileValue { font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; color: var(--admin-ink); overflow-wrap: anywhere; }
