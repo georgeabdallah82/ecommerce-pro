@@ -25,6 +25,7 @@ export const PERMISSION_SECTIONS: PermissionSection[] = [
     { key: 'staffTime', label: 'Staff hours & commission', hint: 'See and correct everyone\'s hours, set commission rates (everyone clocks themselves in and out)', manage: 'staffTime.manage' },
     { key: 'accounting', label: 'The books (accounting)', hint: 'Profit and loss, balance sheet, journal; changing covers manual entries and closing months', view: 'accounting.view', manage: 'accounting.manage' },
     { key: 'receivables', label: 'Customer invoices & what customers owe', hint: 'See who owes what and how overdue it is; changing covers invoices, payments, payment terms, reminders and write-offs', view: 'receivables.view', manage: 'receivables.manage' },
+    { key: 'payroll', label: 'Payroll & staff pay', hint: 'See what staff are paid, their advances and each month\'s payroll; changing covers pay, advances and paying a payroll', view: 'payroll.view', manage: 'payroll.manage' },
     { key: 'payables', label: 'Supplier bills & payments', hint: 'See what is owed to suppliers; changing covers entering bills, recording payments and voiding them', view: 'payables.view', manage: 'payables.manage' },
     { key: 'metafields', label: 'Custom product fields', view: 'metafields.view', manage: 'metafields.manage' },
   ] },

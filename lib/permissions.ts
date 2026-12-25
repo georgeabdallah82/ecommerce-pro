@@ -12,6 +12,8 @@ export type Permission =
   | 'receivables.view' | 'receivables.manage'
   // Customer price lists (lib/price-lists.ts): see them; set prices and who gets them.
   | 'priceLists.view' | 'priceLists.manage'
+  // Payroll (lib/payroll.ts): see pay, advances and payrolls; set pay, record advances, prepare and pay payrolls.
+  | 'payroll.view' | 'payroll.manage'
   // The books (lib/accounting-sync.ts): see them; post manual entries and close months; reopen a closed month.
   | 'accounting.view' | 'accounting.manage' | 'accounting.reopen'
   // Approvals (lib/approvals.ts): decide requests; set the rules (owner only). Staff time: everyone's hours and commission.
@@ -60,6 +62,7 @@ export const ALL_PERMISSIONS: Permission[] = [
   'payables.view', 'payables.manage',
   'receivables.view', 'receivables.manage',
   'priceLists.view', 'priceLists.manage',
+  'payroll.view', 'payroll.manage',
   'accounting.view', 'accounting.manage', 'accounting.reopen',
   'approvals.decide', 'approvals.rules', 'staffTime.manage',
   'orders.view', 'orders.manage', 'orders.refund',
@@ -113,6 +116,8 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'receivables.manage',
     // Special prices for customers are the owner's or an admin's; a manager sees them (and the till uses them).
     'priceLists.manage',
+    // What staff are paid is the owner's or an admin's to see and do.
+    'payroll.view', 'payroll.manage',
     // A manager reads the books; entries and month close are the owner's or an admin's.
     'accounting.manage', 'accounting.reopen', 'approvals.rules'
   ].includes(p)),

@@ -316,9 +316,9 @@ function Vat({ cur, reload, today }: { cur: string; reload: number; today: strin
 }
 
 // The cash forecast (docs/cash-forecast-2026-12.md): cash now, then week by week what is expected in and out.
-type FlowItem = { date: string; amount: number; label: string; kind: 'customer' | 'repeat' | 'bill' | 'cost'; late?: boolean }
+type FlowItem = { date: string; amount: number; label: string; kind: 'customer' | 'repeat' | 'bill' | 'cost' | 'payroll'; late?: boolean }
 type ForecastData = { opening: number; totalIn: number; totalOut: number; lowest: { start: string; closing: number }; weeks: { start: string; end: string; in: number; out: number; net: number; closing: number; items: FlowItem[] }[] }
-const KIND: Record<FlowItem['kind'], string> = { customer: 'Customer owes', repeat: 'Repeat invoice', bill: 'Supplier bill', cost: 'Running cost' }
+const KIND: Record<FlowItem['kind'], string> = { customer: 'Customer owes', repeat: 'Repeat invoice', bill: 'Supplier bill', cost: 'Running cost', payroll: 'Salaries' }
 function Forecast({ cur, reload }: { cur: string; reload: number }) {
   const [data, setData] = useState<ForecastData | null>(null)
   const [error, setError] = useState('')
@@ -349,7 +349,7 @@ function Forecast({ cur, reload }: { cur: string; reload: number }) {
               <td className={s.num}>{w.out ? money(w.out, cur) : '-'}</td>
               <td className={`${s.num} ${w.closing < 0 ? s.late : ''}`}><strong>{money(w.closing, cur)}</strong></td>
               <td>{w.items.length === 0 ? <span className={ui.muted}>Nothing expected</span> : <details><summary>{w.items.length} item{w.items.length === 1 ? '' : 's'}{w.items.some(i => i.late) ? ', some late' : ''}</summary>
-                <ul className={s.setupList}>{[...w.items].sort((a, b) => b.amount - a.amount).slice(0, 20).map((i, k) => <li key={k}>{KIND[i.kind]}: {i.label}, {i.kind === 'bill' || i.kind === 'cost' ? '−' : '+'}{money(i.amount, cur)}{i.late ? ` (late, was due ${short(i.date)})` : ` on ${short(i.date)}`}</li>)}{w.items.length > 20 && <li className={ui.muted}>And {w.items.length - 20} smaller ones</li>}</ul>
+                <ul className={s.setupList}>{[...w.items].sort((a, b) => b.amount - a.amount).slice(0, 20).map((i, k) => <li key={k}>{KIND[i.kind]}: {i.label}, {i.kind === 'bill' || i.kind === 'cost' || i.kind === 'payroll' ? '−' : '+'}{money(i.amount, cur)}{i.late ? ` (late, was due ${short(i.date)})` : ` on ${short(i.date)}`}</li>)}{w.items.length > 20 && <li className={ui.muted}>And {w.items.length - 20} smaller ones</li>}</ul>
               </details>}</td>
             </tr>
           ))}</tbody>

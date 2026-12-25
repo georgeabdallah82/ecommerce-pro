@@ -13,7 +13,7 @@ export type AccountKey =
   | 'equity' | 'drawings'
   | 'sales' | 'delivery' | 'discounts' | 'refunds'
   | 'cogs' | 'stock_adjustments' | 'running_costs' | 'supplier_costs' | 'petty_cash' | 'over_short' | 'loyalty' | 'bad_debts' | 'bank_charges' | 'depreciation' | 'rounding'
-  | 'fixed_assets' | 'accumulated_depreciation' | 'asset_disposal' | 'vat_input'
+  | 'fixed_assets' | 'accumulated_depreciation' | 'asset_disposal' | 'vat_input' | 'wages' | 'staff_advances'
 
 export type AccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'INCOME' | 'EXPENSE'
 export type Line = { account: AccountKey; debit?: number; credit?: number }
@@ -176,6 +176,27 @@ export function supplierReturnPosting(r: { id: string; number: string; supplierN
       ...(r.refundAmount > 0 ? [{ account: methodAccount(r.refundMethod || 'CASH'), debit: r.refundAmount }] : []),
       ...(goods > 0 ? [{ account: (r.billSource === 'PURCHASE_ORDER' ? 'stock' : 'supplier_costs') as AccountKey, credit: goods }] : []),
       ...(r.vatAmount > 0 ? [{ account: 'vat_input' as const, credit: r.vatAmount }] : []),
+    ] }
+}
+
+// ---------------------------------------------------------------- payroll (lib/payroll.ts)
+
+// An advance to a staff member: money out now, owed back by them until a payroll takes it back. Voided: nothing.
+export function staffAdvancePosting(a: { id: string; amount: number; method: string; paidOn: Date | string; voidedAt: Date | string | null; name?: string }): Posting {
+  return { documentKey: `advance:${a.id}`, source: 'staff_advance', date: day(a.voidedAt ?? a.paidOn), memo: `${a.voidedAt ? 'Voided advance' : 'Advance'}${a.name ? ` to ${a.name}` : ''}`,
+    lines: a.voidedAt ? [] : [{ account: 'staff_advances', debit: a.amount }, { account: a.method === 'CASH' ? 'cash' : 'bank', credit: a.amount }] }
+}
+
+// A paid payroll: wages (pay, commission and bonuses, less deductions), advances taken back, the rest paid out.
+export function payrollPosting(r: { id: string; month: string; method: string | null; paidOn: Date | string | null; lines: { base: number; commission: number; bonus: number; deductions: number; advance: number; net: number }[] }): Posting {
+  const wages = sum(r.lines.map(l => l.base + l.commission + l.bonus - l.deductions))
+  const advances = sum(r.lines.map(l => l.advance))
+  const net = sum(r.lines.map(l => l.net))
+  return { documentKey: `payroll:${r.id}`, source: 'payroll', date: day(r.paidOn ?? new Date()), memo: `Payroll ${r.month}`,
+    lines: !r.paidOn ? [] : [
+      ...(wages > 0 ? [{ account: 'wages' as const, debit: wages }] : []),
+      ...(advances > 0 ? [{ account: 'staff_advances' as const, credit: advances }] : []),
+      ...(net > 0 ? [{ account: (r.method === 'CASH' ? 'cash' : 'bank') as AccountKey, credit: net }] : []),
     ] }
 }
 

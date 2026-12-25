@@ -1,3 +1,5 @@
+import { upcomingPayroll } from '@/lib/payroll'
+import { monthLabel } from '@/lib/payroll-math'
 import { db } from '@/lib/prisma'
 import { getStoreCurrency } from '@/lib/store-currency'
 import { loadPayables } from '@/lib/payables-server'
@@ -56,6 +58,11 @@ export async function cashForecast(now = new Date(), weeks = 12) {
     const start = ymd(e.startsOn), end = e.endsOn ? ymd(e.endsOn) : null
     const dates = e.monthly ? monthlyDates(start, end, today, horizon) : start >= today && start <= horizon ? [start] : []
     for (const d of dates) outflows.push({ date: d, amount: e.amount, label: e.name, kind: 'cost' })
+  }
+  // Salaries still to pay (docs/payroll-2026-12.md): each month's payroll on its last day, until it is paid.
+  for (const p of await upcomingPayroll(new Date(`${today}T12:00:00Z`), Math.ceil(weeks / 4) + 1)) {
+    const d = ymd(p.on.getTime())
+    if (d >= today && d <= horizon) outflows.push({ date: d, amount: p.amount, label: `Payroll for ${monthLabel(p.month)}`, kind: 'payroll' })
   }
 
   const opening = Number(cashRows[0]?.total ?? 0)

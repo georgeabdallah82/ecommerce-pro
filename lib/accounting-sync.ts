@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client'
 import { db, hasRealDatabase } from '@/lib/prisma'
 import { assetPostings } from '@/lib/fixed-assets'
 import { getStoreCurrency } from '@/lib/store-currency'
-import { accountPaymentPosting, accountPayoutPosting, supplierReturnPosting, creditNotePosting, billPosting, invoicePosting, stockAdjustmentDocuments, writeOffPosting, cashMovementPosting, day, delta, entryDate, expensePostings, isBalanced, orderPostings, shiftClosePosting, supplierPaymentPosting, type OrderFacts, type Posting } from '@/lib/accounting'
+import { accountPaymentPosting, accountPayoutPosting, supplierReturnPosting, staffAdvancePosting, payrollPosting, creditNotePosting, billPosting, invoicePosting, stockAdjustmentDocuments, writeOffPosting, cashMovementPosting, day, delta, entryDate, expensePostings, isBalanced, orderPostings, shiftClosePosting, supplierPaymentPosting, type OrderFacts, type Posting } from '@/lib/accounting'
 
 // The posting run (docs/erp-accounting-2026-12.md): brings the books up to date from the shop's records.
 // - Works in batches; each batch is one transaction that first takes the ledger lock, so two runs at once (the daily
@@ -161,7 +161,7 @@ export async function syncBooks(opts: { full?: boolean; actorId?: string | null 
   }
 
   // Everything else, in full.
-  const [bills, payments, expenses, moves, shifts, acctPays, invoices, writeOffs, stockMoves, assets, creditNotes, payouts, supplierReturns] = await Promise.all([
+  const [bills, payments, expenses, moves, shifts, acctPays, invoices, writeOffs, stockMoves, assets, creditNotes, payouts, supplierReturns, advances, payrolls] = await Promise.all([
     db.supplierBill.findMany({ where: { currency }, select: { id: true, number: true, supplierName: true, source: true, total: true, vatAmount: true, issuedOn: true, voidedAt: true } }),
     db.supplierPayment.findMany({ where: { currency }, select: { id: true, number: true, supplierName: true, amount: true, method: true, paidOn: true, voidedAt: true } }),
     db.expense.findMany({ where: { currency }, select: { id: true, name: true, amount: true, monthly: true, startsOn: true, endsOn: true } }),
@@ -179,6 +179,9 @@ export async function syncBooks(opts: { full?: boolean; actorId?: string | null 
     db.customerAccountEntry.findMany({ where: { type: 'PAYOUT', currency }, select: { id: true, amount: true, method: true, createdAt: true } }),
     // Goods sent back to suppliers (docs/supplier-returns-2026-12.md).
     db.supplierReturn.findMany({ where: { currency }, select: { id: true, number: true, supplierName: true, total: true, vatAmount: true, refundAmount: true, refundMethod: true, issuedOn: true, bill: { select: { source: true } } } }),
+    // Payroll (docs/payroll-2026-12.md): staff pay is in the store's currency.
+    db.staffAdvance.findMany({ select: { id: true, amount: true, method: true, paidOn: true, voidedAt: true } }),
+    db.payrollRun.findMany({ where: { status: 'PAID' }, select: { id: true, month: true, method: true, paidOn: true, lines: { select: { base: true, commission: true, bonus: true, deductions: true, advance: true, net: true } } } }),
   ])
   const expenseDocs = expenses.flatMap(e => expensePostings(e, today))
   // A deleted expense, or months no longer due (an end date moved earlier), is reversed.
@@ -195,6 +198,7 @@ export async function syncBooks(opts: { full?: boolean; actorId?: string | null 
     ...moves.map(cashMovementPosting), ...shifts.map(s => shiftClosePosting({ ...s, closedAt: s.closedAt! })), ...acctPays.map(accountPaymentPosting),
     ...invoices.map(invoicePosting), ...writeOffs.map(writeOffPosting), ...stockAdjustmentDocuments(stockMoves), ...assetDocs, ...staleAssets, ...creditNotes.map(creditNotePosting), ...payouts.map(accountPayoutPosting),
     ...supplierReturns.map(r => supplierReturnPosting({ ...r, billSource: r.bill.source })),
+    ...advances.map(staffAdvancePosting), ...payrolls.map(payrollPosting),
   ])
 
   const ranAt = started.toISOString()

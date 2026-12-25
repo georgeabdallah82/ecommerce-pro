@@ -5,7 +5,7 @@
 //   late: it may come (or have to go) any day.
 // - Cash at the end of a week = cash now + everything in - everything out up to then.
 
-export type FlowItem = { date: string; amount: number; label: string; kind: 'customer' | 'repeat' | 'bill' | 'cost'; late?: boolean }
+export type FlowItem = { date: string; amount: number; label: string; kind: 'customer' | 'repeat' | 'bill' | 'cost' | 'payroll'; late?: boolean }
 export type ForecastWeek = { start: string; end: string; in: number; out: number; net: number; closing: number; items: FlowItem[] }
 
 const DAY = 86_400_000

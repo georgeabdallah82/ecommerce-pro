@@ -55,6 +55,7 @@ const groups: AdminSidebarGroup[] = [
   { id: 'finance', label: 'Finance', items: [
     { href: '/admin/receivables', label: 'Customer accounts', permission: 'receivables.view', icon: 'receivables', alsoActive: ['/admin/receivables/invoice'] },
     { href: '/admin/payables', label: 'Supplier bills', permission: 'payables.view', icon: 'payables', alsoActive: ['/admin/payables/statement'] },
+    { href: '/admin/payroll', label: 'Payroll', permission: 'payroll.view', icon: 'staffTime' },
     { href: '/admin/books', label: 'Books', permission: 'accounting.view', icon: 'books', alsoActive: ['/admin/books/setup'] },
     { href: '/admin/bank', label: 'Bank reconciliation', permission: 'accounting.view', icon: 'bank' },
     { href: '/admin/budgets', label: 'Budgets', permission: 'accounting.view', icon: 'budgets' },

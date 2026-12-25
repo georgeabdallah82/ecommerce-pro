@@ -15,7 +15,10 @@
 .tab:focus-visible, .tabOn:focus-visible { outline: 2px solid var(--admin-accent, #2563eb); outline-offset: 2px; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .late { color: #b42318; }
-.voided { opacity: .6; }
+/* Voided rows: greyed and struck through, without fading the whole row (faded, the red "Voided: why" note fell below
+   readable contrast). */
+.voided th, .voided td { color: var(--admin-muted, #6b7280); }
+.voided .late { color: #b42318; text-decoration: none; }
 .voided th, .voided td:nth-child(-n+6) { text-decoration: line-through; }
 .rowActions { display: flex; gap: 12px; justify-content: flex-end; align-items: center; white-space: nowrap; }
 .filter { display: flex; justify-content: flex-end; padding: 0 0 10px; }
@@ -175,3 +178,7 @@ table th.groupHead { text-transform: none; letter-spacing: normal; font-size: 13
 .plMembers li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--admin-border-soft); }
 @media (max-width: 560px) { .plHit { grid-template-columns: minmax(0, 1fr) 96px; } .plHit button { grid-column: 1 / -1; justify-self: end; } }
 .plTitle { margin: 0; font-size: 16px; }
+/* Payroll (docs/payroll-2026-12.md). */
+.plPrepare { display: inline-flex; gap: 8px; align-items: center; }
+.plPrepare select { width: auto; min-width: 150px; }
+.page input.prNote { margin-top: 6px; max-width: 240px; font-size: 13px; min-height: 32px; padding: 4px 8px; }

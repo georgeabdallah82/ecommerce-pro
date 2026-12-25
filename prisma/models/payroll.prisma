@@ -1,0 +1,73 @@
+// Payroll from staff time (docs/payroll-2026-12.md): what each staff member is paid, advances, and each month's
+// payroll. A paid payroll and its lines are never changed; it is posted to the books as wages, advances taken back,
+// and money out of the till or bank.
+
+// How a staff member is paid: a monthly salary, or an hourly rate on the hours they clock (Staff time).
+model StaffPay {
+  userId            String   @id
+  // MONTHLY or HOURLY
+  kind              String
+  // Cents: the monthly salary, or the rate for one hour.
+  amount            Int
+  // Their till commission (Staff time > rates) is added to their pay.
+  includeCommission Boolean  @default(true)
+  updatedById       String?
+  updatedAt         DateTime @updatedAt
+}
+
+// Money paid to a staff member ahead of payday; the next payroll takes it back.
+model StaffAdvance {
+  id          String    @id @default(cuid())
+  userId      String
+  amount      Int
+  // CASH or BANK_TRANSFER
+  method      String
+  paidOn      DateTime
+  note        String?
+  createdById String?
+  voidedAt    DateTime?
+  voidedById  String?
+  voidReason  String?
+  clientRef   String?   @unique
+  createdAt   DateTime  @default(now())
+  @@index([userId, paidOn])
+}
+
+model PayrollRun {
+  id          String        @id @default(cuid())
+  // The month paid, YYYY-MM: one payroll each.
+  month       String        @unique
+  // DRAFT (being prepared, can change) or PAID (final)
+  status      String        @default("DRAFT")
+  total       Int           @default(0)
+  // CASH or BANK_TRANSFER, and the day, once paid.
+  method      String?
+  paidOn      DateTime?
+  paidById    String?
+  createdById String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  lines       PayrollLine[]
+}
+
+model PayrollLine {
+  id              String     @id @default(cuid())
+  runId           String
+  userId          String
+  name            String
+  kind            String
+  // The salary, or the hours times the rate.
+  base            Int
+  minutes         Int        @default(0)
+  rate            Int        @default(0)
+  commission      Int        @default(0)
+  bonus           Int        @default(0)
+  // Taken off this month's pay (a fine, unpaid leave): wages are that much less.
+  deductions      Int        @default(0)
+  // Advances taken back from this pay.
+  advance         Int        @default(0)
+  net             Int
+  note            String?
+  run             PayrollRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  @@unique([runId, userId])
+}
