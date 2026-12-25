@@ -1,5 +1,6 @@
 import './admin-overhaul.css'
 import './admin-glass.css'
+import './admin-midnight.css'
 import './admin-motion.css'
 import { unreadTotal } from '@/lib/team-chat/server'
 import { getCurrentUser } from '@/lib/auth'

@@ -116,3 +116,20 @@ The bold look was toned into a calmer, more premium one, closer to mature ERP sy
 - **Flatter surfaces.** Cards 14px radius with a hairline shadow; buttons no longer jump on hover; the dark sidebar,
   logo corner and overview panels are plain graphite without the red glow.
 - Dark mode follows: the new greys are mixed from the theme's own colours.
+
+## Midnight Pro (December 2026)
+
+Picked by the owner from the design canvas (Round 2, D). Two themes of one design, switched by the Light / Dark /
+System control in the top bar and in Admin > Appearance (each staff member's choice is kept on their account):
+
+- **Dark (the default):** deep midnight page (`#0a0e15`), slightly lifted panels (`#111723`) with hairline borders, a
+  midnight sidebar and logo corner, light text; the brand red for the main action and the current page's icon; soft
+  green, amber and red status colours tuned for a dark background.
+- **Light:** the same structure on a cool near-white page with white panels, a white sidebar with a hairline edge and
+  ink text; the current page is a soft grey row with its icon in the brand red.
+- **Type:** DM Sans, the brand's font. Page titles 28px; 8px button radius; 12px cards.
+- New staff (and anyone who never picked a theme) open in dark; anyone who chose light keeps it. The shop till keeps its
+  own light default.
+
+Code: `app/admin/admin-midnight.css` (the two themes' tokens), `components/admin-nav.module.css` (sidebar, logo corner
+and phone drawer follow the theme), `lib/admin-appearance.ts` and `app/layout.tsx` (dark default for the admin only).

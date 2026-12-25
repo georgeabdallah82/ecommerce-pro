@@ -22,7 +22,8 @@ export const GLASS_PRESETS = [
 ] as const
 
 // Subtle by default: a light touch of glass; anyone can slide it up (it was Balanced, which felt washed out on phones).
-export const DEFAULT_APPEARANCE: AdminAppearance = { theme: 'light', glass: 25, reflections: true, motion: true, background: true }
+// Midnight Pro opens dark; Light and System are one switch away (top bar, Appearance).
+export const DEFAULT_APPEARANCE: AdminAppearance = { theme: 'dark', glass: 25, reflections: true, motion: true, background: true }
 
 // The browser copy, read before the page paints (app/layout.tsx adminThemeScript).
 export const APPEARANCE_STORAGE_KEY = 'admin.appearance'
