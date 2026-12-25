@@ -1,4 +1,4 @@
-import { requirePermission } from '@/lib/auth'
+import { assertRecentSignIn, requirePermission } from '@/lib/auth'
 import { hasPermission } from '@/lib/permissions'
 import { db } from '@/lib/prisma'
 import { json } from '@/lib/utils'
@@ -9,6 +9,7 @@ import { invoiceDocument, invoiceHtml, invoiceWhatsapp } from '@/lib/invoice-doc
 import { invoiceLink, linkState, storeBaseFor } from '@/lib/invoice-access'
 import { checkInvoicePayment, invoicePaymentsFor, renewInvoiceLink, setInvoiceLink } from '@/lib/invoice-online'
 import { approveInvoiceProof, proofsFor, rejectInvoiceProof } from '@/lib/invoice-proof'
+import { createCreditNote, creditableOn, creditNotesFor } from '@/lib/credit-notes'
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
 
@@ -22,8 +23,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const doc = await invoiceDocument((await params).id)
     const link = invoiceLink(doc.id, storeBaseFor(req.url), doc.link.version)
     const state = linkState({ linkOffAt: doc.link.offAt, linkExpiresOn: doc.link.expiresOn })
-    const [payments, proofs] = await Promise.all([invoicePaymentsFor(doc.id), proofsFor(doc.id)])
-    return json({ doc, html: invoiceHtml(doc), link, linkState: state, payments, proofs, whatsapp: doc.voided ? null : invoiceWhatsapp(doc, state === 'on' ? link : undefined), canManage: hasPermission(user, 'receivables.manage') }, { headers: NO_STORE })
+    const [payments, proofs, creditNotes, creditable] = await Promise.all([invoicePaymentsFor(doc.id), proofsFor(doc.id), creditNotesFor(doc.id), creditableOn(doc.id)])
+    return json({ doc, html: invoiceHtml(doc), link, linkState: state, payments, proofs, creditNotes, creditable, whatsapp: doc.voided ? null : invoiceWhatsapp(doc, state === 'on' ? link : undefined), canManage: hasPermission(user, 'receivables.manage') }, { headers: NO_STORE })
   } catch (e) { return routeError(e, 'Unable to load the invoice', 400, NO_STORE) }
 }
 
@@ -35,6 +36,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // The customer's link: on or off, a last day, or a new link (the old one stops working). A card payment: ask the bank.
     if (body?.action === 'link') { await setInvoiceLink(actor, id, { on: body.on, expiresOn: body.expiresOn }); return json({ ok: true }, { headers: NO_STORE }) }
     if (body?.action === 'new-link') { await renewInvoiceLink(actor, id); return json({ ok: true }, { headers: NO_STORE }) }
+    // A credit note (docs/credit-notes-2026-12.md): like a write-off, it needs a recent sign-in.
+    if (body?.action === 'credit-note') { await assertRecentSignIn(actor); const r = await createCreditNote(actor, id, body); return json({ creditNote: { id: r.creditNote.id, number: r.creditNote.number, total: r.creditNote.total, payoutAmount: r.creditNote.payoutAmount } }, { status: 201, headers: NO_STORE }) }
     // A transfer receipt the customer sent (docs/invoice-transfer-proof-2026-12.md): approve with the amount that arrived, or reject.
     if (body?.action === 'approve-proof') { const r = await approveInvoiceProof(actor, id, body.proofId, body.amount); return json({ amount: r.proof.amount, overpaid: r.overpaid }, { headers: NO_STORE }) }
     if (body?.action === 'reject-proof') { await rejectInvoiceProof(actor, id, body.proofId, body.reason); return json({ ok: true }, { headers: NO_STORE }) }

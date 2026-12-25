@@ -52,8 +52,9 @@ export function openItems(entries: EntryRow[], invoices: InvoiceRow[], termsDays
       open.push({ entryId: e.id, at: new Date(e.createdAt).toISOString(), dueOn: due.toISOString(), amount: e.amount, open: left, overdueDays: 0, invoiceId: inv?.id ?? null, invoiceNumber: inv?.number ?? null, orderId: e.orderId ?? null })
     } else if (e.amount < 0) {
       let pay = -e.amount
-      // A payment for one invoice (paid from its link) goes to that invoice first; the rest, oldest first.
-      const target = e.type === 'PAYMENT' && e.invoiceId ? open.find(i => i.invoiceId === e.invoiceId && i.open > 0) : undefined
+      // A payment for one invoice (paid from its link, or a transfer receipt) and a credit note go to that invoice
+      // first; the rest, oldest first.
+      const target = (e.type === 'PAYMENT' || e.type === 'CREDIT_NOTE') && e.invoiceId ? open.find(i => i.invoiceId === e.invoiceId && i.open > 0) : undefined
       if (target) { const used = Math.min(pay, target.open); target.open -= used; pay -= used }
       for (const item of open) {
         if (!pay) break

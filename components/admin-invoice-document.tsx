@@ -5,6 +5,9 @@ import Link from '@/components/admin-link'
 import { ArrowLeft, Link2, Mail, MessageCircle, Printer } from 'lucide-react'
 import { fetchRead } from '@/lib/retry-fetch'
 import { useConfirm } from './admin-confirm'
+import AdminFormDialog, { DialogError } from './admin-form-dialog'
+import { runReauthed, useReauth } from './admin-reauth'
+import { ref, toCents } from './admin-receivables'
 import ui from './admin-ui.module.css'
 import s from './admin-payables.module.css'
 
@@ -15,8 +18,10 @@ import s from './admin-payables.module.css'
 
 type Payment = { id: string; ref: string; amount: number; currency: string; status: 'pending' | 'paid' | 'failed' | 'review'; reviewReason: string | null; at: string; paidAt: string | null }
 type Proof = { id: string; at: string; statedAmount: number | null; note: string | null; status: 'waiting' | 'approved' | 'rejected'; amount: number | null; rejectReason: string | null; reviewedAt: string | null }
-type Data = { proofs: Proof[]; doc: { id: string; number: string; voided: boolean; currency: string; due: number; customer: { id: string; name: string; email: string | null }; link: { version: number; offAt: string | null; expiresOn: string | null } }; html: string; link: string; linkState: 'on' | 'off' | 'expired'; payments: Payment[]; whatsapp: string | null; canManage: boolean }
+type CreditNoteRow = { id: string; number: string; total: number; vatAmount: number; reason: string; issuedOn: string; payoutMethod: string | null; payoutAmount: number }
+type Data = { creditNotes: CreditNoteRow[]; creditable: number; proofs: Proof[]; doc: { id: string; number: string; voided: boolean; currency: string; due: number; vatBps: number; customer: { id: string; name: string; email: string | null }; link: { version: number; offAt: string | null; expiresOn: string | null } }; html: string; link: string; linkState: 'on' | 'off' | 'expired'; payments: Payment[]; whatsapp: string | null; canManage: boolean }
 const STATUS: Record<Payment['status'], string> = { pending: 'Waiting for the bank', paid: 'Paid', failed: 'Not paid', review: 'Needs checking' }
+const PAYOUT: Record<string, string> = { CASH: 'in cash', BANK_TRANSFER: 'by bank transfer', CARD: 'to the card' }
 const fmt = (cents: number, currency: string) => `${currency} ${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
@@ -34,6 +39,7 @@ export default function AdminInvoiceDocument({ id }: { id: string }) {
   const [sending, setSending] = useState(false)
   const [busy, setBusy] = useState(false)
   const [lastDay, setLastDay] = useState('')
+  const [crediting, setCrediting] = useState(false)
   const [amounts, setAmounts] = useState<Record<string, string>>({})
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const confirm = useConfirm()
@@ -113,6 +119,22 @@ export default function AdminInvoiceDocument({ id }: { id: string }) {
           </div>}
         </div>
       </section>
+      {(data.creditNotes.length > 0 || (data.canManage && !data.doc.voided && data.creditable > 0)) && <section className={`${ui.card} ${s.noPrint}`} aria-labelledby="cn-title">
+        <div className={s.remind}><h2 id="cn-title" className={s.sectionTitleFlat}>Credit notes</h2>{data.canManage && !data.doc.voided && data.creditable > 0 && <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => setCrediting(true)}>Credit note</button>}</div>
+        {data.creditNotes.length === 0 ? <p className={`${ui.muted} ${s.sectionNote}`}>None. A credit note takes part or all of this invoice back (a price corrected, goods returned), up to {fmt(data.creditable, data.doc.currency)}.</p> : (
+          <div tabIndex={0} role="region" aria-labelledby="cn-title">
+            <table className={ui.table}>
+              <thead><tr><th>Credit note</th><th>Date</th><th>Why</th><th className={s.num}>Amount</th><th>Money back</th></tr></thead>
+              <tbody>{data.creditNotes.map(c => <tr key={c.id}>
+                <td><Link className={ui.textLink} href={`/admin/receivables/credit-note/${encodeURIComponent(c.id)}`}>{c.number}</Link></td>
+                <td>{c.issuedOn}</td><td className={s.noteCell}>{c.reason}</td><td className={s.num}>{fmt(c.total, data.doc.currency)}</td>
+                <td>{c.payoutAmount ? `${fmt(c.payoutAmount, data.doc.currency)} ${PAYOUT[c.payoutMethod ?? ''] ?? ''}` : 'Kept as credit'}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        )}
+      </section>}
+      {crediting && <CreditNoteDialog invoiceId={data.doc.id} number={data.doc.number} currency={data.doc.currency} vatBps={data.doc.vatBps} creditable={data.creditable} onClose={() => setCrediting(false)} onDone={async (n, back) => { setCrediting(false); await load(); setNotice(`Credit note ${n} saved.${back ? ` ${back} given back.` : ''}`) }} />}
       {data.proofs.length > 0 && <section className={`${ui.card} ${s.noPrint}`} aria-labelledby="proof-title">
         <h2 id="proof-title" className={s.sectionTitle}>Transfer receipts from the customer</h2>
         <div tabIndex={0} role="region" aria-labelledby="proof-title">
@@ -148,5 +170,65 @@ export default function AdminInvoiceDocument({ id }: { id: string }) {
       </section>}
       <iframe ref={frame} className={s.invoiceFrame} title={`Invoice ${data.doc.number}`} srcDoc={data.html} sandbox="allow-same-origin allow-modals" />
     </div>
+  )
+}
+
+// A credit note on this invoice (docs/credit-notes-2026-12.md): lines at the invoice's VAT rate, a reason, and whether
+// the money is given back now or kept as credit off what the customer owes. Needs a recent sign-in.
+function CreditNoteDialog({ invoiceId, number, currency, vatBps, creditable, onClose, onDone }: { invoiceId: string; number: string; currency: string; vatBps: number; creditable: number; onClose: () => void; onDone: (number: string, back: string) => void }) {
+  const askForConfirmation = useReauth()
+  const [lines, setLines] = useState([{ description: '', quantity: '1', unitPrice: '' }])
+  const [reason, setReason] = useState('')
+  const [payout, setPayout] = useState('')
+  const [payoutAmount, setPayoutAmount] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [clientRef] = useState(ref)
+  const subtotal = lines.reduce((n, l) => n + (Number(l.quantity) || 0) * (toCents(l.unitPrice) || 0), 0)
+  const vat = Math.round(subtotal * vatBps / 10000)
+  const total = subtotal + vat
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true); setError('')
+    try {
+      const bad = lines.findIndex(l => !l.description.trim() || !Number.isFinite(toCents(l.unitPrice)))
+      if (bad >= 0) throw new Error(`Line ${bad + 1} needs a description and an amount.`)
+      if (total > creditable) throw new Error(`At most ${fmt(creditable, currency)} can still be credited on ${number}.`)
+      const back = payout && payoutAmount.trim() ? toCents(payoutAmount) : undefined
+      const d = await runReauthed(askForConfirmation, () => api(`/api/admin/receivables/invoice/${encodeURIComponent(invoiceId)}`, { method: 'POST', body: JSON.stringify({ action: 'credit-note', reason, clientRef, payoutMethod: payout || null, payoutAmount: back, lines: lines.map(l => ({ description: l.description, quantity: Number(l.quantity), unitPrice: toCents(l.unitPrice) })) }) }))
+      onDone(d.creditNote.number, d.creditNote.payoutAmount ? fmt(d.creditNote.payoutAmount, currency) : '')
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not save.') } finally { setBusy(false) }
+  }
+  return (
+    <AdminFormDialog open eyebrow="CREDIT NOTE" title={`Credit note on ${number}`} description={`Takes part or all of the invoice back. Up to ${fmt(creditable, currency)} can still be credited.`} busy={busy} onClose={onClose}>
+      <form onSubmit={save} className={s.form}>
+        <fieldset className={s.lines}>
+          <legend className={ui.fieldLabel}>What is credited</legend>
+          {lines.map((l, i) => (
+            <div key={i} className={s.line}>
+              <input className={ui.input} aria-label={`Line ${i + 1} description`} placeholder="Description" value={l.description} maxLength={200} onChange={e => setLines(lines.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} />
+              <input className={ui.input} aria-label={`Line ${i + 1} quantity`} inputMode="numeric" value={l.quantity} onChange={e => setLines(lines.map((x, j) => j === i ? { ...x, quantity: e.target.value.replace(/[^0-9]/g, '').slice(0, 7) } : x))} />
+              <input className={ui.input} aria-label={`Line ${i + 1} amount each`} placeholder="Amount" inputMode="decimal" value={l.unitPrice} onChange={e => setLines(lines.map((x, j) => j === i ? { ...x, unitPrice: e.target.value.replace(/[^0-9.]/g, '').slice(0, 12) } : x))} />
+              <button type="button" className={ui.textButtonDanger} disabled={lines.length === 1} onClick={() => setLines(lines.filter((_, j) => j !== i))}>Remove<span className={ui.srOnly}> line {i + 1}</span></button>
+            </div>
+          ))}
+          <button type="button" className={ui.textLink} onClick={() => setLines([...lines, { description: '', quantity: '1', unitPrice: '' }])} disabled={lines.length >= 50}>Add a line</button>
+        </fieldset>
+        <label className={ui.fieldLabel}>Why<textarea className={ui.textarea} value={reason} maxLength={300} onChange={e => setReason(e.target.value)} required /></label>
+        <label className={ui.fieldLabel}>The money
+          <select className={ui.select} value={payout} onChange={e => setPayout(e.target.value)}>
+            <option value="">Keep it as credit off what they owe</option>
+            <option value="CASH">Given back now in cash</option>
+            <option value="BANK_TRANSFER">Given back now by bank transfer</option>
+            <option value="CARD">Given back now to their card</option>
+          </select>
+        </label>
+        {payout && <label className={ui.fieldLabel}>Amount given back <span className={ui.muted}>(empty: all of their credit)</span><input className={ui.input} inputMode="decimal" value={payoutAmount} onChange={e => setPayoutAmount(e.target.value.replace(/[^0-9.]/g, '').slice(0, 12))} /></label>}
+        {vat > 0 && <div className={ui.summaryLine}><span>Subtotal</span><strong>{fmt(subtotal, currency)}</strong></div>}
+        {vat > 0 && <div className={ui.summaryLine}><span>VAT {vatBps / 100}%</span><strong>{fmt(vat, currency)}</strong></div>}
+        <div className={`${ui.summaryLine} ${ui.summaryLineTotal}`}><span>Credited</span><strong>{fmt(total, currency)}</strong></div>
+        <DialogError error={error} />
+        <div className={s.dialogActions}><button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={onClose} disabled={busy}>Cancel</button><button className={ui.btn} disabled={busy}>{busy ? 'Saving…' : 'Save credit note'}</button></div>
+      </form>
+    </AdminFormDialog>
   )
 }

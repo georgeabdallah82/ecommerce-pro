@@ -16,12 +16,14 @@ const nice = (d: Date | string) => new Date(d).toLocaleDateString('en-GB', { day
 export async function invoiceDocument(id: unknown) {
   const invoice = await db.customerInvoice.findUnique({ where: { id: String(id ?? '').slice(0, 40) }, include: { lines: true } })
   if (!invoice) throw userError('Invoice not found.', 404)
-  const [customer, shop, identity, currency, entries, invoices, account] = await Promise.all([
+  const [customer, shop, identity, currency, entries, invoices, account, credited] = await Promise.all([
     db.user.findUnique({ where: { id: invoice.userId }, select: { name: true, email: true, phone: true } }),
     getReceiptSettings(), getStoreIdentity(), getStoreCurrency(),
     db.customerAccountEntry.findMany({ where: { userId: invoice.userId }, select: { id: true, type: true, amount: true, createdAt: true, invoiceId: true, orderId: true } }),
     db.customerInvoice.findMany({ where: { userId: invoice.userId }, select: { id: true, number: true, dueOn: true, voidedAt: true } }),
     db.customerAccount.findUnique({ where: { userId: invoice.userId }, select: { termsDays: true } }),
+    // Credit notes on it (docs/credit-notes-2026-12.md): shown apart from what was paid.
+    db.creditNote.aggregate({ where: { invoiceId: invoice.id }, _sum: { total: true } }),
   ])
   const item = openItems(entries, invoices, termsOf(account?.termsDays ?? 30)).allItems.find(i => i.invoiceId === invoice.id)
   const due = invoice.voidedAt ? 0 : item?.open ?? invoice.total
@@ -31,7 +33,7 @@ export async function invoiceDocument(id: unknown) {
     voided: !!invoice.voidedAt, voidReason: invoice.voidReason,
     link: { version: invoice.linkVersion, offAt: invoice.linkOffAt?.toISOString() ?? null, expiresOn: invoice.linkExpiresOn?.toISOString().slice(0, 10) ?? null },
     lines: invoice.lines.map(l => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice, total: l.total })),
-    total: invoice.total, vatBps: invoice.vatBps, vatAmount: invoice.vatAmount, subtotal: invoice.total - invoice.vatAmount, paid: invoice.voidedAt ? 0 : invoice.total - due, due,
+    total: invoice.total, vatBps: invoice.vatBps, vatAmount: invoice.vatAmount, subtotal: invoice.total - invoice.vatAmount, credited: credited._sum.total ?? 0, paid: invoice.voidedAt ? 0 : Math.max(0, invoice.total - (credited._sum.total ?? 0) - due), due,
     customer: { id: invoice.userId, name: customer?.name?.trim() || customer?.email || 'Customer', email: customer?.email && !/@phone\.invalid$/i.test(customer.email) ? customer.email : null, phone: customer?.phone ?? null },
     shop: { name: shop.name || identity.name, logoUrl: shop.logoUrl, address: shop.address, phone: shop.phone, taxId: shop.taxId, country: identity.country },
   }
@@ -58,7 +60,7 @@ ${customer?.notice ? `<div class="bar ${customer.notice.kind}" role="status">${e
 <table class="lines"><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>
 ${d.lines.map(l => `<tr><td>${esc(l.description)}</td><td class="num">${l.quantity}</td><td class="num">${m(l.unitPrice)}</td><td class="num">${m(l.total)}</td></tr>`).join('')}
 </tbody></table>
-<table class="totals">${d.vatAmount > 0 ? `<tr><td>Subtotal</td><td class="num">${m(d.subtotal)}</td></tr><tr><td>VAT ${esc(vatLabel(d.vatBps))}</td><td class="num">${m(d.vatAmount)}</td></tr>` : ''}<tr><td>Total</td><td class="num">${m(d.total)}</td></tr>${d.paid ? `<tr><td>Paid</td><td class="num">&minus;${m(d.paid)}</td></tr>` : ''}<tr class="due"><td>${d.voided ? 'Nothing due' : 'Due'}</td><td class="num">${m(d.due)}</td></tr></table>
+<table class="totals">${d.vatAmount > 0 ? `<tr><td>Subtotal</td><td class="num">${m(d.subtotal)}</td></tr><tr><td>VAT ${esc(vatLabel(d.vatBps))}</td><td class="num">${m(d.vatAmount)}</td></tr>` : ''}<tr><td>Total</td><td class="num">${m(d.total)}</td></tr>${d.credited ? `<tr><td>Credited</td><td class="num">&minus;${m(d.credited)}</td></tr>` : ''}${d.paid ? `<tr><td>Paid</td><td class="num">&minus;${m(d.paid)}</td></tr>` : ''}<tr class="due"><td>${d.voided ? 'Nothing due' : 'Due'}</td><td class="num">${m(d.due)}</td></tr></table>
 ${d.notes ? `<div class="notes">${esc(d.notes)}</div>` : ''}
 <div class="foot">${d.due > 0 ? `Please pay ${m(d.due)} by ${esc(nice(d.dueOn))}, quoting ${esc(d.number)}. ` : ''}Thank you for your business.${link ? `<br><a href="${esc(link)}">View this invoice online</a>` : ''}</div>
 </div></body></html>`

@@ -29,7 +29,7 @@ type Data = {
   autoReminders: { settingsOn: boolean; off: boolean; last: { at: string; auto: boolean } | null; next: string }
 }
 
-const TYPE: Record<string, string> = { CHARGE: 'Charge', PAYMENT: 'Payment', REFUND: 'Return', ADJUSTMENT: 'Correction', WRITE_OFF: 'Written off' }
+const TYPE: Record<string, string> = { CHARGE: 'Charge', PAYMENT: 'Payment', REFUND: 'Return', ADJUSTMENT: 'Correction', WRITE_OFF: 'Written off', CREDIT_NOTE: 'Credit note', PAYOUT: 'Money given back' }
 const METHOD: Record<string, string> = { CASH: 'Cash', CASH_LBP: 'Cash (LBP)', CARD: 'Card', BANK_TRANSFER: 'Bank transfer' }
 const what = (x: { invoiceNumber: string | null; orderNumber: string | null }) => x.invoiceNumber ? `Invoice ${x.invoiceNumber}` : x.orderNumber ? `Sale #${x.orderNumber}` : 'Correction'
 const invoiceStatus = (i: Invoice) => i.voidedAt ? { label: 'Voided', cls: ui.statusPillDanger } : i.open === 0 ? { label: 'Paid', cls: ui.statusPillSuccess } : i.open < i.total ? { label: 'Part paid', cls: ui.statusPillWarning } : { label: 'Unpaid', cls: '' }

@@ -194,6 +194,8 @@ export async function voidInvoice(actor: Actor, id: unknown, reason: unknown) {
       tx.customerInvoice.findMany({ where: { userId: invoice.userId }, select: invoiceSelect }),
       tx.customerAccount.findUnique({ where: { userId: invoice.userId }, select: { termsDays: true } }),
     ])
+    // Credited already (docs/credit-notes-2026-12.md): the rest is credited too, not voided.
+    if (await tx.creditNote.count({ where: { invoiceId: invoice.id } })) throw userError(`${invoice.number} has a credit note, so it cannot be voided. Credit the rest instead.`, 409, 'INVOICE_CREDITED')
     const item = openItems(entries as EntryRow[], invoices as InvoiceRow[], termsOf(account?.termsDays ?? 30)).allItems.find(i => i.invoiceId === invoice.id)
     if (item && item.open < invoice.total) throw userError(`The customer has already paid ${money(invoice.total - item.open)} towards ${invoice.number}, so it cannot be voided. Correct the account instead.`, 409, 'INVOICE_PAID')
     const voided = await tx.customerInvoice.update({ where: { id: invoice.id }, data: { voidedAt: new Date(), voidedById: actor.id, voidReason: why } })

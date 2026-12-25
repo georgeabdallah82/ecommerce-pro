@@ -225,6 +225,19 @@ export function invoicePosting(i: { id: string; number: string; total: number; v
     lines: i.voidedAt ? [] : [{ account: 'receivable', debit: i.total }, { account: 'sales', credit: i.total - vat }, ...(vat > 0 ? [{ account: 'tax' as const, credit: vat }] : [])] }
 }
 
+// A credit note (docs/credit-notes-2026-12.md): the sale and its VAT taken back; the customer owes that much less.
+export function creditNotePosting(c: { id: string; number: string; total: number; vatAmount: number; issuedOn: Date | string }): Posting {
+  return { documentKey: `creditnote:${c.id}`, source: 'credit_note', date: day(c.issuedOn), memo: `Credit note ${c.number}`,
+    lines: [{ account: 'sales', debit: c.total - c.vatAmount }, ...(c.vatAmount > 0 ? [{ account: 'tax' as const, debit: c.vatAmount }] : []), { account: 'receivable', credit: c.total }] }
+}
+
+// Money given back to a customer who had credit (a credit note paid out): out of the till, the bank or the card account.
+export function accountPayoutPosting(e: { id: string; amount: number; method: string | null; createdAt: Date | string }): Posting {
+  const a = Math.abs(e.amount)
+  return { documentKey: `acctpayout:${e.id}`, source: 'account_payout', date: day(e.createdAt), memo: 'Money given back to a customer',
+    lines: a > 0 ? [{ account: 'receivable', debit: a }, { account: methodAccount(e.method || 'CASH'), credit: a }] : [] }
+}
+
 // Owed money the shop gave up on: an expense, and the customer owes that much less.
 export function writeOffPosting(e: { id: string; amount: number; createdAt: Date | string }): Posting {
   const a = Math.abs(e.amount)

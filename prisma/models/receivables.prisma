@@ -34,6 +34,7 @@ model CustomerInvoice {
   lines       CustomerInvoiceLine[]
   payments    InvoicePayment[]
   proofs      InvoicePaymentProof[]
+  creditNotes CreditNote[]
 
   @@index([userId, issuedOn])
   @@index([dueOn])
@@ -103,4 +104,43 @@ model InvoicePaymentProof {
 
   @@index([invoiceId, createdAt])
   @@index([status, createdAt])
+}
+
+// Credit notes (docs/credit-notes-2026-12.md): part or all of an invoice taken back (a price corrected, goods returned,
+// a goodwill discount), with lines, the invoice's VAT rate and a reason. CREDIT_NOTE entry on the customer's account
+// for its total, on that invoice first. payoutMethod: the money given back at once (CASH, BANK_TRANSFER or CARD), a
+// PAYOUT entry for it; empty, it stays as the customer's credit. Never changed or deleted (migration credit_notes).
+model CreditNote {
+  id           String           @id @default(cuid())
+  number       String           @unique
+  invoiceId    String
+  invoice      CustomerInvoice  @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  userId       String
+  currency     String
+  total        Int
+  vatBps       Int              @default(0)
+  vatAmount    Int              @default(0)
+  reason       String
+  issuedOn     DateTime
+  payoutMethod String?
+  payoutAmount Int              @default(0)
+  createdById  String?
+  clientRef    String?          @unique
+  createdAt    DateTime         @default(now())
+  lines        CreditNoteLine[]
+
+  @@index([invoiceId])
+  @@index([userId, issuedOn])
+}
+
+model CreditNoteLine {
+  id           String     @id @default(cuid())
+  creditNoteId String
+  creditNote   CreditNote @relation(fields: [creditNoteId], references: [id], onDelete: Restrict)
+  description  String
+  quantity     Int
+  unitPrice    Int
+  total        Int
+
+  @@index([creditNoteId])
 }

@@ -9,7 +9,7 @@ export type VatRow = { account: 'tax' | 'vat_input'; source: string; credit: num
 
 const SOURCE_NAMES: Record<string, string> = {
   sale: 'Website and till sales', refund: 'Refunds', customer_invoice: 'Customer invoices', bill: 'Supplier bills',
-  manual: 'Manual entries', opening: 'Opening balances',
+  credit_note: 'Credit notes', manual: 'Manual entries', opening: 'Opening balances',
 }
 export const sourceName = (s: string) => SOURCE_NAMES[s] ?? s.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())
 

@@ -7,7 +7,7 @@ import { invoiceHtml, invoiceWhatsapp, type InvoiceDoc } from '@/lib/invoice-doc
 const doc = (o: Partial<InvoiceDoc> = {}): InvoiceDoc => ({
   id: 'i1', number: 'INV-00012', currency: 'USD', issuedOn: '2026-12-01', dueOn: '2026-12-31', reference: 'PO-77', notes: null, voided: false, voidReason: null, link: { version: 0, offAt: null, expiresOn: null },
   lines: [{ description: 'Tea boxes', quantity: 3, unitPrice: 2000, total: 6000 }, { description: 'Delivery', quantity: 1, unitPrice: 500, total: 500 }],
-  total: 6500, vatBps: 0, vatAmount: 0, subtotal: 6500, paid: 0, due: 6500,
+  total: 6500, vatBps: 0, vatAmount: 0, subtotal: 6500, credited: 0, paid: 0, due: 6500,
   customer: { id: 'u1', name: 'Rana Haddad', email: 'rana@example.com', phone: '03 123 456' },
   shop: { name: 'Yalla Haul', logoUrl: 'https://cdn.example.com/logo.png', address: 'Hamra, Beirut', phone: '01 234 567', taxId: '123456', country: 'Lebanon' },
   ...o,
