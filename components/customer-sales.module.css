@@ -1,0 +1,6 @@
+/* Reports > Customers (components/customer-sales-report.tsx). On a phone the table scrolls sideways, so each name
+   also shows its total and share, the two numbers that matter most. */
+.phoneOnly { display: none; }
+@media (max-width: 640px) {
+  .phoneOnly { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 700; color: var(--admin-ink); }
+}

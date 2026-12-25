@@ -264,3 +264,5 @@
 /* Inventory and ranking rows: the name keeps its room, the status pill sits on the right. */
 .rankRow > span:last-child, .rankRow > strong:last-child { flex: none; }
 .rankRowWide { grid-template-columns: minmax(0, 1fr) auto; }
+/* Five report tabs are wider than a phone: wrap onto a second line instead of pushing the last one off the screen. */
+.tabs { flex-wrap: wrap; max-width: 100%; box-sizing: border-box; }

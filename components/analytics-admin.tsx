@@ -8,6 +8,7 @@ import ui from './admin-ui.module.css'
 import { LineChart, Sparkline } from './analytics-charts'
 import ProfitReport from './profit-report'
 import TillReport from './till-report'
+import CustomerSalesReport from './customer-sales-report'
 import { fetchRead } from '@/lib/retry-fetch'
 
 type Analytics = {
@@ -90,9 +91,10 @@ const METRICS: { id: ChartMetric; label: string; title: string }[] = [
 ]
 
 export default function AnalyticsAdmin() {
-  const [tab, setTab] = useState<'overview' | 'discounts' | 'profit' | 'till'>('overview')
+  const [tab, setTab] = useState<'overview' | 'discounts' | 'profit' | 'customers' | 'till'>('overview')
   const [tillReloadKey, setTillReloadKey] = useState(0)
   const [profitReloadKey, setProfitReloadKey] = useState(0)
+  const [customersReloadKey, setCustomersReloadKey] = useState(0)
   const [presetId, setPresetId] = useState('30')
   const [customStart, setCustomStart] = useState('')
   const [customEnd, setCustomEnd] = useState('')
@@ -213,7 +215,7 @@ export default function AnalyticsAdmin() {
           <select className={styles.compareSelect} aria-label="Compare with" value={compareMode} onChange={e => setCompareMode(e.target.value)}>
             {COMPARE_OPTIONS.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
-          <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={tab === 'overview' ? load : tab === 'profit' ? () => setProfitReloadKey(k => k + 1) : tab === 'till' ? () => setTillReloadKey(k => k + 1) : () => setDiscountsReloadKey(k => k + 1)} disabled={loading || discountsLoading}>
+          <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={tab === 'overview' ? load : tab === 'profit' ? () => setProfitReloadKey(k => k + 1) : tab === 'till' ? () => setTillReloadKey(k => k + 1) : tab === 'customers' ? () => setCustomersReloadKey(k => k + 1) : () => setDiscountsReloadKey(k => k + 1)} disabled={loading || discountsLoading}>
             <RefreshCw size={15} /> Refresh
           </button>
         </div>
@@ -223,10 +225,12 @@ export default function AnalyticsAdmin() {
         <button className={`${styles.tab} ${tab === 'overview' ? styles.tabActive : ''}`} onClick={() => setTab('overview')}>Overview</button>
         <button className={`${styles.tab} ${tab === 'discounts' ? styles.tabActive : ''}`} onClick={() => setTab('discounts')}>Discounts</button>
         <button className={`${styles.tab} ${tab === 'profit' ? styles.tabActive : ''}`} onClick={() => setTab('profit')}>Profit</button>
+        <button className={`${styles.tab} ${tab === 'customers' ? styles.tabActive : ''}`} onClick={() => setTab('customers')}>Customers</button>
         <button className={`${styles.tab} ${tab === 'till' ? styles.tabActive : ''}`} onClick={() => setTab('till')}>POS</button>
       </div>
 
       {tab === 'profit' && <ProfitReport query={rangeParams().toString()} reloadKey={profitReloadKey} />}
+      {tab === 'customers' && <CustomerSalesReport query={rangeParams().toString()} reloadKey={customersReloadKey} />}
       {tab === 'till' && <TillReport query={rangeParams().toString()} reloadKey={tillReloadKey} />}
 
       {tab === 'overview' && (error && <div className={`${ui.alert} ${ui.alertDanger}`}>{error}</div>)}
