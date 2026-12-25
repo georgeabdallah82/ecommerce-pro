@@ -316,6 +316,9 @@ body:has(.adminShell) h1,body:has(.adminShell) h2,body:has(.adminShell) h3,body:
   .adminMain table[data-auto-cards] tr > :first-child:has(> input[type="checkbox"]:only-child) { grid-column: auto; }
   .adminMain table[data-auto-cards] tr > [colspan] { grid-column: 1 / -1; }
   .adminMain table[data-auto-cards] tr > [data-col]:not(:first-child)::before { content: attr(data-col); display: block; margin-bottom: 3px; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--admin-muted); }
-  .adminMain table[data-auto-cards] tr > :last-child:not(:first-child):has(button, a) { grid-column: 1 / -1; }
+  .adminMain table[data-auto-cards] tr > :last-child:not(:first-child):has(button, a) { grid-column: 1 / -1; display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .adminMain table[data-auto-cards] tr > :last-child:not(:first-child):has(button, a)::before { flex-basis: 100%; margin-bottom: 0; }
+  /* Buttons and links in a card are easy to tap: at least 32px tall, apart from each other. */
+  .adminMain table[data-auto-cards] td :is(button, a):not([class*="iconBtn"]) { display: inline-flex; align-items: center; min-height: 32px; }
   .adminMain table[data-auto-cards] input:not([type="checkbox"]):not([type="radio"]), .adminMain table[data-auto-cards] select { width: 100%; max-width: 100%; }
 }
