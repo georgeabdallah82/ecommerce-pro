@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { clearOpenParam, openedFromSearch } from '@/lib/admin-open'
 import Link from '@/components/admin-link'
 import { Ban, FileText, Plus, Settings2, Trash2, Wallet } from 'lucide-react'
 import { money } from '@/lib/config'
@@ -47,7 +48,8 @@ export default function AdminPayables({ suppliersKnown }: { suppliersKnown: stri
   const [tab, setTab] = useState<'suppliers' | 'bills' | 'payments'>('suppliers')
   const [billFilter, setBillFilter] = useState<'open' | 'overdue' | 'all'>('open')
   const [notice, setNotice] = useState('')
-  const [dialog, setDialog] = useState<null | { kind: 'bill' } | { kind: 'payment'; supplier?: string; billId?: string; currency?: string } | { kind: 'void'; what: 'bill' | 'payment'; id: string; label: string } | { kind: 'settings' } | { kind: 'return'; billId: string }>(null)
+  const [dialog, setDialog] = useState<null | { kind: 'bill' } | { kind: 'payment'; supplier?: string; billId?: string; currency?: string } | { kind: 'void'; what: 'bill' | 'payment'; id: string; label: string } | { kind: 'settings' } | { kind: 'return'; billId: string }>(() => openedFromSearch('bill') ? { kind: 'bill' } : openedFromSearch('payment') ? { kind: 'payment' } : null)
+  useEffect(() => { clearOpenParam() }, [])
 
   const load = useCallback(async () => {
     try { setData(await api('/api/admin/payables')); setLoadError('') } catch (e) { setLoadError(e instanceof Error ? e.message : 'Could not load.') }

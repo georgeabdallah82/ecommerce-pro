@@ -47,14 +47,54 @@ How it's built: `lib/admin-areas.ts` is the one map of areas, sections and pages
 - **Phone drawer** wears the same dark look.
 - **Bigger headings and figures:** page titles 38px and heavier; the money figures on finance pages (You owe, Overdue,
   ...) 27px and heavier.
-- **Page transitions:** each page slides in gently when you move to it. Off when the device asks for reduced motion,
-  or when Appearance > animations is off.
+- **Page transitions:** each page fades in when you move to it. Off when the device asks for reduced motion, or when
+  Appearance > animations is off. (It first slid in; the movement, and the animation staying applied, left dialogs
+  under the top bar and sidebar. Fixed in phase 3: a fade that leaves nothing applied once it has played.)
 - The sidebar and its corner narrow together on smaller screens (220px under 1360px, 200px under 1000px) so the
   areas in the top bar always fit.
 
 Contrast was checked with the full accessibility test (every admin page, light, desktop and phone).
 
-## Next phases
+## Phase 3: a home page for each area
 
-3. A home page for each area with its key numbers and what needs doing.
-4. Pinned and recent pages everywhere, and search that also runs actions ("New invoice", "Record payment").
+Each area's tab now opens its **Overview** (`/admin/hub/<area>`; Home still opens the Dashboard), also the first
+entry in the area's sidebar:
+
+- **Needs your attention:** a dark panel listing what is waiting, each with its count and a link, for example
+  "3 transfer receipts to check", "2 supplier bills are due within 7 days", "5 products are low: see what to reorder",
+  "1 draft payroll to pay". Nothing waiting: "All caught up".
+- **At a glance:** the area's key figures as large numbers, each a link to its page; late or low ones are marked
+  (amber or red bar and colour).
+- **Everything in the area:** every page as a card, under the sidebar's headings.
+
+| Area | Figures and to-dos |
+|---|---|
+| Sell | Sales today, to confirm, to prepare, out for delivery, open returns |
+| Stock | Low on stock, sold out, batches expiring in 30 days, purchase orders on the way; drafts to order, orders to receive |
+| Money | Customers owe you, overdue from customers, you owe suppliers, due in the next 7 days; receipts to check, late customers, bills due, draft payrolls |
+| Customers | Customers, new this month, reviews to approve; wholesale inquiries, questions to answer |
+| Marketing | Discounts running, ending this week |
+| Website | Pages and blog posts live; drafts not published |
+| Insights | Sales this month, visitors now and today |
+| Settings | Staff accounts, changes in the last day |
+
+Each figure is behind the permission of the page it links to; one that can't be read is left out rather than
+breaking the page. An area you have nothing in reads "not found". Code: `lib/admin-hubs.ts`,
+`app/admin/hub/[area]/page.tsx`, `components/admin-hub.module.css`.
+
+## Phase 4: pinned and recent pages, and search that does things
+
+- **Pinned pages follow your account.** Pin a page with the star beside it in the sidebar; it stays at the top of
+  every area's sidebar, on every device you sign in on (saved per person, `app/api/admin/nav-pins`). Pins made before
+  this were kept in one browser only and start empty.
+- **Recent:** Home's sidebar lists the last pages you opened, from any area (this browser).
+- **Search (Ctrl K or the search icon)** finds pages *and actions*. Every word you type must match the page's name,
+  its area or its keywords ("vat" finds Books and Tax, "rent" finds Supplier bills); names come before keyword
+  matches. Actions: Create an order, Add a product, New draft order, New purchase order, Move stock between locations,
+  New invoice, New supplier bill, Record a supplier payment, Record a staff advance, each shown only to those allowed.
+  An action opens its page with the form already open.
+- Empty, the search shows your pinned pages, recent pages and quick actions. Up and down move through the results;
+  Enter opens one.
+
+Code: `ADMIN_ACTIONS` and the pins in `lib/admin-areas.ts`, `lib/admin-open.ts` (a page opening a form from the
+search), `components/admin-nav.tsx`.

@@ -267,9 +267,12 @@
 .sidebar .collapseBtn { background: #1d1f25; border-color: rgba(255, 255, 255, .16); color: #ffffff; }
 .sidebar .collapseBtn:hover { background: #2a2c33; }
 
-/* Each page slides in gently when you move to it (off with "reduce motion" or Appearance > animations off). */
-.pageEnter { animation: pageEnter .32s var(--nav-ease) both; }
-@keyframes pageEnter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* Each page fades in when you move to it (off with "reduce motion" or Appearance > animations off). Opacity only: a
+   moving transform would make dialogs opened while it plays sit against the page instead of the screen. */
+/* backwards, not both: once it has played nothing stays applied, so the page isn't left as its own layer (which kept
+   dialogs under the top bar). */
+.pageEnter { animation: pageEnter .28s var(--nav-ease) backwards; }
+@keyframes pageEnter { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pageEnter { animation: none; } }
 
 /* Top bar ---------------------------------------------------------------- */

@@ -9,7 +9,8 @@ import type { Permission } from '@/lib/permissions'
 // - The order of the areas follows the staff member's job (areaOrderFor): an owner starts from Money and Sell, a
 //   support person from Sell and Customers, an editor from Website.
 
-export type AdminNavItem = { href: string; label: string; permission: Permission | 'staff'; icon: string; alsoActive?: string[]; keywords?: string }
+// overview: the area's own home page (app/admin/hub/[area]); it doesn't by itself make an area visible.
+export type AdminNavItem = { href: string; label: string; permission: Permission | 'staff'; icon: string; alsoActive?: string[]; keywords?: string; overview?: boolean }
 export type AdminNavSection = { label?: string; items: AdminNavItem[] }
 export type AdminArea = { id: AdminAreaId; label: string; icon: string; sections: AdminNavSection[] }
 export type AdminAreaId = 'home' | 'sell' | 'stock' | 'money' | 'customers' | 'marketing' | 'website' | 'insights' | 'settings'
@@ -32,6 +33,7 @@ export const ADMIN_AREAS: AdminArea[] = [
     ] },
   ] },
   { id: 'sell', label: 'Sell', icon: 'orders', sections: [
+    { items: [{ href: '/admin/hub/sell', label: 'Overview', permission: 'staff', icon: 'overview', overview: true }] },
     { label: 'Orders', items: [
       { href: '/admin/orders', label: 'Orders', permission: 'orders.view', icon: 'orders' },
       { href: '/admin/orders/drivers', label: 'Drivers', permission: 'orders.view', icon: 'drivers', keywords: 'delivery' },
@@ -44,6 +46,7 @@ export const ADMIN_AREAS: AdminArea[] = [
     ] },
   ] },
   { id: 'stock', label: 'Stock', icon: 'products', sections: [
+    { items: [{ href: '/admin/hub/stock', label: 'Overview', permission: 'staff', icon: 'overview', overview: true }] },
     { label: 'Catalog', items: [
       { href: '/admin/products', label: 'Products', permission: 'products.view', icon: 'products' },
       { href: '/admin/collections', label: 'Collections', permission: 'collections.view', icon: 'collections' },
@@ -66,6 +69,7 @@ export const ADMIN_AREAS: AdminArea[] = [
     ] },
   ] },
   { id: 'money', label: 'Money', icon: 'books', sections: [
+    { items: [{ href: '/admin/hub/money', label: 'Overview', permission: 'staff', icon: 'overview', overview: true }] },
     { label: 'Money in', items: [
       { href: '/admin/receivables', label: 'Customer accounts', permission: 'receivables.view', icon: 'receivables', alsoActive: ['/admin/receivables/invoice'], keywords: 'invoices quotes credit notes statements owe' },
     ] },
@@ -82,6 +86,7 @@ export const ADMIN_AREAS: AdminArea[] = [
     ] },
   ] },
   { id: 'customers', label: 'Customers', icon: 'customers', sections: [
+    { items: [{ href: '/admin/hub/customers', label: 'Overview', permission: 'staff', icon: 'overview', overview: true }] },
     { label: 'People', items: [
       { href: '/admin/customers', label: 'Customers', permission: 'customers.view', icon: 'customers' },
       { href: '/admin/customer-segments', label: 'Segments', permission: 'customerSegments.view', icon: 'segments' },
@@ -96,6 +101,7 @@ export const ADMIN_AREAS: AdminArea[] = [
     ] },
   ] },
   { id: 'marketing', label: 'Marketing', icon: 'discounts', sections: [
+    { items: [{ href: '/admin/hub/marketing', label: 'Overview', permission: 'staff', icon: 'overview', overview: true }] },
     { label: 'Offers', items: [
       { href: '/admin/coupons', label: 'Discounts', permission: 'coupons.view', icon: 'discounts', keywords: 'coupons codes' },
       { href: '/admin/marketing/quantity-deals', label: 'Quantity deals', permission: 'coupons.view', icon: 'quantityDeals' },
@@ -114,8 +120,9 @@ export const ADMIN_AREAS: AdminArea[] = [
     ] },
   ] },
   { id: 'website', label: 'Website', icon: 'store', sections: [
+    { items: [{ href: '/admin/hub/website', label: 'Overview', permission: 'staff', icon: 'overview', overview: true }] },
     { label: 'Online store', items: [
-      { href: '/admin/online-store', label: 'Overview', permission: 'content.view', icon: 'store' },
+      { href: '/admin/online-store', label: 'Store overview', permission: 'content.view', icon: 'store' },
       { href: '/admin/online-store/theme-editor', label: 'Theme editor', permission: 'content.view', icon: 'theme', keywords: 'design colours' },
       { href: '/admin/online-store/navigation', label: 'Navigation', permission: 'content.view', icon: 'navigation', keywords: 'menu' },
     ] },
@@ -131,6 +138,7 @@ export const ADMIN_AREAS: AdminArea[] = [
     ] },
   ] },
   { id: 'insights', label: 'Insights', icon: 'analytics', sections: [
+    { items: [{ href: '/admin/hub/insights', label: 'Overview', permission: 'staff', icon: 'overview', overview: true }] },
     { items: [
       { href: '/admin/reports', label: 'Analytics & reports', permission: 'reports.view', icon: 'analytics', keywords: 'sales report' },
       { href: '/admin/live-visitors', label: 'Live visitors', permission: 'reports.view', icon: 'liveVisitors' },
@@ -138,6 +146,7 @@ export const ADMIN_AREAS: AdminArea[] = [
     ] },
   ] },
   { id: 'settings', label: 'Settings', icon: 'settings', sections: [
+    { items: [{ href: '/admin/hub/settings', label: 'Overview', permission: 'staff', icon: 'overview', overview: true }] },
     { label: 'Store', items: [
       { href: '/admin/settings', label: 'Settings', permission: 'settings.view', icon: 'settings', keywords: 'payments email notifications store details' },
       { href: '/admin/shipping', label: 'Shipping', permission: 'shipping.view', icon: 'shipping', keywords: 'delivery zones' },
@@ -170,7 +179,8 @@ export function visibleAreas(can: (permission: Permission) => boolean, role: str
   const order = areaOrderFor(role, custom)
   return ADMIN_AREAS
     .map(area => ({ ...area, sections: area.sections.map(s => ({ ...s, items: s.items.filter(i => i.permission === 'staff' || can(i.permission)) })).filter(s => s.items.length) }))
-    .filter(area => area.sections.length)
+    // An area whose only page left is its overview has nothing for this person.
+    .filter(area => area.sections.some(s => s.items.some(i => !i.overview)))
     .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
 }
 
@@ -196,5 +206,33 @@ export function locate(areas: AdminArea[], pathname: string): { area: AdminArea 
   return best ? { area: best.area, item: best.item } : { area: areas.find(a => a.id === 'home') ?? areas[0] ?? null, item: null }
 }
 
-// Where an area's tab goes: its first item (later, the area's own home page).
+// Where an area's tab goes: its home page (its first item: the overview, or the Dashboard for Home).
 export const areaHref = (area: AdminArea) => areaItems(area)[0]?.href ?? '/admin'
+export const HUB_AREAS = ['sell', 'stock', 'money', 'customers', 'marketing', 'website', 'insights', 'settings'] as const
+
+// Things to do, found by the search (Ctrl K) as well as pages (docs/admin-redesign-2026-12.md). Each opens its page,
+// with ?open=... where the page then starts with that form open (lib/admin-open.ts).
+export type AdminAction = { label: string; href: string; permission: Permission; icon: string; keywords?: string }
+export const ADMIN_ACTIONS: AdminAction[] = [
+  { label: 'Create an order', href: '/admin/orders/new', permission: 'orders.manage', icon: 'orders', keywords: 'new order sale' },
+  { label: 'Add a product', href: '/admin/products/new', permission: 'products.manage', icon: 'products', keywords: 'new product item' },
+  { label: 'New draft order', href: '/admin/draft-orders/new', permission: 'draftOrders.manage', icon: 'draftOrders', keywords: 'quote' },
+  { label: 'New purchase order', href: '/admin/purchase-orders/new', permission: 'purchaseOrders.manage', icon: 'purchaseOrders', keywords: 'po buy stock supplier' },
+  { label: 'Move stock between locations', href: '/admin/inventory/transfers/new', permission: 'transfers.manage', icon: 'transfers', keywords: 'transfer' },
+  { label: 'New invoice', href: '/admin/receivables?open=invoice', permission: 'receivables.manage', icon: 'receivables', keywords: 'bill customer charge' },
+  { label: 'New supplier bill', href: '/admin/payables?open=bill', permission: 'payables.manage', icon: 'payables', keywords: 'expense rent' },
+  { label: 'Record a supplier payment', href: '/admin/payables?open=payment', permission: 'payables.manage', icon: 'payables', keywords: 'pay supplier' },
+  { label: 'Record a staff advance', href: '/admin/payroll?open=advance', permission: 'payroll.manage', icon: 'payroll', keywords: 'loan salary' },
+]
+export const visibleActions = (can: (permission: Permission) => boolean) => ADMIN_ACTIONS.filter(a => can(a.permission))
+
+// Pinned pages follow the staff member's account (every device), in a setting of their own.
+export const navPinsKey = (userId: string) => `admin.navPins:${userId}`
+export const MAX_PINS = 20
+export function parsePins(value: unknown): string[] {
+  let list: unknown = value
+  if (typeof value === 'string') { try { list = JSON.parse(value) } catch { return [] } }
+  if (!Array.isArray(list)) return []
+  const known = new Set(ADMIN_AREAS.flatMap(areaItems).map(i => i.href))
+  return [...new Set(list.filter((x): x is string => typeof x === 'string' && known.has(x)))].slice(0, MAX_PINS)
+}

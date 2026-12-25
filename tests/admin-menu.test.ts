@@ -4,9 +4,12 @@ import { describe, it } from 'node:test'
 
 // The admin's map (lib/admin-areas.ts): areas across the top bar, each with its own sidebar; the three health pages
 // are one "Health" entry. Nothing may become unreachable (tests/admin-areas.test.ts checks every page has a place).
-const layout = readFileSync('lib/admin-areas.ts', 'utf8')
+// The page map only (the search actions after it point at pages with ?open=..., tested in tests/admin-areas.test.ts).
+const full = readFileSync('lib/admin-areas.ts', 'utf8')
+const layout = full.slice(0, full.indexOf('export type AdminAction'))
 const hrefs = [...layout.matchAll(/href: '(\/admin[^']*)'/g)].map(m => m[1])
-const pageFor = (href: string) => `app${href}/page.tsx`
+// Each area's overview is one page with the area in its address (app/admin/hub/[area]).
+const pageFor = (href: string) => href.startsWith('/admin/hub/') ? 'app/admin/hub/[area]/page.tsx' : `app${href}/page.tsx`
 
 describe('admin menu', () => {
   it('lists every address once and each one is a real page', () => {

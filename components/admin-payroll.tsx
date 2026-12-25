@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { clearOpenParam, openedFromSearch } from '@/lib/admin-open'
 import Link from '@/components/admin-link'
 import { ArrowLeft, Ban, Download, FileText, Mail, Plus, Wallet } from 'lucide-react'
 import { money as fmt } from '@/lib/config'
@@ -43,7 +44,8 @@ export default function AdminPayroll() {
   const [notice, setNotice] = useState('')
   const [month, setMonth] = useState('')
   const [busy, setBusy] = useState(false)
-  const [dialog, setDialog] = useState<null | { kind: 'pay'; person: Person } | { kind: 'advance' } | { kind: 'void'; advance: Advance }>(null)
+  const [dialog, setDialog] = useState<null | { kind: 'pay'; person: Person } | { kind: 'advance' } | { kind: 'void'; advance: Advance }>(() => openedFromSearch('advance') ? { kind: 'advance' } : null)
+  useEffect(() => { clearOpenParam() }, [])
   const load = useCallback(async () => { try { setData(await api('/api/admin/payroll')); setError('') } catch (e) { setError(e instanceof Error ? e.message : 'Could not load.') } }, [])
   useEffect(() => {
     let live = true

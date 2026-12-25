@@ -118,7 +118,7 @@ describe('influencer codes: how it is wired', () => {
 
   it('is in the Marketing menu', () => {
     assert.match(read('lib/admin-areas.ts'), /href: '\/admin\/marketing\/influencers', label: 'Influencers', permission: 'coupons\.view', icon: 'influencers'/)
-    assert.match(read('components/admin-nav.tsx'), /influencers: Star/)
+    assert.match(read('lib/admin-icons.ts'), /influencers: Star/)
   })
 
   it('the launch clean-up wipes test payments but keeps the influencers and their codes', () => {

@@ -121,7 +121,7 @@ test('Pages, Blog and URL redirects are in the sidebar, so their tab titles and 
   assert.match(layout, /\{ href: '\/admin\/online-store\/pages', label: 'Pages', permission: 'content\.view', icon: 'pages' \}/)
   assert.match(layout, /\{ href: '\/admin\/online-store\/blog', label: 'Blog', permission: 'content\.view', icon: 'blog' \}/)
   assert.match(layout, /\{ href: '\/admin\/online-store\/redirects', label: 'URL redirects', permission: 'content\.view', icon: 'redirects' \}/)
-  assert.match(read('components/admin-nav.tsx'), /pages: FileStack, blog: Newspaper, redirects: Route,/)
+  assert.match(read('lib/admin-icons.ts'), /pages: FileStack, blog: Newspaper, redirects: Route,/)
 })
 
 test('menu links: a page on the store by name, and links that would let visitors down', () => {

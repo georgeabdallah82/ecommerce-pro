@@ -5,7 +5,7 @@ import { getCurrentUser } from '@/lib/auth'
 import { hasPermission } from '@/lib/permissions'
 import { redirect } from 'next/navigation'
 import AdminNav from '@/components/admin-nav'
-import { visibleAreas } from '@/lib/admin-areas'
+import { navPinsKey, parsePins, visibleActions, visibleAreas } from '@/lib/admin-areas'
 import { ToastProvider } from '@/components/admin-toast'
 import { AdminAppearanceProvider } from '@/components/admin-appearance'
 import { appearanceSettingKey, parseAppearance } from '@/lib/admin-appearance'
@@ -72,6 +72,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!user || user.role === 'CUSTOMER') redirect('/admin/login')
   // The areas this person may open, in the order that suits their job (lib/admin-areas.ts).
   const areas = visibleAreas(p => hasPermission(user, p), user.role, !!user.staffRoleId)
+  // Search actions this person may run, and their pinned pages (saved on their account, every device).
+  const actions = visibleActions(p => hasPermission(user, p))
+  const pinned = parsePins((await db.setting.findUnique({ where: { key: navPinsKey(user.id) } }).catch(() => null))?.value)
   // The admin's accent follows the store's published Primary colour (see lib/admin-accent.ts).
   // If the theme can't be read, the admin keeps its default accent.
   const theme = await getThemeState().then(state => state.theme).catch(() => null)
@@ -97,7 +100,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <AdminAppearanceProvider initial={appearance}>
       <ToastProvider>
         <ConfirmProvider>
-          <AdminNav areas={areas} brand={brand} ordersToFulfill={ordersToFulfill} teamChatUnread={teamChatUnread} banner={<TeamNotices notices={notices} />} name={user.name} email={user.email} role={roleLabel} avatarUrl={user.avatarUrl ?? null} vapidPublicKey={process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY}>
+          <AdminNav areas={areas} actions={actions} initialPinned={pinned} brand={brand} ordersToFulfill={ordersToFulfill} teamChatUnread={teamChatUnread} banner={<TeamNotices notices={notices} />} name={user.name} email={user.email} role={roleLabel} avatarUrl={user.avatarUrl ?? null} vapidPublicKey={process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY}>
             <ReauthProvider>{children}</ReauthProvider>
           </AdminNav>
         </ConfirmProvider>

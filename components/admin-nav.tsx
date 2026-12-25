@@ -14,31 +14,18 @@ import Link from '@/components/admin-link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Activity, Armchair, CalendarClock, Target, HandCoins, Landmark, ArrowLeftRight, FileStack, Newspaper, Route, Rocket, Star, BarChart3, Boxes, ClipboardList, CreditCard, FileEdit, FileText, Gauge, Image as ImageIcon, Layers3, LayoutDashboard, LogOut, Mail, Megaphone, Menu, MessageSquare, PackageCheck, Palette, Percent, Radio, RotateCcw, Search, Settings2, ShoppingBag, MoreHorizontal, Store, Tag, Truck, UserCog, Users, UsersRound, Workflow, X, PackagePlus, MessageCircleQuestion, HeartHandshake, UserPlus, PackageSearch, ScanBarcode, Barcode, BadgeDollarSign, Contact, CalendarHeart, Sparkles, MessagesSquare, MessageSquareText, type LucideIcon, Gift, ChevronLeft, UserRound, Receipt, Warehouse, BookOpenCheck, Timer, Stamp, Wallet, ListTree, Building2, SearchCheck } from 'lucide-react'
+import { Boxes, LogOut, MoreHorizontal, Palette, Search, Star, Store, X, ChevronLeft, UserRound } from 'lucide-react'
+import { iconMap } from '@/lib/admin-icons'
 import AdminThemeToggle from '@/components/admin-theme-toggle'
 import OrderAlerts from '@/components/order-alerts'
-import { areaHref, areaItems, itemMatches, locate, type AdminArea, type AdminNavItem } from '@/lib/admin-areas'
+import { areaHref, areaItems, itemMatches, locate, type AdminAction, type AdminArea, type AdminNavItem } from '@/lib/admin-areas'
 import styles from './admin-nav.module.css'
 
 type AdminSidebarItem = AdminNavItem
 
-const iconMap: Record<string, LucideIcon> = {
-  dashboard: LayoutDashboard, orders: ShoppingBag, products: Boxes, inventory: PackageCheck, operations: Workflow,
-  customers: Users, collections: Layers3, discounts: Tag, reviews: MessageSquare,
-  shipping: Truck, tax: Percent, store: ShoppingBag, theme: Palette, navigation: Menu, content: FileText, files: ImageIcon,
-  pages: FileStack, blog: Newspaper, redirects: Route,
-  analytics: BarChart3, system: Activity, websiteStatus: Gauge, launch: Rocket, users: UserCog, activity: Activity, settings: Settings2,
-  orderEdits: FileEdit, purchaseOrders: ClipboardList, transfers: ArrowLeftRight,
-  draftOrders: ClipboardList, returns: RotateCcw,
-  segments: UsersRound, giftCards: CreditCard,
-  liveVisitors: Radio, notices: Megaphone, pushCampaigns: Megaphone, newsletter: Mail, bundles: PackagePlus,
-  questions: MessageCircleQuestion, winback: HeartHandshake, rewards: Gift, invites: UserPlus, influencers: Star, quantityDeals: Layers3, drivers: Truck, reorder: PackageSearch, stockCount: ScanBarcode, stockTakes: ClipboardList, expiry: CalendarClock, labels: Barcode, prices: BadgeDollarSign, suppliers: Contact, occasions: CalendarHeart, assistant: Sparkles, liveChat: MessagesSquare, teamChat: MessageSquareText, receivables: HandCoins, bank: Landmark, budgets: Target, fixedAssets: Armchair, payables: Receipt, stockValue: Warehouse, books: BookOpenCheck, staffTime: Timer, approvals: Stamp,
-  payslips: FileText, payroll: Wallet, pos: Store, metafields: ListTree, wholesale: Building2, searches: SearchCheck,
-}
 
-// Pinned and recent pages are remembered in this browser only.
+// Recent pages are remembered in this browser; pinned pages on the staff member's account (app/api/admin/nav-pins).
 // Every read and write is guarded: private windows and blocked storage must never break the menu.
-const PINNED_KEY = 'admin.nav.pinned'
 const RECENT_KEY = 'admin.nav.recent'
 const RECENT_LIMIT = 6
 function readList(key: string): string[] {
@@ -102,7 +89,7 @@ function NavLink({ item, active, onNavigate, badge, pinned, onTogglePin }: { ite
 }
 
 // One area's sidebar: its sections, with this person's pinned pages (from any area) above them.
-function AreaNav({ area, pathname, current, onNavigate, badges = {}, pinnedItems = [], pinned = [], onTogglePin }: { area: AdminArea; pathname: string; current: AdminSidebarItem | null; onNavigate?: () => void; badges?: Record<string, string>; pinnedItems?: AdminSidebarItem[]; pinned?: string[]; onTogglePin?: (href: string) => void }) {
+function AreaNav({ area, pathname, current, onNavigate, badges = {}, pinnedItems = [], pinned = [], onTogglePin, recentItems = [] }: { area: AdminArea; pathname: string; current: AdminSidebarItem | null; onNavigate?: () => void; badges?: Record<string, string>; pinnedItems?: AdminSidebarItem[]; pinned?: string[]; onTogglePin?: (href: string) => void; recentItems?: AdminSidebarItem[] }) {
   // Only the page you are on is lit, even where two addresses overlap (Inventory and What to reorder).
   const lit = (item: AdminSidebarItem) => current ? item.href === current.href : itemActive(pathname, item)
   return <>
@@ -115,6 +102,11 @@ function AreaNav({ area, pathname, current, onNavigate, badges = {}, pinnedItems
       {section.label && <div className={styles.sidebarGroupLabel}>{section.label}</div>}
       {section.items.map(item => <NavLink key={item.href} item={item} active={lit(item)} onNavigate={onNavigate} badge={badges[item.href]} pinned={pinned.includes(item.href)} onTogglePin={onTogglePin} />)}
     </div>)}
+    {/* Home also lists the pages you opened last, from any area. */}
+    {area.id === 'home' && recentItems.length > 0 && <div className={styles.sidebarGroup} aria-label="Recent pages">
+      <div className={styles.sidebarGroupLabel}>Recent</div>
+      {recentItems.map(item => <NavLink key={`recent-${item.href}`} item={item} active={false} onNavigate={onNavigate} badge={badges[item.href]} pinned={pinned.includes(item.href)} onTogglePin={onTogglePin} />)}
+    </div>}
   </>
 }
 
@@ -129,15 +121,15 @@ const TAB_HREFS = [
 ]
 
 export default function AdminNav({
-  areas, name, email, role, avatarUrl, vapidPublicKey, brand: storeBrand, ordersToFulfill = 0, teamChatUnread = 0, banner, children,
-}: { areas: AdminArea[]; name: string | null; email: string; role?: string; avatarUrl?: string | null; vapidPublicKey?: string; brand?: AdminBrand; ordersToFulfill?: number; teamChatUnread?: number; banner?: React.ReactNode; children: React.ReactNode }) {
+  areas, actions = [], initialPinned = [], name, email, role, avatarUrl, vapidPublicKey, brand: storeBrand, ordersToFulfill = 0, teamChatUnread = 0, banner, children,
+}: { areas: AdminArea[]; actions?: AdminAction[]; initialPinned?: string[]; name: string | null; email: string; role?: string; avatarUrl?: string | null; vapidPublicKey?: string; brand?: AdminBrand; ordersToFulfill?: number; teamChatUnread?: number; banner?: React.ReactNode; children: React.ReactNode }) {
   const pathname = usePathname()
   const [mounted, setMounted] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [pinned, setPinned] = useState<string[]>([])
+  const [pinned, setPinned] = useState<string[]>(initialPinned)
   const [recent, setRecent] = useState<string[]>([])
   const [shortcut, setShortcut] = useState('Ctrl K')
   const accountRef = useRef<HTMLDivElement>(null)
@@ -149,7 +141,6 @@ export default function AdminNav({
   useEffect(() => { setMounted(true) }, [])
   // Load what this browser remembers, and show the shortcut key that fits this keyboard.
   useEffect(() => {
-    setPinned(readList(PINNED_KEY))
     setRecent(readList(RECENT_KEY))
     setShortcut(/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K')
   }, [])
@@ -214,12 +205,11 @@ export default function AdminNav({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname])
 
+  // Pinned on the account, so the same pages are pinned on the phone and the computer.
   function togglePin(href: string) {
-    setPinned(list => {
-      const next = list.includes(href) ? list.filter(x => x !== href) : [...list, href]
-      writeList(PINNED_KEY, next)
-      return next
-    })
+    const next = pinned.includes(href) ? pinned.filter(x => x !== href) : [...pinned, href]
+    setPinned(next)
+    void fetch('/api/admin/nav-pins', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pinned: next }) }).catch(() => undefined)
   }
   // The browser tab names the page ("Orders \u00b7 Admin") instead of the store name on every page.
   // After a click between pages Next adds a fresh <title> with the store name in front of the old one
@@ -245,10 +235,31 @@ export default function AdminNav({
   }, [areas, pathname])
 
   const normalizedQuery = query.trim().toLowerCase()
+  // Every word typed must appear (in the page's name, its area or its keywords), so "new bill" finds "New supplier bill".
+  const words = normalizedQuery.split(/\s+/).filter(Boolean)
+  const matches = (text: string) => words.every(w => text.toLowerCase().includes(w))
+  // Names that contain the words come before matches found only through keywords.
+  const rank = (label: string) => (matches(label) ? 0 : 1)
   const results = useMemo(
-    () => (!normalizedQuery ? [] : allItems.filter(item => `${item.group} ${item.label} ${item.keywords ?? ''}`.toLowerCase().includes(normalizedQuery)).slice(0, 8)),
+    () => (!words.length ? [] : allItems.filter(item => matches(`${item.group} ${item.label} ${item.keywords ?? ''}`)).sort((a, b) => rank(a.label) - rank(b.label)).slice(0, 8)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [allItems, normalizedQuery],
   )
+  const actionResults = useMemo(
+    () => (!words.length ? [] : actions.filter(a => matches(`${a.label} ${a.keywords ?? ''}`)).sort((a, b) => rank(a.label) - rank(b.label)).slice(0, 5)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [actions, normalizedQuery],
+  )
+  // Up and down move through the results, Enter opens one (as links do).
+  function onSearchKey(event: React.KeyboardEvent<HTMLElement>) {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    const links = [...(searchPanelRef.current?.querySelectorAll<HTMLAnchorElement>('[data-search-result]') ?? [])]
+    if (!links.length) return
+    event.preventDefault()
+    const at = links.indexOf(document.activeElement as HTMLAnchorElement)
+    const next = event.key === 'ArrowDown' ? (at + 1) % links.length : at <= 0 ? links.length - 1 : at - 1
+    links[next].focus()
+  }
 
   const storeName = storeBrand?.name || 'Control Center'
   const storeInitials = storeName.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'S'
@@ -331,7 +342,7 @@ export default function AdminNav({
           <aside className={`${styles.sidebar}${collapsed ? ` ${styles.sidebarCollapsed}` : ''}`} aria-label="Admin sections">
             <button type="button" className={styles.collapseBtn} onClick={toggleCollapsed} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><ChevronLeft size={14} aria-hidden="true" /></button>
             <nav className={styles.sidebarNav}>
-              {currentArea && <AreaNav area={currentArea} pathname={pathname} current={here.item} badges={badges} pinnedItems={pinnedItems} pinned={pinned} onTogglePin={togglePin} />}
+              {currentArea && <AreaNav area={currentArea} pathname={pathname} current={here.item} badges={badges} pinnedItems={pinnedItems} pinned={pinned} onTogglePin={togglePin} recentItems={recentItems.filter(i => i.href !== here.item?.href).slice(0, 5)} />}
             </nav>
             <div className={styles.userCard}>
               <span className={styles.userAvatar}>{avatarUrl ? <img className={styles.avatarImg} src={avatarUrl} alt="" /> : initials}</span>
@@ -376,47 +387,32 @@ export default function AdminNav({
                 ref={searchInputRef}
                 value={query}
                 onChange={event => setQuery(event.target.value)}
-                placeholder="Search admin…"
-                aria-label="Search admin navigation"
+                onKeyDown={onSearchKey}
+                placeholder="Search pages and actions…"
+                aria-label="Search admin pages and actions"
               />
               <kbd>Esc</kbd>
             </div>
-            {!normalizedQuery && (pinnedItems.length > 0 || recentItems.length > 0) && (
-              <div className={styles.searchResults}>
-                {pinnedItems.length > 0 && <>
-                  <div className={styles.searchHeading}>Pinned</div>
-                  {pinnedItems.map(item => {
-                    const Icon = iconMap[item.icon] ?? Boxes
-                    return <Link key={`p-${item.href}`} href={item.href} className={styles.searchResult} onClick={() => setSearchOpen(false)}><Icon size={15} aria-hidden="true" /><span>{item.label}</span><small>{item.group}</small></Link>
-                  })}
-                </>}
-                {recentItems.length > 0 && <>
-                  <div className={styles.searchHeading}>Recent</div>
-                  {recentItems.map(item => {
-                    const Icon = iconMap[item.icon] ?? Boxes
-                    return <Link key={`r-${item.href}`} href={item.href} className={styles.searchResult} onClick={() => setSearchOpen(false)}><Icon size={15} aria-hidden="true" /><span>{item.label}</span><small>{item.group}</small></Link>
-                  })}
-                </>}
-              </div>
-            )}
-            {normalizedQuery && (
-              results.length ? (
-                <div className={styles.searchResults}>
-                  {results.map(item => {
-                    const Icon = iconMap[item.icon] ?? Boxes
-                    return (
-                      <Link key={item.href} href={item.href} className={styles.searchResult} onClick={() => setSearchOpen(false)}>
-                        <Icon size={15} aria-hidden="true" />
-                        <span>{item.label}</span>
-                        <small>{item.group}</small>
-                      </Link>
-                    )
-                  })}
+            {(() => {
+              const row = (key: string, href: string, icon: string, label: string, note: string) => {
+                const Icon = iconMap[icon] ?? Boxes
+                return <Link key={key} href={href} data-search-result className={styles.searchResult} onClick={() => setSearchOpen(false)} onKeyDown={onSearchKey}><Icon size={15} aria-hidden="true" /><span>{label}</span><small>{note}</small></Link>
+              }
+              if (!normalizedQuery) {
+                const quick = actions.slice(0, 5)
+                if (!pinnedItems.length && !recentItems.length && !quick.length) return null
+                return <div className={styles.searchResults}>
+                  {pinnedItems.length > 0 && <><div className={styles.searchHeading}>Pinned</div>{pinnedItems.map(i => row(`p-${i.href}`, i.href, i.icon, i.label, i.group))}</>}
+                  {recentItems.length > 0 && <><div className={styles.searchHeading}>Recent</div>{recentItems.map(i => row(`r-${i.href}`, i.href, i.icon, i.label, i.group))}</>}
+                  {quick.length > 0 && <><div className={styles.searchHeading}>Quick actions</div>{quick.map(a => row(`a-${a.href}`, a.href, a.icon, a.label, 'Action'))}</>}
                 </div>
-              ) : (
-                <div className={styles.searchEmpty}>No admin pages match &ldquo;{query}&rdquo;.</div>
-              )
-            )}
+              }
+              if (!results.length && !actionResults.length) return <div className={styles.searchEmpty}>Nothing matches &ldquo;{query}&rdquo;.</div>
+              return <div className={styles.searchResults}>
+                {actionResults.length > 0 && <><div className={styles.searchHeading}>Actions</div>{actionResults.map(a => row(`a-${a.href}`, a.href, a.icon, a.label, 'Action'))}</>}
+                {results.length > 0 && <><div className={styles.searchHeading}>Pages</div>{results.map(i => row(i.href, i.href, i.icon, i.label, i.group))}</>}
+              </div>
+            })()}
           </div>
         </div>,
         document.body,
@@ -441,7 +437,7 @@ export default function AdminNav({
                   return <button key={area.id} type="button" className={`${styles.drawerArea}${on ? ` ${styles.drawerAreaOn}` : ''}`} aria-pressed={on} onClick={() => setDrawerAreaId(area.id)}><Icon size={16} aria-hidden="true" /><span>{area.label}</span></button>
                 })}
               </div>
-              {drawerArea && <AreaNav area={drawerArea} pathname={pathname} current={here.item} onNavigate={() => setMobileOpen(false)} badges={badges} pinnedItems={pinnedItems} pinned={pinned} onTogglePin={togglePin} />}
+              {drawerArea && <AreaNav area={drawerArea} pathname={pathname} current={here.item} onNavigate={() => setMobileOpen(false)} badges={badges} pinnedItems={pinnedItems} pinned={pinned} onTogglePin={togglePin} recentItems={recentItems.filter(i => i.href !== here.item?.href).slice(0, 5)} />}
             </nav>
             <div className={styles.mobileFoot}>
               {role && <span className={styles.rolePill}>{role}</span>}

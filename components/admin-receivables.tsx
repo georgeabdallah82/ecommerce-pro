@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { clearOpenParam, openedFromSearch } from '@/lib/admin-open'
 import Link from '@/components/admin-link'
 import { FileText, Plus, Repeat, Search, Trash2 } from 'lucide-react'
 import { money } from '@/lib/config'
@@ -41,7 +42,8 @@ export default function AdminReceivables() {
   const [filter, setFilter] = useState<'owing' | 'overdue' | 'all'>('owing')
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState('')
-  const [invoiceFor, setInvoiceFor] = useState<null | { userId?: string; name?: string }>(null)
+  const [invoiceFor, setInvoiceFor] = useState<null | { userId?: string; name?: string }>(() => openedFromSearch('invoice') ? {} : null)
+  useEffect(() => { clearOpenParam() }, [])
 
   const load = useCallback(async () => {
     try { setData(await api('/api/admin/receivables')); setLoadError('') } catch (e) { setLoadError(e instanceof Error ? e.message : 'Could not load.') }
