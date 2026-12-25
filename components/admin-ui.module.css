@@ -374,9 +374,8 @@
   align-items: center;
   justify-content: center;
   padding: 22px;
-  background: rgba(15, 18, 16, .46);
-  backdrop-filter: blur(5px);
-  animation: adminFadeIn .16s ease-out;
+  background: rgba(15, 18, 20, .48);
+  animation: adminFadeIn .18s ease-out;
 }
 .modal {
   position: relative;

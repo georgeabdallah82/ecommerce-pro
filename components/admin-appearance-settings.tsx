@@ -1,8 +1,8 @@
 'use client'
 
-import { Check, Monitor, Moon, RotateCcw, Sparkles, Sun } from 'lucide-react'
+import { Check, Monitor, Moon, RotateCcw, Sun } from 'lucide-react'
 import { useAdminAppearance } from '@/components/admin-appearance'
-import { DEFAULT_APPEARANCE, GLASS_PRESETS, nearestPreset, presetFor, sameAppearance, type AdminThemeMode } from '@/lib/admin-appearance'
+import { DEFAULT_APPEARANCE, sameAppearance, type AdminThemeMode } from '@/lib/admin-appearance'
 import s from './admin-appearance-settings.module.css'
 
 const THEMES: { id: AdminThemeMode; label: string; icon: typeof Sun }[] = [
@@ -11,18 +11,14 @@ const THEMES: { id: AdminThemeMode; label: string; icon: typeof Sun }[] = [
   { id: 'system', label: 'System', icon: Monitor },
 ]
 
+// The glass look was removed (December 2026: solid surfaces); only the animations switch is left.
 const EFFECTS = [
-  { key: 'reflections', label: 'Glass reflections', hint: 'The soft light along the top edge of panels and buttons.' },
-  { key: 'motion', label: 'Animated transitions', hint: 'Smooth hovers, menus and panels sliding in.' },
-  { key: 'background', label: 'Background glow', hint: 'The soft colour behind the glass that gives it depth.' },
+  { key: 'motion', label: 'Animations', hint: 'Smooth page changes, hovers, menus and dialogs. Off also when your device asks for less motion.' },
 ] as const
 
 // Every control applies at once to the whole admin (components/admin-appearance.tsx) and is saved for this person.
 export default function AdminAppearanceSettings() {
   const { appearance, resolved, update, reset, saving } = useAdminAppearance()
-  const preset = presetFor(appearance.glass)
-  const near = nearestPreset(appearance.glass)
-  const level = preset ? preset.label : `Custom · ${appearance.glass}`
   const isDefault = sameAppearance(appearance, DEFAULT_APPEARANCE)
 
   return <div className={s.page}>
@@ -52,30 +48,8 @@ export default function AdminAppearanceSettings() {
           {appearance.theme === 'system' && <p className={s.note}>Following your device: {resolved === 'dark' ? 'dark' : 'light'} right now.</p>}
         </section>
 
-        <section className={s.section} aria-labelledby="ap-glass">
-          <div className={s.sectionRow}>
-            <h2 id="ap-glass" className={s.sectionTitle}>Liquid Glass</h2>
-            <span className={s.level}><Sparkles size={14} aria-hidden="true" /> {level}</span>
-          </div>
-          <p className={s.note}>{preset ? preset.hint : `Between the presets, closest to ${near.label}.`}</p>
-          <div className={s.sliderWrap} style={{ '--ap-fill': `${appearance.glass}%` } as React.CSSProperties}>
-            <input
-              type="range" min={0} max={100} step={1} value={appearance.glass}
-              className={s.slider} aria-labelledby="ap-glass" aria-valuetext={level} list="ap-glass-presets"
-              onChange={e => update({ glass: Number(e.target.value) })}
-            />
-            <datalist id="ap-glass-presets">{GLASS_PRESETS.map(p => <option key={p.id} value={p.value} label={p.label} />)}</datalist>
-            <div className={s.ticks} aria-hidden="true">{GLASS_PRESETS.map(p => <span key={p.id} style={{ left: `${p.value}%` }} />)}</div>
-          </div>
-          <div className={s.presets} role="group" aria-label="Presets">
-            {GLASS_PRESETS.map(p => (
-              <button key={p.id} type="button" className={s.preset} aria-pressed={appearance.glass === p.value} onClick={() => update({ glass: p.value })}>{p.label}</button>
-            ))}
-          </div>
-        </section>
-
         <section className={s.section} aria-labelledby="ap-effects">
-          <h2 id="ap-effects" className={s.sectionTitle}>Visual effects</h2>
+          <h2 id="ap-effects" className={s.sectionTitle}>Motion</h2>
           <ul className={s.effects}>
             {EFFECTS.map(e => {
               const on = appearance[e.key]

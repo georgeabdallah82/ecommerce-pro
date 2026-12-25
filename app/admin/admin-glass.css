@@ -132,3 +132,30 @@ html[data-admin-theme='dark'] body:has(.adminShell) .empty strong { color: var(-
 
 /* Modal and search backdrops: a gentle dim with a little blur, scaled with the level. */
 html[data-admin-theme] body:has(.adminShell) { --glass-scrim: rgb(10 12 16 / calc(.34 + var(--lg) * .06)); }
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Glass removed (December 2026). The owner asked for solid surfaces: every glass token above is pinned here to a plain
+ * value, whatever level, reflections or background a staff member saved, so panels are opaque, nothing is blurred,
+ * there is no shine along edges and no coloured light behind the page. (The tokens stay so components keep reading
+ * them; Appearance no longer offers the controls.)
+ * --------------------------------------------------------------------------------------------------------------- */
+html body:has(.adminShell), html[data-admin-theme] body:has(.adminShell), html[data-admin-theme='dark'] body:has(.adminShell) {
+  --glass-fill: var(--admin-surface);
+  --glass-fill-strong: var(--admin-surface);
+  --glass-bar: var(--admin-topbar-solid, var(--admin-surface));
+  --glass-sidebar: var(--admin-surface);
+  --glass-filter: none;
+  --glass-blur: 0px;
+  --glass-sheen: linear-gradient(transparent, transparent);
+  --glass-edge: inset 0 0 0 0 transparent;
+  --glass-edge-side: inset 0 0 0 0 transparent;
+  --glass-hair: var(--admin-border);
+  --glass-shadow: var(--admin-card-shadow, var(--admin-shadow-sm));
+  --glass-shadow-hover: var(--admin-shadow-md);
+  --glass-button-sheen: linear-gradient(transparent, transparent);
+  --glass-button-edge: inset 0 0 0 0 transparent;
+  --glass-panel: var(--admin-surface);
+  --glass-art: none;
+}
+html[data-admin-theme] body:has(.adminShell)::before { display: none; }
+html body:has(.adminShell) :is(.adminShell, .adminMain) { background: transparent !important; }

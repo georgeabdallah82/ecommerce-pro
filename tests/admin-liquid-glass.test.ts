@@ -102,17 +102,33 @@ describe('Liquid Glass tokens', () => {
 
 describe('Appearance page', () => {
   const page = read('components/admin-appearance-settings.tsx')
-  it('theme, slider with presets, three effects, live preview and reset', () => {
+  // The glass look was removed (solid surfaces): Appearance keeps the theme, the animations switch, the preview and reset.
+  it('theme, the animations switch, live preview and reset; no glass controls', () => {
     assert.ok(page.includes('role="radiogroup"'))
-    assert.ok(page.includes('type="range" min={0} max={100} step={1}'))
-    assert.ok(page.includes('{GLASS_PRESETS.map(p => ('))
-    assert.equal((page.match(/key: '(reflections|motion|background)'/g) || []).length, 3)
+    assert.ok(!page.includes('type="range"'), 'no glass slider')
+    assert.ok(!page.includes('GLASS_PRESETS'), 'no glass presets')
+    assert.deepEqual(page.match(/key: '(reflections|motion|background)'/g), ["key: 'motion'"])
     assert.ok(page.includes('role="switch"'))
     assert.ok(page.includes('className={s.preview}'))
     assert.ok(page.includes('onClick={reset}'))
   })
   it('the quick toggle and the page share one saved appearance', () => {
     assert.ok(read('components/admin-theme-toggle.tsx').includes('const { resolved, update } = useAdminAppearance()'))
+  })
+})
+
+describe('solid surfaces (glass removed)', () => {
+  it('pins every glass token to a plain value and hides the background light', () => {
+    const css = read('app/admin/admin-glass.css')
+    const tail = css.slice(css.indexOf('Glass removed (December 2026)'))
+    for (const t of ['--glass-fill: var(--admin-surface);', '--glass-filter: none;', '--glass-art: none;', '--glass-panel: var(--admin-surface);']) assert.ok(tail.includes(t), t)
+    assert.ok(tail.includes("html[data-admin-theme] body:has(.adminShell)::before { display: none; }"))
+  })
+  it('smooth motion is loaded last and stops for reduced motion', () => {
+    assert.ok(read('app/admin/layout.tsx').includes("import './admin-motion.css'"))
+    const motion = read('app/admin/admin-motion.css')
+    assert.ok(motion.includes('@media (prefers-reduced-motion: reduce)'))
+    assert.ok(/adminStagger \{ from \{ opacity: 0; \} to \{ opacity: 1; \} \}/.test(motion), 'page entrances are opacity only')
   })
 })
 

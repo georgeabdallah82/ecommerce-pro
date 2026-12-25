@@ -78,3 +78,16 @@ shadows. It replaces the fixed dark colours that lived in `components/admin-them
   card's parts may shrink. On narrow phones the card and its chart had run past the screen edge.
 - **Order alerts:** with alerts on, "Test alert" and "Turn off" open as a small glass menu from the bell on phones.
   They used to sit inline and pushed the profile photo off the top bar.
+
+## Removed: solid surfaces and smooth motion (December 2026)
+
+The owner asked to remove the glass look. Every glass token is now pinned to a plain value at the end of
+`app/admin/admin-glass.css` (opaque panels, no blur, no edge shine, no coloured light behind the page), whatever level,
+reflections or background a staff member had saved. Appearance keeps only the theme (light, dark, system) and an
+**Animations** switch; the saved glass values are ignored.
+
+Smooth motion lives in `app/admin/admin-motion.css` (loaded last): colours, borders and shadows ease on hover, buttons
+press lightly, table rows fade their hover, a page's blocks fade in one after another, menus and the notifications
+panel ease down, dialogs scale in gently and toasts slide up. 140-260ms with one easing curve. Page-level entrances are
+opacity only, so dialogs are never caught inside a moving page. Everything stops when the device asks for less motion
+or Animations is off.

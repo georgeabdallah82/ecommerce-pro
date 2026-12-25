@@ -1,0 +1,58 @@
+/*
+ * Smooth motion for the admin (December 2026). Imported last by app/admin/layout.tsx; every rule is scoped to the admin
+ * shell. Calm and quick: 140-260ms, one easing curve, small distances. Off entirely when the device asks for less
+ * motion or Appearance > Animations is off (that switch already stops every animation in admin-glass.css).
+ *
+ * Rule kept from earlier: nothing here leaves a transform on a page container, because a transform there makes
+ * dialogs opened inside it sit against the page instead of the screen. Page-level entrances are opacity only;
+ * transforms are used only on small things (buttons, menus, dialogs themselves, the notifications panel).
+ */
+body:has(.adminShell) {
+  --motion-ease: cubic-bezier(.2, .7, .2, 1);
+  --motion-fast: 140ms;
+  --motion-base: 200ms;
+}
+
+/* Interactive things change colour, border and shadow smoothly. */
+body:has(.adminShell) .adminMain :is(a, button, [role="tab"], [role="menuitem"], input, select, textarea, summary) {
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, color var(--motion-fast) ease,
+    box-shadow var(--motion-base) var(--motion-ease), opacity var(--motion-fast) ease, transform var(--motion-fast) var(--motion-ease);
+}
+/* A light press on buttons. */
+body:has(.adminShell) :is(.adminMain, header) button:not(:disabled):active,
+body:has(.adminShell) .adminMain a[class*="btn"]:active { transform: scale(.98); }
+
+/* Table rows and list rows fade their hover in. */
+body:has(.adminShell) .adminMain tbody tr { transition: background-color var(--motion-fast) ease; }
+
+/* Cards: the shadow eases on hover. */
+body:has(.adminShell) .adminMain [class*="card"] { transition: box-shadow var(--motion-base) var(--motion-ease), border-color var(--motion-base) ease; }
+
+/* The page loads in: its main blocks fade up one after another (opacity only: see the note at the top). */
+@keyframes adminStagger { from { opacity: 0; } to { opacity: 1; } }
+body:has(.adminShell) .adminMain [class*="pageEnter"] > * > * { animation: adminStagger .32s var(--motion-ease) backwards; }
+body:has(.adminShell) .adminMain [class*="pageEnter"] > * > :nth-child(2) { animation-delay: 40ms; }
+body:has(.adminShell) .adminMain [class*="pageEnter"] > * > :nth-child(3) { animation-delay: 80ms; }
+body:has(.adminShell) .adminMain [class*="pageEnter"] > * > :nth-child(4) { animation-delay: 120ms; }
+body:has(.adminShell) .adminMain [class*="pageEnter"] > * > :nth-child(5) { animation-delay: 160ms; }
+body:has(.adminShell) .adminMain [class*="pageEnter"] > * > :nth-child(n + 6) { animation-delay: 200ms; }
+
+/* Menus, dropdowns and the notifications panel ease down into place. */
+@keyframes adminPop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+body:has(.adminShell) [role="menu"],
+body:has(.adminShell) section[aria-label="Notifications"] { animation: adminPop var(--motion-base) var(--motion-ease) backwards; transform-origin: top right; }
+
+/* Dialogs scale in gently over their dimmed backdrop. */
+@keyframes adminDialogIn { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
+body:has(.adminShell) [role="dialog"][aria-modal="true"]:not([class*="Overlay"]):not([class*="overlay"]) { animation: adminDialogIn .24s var(--motion-ease) backwards; }
+
+/* Toasts slide up. */
+@keyframes adminToastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+body:has(.adminShell) [role="status"][class*="toast"], body:has(.adminShell) [class*="toast"] > * { animation: adminToastIn .26s var(--motion-ease) backwards; }
+
+/* The current-area underline and the sidebar's current row ease in as you move. */
+body:has(.adminShell) header nav a, body:has(.adminShell) aside nav a { transition: background-color var(--motion-base) var(--motion-ease), box-shadow var(--motion-base) var(--motion-ease), color var(--motion-fast) ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  body:has(.adminShell) *, body:has(.adminShell) *::before, body:has(.adminShell) *::after { animation: none !important; transition: none !important; }
+}

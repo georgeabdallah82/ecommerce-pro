@@ -111,3 +111,5 @@ html[data-admin-bg='off'] .preview { background-image: none; }
 .pvMenu span { padding: 6px 8px; border-radius: 8px; font-weight: 600; }
 .pvMenu span:first-child { background: var(--admin-accent-soft); }
 @media (max-width: 560px) { .preview { grid-template-columns: 96px minmax(0, 1fr); font-size: 11px; } .pvMenu { display: none; } }
+/* Glass removed: the preview shows the same plain page as the admin. */
+.preview { background-image: none !important; }
