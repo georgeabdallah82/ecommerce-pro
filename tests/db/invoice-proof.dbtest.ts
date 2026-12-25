@@ -12,7 +12,9 @@ process.env.AUTH_SECRET ||= 'db-test-auth-secret-0123456789abcdef'
 delete process.env.RESEND_API_KEY
 
 const stamp = `PRF${Date.now()}`
-const KEYS = ['payment.bank', 'payment.bank.name', 'payment.bank.iban', 'payment.provider']
+// Only the transfer settings: the card setting is left alone, because tests/db/invoice-online.dbtest.ts runs at the
+// same time and needs card payments on.
+const KEYS = ['payment.bank', 'payment.bank.name', 'payment.bank.iban']
 let db: any, ar: typeof import('@/lib/receivables-server'), proofs: typeof import('@/lib/invoice-proof'), online: typeof import('@/lib/invoice-online'), access: typeof import('@/lib/invoice-access'), route: typeof import('@/app/api/payments/invoice-proof/route')
 let actor: { id: string }
 let saved: any[] = []
@@ -35,7 +37,7 @@ before(async () => {
   route = await import('@/app/api/payments/invoice-proof/route')
   actor = { id: (await db.user.create({ data: { email: `${stamp.toLowerCase()}@example.com`, name: 'Proof test', role: 'ADMIN', passwordHash: 'x' } })).id }
   saved = await db.setting.findMany({ where: { key: { in: KEYS } } })
-  for (const [key, value] of [['payment.bank', 'true'], ['payment.bank.name', 'Test Bank'], ['payment.bank.iban', 'LB00 0000'], ['payment.provider', 'manual']]) await db.setting.upsert({ where: { key }, create: { key, value }, update: { value } })
+  for (const [key, value] of [['payment.bank', 'true'], ['payment.bank.name', 'Test Bank'], ['payment.bank.iban', 'LB00 0000']]) await db.setting.upsert({ where: { key }, create: { key, value }, update: { value } })
 })
 after(async () => {
   await db.setting.deleteMany({ where: { key: { in: KEYS } } })
