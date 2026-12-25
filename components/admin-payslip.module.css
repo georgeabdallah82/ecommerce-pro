@@ -1,0 +1,16 @@
+/* One payslip (app/admin/payslips/[lineId], docs/payslips-2026-12.md). Row labels read as text, not as the admin's
+   small uppercase column headings. Printed (or saved as PDF), only the payslip shows: the admin's menu and bar are
+   hidden, on white, A4. */
+.slip { display: grid; gap: 16px; }
+.table th.label { text-transform: none; letter-spacing: normal; font-size: 14px; font-weight: 400; color: inherit; background: none; }
+.table th.label.strong, .table td.strong { font-weight: 700; }
+.table .amount { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.table .total th, .table .total td { border-top: 2px solid currentColor; }
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  :global(body):has(.slip) { visibility: hidden; background: #fff !important; }
+  .slip { visibility: visible; position: absolute; inset: 0 auto auto 0; width: 100%; color: #000; }
+  .slip * { visibility: visible; }
+  .slip :global(button) { display: none !important; }
+  .slip a { color: inherit; text-decoration: none; }
+}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from '@/components/admin-link'
-import { ArrowLeft, Ban, Download, Plus, Wallet } from 'lucide-react'
+import { ArrowLeft, Ban, Download, FileText, Mail, Plus, Wallet } from 'lucide-react'
 import { money as fmt } from '@/lib/config'
 import { fetchRead } from '@/lib/retry-fetch'
 import { csvOf } from '@/lib/pos-report-sheets'
@@ -226,7 +226,7 @@ function VoidAdvanceDialog({ advance, currency, askForConfirmation, onClose, onD
 export function AdminPayrollRun({ id }: { id: string }) {
   const confirm = useConfirm()
   const askForConfirmation = useReauth()
-  const [data, setData] = useState<{ run: RunDetail; currency: string; canManage: boolean } | null>(null)
+  const [data, setData] = useState<{ run: RunDetail; currency: string; canManage: boolean; emailed?: Record<string, string> } | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [edits, setEdits] = useState<Record<string, { bonus: string; deductions: string; note: string }>>({})
@@ -248,6 +248,21 @@ export function AdminPayrollRun({ id }: { id: string }) {
     setBusy(true)
     try { await api('/api/admin/payroll', { method: 'POST', body: JSON.stringify(body) }); await load(); setNotice(message) } catch (e) { setNotice(e instanceof Error ? e.message : 'Could not save.') } finally { setBusy(false) }
   }
+  // Payslips by email (docs/payslips-2026-12.md): one person's, or everyone's on a paid payroll.
+  const emailSlips = async (line?: Line) => {
+    if (!line && !(await confirm({ title: `Email everyone their payslip for ${run.label}?`, message: 'Each staff member with an email address gets their own payslip. Sending again sends another copy.', confirmLabel: 'Email payslips', tone: 'default' }))) return
+    setBusy(true); setNotice('')
+    try {
+      const r = await api('/api/admin/payroll', { method: 'POST', body: JSON.stringify({ action: 'email-payslips', runId: run.id, lineId: line?.id }) })
+      await load()
+      const parts = [r.sent ? `${r.sent} payslip${r.sent === 1 ? '' : 's'} emailed.` : 'No payslip was emailed.']
+      if (r.noEmail?.length) parts.push(`No email address for ${r.noEmail.join(', ')}.`)
+      if (r.skipped) parts.push('Email is not set up for the shop yet.')
+      if (r.failed) parts.push(`${r.failed} could not be sent; try again.`)
+      setNotice(parts.join(' '))
+    } catch (e) { setNotice(e instanceof Error ? e.message : 'Could not send.') } finally { setBusy(false) }
+  }
+  const emailedOn = (id: string) => data.emailed?.[id] ? new Date(data.emailed[id]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : null
   const saveLine = async (l: Line) => {
     const e = editOf(l), bonus = e.bonus.trim() ? toCents(e.bonus) : 0, deductions = e.deductions.trim() ? toCents(e.deductions) : 0
     if (!Number.isFinite(bonus) || !Number.isFinite(deductions)) { setNotice(`Enter amounts for ${l.name}.`); return }
@@ -269,6 +284,7 @@ export function AdminPayrollRun({ id }: { id: string }) {
         </div>
         <div className={s.actions}>
           <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={download}><Download size={15} aria-hidden="true" /> CSV</button>
+          {canManage && !draft && run.lines.length > 0 && <button className={`${ui.btn} ${ui.btnSecondary}`} disabled={busy} onClick={() => void emailSlips()}><Mail size={15} aria-hidden="true" /> Email payslips</button>}
           {canManage && draft && <>
             <button className={`${ui.btn} ${ui.btnSecondary}`} disabled={busy} onClick={() => void act({ action: 'prepare', month: run.month }, 'Prepared again from the latest hours, commission and advances.')}>Prepare again</button>
             <button className={`${ui.btn} ${ui.btnDanger}`} disabled={busy} onClick={async () => { if (await confirm({ title: `Delete the draft payroll for ${run.label}?`, message: 'Nothing is paid or posted yet; you can prepare it again.', confirmLabel: 'Delete draft', cancelLabel: 'Keep it' })) { try { await api('/api/admin/payroll', { method: 'POST', body: JSON.stringify({ action: 'delete-draft', id: run.id }) }); location.assign('/admin/payroll') } catch (e) { setNotice(e instanceof Error ? e.message : 'Could not delete.') } } }}>Delete draft</button>
@@ -284,7 +300,7 @@ export function AdminPayrollRun({ id }: { id: string }) {
       </div></div>
       <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label={`Payroll lines for ${run.label}`}>
         <table className={ui.table}>
-          <thead><tr><th scope="col">Staff member</th><th scope="col" className={s.num}>Pay</th><th scope="col" className={s.num}>Commission</th><th scope="col" className={s.num}>Bonus</th><th scope="col" className={s.num}>Deductions</th><th scope="col" className={s.num}>Advance back</th><th scope="col" className={s.num}>Net pay</th>{canManage && draft && <th scope="col"><span className={ui.srOnly}>Actions</span></th>}</tr></thead>
+          <thead><tr><th scope="col">Staff member</th><th scope="col" className={s.num}>Pay</th><th scope="col" className={s.num}>Commission</th><th scope="col" className={s.num}>Bonus</th><th scope="col" className={s.num}>Deductions</th><th scope="col" className={s.num}>Advance back</th><th scope="col" className={s.num}>Net pay</th><th scope="col"><span className={ui.srOnly}>Payslip</span></th>{canManage && draft && <th scope="col"><span className={ui.srOnly}>Actions</span></th>}</tr></thead>
           <tbody>{run.lines.map(l => {
             const e = editOf(l), changed = !!edits[l.id]
             return <tr key={l.id}>
@@ -296,6 +312,9 @@ export function AdminPayrollRun({ id }: { id: string }) {
               <td className={`${s.num} ${s.plCell}`}>{canManage && draft ? <input className={`${ui.input} ${s.plPrice}`} aria-label={`Deductions for ${l.name}`} inputMode="decimal" placeholder="0.00" value={e.deductions} onChange={ev => setEdits({ ...edits, [l.id]: { ...e, deductions: ev.target.value.replace(/[^0-9.,]/g, '').slice(0, 12) } })} /> : l.deductions ? `-${m(l.deductions)}` : '-'}</td>
               <td className={s.num}>{l.advance ? `-${m(l.advance)}` : '-'}</td>
               <td className={s.num}><strong>{m(l.net)}</strong></td>
+              <td className={s.rowActions}><Link className={ui.textLink} href={`/admin/payslips/${l.id}`} aria-label={`Payslip for ${l.name}`}><FileText size={14} aria-hidden="true" /> Payslip</Link>
+                {canManage && !draft && <button className={ui.textLink} disabled={busy} onClick={() => void emailSlips(l)} aria-label={`Email ${l.name} their payslip`}><Mail size={14} aria-hidden="true" /> Email</button>}
+                {emailedOn(l.id) && <div className={`${ui.muted} ${s.note}`}>Emailed {emailedOn(l.id)}</div>}</td>
               {canManage && draft && <td className={s.rowActions}>{changed && <button className={ui.textLink} disabled={busy} onClick={() => void saveLine(l)}>Save</button>}</td>}
             </tr>
           })}</tbody>

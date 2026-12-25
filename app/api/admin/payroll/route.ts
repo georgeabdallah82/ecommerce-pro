@@ -4,13 +4,14 @@ import { json } from '@/lib/utils'
 import { routeError } from '@/lib/api-error'
 import { userError } from '@/lib/user-error'
 import { getStoreCurrency } from '@/lib/store-currency'
+import { emailPayslips, payslipsEmailed } from '@/lib/payslips'
 import { deleteDraft, loadPayroll, loadRun, payRun, prepareRun, recordAdvance, savePay, updateLine, voidAdvance } from '@/lib/payroll'
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
 
 // Admin > Finance > Payroll (docs/payroll-2026-12.md). GET: everyone's pay, advances and payrolls; ?run=<id>: one
 // payroll with its lines. POST { action: 'pay-settings' | 'advance' | 'void-advance' | 'prepare' | 'line' | 'pay' |
-// 'delete-draft', ... } needs payroll.manage; paying a payroll and voiding an advance also need the password or a
+// 'delete-draft' | 'email-payslips', ... } needs payroll.manage; paying a payroll and voiding an advance also need the password or a
 // 2-step code from the last few minutes.
 export async function GET(req: Request) {
   try {
@@ -21,7 +22,7 @@ export async function GET(req: Request) {
     if (runId) {
       const run = await loadRun(runId)
       if (!run) throw userError('Payroll not found.', 404)
-      return json({ run, currency, canManage }, { headers: NO_STORE })
+      return json({ run, currency, canManage, emailed: await payslipsEmailed(run.lines.map(l => l.id)) }, { headers: NO_STORE })
     }
     return json({ ...(await loadPayroll()), currency, canManage }, { headers: NO_STORE })
   } catch (e) { return routeError(e, 'Unable to load payroll', 400, NO_STORE) }
@@ -50,6 +51,8 @@ export async function POST(req: Request) {
       case 'pay':
         await assertRecentSignIn(actor)
         return json({ run: await payRun(actor, body) }, { headers: NO_STORE })
+      // Payslips by email (docs/payslips-2026-12.md): one line, or the whole paid payroll.
+      case 'email-payslips': return json(await emailPayslips(actor, body), { headers: NO_STORE })
       case 'delete-draft': await deleteDraft(actor, body.id); return json({ ok: true }, { headers: NO_STORE })
       default: throw userError('Unknown action.', 400)
     }
