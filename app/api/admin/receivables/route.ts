@@ -4,6 +4,7 @@ import { json } from '@/lib/utils'
 import { routeError } from '@/lib/api-error'
 import { userError } from '@/lib/user-error'
 import { waitingProofList } from '@/lib/invoice-proof'
+import { currentRate } from '@/lib/pos-fx'
 import { readReminderSettings, saveReminderSettings, setCustomerRemindersOff } from '@/lib/receivables-reminders'
 import { createInvoice, loadReceivables, noteWhatsappReminder, recordCustomerPayment, saveTermsDays, sendReminder, voidInvoice, writeOff } from '@/lib/receivables-server'
 
@@ -13,9 +14,11 @@ const NO_STORE = { 'Cache-Control': 'no-store' }
 // how long, and the automatic reminder settings. POST: { action: 'invoice' | 'void-invoice' | 'payment' | 'write-off' |
 // 'terms' | 'remind' | 'remind-whatsapp' | 'reminder-settings' | 'reminders-off' } (docs/receivables-reminders-2026-12.md).
 // Voiding an invoice and writing off also need the password or a 2-step code from the last few minutes.
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const user = await requirePermission('receivables.view')
+    // ?rate=1: the LBP rate in force, for an invoice in pounds or pounds received (docs/lbp-invoices-2026-12.md).
+    if (new URL(req.url).searchParams.get('rate')) return json({ lbpRate: (await currentRate())?.lbpPerUsd ?? null }, { headers: NO_STORE })
     return json({ ...(await loadReceivables()), autoReminders: await readReminderSettings(), waitingProofs: await waitingProofList(), canManage: hasPermission(user, 'receivables.manage') }, { headers: NO_STORE })
   } catch (e) {
     return routeError(e, 'Unable to load customer accounts', 500, NO_STORE)

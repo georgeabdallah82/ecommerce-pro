@@ -4,6 +4,7 @@ import { getReceiptSettings } from '@/lib/pos-receipt'
 import { getStoreCurrency } from '@/lib/store-currency'
 import { getStoreIdentity } from '@/lib/store-identity'
 import { openItems, termsOf, vatLabel, whatsappLink } from '@/lib/receivables'
+import { lbpAmounts, lbpOf, lbpText } from '@/lib/lbp-invoice'
 
 // A customer invoice as a document (docs/customer-invoices-print-2026-12.md): one A4 page with the shop's logo and
 // details (the same as the till's receipts: Admin > Till > Receipt), the customer, the lines, what is paid and what is
@@ -33,7 +34,7 @@ export async function invoiceDocument(id: unknown) {
     voided: !!invoice.voidedAt, voidReason: invoice.voidReason,
     link: { version: invoice.linkVersion, offAt: invoice.linkOffAt?.toISOString() ?? null, expiresOn: invoice.linkExpiresOn?.toISOString().slice(0, 10) ?? null },
     lines: invoice.lines.map(l => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice, total: l.total })),
-    total: invoice.total, vatBps: invoice.vatBps, vatAmount: invoice.vatAmount, subtotal: invoice.total - invoice.vatAmount, credited: credited._sum.total ?? 0, paid: invoice.voidedAt ? 0 : Math.max(0, invoice.total - (credited._sum.total ?? 0) - due), due,
+    total: invoice.total, vatBps: invoice.vatBps, vatAmount: invoice.vatAmount, lbpRate: invoice.lbpRate, subtotal: invoice.total - invoice.vatAmount, credited: credited._sum.total ?? 0, paid: invoice.voidedAt ? 0 : Math.max(0, invoice.total - (credited._sum.total ?? 0) - due), due,
     customer: { id: invoice.userId, name: customer?.name?.trim() || customer?.email || 'Customer', email: customer?.email && !/@phone\.invalid$/i.test(customer.email) ? customer.email : null, phone: customer?.phone ?? null },
     shop: { name: shop.name || identity.name, logoUrl: shop.logoUrl, address: shop.address, phone: shop.phone, taxId: shop.taxId, country: identity.country },
   }
@@ -47,23 +48,37 @@ export type InvoiceDoc = Awaited<ReturnType<typeof invoiceDocument>>
 export type CustomerBar = { payUrl?: string | null; transferUrl?: string | null; notice?: { kind: 'ok' | 'warn'; text: string } | null }
 export function invoiceHtml(d: InvoiceDoc, link?: string, customer?: CustomerBar) {
   const m = (c: number) => esc(money(c, d.currency))
+  // An invoice in pounds (docs/lbp-invoices-2026-12.md): line prices in pounds at its fixed rate; totals in both.
+  const p = (c: number) => d.lbpRate ? esc(lbpText(lbpOf(c, d.lbpRate))) : m(c)
+  const dueText = d.lbpRate ? `${esc(lbpText(lbpAmounts({ rate: d.lbpRate, subtotal: d.subtotal, vatAmount: d.vatAmount, credited: d.credited, paid: d.paid, due: d.due }).due))} (${m(d.due)})` : m(d.due)
   const status = d.voided ? `VOID: ${d.voidReason ?? ''}` : d.due === 0 ? 'PAID' : d.paid > 0 ? 'PART PAID' : ''
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(`Invoice ${d.number}`)}</title>
 <style>
 ${DOC_CSS}</style></head><body><div class="page">
-${customer?.notice ? `<div class="bar ${customer.notice.kind}" role="status">${esc(customer.notice.text)}</div>` : ''}${customer?.payUrl || customer?.transferUrl ? `<div class="bar"><span>Due: <strong>${m(d.due)}</strong> by ${esc(nice(d.dueOn))}</span><span class="acts">${customer.payUrl ? `<a class="pay" href="${esc(customer.payUrl)}">Pay ${m(d.due)} by card</a>` : ''}${customer.transferUrl ? ` <a class="${customer.payUrl ? 'plainlink' : 'pay'}" href="${esc(customer.transferUrl)}">Paid by transfer? Send the receipt</a>` : ''}</span></div>` : ''}
+${customer?.notice ? `<div class="bar ${customer.notice.kind}" role="status">${esc(customer.notice.text)}</div>` : ''}${customer?.payUrl || customer?.transferUrl ? `<div class="bar"><span>Due: <strong>${dueText}</strong> by ${esc(nice(d.dueOn))}</span><span class="acts">${customer.payUrl ? `<a class="pay" href="${esc(customer.payUrl)}">Pay ${m(d.due)} by card</a>` : ''}${customer.transferUrl ? ` <a class="${customer.payUrl ? 'plainlink' : 'pay'}" href="${esc(customer.transferUrl)}">Paid by transfer? Send the receipt</a>` : ''}</span></div>` : ''}
 <div class="top">
   <div class="shop">${d.shop.logoUrl ? `<img src="${esc(d.shop.logoUrl)}" alt="${esc(d.shop.name)}">` : ''}<strong>${esc(d.shop.name)}</strong><div class="muted">${[d.shop.address, d.shop.phone && `Tel ${d.shop.phone}`, d.shop.taxId && `VAT / MOF no. ${d.shop.taxId}`].filter(Boolean).map(esc).join('<br>')}</div></div>
   <div class="meta"><h1>INVOICE</h1><table><tr><td class="muted">Number</td><td><strong>${esc(d.number)}</strong></td></tr><tr><td class="muted">Date</td><td>${esc(nice(d.issuedOn))}</td></tr><tr><td class="muted">Due</td><td><strong>${esc(nice(d.dueOn))}</strong></td></tr>${d.reference ? `<tr><td class="muted">Your order</td><td>${esc(d.reference)}</td></tr>` : ''}</table>${status ? `<span class="status${d.voided ? ' void' : ''}">${esc(status)}</span>` : ''}</div>
 </div>
 <div class="bill"><div class="muted">Bill to</div><strong>${esc(d.customer.name)}</strong><div class="muted">${[d.customer.phone, d.customer.email].filter(Boolean).map(esc).join('<br>')}</div></div>
 <table class="lines"><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>
-${d.lines.map(l => `<tr><td>${esc(l.description)}</td><td class="num">${l.quantity}</td><td class="num">${m(l.unitPrice)}</td><td class="num">${m(l.total)}</td></tr>`).join('')}
+${d.lines.map(l => `<tr><td>${esc(l.description)}</td><td class="num">${l.quantity}</td><td class="num">${p(l.unitPrice)}</td><td class="num">${p(l.total)}</td></tr>`).join('')}
 </tbody></table>
-<table class="totals">${d.vatAmount > 0 ? `<tr><td>Subtotal</td><td class="num">${m(d.subtotal)}</td></tr><tr><td>VAT ${esc(vatLabel(d.vatBps))}</td><td class="num">${m(d.vatAmount)}</td></tr>` : ''}<tr><td>Total</td><td class="num">${m(d.total)}</td></tr>${d.credited ? `<tr><td>Credited</td><td class="num">&minus;${m(d.credited)}</td></tr>` : ''}${d.paid ? `<tr><td>Paid</td><td class="num">&minus;${m(d.paid)}</td></tr>` : ''}<tr class="due"><td>${d.voided ? 'Nothing due' : 'Due'}</td><td class="num">${m(d.due)}</td></tr></table>
+${totals(d)}
 ${d.notes ? `<div class="notes">${esc(d.notes)}</div>` : ''}
-<div class="foot">${d.due > 0 ? `Please pay ${m(d.due)} by ${esc(nice(d.dueOn))}, quoting ${esc(d.number)}. ` : ''}Thank you for your business.${link ? `<br><a href="${esc(link)}">View this invoice online</a>` : ''}</div>
+<div class="foot">${d.due > 0 ? `Please pay ${dueText} by ${esc(nice(d.dueOn))}, quoting ${esc(d.number)}. ` : ''}Thank you for your business.${link ? `<br><a href="${esc(link)}">View this invoice online</a>` : ''}</div>
 </div></body></html>`
+}
+
+// The totals table. In pounds: each amount in pounds with the store's currency beside it, and the rate it was fixed at.
+function totals(d: InvoiceDoc) {
+  const m = (c: number) => esc(money(c, d.currency))
+  const status = d.voided ? 'Nothing due' : 'Due'
+  if (!d.lbpRate) return `<table class="totals">${d.vatAmount > 0 ? `<tr><td>Subtotal</td><td class="num">${m(d.subtotal)}</td></tr><tr><td>VAT ${esc(vatLabel(d.vatBps))}</td><td class="num">${m(d.vatAmount)}</td></tr>` : ''}<tr><td>Total</td><td class="num">${m(d.total)}</td></tr>${d.credited ? `<tr><td>Credited</td><td class="num">&minus;${m(d.credited)}</td></tr>` : ''}${d.paid ? `<tr><td>Paid</td><td class="num">&minus;${m(d.paid)}</td></tr>` : ''}<tr class="due"><td>${status}</td><td class="num">${m(d.due)}</td></tr></table>`
+  const l = lbpAmounts({ rate: d.lbpRate, subtotal: d.subtotal, vatAmount: d.vatAmount, credited: d.credited, paid: d.paid, due: d.due })
+  const row = (label: string, lbp: number, cents: number, cls = '', minus = false) => `<tr${cls ? ` class="${cls}"` : ''}><td>${label}</td><td class="num">${minus ? '&minus;' : ''}${esc(lbpText(lbp))}</td><td class="num alt">${minus ? '&minus;' : ''}${m(cents)}</td></tr>`
+  return `<table class="totals">${d.vatAmount > 0 ? row('Subtotal', l.subtotal, d.subtotal) + row(`VAT ${esc(vatLabel(d.vatBps))}`, l.vat, d.vatAmount) : ''}${row('Total', l.total, d.total)}${d.credited ? row('Credited', l.credited, d.credited, '', true) : ''}${d.paid ? row('Paid', l.paid, d.paid, '', true) : ''}${row(status, l.due, d.due, 'due')}</table>
+<p class="rate muted">Amounts in Lebanese pounds at ${esc(d.lbpRate.toLocaleString('en-US'))} LBP per ${esc(d.currency)}, fixed on ${esc(nice(d.issuedOn))}.</p>`
 }
 
 // The A4 page's look, shared with quotes (lib/quote-doc.ts).
@@ -87,6 +102,8 @@ export const DOC_CSS = `  @page { size: A4; margin: 16mm; }
   .num, table.lines th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   table.totals { margin: 14px 0 0 auto; border-collapse: collapse; min-width: 280px; }
   table.totals td { padding: 5px 6px; }
+  table.totals td.alt { color: #555; font-size: 12px; padding-left: 14px; }
+  .rate { text-align: right; font-size: 12px; margin: 6px 0 0; }
   table.totals tr.due td { border-top: 2px solid #121212; font-size: 16px; font-weight: 800; }
   .notes { margin-top: 28px; white-space: pre-wrap; }
   .foot { margin-top: 36px; font-size: 12px; color: #555; border-top: 1px solid #e5e5e5; padding-top: 10px; }

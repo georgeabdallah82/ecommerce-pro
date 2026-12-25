@@ -17,6 +17,9 @@ model CustomerInvoice {
   // amount, which is part of the total. 0 when none.
   vatBps      Int                   @default(0)
   vatAmount   Int                   @default(0)
+  // Shown in Lebanese pounds at this many LBP per USD, fixed on the day it was issued (docs/lbp-invoices-2026-12.md);
+  // null: in the store's currency only. Balances and the books stay in the store's currency.
+  lbpRate     Int?
   // The customer's own purchase order number, if they gave one.
   reference   String?
   notes       String?

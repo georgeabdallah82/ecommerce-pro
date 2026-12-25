@@ -123,7 +123,9 @@ describe('payments, write-offs and what is overdue', () => {
     assert.equal(st.owed, 1500)
     assert.deepEqual(st.invoices.map(i => [i.number, i.open]).sort(), [[old.number, 0], [recent.number, 1500]].sort())
     assert.ok(await db.auditLog.findFirst({ where: { action: 'receivables.payment_recorded', metadataJson: { contains: userId } } }))
-    assert.match((await refusal(ar.recordCustomerPayment(actor, { userId, amount: 100, method: 'CASH_LBP', clientRef: `${stamp}-pay-lbp` })))!.message, /how the customer paid/)
+    // Pounds are taken in the admin too since docs/lbp-invoices-2026-12.md, but as pounds: a dollar amount alone is refused.
+    assert.match((await refusal(ar.recordCustomerPayment(actor, { userId, amount: 100, method: 'CASH_LBP', clientRef: `${stamp}-pay-lbp` })))!.message, /Enter the pounds received/)
+    assert.match((await refusal(ar.recordCustomerPayment(actor, { userId, amount: 100, method: 'WALLET', clientRef: `${stamp}-pay-wallet` })))!.message, /how the customer paid/)
     const list = await ar.loadReceivables()
     const row = list.rows.find(r => r.userId === userId)!
     assert.equal(row.owed, 1500)

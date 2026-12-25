@@ -7,6 +7,9 @@ import { lockCustomer } from '@/lib/pos-balances'
 import { accountBalance, receivePayment } from '@/lib/pos-accounts'
 import { nextNumber, parseDay } from '@/lib/payables-server'
 import { sendCustomerReminderEmail } from '@/lib/email'
+import { currentRate } from '@/lib/pos-fx'
+import { centsOfLbp } from '@/lib/lbp-invoice'
+import { MAX_LBP } from '@/lib/pos-math'
 import { ADMIN_PAYMENT_METHODS, DAY, MAX_INVOICE_TOTAL, MAX_TERMS_DAYS, openItems, reminderLines, sumBuckets, termsOf, utcDay, vatFor, whatsappLink, type EntryRow, type InvoiceRow } from '@/lib/receivables'
 
 // Customer invoices and receivables, the database side (docs/erp-receivables-2026-12.md). Every write:
@@ -104,7 +107,7 @@ export async function customerStatement(userId: unknown, now = new Date()) {
     account: { termsDays, limit: account?.creditLimit ?? 0, balance: running },
     owed: r.owed, credit: r.credit, overdue: r.overdue, buckets: r.buckets, oldestDue: r.oldestDue, maxOverdueDays: r.maxOverdueDays,
     open: r.items.map(i => ({ ...i, orderNumber: i.orderId ? orderNo.get(i.orderId) ?? null : null })),
-    invoices: invoices.map(i => ({ id: i.id, number: i.number, total: i.total, issuedOn: i.issuedOn.toISOString(), dueOn: i.dueOn.toISOString(), reference: i.reference, notes: i.notes, voidedAt: i.voidedAt?.toISOString() ?? null, voidReason: i.voidReason, open: r.allItems.find(x => x.invoiceId === i.id)?.open ?? 0, lines: i.lines.map(l => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice, total: l.total })) })),
+    invoices: invoices.map(i => ({ id: i.id, number: i.number, total: i.total, lbpRate: i.lbpRate, issuedOn: i.issuedOn.toISOString(), dueOn: i.dueOn.toISOString(), reference: i.reference, notes: i.notes, voidedAt: i.voidedAt?.toISOString() ?? null, voidReason: i.voidReason, open: r.allItems.find(x => x.invoiceId === i.id)?.open ?? 0, lines: i.lines.map(l => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice, total: l.total })) })),
     ledger,
     reminder: { text: lines.join('\n'), whatsapp: r.owed > 0 ? whatsappLink(user.phone, lines.join('\n'), identity.country) : null, canEmail: !!user.email && user.email.includes('@') && !/@phone\.invalid$/i.test(user.email), lastSent: reminder?.createdAt.toISOString() ?? null },
   }
@@ -112,7 +115,17 @@ export async function customerStatement(userId: unknown, now = new Date()) {
 
 // ---------------------------------------------------------------- writing
 
-export type InvoiceInput = { userId?: unknown; issuedOn?: unknown; dueOn?: unknown; reference?: unknown; notes?: unknown; clientRef?: unknown; lines?: unknown; vatPercent?: unknown }
+export type InvoiceInput = { userId?: unknown; issuedOn?: unknown; dueOn?: unknown; reference?: unknown; notes?: unknown; clientRef?: unknown; lines?: unknown; vatPercent?: unknown; inLbp?: unknown; lbpRate?: unknown }
+
+// An invoice in pounds (docs/lbp-invoices-2026-12.md) takes the rate in force now. The screen sends the rate it showed,
+// so a rate changed meanwhile is never applied without the person seeing it.
+export async function lbpRateFor(inLbp: unknown, shown: unknown, client: any = db): Promise<number | null> {
+  if (inLbp !== true) return null
+  const r = await currentRate(client)
+  if (!r) throw userError('No exchange rate is set yet (POS > Exchange rate), so an invoice cannot be in pounds.', 409)
+  if (shown !== undefined && shown !== null && Math.round(Number(shown)) !== r.lbpPerUsd) throw userError(`The exchange rate is now ${r.lbpPerUsd.toLocaleString('en-US')} LBP per dollar. Check the amounts and save again.`, 409, 'RATE_CHANGED')
+  return r.lbpPerUsd
+}
 
 // The lines' total with VAT added (docs/vat-summary-2026-12.md): what the customer owes.
 export function withVat(checked: CheckedLines, vatPercent: unknown) {
@@ -149,12 +162,13 @@ export async function createInvoice(actor: Actor, input: InvoiceInput) {
   const checked = withVat(checkLines(input.lines), input.vatPercent)
   const currency = await getStoreCurrency()
   const clientRef = clientRefOf(input.clientRef)
-  return db.$transaction(tx => writeInvoice(tx, actor, { userId: user.id, issuedOn, dueOn: input.dueOn, reference: input.reference, notes: input.notes, clientRef, currency, ...checked }))
+  const lbpRate = await lbpRateFor(input.inLbp, input.lbpRate)
+  return db.$transaction(tx => writeInvoice(tx, actor, { userId: user.id, issuedOn, dueOn: input.dueOn, reference: input.reference, notes: input.notes, clientRef, currency, lbpRate, ...checked }))
 }
 
 // The write itself, inside the caller's transaction (a quote accepted turns into an invoice in the same one,
 // lib/quotes-server.ts). from: what it came from, for the activity log.
-export async function writeInvoice(tx: Tx, actor: { id: string | null }, p: { userId: string; issuedOn: Date; dueOn?: unknown; reference?: unknown; notes?: unknown; clientRef: string | null; currency: string; lines: CheckedLines['lines']; total: number; vatBps?: number; vatAmount?: number; from?: Record<string, unknown> }) {
+export async function writeInvoice(tx: Tx, actor: { id: string | null }, p: { userId: string; issuedOn: Date; dueOn?: unknown; reference?: unknown; notes?: unknown; clientRef: string | null; currency: string; lines: CheckedLines['lines']; total: number; vatBps?: number; vatAmount?: number; lbpRate?: number | null; from?: Record<string, unknown> }) {
   if (p.clientRef) {
     const same = await tx.customerInvoice.findUnique({ where: { clientRef: p.clientRef }, include: { lines: true } })
     if (same) { if (same.userId !== p.userId) throw userError('This invoice has already been saved for another customer. Start again.', 409); return { invoice: same, overLimit: false, replay: true } }
@@ -167,11 +181,11 @@ export async function writeInvoice(tx: Tx, actor: { id: string | null }, p: { us
   const balance = await accountBalance(tx, p.userId)
   const number = await nextNumber(tx, 'customerInvoice', 'INV')
   const invoice = await tx.customerInvoice.create({
-    data: { number, userId: p.userId, currency: p.currency, total: p.total, vatBps: p.vatBps ?? 0, vatAmount: p.vatAmount ?? 0, issuedOn: p.issuedOn, dueOn, reference: optional(p.reference, 60), notes: optional(p.notes, 500), createdById: actor.id, clientRef: p.clientRef, lines: { create: p.lines } },
+    data: { number, userId: p.userId, currency: p.currency, total: p.total, vatBps: p.vatBps ?? 0, vatAmount: p.vatAmount ?? 0, lbpRate: p.lbpRate ?? null, issuedOn: p.issuedOn, dueOn, reference: optional(p.reference, 60), notes: optional(p.notes, 500), createdById: actor.id, clientRef: p.clientRef, lines: { create: p.lines } },
     include: { lines: true },
   })
   await tx.customerAccountEntry.create({ data: { userId: p.userId, type: 'CHARGE', amount: p.total, currency: p.currency, invoiceId: invoice.id, actorId: actor.id, note: `Invoice ${number}`, clientRef: `inv:${invoice.id}` } })
-  await log(tx, actor.id, 'receivables.invoice_created', 'CustomerInvoice', invoice.id, { number, userId: p.userId, total: p.total, vat: p.vatAmount ?? 0, currency: p.currency, dueOn: dueOn.toISOString().slice(0, 10), ...p.from })
+  await log(tx, actor.id, 'receivables.invoice_created', 'CustomerInvoice', invoice.id, { number, userId: p.userId, total: p.total, vat: p.vatAmount ?? 0, lbpRate: p.lbpRate ?? null, currency: p.currency, dueOn: dueOn.toISOString().slice(0, 10), ...p.from })
   // A limit is for the till; an invoice is a deliberate choice by the owner or an admin, so it is saved and flagged.
   const limit = account?.creditLimit ?? 0
   return { invoice, overLimit: limit > 0 && balance + p.total > limit, replay: false }
@@ -226,7 +240,52 @@ export async function writeOff(actor: Actor, userId: unknown, amount: unknown, r
 }
 
 // A payment received outside the till (bank transfer, card, cash at the office): never into a register's drawer.
-export async function recordCustomerPayment(actor: Actor, input: { userId?: unknown; amount?: unknown; method?: unknown; note?: unknown; clientRef?: unknown }) {
+// Pounds received in the admin (docs/lbp-invoices-2026-12.md): for an invoice in pounds, at that invoice's own rate,
+// so paying the pounds it shows pays it; otherwise at the rate in force now, which the screen sends back to confirm.
+export async function recordLbpPayment(actor: Actor, input: { userId?: unknown; lbp?: unknown; invoiceId?: unknown; rate?: unknown; note?: unknown; clientRef?: unknown }) {
+  const user = await customer(db, input.userId)
+  const ref = String(input.clientRef ?? '').slice(0, 80)
+  if (!/^[A-Za-z0-9_-]{8,80}$/.test(ref)) throw userError('This payment has no reference. Start again.', 400)
+  const existing = await db.customerAccountEntry.findUnique({ where: { clientRef: `pay:${ref}` } })
+  if (existing) { if (existing.userId !== user.id) throw userError('Unknown payment.', 409); return { entry: existing, replay: true } }
+  const lbp = Math.round(Number(String(input.lbp ?? '').replace(/[,\s]/g, '')))
+  if (!Number.isSafeInteger(lbp) || lbp <= 0 || lbp > MAX_LBP) throw userError('Enter the pounds received.', 400)
+  const invoiceId = String(input.invoiceId ?? '').slice(0, 40) || null
+  let rate: number
+  if (invoiceId) {
+    const inv = await db.customerInvoice.findFirst({ where: { id: invoiceId, userId: user.id }, select: { lbpRate: true, voidedAt: true } })
+    if (!inv || inv.voidedAt) throw userError('That invoice is not open for this customer.', 404)
+    if (!inv.lbpRate) throw userError('That invoice is not in pounds.', 400)
+    rate = inv.lbpRate
+  } else {
+    const r = await currentRate()
+    if (!r) throw userError('No exchange rate is set yet (POS > Exchange rate), so pounds cannot be taken.', 409)
+    if (Math.round(Number(input.rate)) !== r.lbpPerUsd) throw userError(`The exchange rate is now ${r.lbpPerUsd.toLocaleString('en-US')} LBP per dollar. Check the amount and try again.`, 409, 'RATE_CHANGED')
+    rate = r.lbpPerUsd
+  }
+  const amount = centsOfLbp(lbp, rate)
+  if (amount < 1) throw userError('That is less than one cent.', 400)
+  const note = text(input.note, 300) || `Paid in pounds, ${lbp.toLocaleString('en-US')} LBP at ${rate.toLocaleString('en-US')}`
+  const currency = await getStoreCurrency()
+  try {
+    const entry = await db.$transaction(async tx => {
+      await lockCustomer(tx, user.id)
+      const owed = await accountBalance(tx, user.id)
+      if (owed <= 0) throw userError('This customer owes nothing.', 409)
+      if (amount > owed) throw userError(`That is ${(amount / 100).toFixed(2)} ${currency}, more than the ${(owed / 100).toFixed(2)} ${currency} the customer owes.`, 409)
+      const e = await tx.customerAccountEntry.create({ data: { userId: user.id, type: 'PAYMENT', amount: -amount, currency, method: 'CASH_LBP', lbp, rate, invoiceId, actorId: actor.id, note, clientRef: `pay:${ref}` } })
+      await log(tx, actor.id, 'receivables.payment_recorded', 'CustomerAccountEntry', e.id, { userId: user.id, method: 'CASH_LBP', amount, lbp, rate, invoiceId })
+      return e
+    })
+    return { entry, replay: false }
+  } catch (e) {
+    if ((e as { code?: string })?.code === 'P2002') { const again = await db.customerAccountEntry.findUnique({ where: { clientRef: `pay:${ref}` } }); if (again) return { entry: again, replay: true } }
+    throw e
+  }
+}
+
+export async function recordCustomerPayment(actor: Actor, input: { userId?: unknown; amount?: unknown; method?: unknown; note?: unknown; clientRef?: unknown; lbp?: unknown; invoiceId?: unknown; rate?: unknown }) {
+  if (input.method === 'CASH_LBP') return recordLbpPayment(actor, input)
   if (!(ADMIN_PAYMENT_METHODS as readonly string[]).includes(String(input.method))) throw userError('Choose how the customer paid.', 400)
   const { entry, replay } = await receivePayment({ userId: input.userId, amount: input.amount, method: input.method, note: input.note, clientRef: input.clientRef }, { actorId: actor.id })
   if (!replay) await db.auditLog.create({ data: { actorId: actor.id, action: 'receivables.payment_recorded', entity: 'CustomerAccountEntry', entityId: entry.id, metadataJson: JSON.stringify({ userId: entry.userId, method: entry.method, amount: -entry.amount }) } })

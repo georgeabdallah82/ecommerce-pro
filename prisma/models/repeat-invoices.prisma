@@ -15,6 +15,8 @@ model RepeatInvoice {
   // active, paused, ended
   status        String              @default("active")
   sendEmail     Boolean             @default(true)
+  // Each invoice in Lebanese pounds at the rate in force on its day (docs/lbp-invoices-2026-12.md).
+  inLbp         Boolean @default(false)
   reference     String?
   notes         String?
   issuedCount   Int                 @default(0)

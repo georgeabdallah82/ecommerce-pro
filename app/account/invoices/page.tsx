@@ -1,3 +1,4 @@
+import { lbpText } from '@/lib/lbp-invoice'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth'
@@ -42,7 +43,7 @@ export default async function AccountInvoices() {
         {!view.invoices.length ? <div className="card empty"><p className="muted">{t('No invoices yet.')}</p></div> : <div className="grid" style={{ gap: 10 }}>{view.invoices.map(i => {
           const body = <>
             <div><strong dir="ltr" style={{ whiteSpace: 'nowrap' }}>{i.number}</strong><span className="muted">{day(i.issuedOn)} · {i.status === 'open' ? t('Due {date}', { date: day(i.dueOn) }) : STATUS[i.status]}{i.due > 0 && i.due < i.total ? ` · ${t('Left to pay {amount}', { amount: money(i.due, view.currency) })}` : ''}</span></div>
-            <div><span className="pill" data-status={i.status === 'paid' ? 'DELIVERED' : i.status === 'cancelled' ? 'CANCELLED' : i.status === 'overdue' ? 'PENDING' : 'CONFIRMED'}>{i.link ? (i.due > 0 ? t('View and pay') : t('View')) : STATUS[i.status] || t('Invoice')}</span><strong dir="ltr">{money(i.total, view.currency)}</strong></div>
+            <div><span className="pill" data-status={i.status === 'paid' ? 'DELIVERED' : i.status === 'cancelled' ? 'CANCELLED' : i.status === 'overdue' ? 'PENDING' : 'CONFIRMED'}>{i.link ? (i.due > 0 ? t('View and pay') : t('View')) : STATUS[i.status] || t('Invoice')}</span><strong dir="ltr">{money(i.total, view.currency)}</strong>{i.lbpTotal !== null && <span className="muted" dir="ltr" style={{ display: 'block', fontSize: 12 }}>{lbpText(i.lbpTotal)}</span>}</div>
           </>
           return i.link ? <a href={i.link} className="card orderCard" key={i.id} aria-label={`${i.number}, ${money(i.total, view.currency)}, ${i.due > 0 ? t('View and pay') : t('View')}`}>{body}</a> : <div className="card orderCard" key={i.id}>{body}</div>
         })}</div>}

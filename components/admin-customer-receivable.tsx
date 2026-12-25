@@ -8,6 +8,7 @@ import type { Buckets } from '@/lib/receivables'
 import AdminFormDialog, { DialogError } from './admin-form-dialog'
 import { runReauthed, useReauth } from './admin-reauth'
 import { BUCKETS, InvoiceDialog, api, day, ref, toCents } from './admin-receivables'
+import { centsOfLbp, lbpOf, lbpText } from '@/lib/lbp-invoice'
 import AdminRepeatInvoices from './admin-repeat-invoices'
 import ui from './admin-ui.module.css'
 import s from './admin-payables.module.css'
@@ -17,7 +18,7 @@ import s from './admin-payables.module.css'
 // as a statement to hand over.
 
 type Open = { entryId: string; at: string; dueOn: string; amount: number; open: number; overdueDays: number; invoiceNumber: string | null; orderNumber: string | null }
-type Invoice = { id: string; number: string; total: number; issuedOn: string; dueOn: string; reference: string | null; notes: string | null; voidedAt: string | null; voidReason: string | null; open: number; lines: { description: string; quantity: number; unitPrice: number; total: number }[] }
+type Invoice = { id: string; number: string; total: number; issuedOn: string; dueOn: string; reference: string | null; notes: string | null; voidedAt: string | null; voidReason: string | null; open: number; lbpRate: number | null; lines: { description: string; quantity: number; unitPrice: number; total: number }[] }
 type Entry = { id: string; at: string; type: string; amount: number; balance: number; method: string | null; note: string | null; orderNumber: string | null; invoiceNumber: string | null }
 type Data = {
   currency: string; shop: string; canManage: boolean
@@ -146,7 +147,7 @@ export default function AdminCustomerReceivable({ userId }: { userId: string }) 
               {data.invoices.map(i => { const st = invoiceStatus(i); return (
                 <tr key={i.id} className={i.voidedAt ? s.voided : undefined}>
                   <th scope="row" className={s.rowHead}>
-                    <details className={s.invoiceLines}><summary>{i.number}{i.reference ? ` · their no. ${i.reference}` : ''}</summary>
+                    <details className={s.invoiceLines}><summary>{i.number}{i.reference ? ` · their no. ${i.reference}` : ''}{i.lbpRate ? ` · in pounds at ${i.lbpRate.toLocaleString('en-US')}` : ''}</summary>
                       <ul>{i.lines.map((l, n) => <li key={n}>{l.quantity} × {l.description} @ {money(l.unitPrice, cur)} = {money(l.total, cur)}</li>)}</ul>
                       {i.notes && <p className={ui.muted}>{i.notes}</p>}
                     </details>
@@ -191,7 +192,7 @@ export default function AdminCustomerReceivable({ userId }: { userId: string }) 
       </div>
 
       {dialog?.kind === 'invoice' && <InvoiceDialog preset={{ userId, name: data.customer.name }} currency={cur} onClose={() => setDialog(null)} onDone={(n, over) => done(`Invoice ${n} saved.${over ? ' It takes the customer above their credit limit.' : ''}`)} />}
-      {dialog?.kind === 'payment' && <PaymentDialog userId={userId} owed={data.owed} currency={cur} onClose={() => setDialog(null)} onDone={() => done('Payment recorded.')} />}
+      {dialog?.kind === 'payment' && <PaymentDialog userId={userId} owed={data.owed} currency={cur} invoices={data.invoices} onClose={() => setDialog(null)} onDone={() => done('Payment recorded.')} />}
       {dialog?.kind === 'terms' && <TermsDialog userId={userId} days={data.account.termsDays} onClose={() => setDialog(null)} onDone={() => done('Payment terms saved.')} />}
       {dialog?.kind === 'writeoff' && <WriteOffDialog userId={userId} owed={data.owed} currency={cur} askForConfirmation={askForConfirmation} onClose={() => setDialog(null)} onDone={() => done('Written off. It is in the books under Bad debts.')} />}
       {dialog?.kind === 'void' && <VoidDialog invoice={dialog.invoice} currency={cur} askForConfirmation={askForConfirmation} onClose={() => setDialog(null)} onDone={() => done(`Invoice ${dialog.invoice.number} voided.`)} />}
@@ -203,28 +204,57 @@ function Actions({ busy, onClose, label, danger }: { busy: boolean; onClose: () 
   return <div className={s.dialogActions}><button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={onClose} disabled={busy}>Cancel</button><button className={danger ? `${ui.btn} ${ui.btnDangerSolid}` : ui.btn} disabled={busy}>{busy ? 'Saving…' : label}</button></div>
 }
 
-function PaymentDialog({ userId, owed, currency, onClose, onDone }: { userId: string; owed: number; currency: string; onClose: () => void; onDone: () => void }) {
-  const [form, setForm] = useState({ amount: (owed / 100).toFixed(2), method: 'BANK_TRANSFER', note: '' })
+// Money received in the admin. Pounds (docs/lbp-invoices-2026-12.md): for an invoice in pounds at that invoice's own rate,
+// so the pounds it shows pay it exactly; otherwise at today's rate.
+function PaymentDialog({ userId, owed, currency, invoices, onClose, onDone }: { userId: string; owed: number; currency: string; invoices: Invoice[]; onClose: () => void; onDone: () => void }) {
+  const lbpInvoices = invoices.filter(i => i.lbpRate && i.open > 0 && !i.voidedAt)
+  const [form, setForm] = useState({ amount: (owed / 100).toFixed(2), method: lbpInvoices.length ? 'CASH_LBP' : 'BANK_TRANSFER', note: '' })
+  const [lbp, setLbp] = useState(lbpInvoices[0] ? String(lbpOf(lbpInvoices[0].open, lbpInvoices[0].lbpRate!)) : '')
+  const [forInvoice, setForInvoice] = useState(lbpInvoices[0]?.id ?? '')
+  const [todayRate, setTodayRate] = useState<number | null | undefined>(undefined)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [clientRef] = useState(ref)
+  const pounds = form.method === 'CASH_LBP'
+  useEffect(() => {
+    if (!pounds) return
+    let live = true
+    api('/api/admin/receivables?rate=1').then(d => { if (live) setTodayRate(d.lbpRate ?? null) }, () => { if (live) setTodayRate(null) })
+    return () => { live = false }
+  }, [pounds])
+  const chosen = lbpInvoices.find(i => i.id === forInvoice)
+  const rate = chosen?.lbpRate ?? todayRate ?? null
+  const lbpNumber = Number(lbp.replace(/[,\s]/g, '')) || 0
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setError('')
     try {
-      const amount = toCents(form.amount)
-      if (!Number.isFinite(amount) || amount <= 0) throw new Error('Enter the amount received.')
-      await api('/api/admin/receivables', { method: 'POST', body: JSON.stringify({ action: 'payment', userId, ...form, amount, clientRef }) })
+      if (pounds) {
+        if (!rate) throw new Error('No exchange rate is set yet (POS, Exchange rate), so pounds cannot be taken.')
+        if (lbpNumber <= 0) throw new Error('Enter the pounds received.')
+        await api('/api/admin/receivables', { method: 'POST', body: JSON.stringify({ action: 'payment', method: 'CASH_LBP', userId, lbp: lbpNumber, invoiceId: chosen?.id ?? null, rate, note: form.note, clientRef }) })
+      } else {
+        const amount = toCents(form.amount)
+        if (!Number.isFinite(amount) || amount <= 0) throw new Error('Enter the amount received.')
+        await api('/api/admin/receivables', { method: 'POST', body: JSON.stringify({ action: 'payment', userId, ...form, amount, clientRef }) })
+      }
       onDone()
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not save.') } finally { setBusy(false) }
   }
   return (
-    <AdminFormDialog open eyebrow="PAYMENT" title="Record a payment received" description={`They owe ${money(owed, currency)}. It pays their oldest charges first. Cash at the till is taken at the POS instead, so it counts in the drawer.`} busy={busy} onClose={onClose}>
+    <AdminFormDialog open eyebrow="PAYMENT" title="Record a payment received" description={`They owe ${money(owed, currency)}. It pays their oldest charges first${pounds && chosen ? `, starting with ${chosen.number}` : ''}. Cash at the till is taken at the POS instead, so it counts in the drawer.`} busy={busy} onClose={onClose}>
       <form onSubmit={save} className={s.form}>
-        <div className={s.twoUp}>
+        <label className={ui.fieldLabel}>How<select className={ui.input} value={form.method} onChange={e => setForm({ ...form, method: e.target.value })}><option value="BANK_TRANSFER">Bank transfer</option><option value="CARD">Card</option><option value="CASH">Cash (at the office)</option><option value="CASH_LBP">Cash in Lebanese pounds (at the office)</option></select></label>
+        {pounds ? <>
+          {lbpInvoices.length > 0 && <label className={ui.fieldLabel}>At the rate of<select className={ui.input} value={forInvoice} onChange={e => { setForInvoice(e.target.value); const inv = lbpInvoices.find(i => i.id === e.target.value); if (inv) setLbp(String(lbpOf(inv.open, inv.lbpRate!))) }}>
+            {lbpInvoices.map(i => <option key={i.id} value={i.id}>{i.number}: {lbpText(lbpOf(i.open, i.lbpRate!))} left, at {i.lbpRate!.toLocaleString('en-US')}</option>)}
+            <option value="">Today&apos;s rate{todayRate ? ` (${todayRate.toLocaleString('en-US')})` : ''}</option>
+          </select></label>}
+          <label className={ui.fieldLabel}>Pounds received (LBP)<input className={ui.input} inputMode="numeric" value={lbp} onChange={e => setLbp(e.target.value.replace(/[^0-9,]/g, '').slice(0, 16))} required data-autofocus /></label>
+          {rate ? <p className={ui.muted}>{lbpText(lbpNumber)} at {rate.toLocaleString('en-US')} = <strong>{money(centsOfLbp(lbpNumber, rate), currency)}</strong></p> : todayRate === null && !chosen ? <p className={ui.muted}>No exchange rate is set yet (POS, Exchange rate).</p> : null}
+        </> : (
           <label className={ui.fieldLabel}>Amount ({currency})<input className={ui.input} inputMode="decimal" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 14) })} required data-autofocus /></label>
-          <label className={ui.fieldLabel}>How<select className={ui.input} value={form.method} onChange={e => setForm({ ...form, method: e.target.value })}><option value="BANK_TRANSFER">Bank transfer</option><option value="CARD">Card</option><option value="CASH">Cash (at the office)</option></select></label>
-        </div>
-        <label className={ui.fieldLabel}>Note <span className={ui.muted}>(transfer reference)</span><input className={ui.input} value={form.note} maxLength={300} onChange={e => setForm({ ...form, note: e.target.value })} /></label>
+        )}
+        <label className={ui.fieldLabel}>Note <span className={ui.muted}>{pounds ? '(optional)' : '(transfer reference)'}</span><input className={ui.input} value={form.note} maxLength={300} onChange={e => setForm({ ...form, note: e.target.value })} /></label>
         <DialogError error={error} />
         <Actions busy={busy} onClose={onClose} label="Record payment" />
       </form>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from '@/components/admin-link'
 import { FileText, Plus, Repeat, Search, Trash2 } from 'lucide-react'
 import { money } from '@/lib/config'
+import { lbpOf, lbpText } from '@/lib/lbp-invoice'
 import { fetchRead } from '@/lib/retry-fetch'
 import type { Buckets } from '@/lib/receivables'
 import AdminFormDialog, { DialogError } from './admin-form-dialog'
@@ -139,6 +140,15 @@ export function InvoiceDialog({ preset, currency, onClose, onDone, kind = 'invoi
   const [plan, setPlan] = useState({ everyMonths: '1', endOn: '', sendEmail: true })
   // VAT added to the lines (docs/vat-summary-2026-12.md): a percentage, empty for none.
   const [vatPercent, setVatPercent] = useState('')
+  // In Lebanese pounds (docs/lbp-invoices-2026-12.md): the rate in force now, shown and sent back to confirm.
+  const [inLbp, setInLbp] = useState(false)
+  const [lbpRate, setLbpRate] = useState<number | null | undefined>(undefined)
+  useEffect(() => {
+    if (quote) return
+    let live = true
+    api('/api/admin/receivables?rate=1').then(d => { if (live) setLbpRate(d.lbpRate ?? null) }, () => { if (live) setLbpRate(null) })
+    return () => { live = false }
+  }, [quote])
   const [who, setWho] = useState<{ id: string; label: string } | null>(preset.userId ? { id: preset.userId, label: preset.name || '' } : null)
   const [search, setSearch] = useState('')
   const [found, setFound] = useState<Found[]>([])
@@ -168,7 +178,7 @@ export function InvoiceDialog({ preset, currency, onClose, onDone, kind = 'invoi
       if (!who) throw new Error('Choose the customer.')
       const bad = lines.findIndex(l => !l.description.trim() || !Number.isFinite(toCents(l.unitPrice)))
       if (bad >= 0) throw new Error(`Line ${bad + 1} needs a description and a price.`)
-      const payload = { userId: who.id, issuedOn: form.issuedOn, reference: form.reference, notes: form.notes, vatPercent: vatPercent.trim() || null, clientRef, lines: lines.map(l => ({ description: l.description, quantity: Number(l.quantity), unitPrice: toCents(l.unitPrice) })) }
+      const payload = { userId: who.id, issuedOn: form.issuedOn, reference: form.reference, notes: form.notes, vatPercent: vatPercent.trim() || null, inLbp: !quote && inLbp, lbpRate: inLbp ? lbpRate : null, clientRef, lines: lines.map(l => ({ description: l.description, quantity: Number(l.quantity), unitPrice: toCents(l.unitPrice) })) }
       if (repeat) { const d = await api('/api/admin/receivables/repeat', { method: 'POST', body: JSON.stringify({ action: 'create', ...payload, startOn: form.issuedOn, everyMonths: Number(plan.everyMonths), endOn: plan.endOn || null, sendEmail: plan.sendEmail }) }); onDone('', false, d.repeat.id); return }
       if (quote) { const d = await api('/api/admin/receivables/quotes', { method: 'POST', body: JSON.stringify({ action: 'quote', ...payload, validUntil: form.dueOn }) }); onDone(d.quote.number, false, d.quote.id); return }
       const d = await api('/api/admin/receivables', { method: 'POST', body: JSON.stringify({ action: 'invoice', ...payload, dueOn: form.dueOn }) })
@@ -219,6 +229,10 @@ export function InvoiceDialog({ preset, currency, onClose, onDone, kind = 'invoi
         {vat > 0 && <div className={ui.summaryLine}><span>Subtotal</span><strong>{money(subtotal, currency)}</strong></div>}
         {vat > 0 && <div className={ui.summaryLine}><span>VAT {vatPercent}%</span><strong>{money(vat, currency)}</strong></div>}
         <div className={`${ui.summaryLine} ${ui.summaryLineTotal}`}><span>Total</span><strong>{money(total, currency)}</strong></div>
+        {!quote && lbpRate !== undefined && (lbpRate ? <>
+          <label className={s.check}><input type="checkbox" checked={inLbp} onChange={e => setInLbp(e.target.checked)} /> {repeat ? 'Each invoice in Lebanese pounds, at the rate on its day' : `In Lebanese pounds, at today's rate of ${lbpRate.toLocaleString('en-US')} LBP per ${currency}`}</label>
+          {inLbp && !repeat && <div className={ui.summaryLine}><span>Total in pounds</span><strong>{lbpText(lbpOf(subtotal, lbpRate) + lbpOf(vat, lbpRate))}</strong></div>}
+        </> : <p className={ui.muted}>To invoice in Lebanese pounds, set the exchange rate first (POS, Exchange rate).</p>)}
         <DialogError error={error} />
         <div className={s.dialogActions}><button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={onClose} disabled={busy}>Cancel</button><button className={ui.btn} disabled={busy}>{busy ? 'Saving…' : repeat ? 'Set up' : quote ? 'Save quote' : 'Save invoice'}</button></div>
       </form>
