@@ -98,3 +98,21 @@ breaking the page. An area you have nothing in reads "not found". Code: `lib/adm
 
 Code: `ADMIN_ACTIONS` and the pins in `lib/admin-areas.ts`, `lib/admin-open.ts` (a page opening a form from the
 search), `components/admin-nav.tsx`.
+
+## Premium pass (December 2026)
+
+The bold look was toned into a calmer, more premium one, closer to mature ERP systems:
+
+- **Neutral base.** Cool near-white page (`--admin-bg #f4f5f7`), crisp 1px borders, slate ink and greys; the soft
+  background light is a faint cool tint instead of a brand-red wash.
+- **Brand colour where it means something.** The store's colour is kept for the main action on each page, the
+  "you are here" markers (a 2px line under the current area tab, a bar at the edge of the current sidebar row) and
+  counts. Selected list views (All, Active, To confirm...) are ink pills, not red; secondary buttons (View store,
+  More tools) are white. Red no longer competes with "overdue" in the money pages.
+- **Calmer type.** Page titles 30px at weight 720 (were 38px at 850); buttons 13px at 650; status pills 11.5px at 600;
+  every number uses even-width digits so columns line up.
+- **Cleaner tables.** A light header row in small caps, 13px cells, a quiet hover, no line under the last row; text
+  links carry a soft underline that darkens on hover.
+- **Flatter surfaces.** Cards 14px radius with a hairline shadow; buttons no longer jump on hover; the dark sidebar,
+  logo corner and overview panels are plain graphite without the red glow.
+- Dark mode follows: the new greys are mixed from the theme's own colours.

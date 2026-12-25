@@ -34,14 +34,16 @@
  * more bare classnames here.
  */
 body:has(.adminShell){
-  --admin-bg:#f6f5f0;
+  /* A calm, cool-neutral base (December 2026 premium pass): the brand colour is kept for the main action, the
+     "you are here" markers and counts, and everything else is ink on near-white. */
+  --admin-bg:#f4f5f7;
   --admin-surface:#ffffff;
-  --admin-border:#e4e1d6;
-  --admin-border-soft:#edeae0;
-  --admin-ink:#1b1a16;
-  --admin-ink-soft:#48463c;
-  --admin-muted:#6e6b5e;
-  --admin-muted-soft:#6b6f78;
+  --admin-border:#e2e5ea;
+  --admin-border-soft:#eceef2;
+  --admin-ink:#111827;
+  --admin-ink-soft:#374151;
+  --admin-muted:#5f6673;
+  --admin-muted-soft:#6b7280;
   --admin-accent:#008060;
   --admin-accent-ink:#ffffff;
   --admin-accent-soft:#e3f1ec;
@@ -64,15 +66,15 @@ body:has(.adminShell){
      fail CVD separation against each other at this lightness. */
   --chart-current:#008060;
   --chart-previous:#2563eb;
-  --admin-radius-sm:9px;
-  --admin-radius-md:13px;
-  --admin-radius-lg:20px;
+  --admin-radius-sm:8px;
+  --admin-radius-md:10px;
+  --admin-radius-lg:14px;
   --admin-radius-pill:999px;
   /* One size for every admin page title (phones: the phone rule at the end of this file). */
-  --admin-page-title:38px;
-  --admin-shadow-sm:0 1px 2px rgba(27,26,22,.045);
-  --admin-shadow-md:0 8px 24px rgba(27,26,22,.07);
-  --admin-shadow-lg:0 26px 80px rgba(27,26,22,.18);
+  --admin-page-title:30px;
+  --admin-shadow-sm:0 1px 2px rgba(16,24,40,.05);
+  --admin-shadow-md:0 4px 12px rgba(16,24,40,.07),0 1px 3px rgba(16,24,40,.05);
+  --admin-shadow-lg:0 24px 64px rgba(16,24,40,.18);
   --admin-font-sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --admin-topbar-bg:rgba(255,255,255,.92);
   /* Dark sidebar + phone tab bar (follows the brand's text colour when the theme sets one). */
@@ -81,8 +83,8 @@ body:has(.adminShell){
   --admin-sidebar-muted:#5b616b;
   --admin-sidebar-hover:#F5F4F1;
   /* Cards: borderless, rounded, softly lifted. */
-  --admin-card-radius:20px;
-  --admin-card-shadow:0 1px 2px rgba(25,21,18,.04),0 6px 24px rgba(120,20,10,.06);
+  --admin-card-radius:14px;
+  --admin-card-shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.03);
   background:var(--admin-bg)!important;color:var(--admin-ink)
 }
 html[data-admin-theme='dark'] body:has(.adminShell){
@@ -128,6 +130,8 @@ html[data-admin-theme='dark'] body:has(.adminShell){
   background:var(--admin-bg)!important;color:var(--admin-ink)!important
 }
 body:has(.adminShell),body:has(.adminShell) button,body:has(.adminShell) input,body:has(.adminShell) select,body:has(.adminShell) textarea{font-family:var(--admin-font-sans)}
+/* Figures line up in columns: every number in the admin uses even-width digits. */
+body:has(.adminShell) .adminMain{font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 /* Shell + nav chrome (top bar, dropdowns, mobile drawer, search) lives in
    components/admin-nav.module.css as CSS Modules - scoped by build-time class
    names instead of !important/body:has() specificity races. This block is

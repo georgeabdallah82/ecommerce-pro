@@ -43,7 +43,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.viewActive { background: var(--admin-accent); color: var(--admin-accent-ink); }
+.viewActive { background: var(--admin-ink); color: var(--admin-surface); }
 /* Redesign: tabs are pills; the selected one is filled with the brand colour. */
 .view, .viewActive { border-radius: 999px; }
 

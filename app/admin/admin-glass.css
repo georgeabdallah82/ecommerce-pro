@@ -47,11 +47,13 @@ body:has(.adminShell) {
 
   /* The soft light behind the glass (Visual effects › Background): brand colour, a cool blue and a warm glow. */
   /* Brand colours only (red and orange, as the brand book has them), soft. */
-  --glass-art-a: calc(5% + var(--lg) * 17%);
+  /* Premium pass: a faint cool light (slate and a touch of blue) with only a whisper of the brand colour, so the page
+     reads neutral and the brand colour is kept for what matters. */
+  --glass-art-a: calc(4% + var(--lg) * 10%);
   --glass-art:
-    radial-gradient(70vmax 56vmax at 6% -4%, color-mix(in srgb, var(--admin-accent) var(--glass-art-a), transparent), transparent 70%),
-    radial-gradient(60vmax 52vmax at 100% 40%, color-mix(in srgb, #ff7a1a calc(var(--glass-art-a) * .85), transparent), transparent 70%),
-    radial-gradient(64vmax 50vmax at 40% 108%, color-mix(in srgb, var(--admin-accent) calc(var(--glass-art-a) * .6), transparent), transparent 70%);
+    radial-gradient(70vmax 56vmax at 6% -4%, color-mix(in srgb, #94a3b8 var(--glass-art-a), transparent), transparent 70%),
+    radial-gradient(60vmax 52vmax at 100% 30%, color-mix(in srgb, #93c5fd calc(var(--glass-art-a) * .7), transparent), transparent 70%),
+    radial-gradient(64vmax 50vmax at 40% 108%, color-mix(in srgb, var(--admin-accent) calc(var(--glass-art-a) * .25), transparent), transparent 70%);
 }
 
 /* Dark glass: deep graphite, a faint cool edge light and real shadows (not the light theme inverted). */

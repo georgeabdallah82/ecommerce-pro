@@ -288,7 +288,7 @@ export default async function Admin() {
         <p className={v.summary}>{summary}</p>
       </div>
       <div className={v.actions}>
-        <Link className={ui.btn} href="/?view=store" target="_blank"><Eye size={16} /> View store</Link>
+        <Link className={`${ui.btn} ${ui.btnSecondary}`} href="/?view=store" target="_blank"><Eye size={16} /> View store</Link>
         <Link className={ui.btn} href="/admin/orders/new"><Plus size={16} /> Create order</Link>
         {/* Which blocks this Home shows, and in what order: each person's own (lib/admin-home-layout.ts). */}
         <HomeCustomizer layout={layout} />

@@ -32,7 +32,7 @@
 }
 .view span { font-size: 11.5px; color: var(--admin-muted-soft); }
 .view:hover { background: var(--admin-border-soft); color: var(--admin-ink); }
-.viewActive, .viewActive:hover { background: var(--admin-accent); color: var(--admin-accent-ink); }
+.viewActive, .viewActive:hover { background: var(--admin-ink); color: var(--admin-surface); }
 .viewActive span { color: inherit; opacity: .78; }
 
 .toolbar { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 12px; flex-wrap: wrap; }

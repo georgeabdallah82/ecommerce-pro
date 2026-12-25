@@ -237,8 +237,7 @@
   --admin-border: rgba(255, 255, 255, .12);
   --admin-border-soft: rgba(255, 255, 255, .08);
   background:
-    radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--admin-accent) 22%, transparent), transparent 60%),
-    linear-gradient(180deg, #17181d 0%, #111216 100%);
+    linear-gradient(180deg, #15171c 0%, #101216 100%);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   border-right: 0;
@@ -250,18 +249,19 @@
 .mobilePanel .drawerLogoLight { display: none; }
 .mobilePanel .drawerLogoDark { display: inline-flex; }
 .mobilePanel .drawerArea { border-color: rgba(255, 255, 255, .1); color: #eceef2; }
-.mobilePanel .drawerAreaOn { background: var(--admin-accent); border-color: var(--admin-accent); color: var(--admin-accent-ink); }
+.mobilePanel .drawerAreaOn { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .22); color: #ffffff; box-shadow: inset 0 -2px 0 var(--admin-accent); }
 .mobilePanel .areaTitle { color: #ffffff; }
 .mobilePanel :is(.drawerArea, .mobileClose, .mobileSearchBtn, .accountItem):focus-visible { outline-color: #ffffff; }
-/* The page you are on: filled with the brand colour, softly glowing. */
+/* The page you are on: a lifted row with a brand-colour bar at its edge (premium pass: no glow, no solid fill). */
 :is(.sidebar, .mobilePanel) .sidebarItemActive, :is(.sidebar, .mobilePanel) .sidebarItemActive:hover {
-  background: var(--admin-accent); color: var(--admin-accent-ink);
-  box-shadow: 0 8px 22px color-mix(in srgb, var(--admin-accent) 38%, transparent);
+  background: rgba(255, 255, 255, .09); color: #ffffff;
+  box-shadow: inset 3px 0 0 var(--admin-accent);
 }
 :is(.sidebar, .mobilePanel) .sidebarItemActive::before { display: none; }
-:is(.sidebar, .mobilePanel) .sidebarItemActive svg { color: var(--admin-accent-ink); }
+:is(.sidebar, .mobilePanel) .sidebarItemActive svg { color: #ffffff; opacity: 1; }
+:is(.sidebar, .mobilePanel) .sidebarItemActive .navBadge { background: var(--admin-accent); color: var(--admin-accent-ink); }
 .sidebar .sidebarItem:focus-visible, .sidebar .pinBtn:focus-visible, .sidebar .userSignOut:focus-visible { outline-color: #ffffff; }
-.sidebar .areaTitle { color: #ffffff; font-size: 24px; padding-top: 18px; }
+.sidebar .areaTitle { color: #ffffff; font-size: 20px; font-weight: 700; letter-spacing: -.02em; padding-top: 18px; }
 :is(.sidebar, .mobilePanel) .pinnedGroup { border-bottom-color: rgba(255, 255, 255, .14); }
 .sidebar .userCard { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .08); }
 .sidebar .collapseBtn { background: #1d1f25; border-color: rgba(255, 255, 255, .16); color: #ffffff; }
@@ -344,16 +344,16 @@
 .areaTabs::-webkit-scrollbar { display: none; }
 .areaTab {
   position: relative; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 13px; border-radius: 11px;
-  color: var(--admin-ink-soft, var(--admin-ink)); font-size: 13.5px; font-weight: 700; letter-spacing: -.01em; text-decoration: none; white-space: nowrap;
+  color: var(--admin-ink-soft, var(--admin-ink)); font-size: 13.5px; font-weight: 600; letter-spacing: -.01em; text-decoration: none; white-space: nowrap;
   transition: background .18s var(--nav-ease), color .18s var(--nav-ease), transform .18s var(--nav-ease);
 }
 .areaTab svg { opacity: .75; flex: 0 0 auto; }
 .areaTab:hover { background: var(--admin-sidebar-hover); color: var(--admin-ink); }
 .areaTab:focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 1px; }
-.areaTabActive, .areaTabActive:hover { background: var(--admin-accent); color: var(--admin-accent-ink); box-shadow: 0 6px 16px color-mix(in srgb, var(--admin-accent) 30%, transparent); }
+.areaTabActive, .areaTabActive:hover { font-weight: 700; background: color-mix(in srgb, var(--admin-ink) 6%, transparent); color: var(--admin-ink); box-shadow: inset 0 -2px 0 var(--admin-accent); }
 .areaTabActive svg { opacity: 1; }
 .areaBadge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 10.5px; font-weight: 800; background: var(--admin-accent); color: var(--admin-accent-ink); }
-.areaTabActive .areaBadge { background: var(--admin-accent-ink); color: var(--admin-accent); }
+
 .topbarSearch { width: min(240px, 22vw); }
 @media (max-width: 1500px) {
   /* Narrower screens: the areas keep their names; search shrinks to its icon (Ctrl K still opens it). */
@@ -683,7 +683,7 @@
   .topbar { padding-left: 0; }
   .topbarLogo {
     align-self: stretch; width: 256px; padding-left: 22px; box-sizing: border-box;
-    background: radial-gradient(140% 120% at 0% 0%, color-mix(in srgb, var(--admin-accent) 26%, transparent), transparent 70%), #17181d;
+    background: #15171c;
     --admin-sidebar-ink: #ffffff;
     /* Over the top bar's bottom line, so corner and sidebar meet with no seam. */
     margin-bottom: -1px;

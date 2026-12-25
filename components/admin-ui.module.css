@@ -38,35 +38,35 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
+  min-height: 38px;
+  padding: 0 15px;
   border-radius: var(--admin-radius-md);
   border: 1px solid var(--admin-accent);
   /* A soft top light on the solid accent (the Liquid Glass reflections setting can turn it off). */
   background: var(--glass-button-sheen, none), var(--admin-accent);
   color: var(--admin-accent-ink);
   font: inherit;
-  font-size: 12px;
-  font-weight: 850;
-  box-shadow: var(--glass-button-edge, none), var(--admin-shadow-sm);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -.005em;
+  box-shadow: var(--glass-button-edge, none), 0 1px 2px rgba(16, 24, 40, .08);
   cursor: pointer;
   text-align: center;
   transition: transform .15s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease;
 }
 .btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: var(--admin-shadow-md);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .1), 0 2px 6px rgba(16, 24, 40, .08);
   background: var(--glass-button-sheen, none), var(--admin-accent-strong);
   border-color: var(--admin-accent-strong);
 }
 .btn:disabled { background: var(--admin-border-soft); border-color: var(--admin-border); color: var(--admin-muted-soft); }
 .btn:focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 2px; }
 
-.btnSecondary { border-color: var(--glass-hair, var(--admin-border)); background: var(--glass-sheen), var(--glass-fill-strong, var(--admin-surface)); color: var(--admin-ink-soft); }
-.btnSecondary:hover:not(:disabled) { background: var(--admin-border-soft); border-color: var(--admin-border); transform: translateY(-1px); box-shadow: var(--admin-shadow-md); }
+.btnSecondary { border-color: var(--admin-border); background: var(--admin-surface); color: var(--admin-ink); box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+.btnSecondary:hover:not(:disabled) { background: color-mix(in srgb, var(--admin-ink) 3%, var(--admin-surface)); border-color: color-mix(in srgb, var(--admin-ink) 22%, var(--admin-surface)); box-shadow: 0 1px 2px rgba(16, 24, 40, .08); }
 
 .btnGhost { border-color: var(--admin-border); background: transparent; color: var(--admin-ink-soft); }
-.btnGhost:hover:not(:disabled) { background: var(--admin-border-soft); transform: translateY(-1px); box-shadow: var(--admin-shadow-md); }
+.btnGhost:hover:not(:disabled) { background: var(--admin-border-soft); }
 
 /* Was app/globals.css's bare `.smallBtn{min-height:36px;padding:0 12px}`, combined with
    `.btn` in JSX -- but admin-overhaul.css's `body:has(.adminShell) .btn{min-height:40px
@@ -219,10 +219,14 @@
   border: 0;
   background: none;
   color: var(--admin-ink);
+  font-weight: 600;
   text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
   cursor: pointer;
   font: inherit;
 }
+.textLink:hover, .textButton:hover { text-decoration-color: currentColor; }
 /* Was globals.css's bare `.dangerText{color:#ad3123}` -- a hardcoded hex that
    doesn't even match the light-mode --admin-danger token (#c1372a), and has no
    dark-mode value at all, so a "Remove image" style text button rendered the
@@ -245,13 +249,14 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 9px;
+  padding: 3px 9px;
   border: 1px solid var(--admin-border);
   border-radius: var(--admin-radius-pill);
   background: var(--admin-border-soft);
   color: var(--admin-ink-soft);
-  font-size: 10px;
-  font-weight: 850;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
 }
 .statusPillSuccess { background: var(--admin-success-soft); color: var(--admin-success-strong); border-color: transparent; }
 .statusPillWarning { background: var(--admin-warning-soft); color: var(--admin-warning); border-color: transparent; }
@@ -301,18 +306,20 @@
 .tableWrap { overflow: auto; }
 .table { width: 100%; border-collapse: collapse; background: var(--admin-surface); }
 .table th {
-  padding: 12px 14px;
+  padding: 11px 14px;
   border-bottom: 1px solid var(--admin-border);
-  background: var(--admin-border-soft);
+  background: color-mix(in srgb, var(--admin-ink) 2.5%, var(--admin-surface));
   color: var(--admin-muted);
-  font-size: 10px;
-  font-weight: 900;
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: .07em;
+  letter-spacing: .05em;
   text-align: left;
+  white-space: nowrap;
 }
-.table td { padding: 12px 14px; border-bottom: 1px solid var(--admin-border-soft); color: var(--admin-ink); font-size: 12px; text-align: left; }
-.table tbody tr:hover { background: var(--admin-border-soft); }
+.table td { padding: 12px 14px; border-bottom: 1px solid var(--admin-border-soft); color: var(--admin-ink); font-size: 13px; text-align: left; }
+.table tbody tr:last-child td { border-bottom: 0; }
+.table tbody tr:hover { background: color-mix(in srgb, var(--admin-ink) 2.5%, var(--admin-surface)); }
 
 /* Resource tables that turn into one card per row on phones instead of scrolling sideways.
    Cells opt in with data attributes: data-cell="primary" (the row's name/link, full width),
@@ -350,11 +357,11 @@
   .sectionHead:not(.sectionHeadSmall) > :not(:first-child) :is(a, button) { white-space: nowrap; }
   .sectionHead .title { font-size: var(--admin-page-title); }
 }
-.title { margin: 0; font-size: var(--admin-page-title); font-weight: 850; line-height: 1.04; letter-spacing: -.045em; color: var(--admin-ink); }
+.title { margin: 0; font-size: var(--admin-page-title); font-weight: 720; line-height: 1.15; letter-spacing: -.025em; color: var(--admin-ink); }
 /* Standalone page heading (not inside .sectionHead/.catalogHead) -- those get the
    larger .title treatment above via a context override in the old system; a bare
    `.h2` outside that context only ever got globals.css's plain 32px style. */
-.heading { margin: 0; font-size: var(--admin-page-title); font-weight: 850; line-height: 1.06; letter-spacing: -.04em; color: var(--admin-ink); }
+.heading { margin: 0; font-size: var(--admin-page-title); font-weight: 720; line-height: 1.15; letter-spacing: -.025em; color: var(--admin-ink); }
 .tiny { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 800; }
 .muted { color: var(--admin-muted); }
 

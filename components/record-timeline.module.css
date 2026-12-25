@@ -9,10 +9,10 @@
 .item::before { content: ''; position: absolute; left: 13px; top: 28px; bottom: 0; width: 2px; background: var(--admin-border-soft, var(--admin-border)); }
 .item:last-child::before { display: none; }
 .icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--admin-border); background: var(--admin-surface); color: var(--admin-muted); }
-.k_status .icon { color: #1d4ed8; border-color: #bfdbfe; background: #eff6ff; }
-.k_payment .icon, .k_money .icon { color: #047857; border-color: #a7f3d0; background: #ecfdf5; }
-.k_email .icon { color: #7c3aed; border-color: #ddd6fe; background: #f5f3ff; }
-.k_note .icon { color: #b45309; border-color: #fde68a; background: #fffbeb; }
+.k_status .icon { color: #2563eb; border-color: color-mix(in srgb, #2563eb 30%, var(--admin-surface)); background: color-mix(in srgb, #2563eb 9%, var(--admin-surface)); }
+.k_payment .icon, .k_money .icon { color: var(--admin-success, #047857); border-color: color-mix(in srgb, var(--admin-success, #047857) 30%, var(--admin-surface)); background: color-mix(in srgb, var(--admin-success, #047857) 9%, var(--admin-surface)); }
+.k_email .icon { color: #7c3aed; border-color: color-mix(in srgb, #7c3aed 30%, var(--admin-surface)); background: color-mix(in srgb, #7c3aed 9%, var(--admin-surface)); }
+.k_note .icon { color: #b45309; border-color: color-mix(in srgb, #b45309 30%, var(--admin-surface)); background: color-mix(in srgb, #b45309 9%, var(--admin-surface)); }
 .k_order .icon { color: var(--admin-ink); }
 .body { min-width: 0; padding-top: 4px; }
 .line { font-size: 14px; line-height: 1.35; }
