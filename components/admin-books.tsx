@@ -39,7 +39,7 @@ export default function AdminBooks() {
   const [today] = useState(() => new Date().toISOString().slice(0, 10))
   const [from, setFrom] = useState(() => `${today.slice(0, 7)}-01`)
   const [to, setTo] = useState(today)
-  const [tab, setTab] = useState<'report' | 'journal' | 'ledger' | 'tax' | 'vat' | 'months'>('report')
+  const [tab, setTab] = useState<'report' | 'journal' | 'ledger' | 'tax' | 'vat' | 'forecast' | 'months'>('report')
   const [summary, setSummary] = useState<Summary | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -92,7 +92,7 @@ export default function AdminBooks() {
       {error && <div className={`${ui.alert} ${ui.alertDanger}`} role="alert">{error}</div>}
 
       <div className={s.tabs} role="tablist" aria-label="Books">
-        {([['report', 'Profit & balance sheet'], ['journal', 'Journal'], ['ledger', 'Account ledger'], ['tax', 'Tax collected'], ['vat', 'VAT summary'], ['months', 'Months']] as const).map(([k, label]) => (
+        {([['report', 'Profit & balance sheet'], ['journal', 'Journal'], ['ledger', 'Account ledger'], ['tax', 'Tax collected'], ['vat', 'VAT summary'], ['forecast', 'Cash forecast'], ['months', 'Months']] as const).map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? s.tabOn : s.tab} onClick={() => setTab(k)}>{label}</button>
         ))}
       </div>
@@ -122,6 +122,7 @@ export default function AdminBooks() {
       {tab === 'ledger' && <Ledger accounts={summary.accounts} range={range} cur={cur} reload={reload} />}
       {tab === 'tax' && <Tax range={range} cur={cur} reload={reload} />}
       {tab === 'vat' && <Vat cur={cur} reload={reload} today={today} />}
+      {tab === 'forecast' && <Forecast cur={cur} reload={reload} />}
       {tab === 'months' && (
         <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Months">
           <p className={ui.muted} style={{ marginTop: 0 }}>Closing a month that has ended brings the books up to date and locks it: nothing can be dated in it any more, not entries, supplier bills or payments. Anything that happens later lands on the first open day. Only the owner can reopen a month.</p>
@@ -310,6 +311,51 @@ function Vat({ cur, reload, today }: { cur: string; reload: number; today: strin
         {part('VAT paid (to reclaim)', data.paid, data.totalPaid, 'vat-paid')}
         <p className={ui.muted}>From the books for {q.label} ({q.from} to {q.to}). Press &quot;Bring up to date&quot; first so the latest sales, invoices and bills are in. VAT paid counts only bills where you entered the VAT.</p>
       </>}
+    </div>
+  )
+}
+
+// The cash forecast (docs/cash-forecast-2026-12.md): cash now, then week by week what is expected in and out.
+type FlowItem = { date: string; amount: number; label: string; kind: 'customer' | 'repeat' | 'bill' | 'cost'; late?: boolean }
+type ForecastData = { opening: number; totalIn: number; totalOut: number; lowest: { start: string; closing: number }; weeks: { start: string; end: string; in: number; out: number; net: number; closing: number; items: FlowItem[] }[] }
+const KIND: Record<FlowItem['kind'], string> = { customer: 'Customer owes', repeat: 'Repeat invoice', bill: 'Supplier bill', cost: 'Running cost' }
+function Forecast({ cur, reload }: { cur: string; reload: number }) {
+  const [data, setData] = useState<ForecastData | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let live = true
+    api('/api/admin/books?view=forecast').then(d => { if (live) setData(d) }, e => { if (live) setError(e instanceof Error ? e.message : 'Could not load.') })
+    return () => { live = false }
+  }, [reload])
+  if (error) return <div className={`${ui.alert} ${ui.alertDanger}`} role="alert">{error}</div>
+  if (!data) return <p className={ui.muted}>Loading…</p>
+  const short = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+  return (
+    <div className={s.page}>
+      <div className={s.cardRow}>
+        <div className={`${ui.card} ${s.stat}`}><span>Cash now</span><strong>{money(data.opening, cur)}</strong></div>
+        <div className={`${ui.card} ${s.stat}`}><span>Coming in, 12 weeks</span><strong>{money(data.totalIn, cur)}</strong></div>
+        <div className={`${ui.card} ${s.stat}`}><span>Going out, 12 weeks</span><strong>{money(data.totalOut, cur)}</strong></div>
+        <div className={`${ui.card} ${s.stat}`}><span>Lowest point</span><strong className={data.lowest.closing < 0 ? s.late : undefined}>{money(data.lowest.closing, cur)}</strong><span className={ui.muted}>week of {short(data.lowest.start)}</span></div>
+      </div>
+      <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Cash forecast by week">
+        <table className={ui.table}>
+          <caption className={ui.srOnly}>Cash expected in and out, week by week</caption>
+          <thead><tr><th scope="col">Week of</th><th scope="col" className={s.num}>Coming in</th><th scope="col" className={s.num}>Going out</th><th scope="col" className={s.num}>Cash at the end</th><th scope="col">What</th></tr></thead>
+          <tbody>{data.weeks.map(w => (
+            <tr key={w.start}>
+              <th scope="row" className={s.rowHead}>{short(w.start)}</th>
+              <td className={s.num}>{w.in ? money(w.in, cur) : '-'}</td>
+              <td className={s.num}>{w.out ? money(w.out, cur) : '-'}</td>
+              <td className={`${s.num} ${w.closing < 0 ? s.late : ''}`}><strong>{money(w.closing, cur)}</strong></td>
+              <td>{w.items.length === 0 ? <span className={ui.muted}>Nothing expected</span> : <details><summary>{w.items.length} item{w.items.length === 1 ? '' : 's'}{w.items.some(i => i.late) ? ', some late' : ''}</summary>
+                <ul className={s.setupList}>{[...w.items].sort((a, b) => b.amount - a.amount).slice(0, 20).map((i, k) => <li key={k}>{KIND[i.kind]}: {i.label}, {i.kind === 'bill' || i.kind === 'cost' ? '−' : '+'}{money(i.amount, cur)}{i.late ? ` (late, was due ${short(i.date)})` : ` on ${short(i.date)}`}</li>)}{w.items.length > 20 && <li className={ui.muted}>And {w.items.length - 20} smaller ones</li>}</ul>
+              </details>}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p className={ui.muted}>From what the records already say: what customers owe on their due dates, repeat invoices paid by each customer&apos;s terms, supplier bills on their due dates and running costs on their days. Late amounts are counted in this week. Sales not made yet are not included. Cash now is the till, the bank and card payments still to arrive, from the books.</p>
     </div>
   )
 }
