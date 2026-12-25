@@ -125,7 +125,7 @@ export default function AdminBooks() {
       {tab === 'forecast' && <Forecast cur={cur} reload={reload} />}
       {tab === 'months' && (
         <div className={`${ui.card} ${ui.tableWrap}`} tabIndex={0} role="region" aria-label="Months">
-          <p className={ui.muted} style={{ marginTop: 0 }}>Closing a month that has ended brings the books up to date and locks it: nothing can be dated in it any more, not entries, supplier bills or payments. Anything that happens later lands on the first open day. Only the owner can reopen a month.</p>
+          <p className={ui.muted} style={{ marginTop: 0 }}>Closing a month that has ended brings the books up to date and locks it: nothing can be dated in it any more, not entries, supplier bills or payments. Anything that happens later lands on the first open day. Only the owner can reopen a month. <strong>Month-end pack</strong> downloads one Excel file for your accountant: profit and loss, balance sheet, trial balance, journal, VAT, and who owes what at the month&apos;s end.</p>
           <table className={ui.table}>
             <caption className={ui.srOnly}>Months of the books</caption>
             <thead><tr><th scope="col">Month</th><th scope="col" className={s.num}>Entries</th><th scope="col">State</th><th scope="col"><span className={ui.srOnly}>Actions</span></th></tr></thead>
@@ -137,6 +137,7 @@ export default function AdminBooks() {
                   <td className={s.num}>{m.entries}</td>
                   <td>{m.closedAt ? <span className={`${ui.statusPill} ${ui.statusPillSuccess}`}>Closed {new Date(m.closedAt).toLocaleDateString()}</span> : m.month >= today.slice(0, 7) ? 'This month' : 'Open'}</td>
                   <td className={s.rowActions}>
+                    {m.month <= today.slice(0, 7) && <a className={ui.textLink} href={`/api/admin/books?view=pack&month=${m.month}`} download aria-label={`Download the month-end pack for ${m.month} (Excel)`}><Download size={14} aria-hidden="true" /> Month-end pack</a>}
                     {!m.closedAt && m.month < today.slice(0, 7) && summary.canManage && <button className={ui.textLink} disabled={busy} onClick={() => act({ action: 'close', month: m.month }, `${m.month} is closed.`)}><Lock size={14} aria-hidden="true" /> Close</button>}
                     {m.closedAt && summary.canReopen && <button className={ui.textButtonDanger} disabled={busy} onClick={() => act({ action: 'reopen', month: m.month }, `${m.month} is open again.`)}><LockOpen size={14} aria-hidden="true" /> Reopen</button>}
                   </td>

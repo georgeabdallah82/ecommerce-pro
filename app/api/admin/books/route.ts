@@ -10,6 +10,7 @@ import { lastSync, syncBooks } from '@/lib/accounting-sync'
 import { accounts, balances, closeMonth, createManualEntry, journal, ledger, months, reopenMonth, reverseManualEntry, taxByMonth, vatRows } from '@/lib/accounting-server'
 import { vatCsv, vatSummaryFrom } from '@/lib/vat-summary'
 import { cashForecast } from '@/lib/cash-forecast-server'
+import { monthPack } from '@/lib/month-pack'
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
 const AUTO_SYNC_MS = 5 * 60_000
@@ -24,7 +25,7 @@ function range(url: URL) {
 }
 
 // Admin > Finance > Books (docs/erp-accounting-2026-12.md).
-// GET ?view=summary|journal|ledger|tax|vat|forecast (&from&to; ledger and vat: &format=csv).
+// GET ?view=summary|journal|ledger|tax|vat|forecast (&from&to; ledger and vat: &format=csv) | pack (&month: an Excel file).
 // POST { action: 'sync' | 'entry' | 'reverse' | 'close' | 'reopen' }.
 export async function GET(req: Request) {
   try {
@@ -33,6 +34,12 @@ export async function GET(req: Request) {
     const { from, to } = range(url)
     const view = url.searchParams.get('view') || 'summary'
     if (view === 'journal') return json({ entries: await journal({ from, to, source: url.searchParams.get('source') || undefined, q: (url.searchParams.get('q') || '').slice(0, 60) || undefined }) }, { headers: NO_STORE })
+    // The month-end pack for the accountant, as one Excel file (docs/month-end-pack-2026-12.md).
+    if (view === 'pack') {
+      const month = String(url.searchParams.get('month') || '')
+      const { file } = await monthPack(month)
+      return new Response(file as BodyInit, { headers: { ...NO_STORE, 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="month-end-pack-${month}.xlsx"` } })
+    }
     if (view === 'tax') return json({ months: await taxByMonth(from, to) }, { headers: NO_STORE })
     // The cash forecast for the next 12 weeks (docs/cash-forecast-2026-12.md).
     if (view === 'forecast') return json(await cashForecast(), { headers: NO_STORE })
