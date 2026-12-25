@@ -40,5 +40,6 @@ describe('Midnight Pro', () => {
     assert.match(read('components/admin-orders-board.module.css'), /\.riskHigh \{ color: var\(--admin-danger-text, #b42318\);/)
     assert.match(read('components/admin-payables.module.css'), /\.late \{ color: var\(--admin-danger-text, #b42318\); \}/)
     assert.match(read('components/admin-navigation-editor.module.css'), /\.summary \.statusDraft, \.statusDraft \{/)
+    for (const f of ['users', 'assistant', 'searches']) assert.match(read(`components/admin-${f}.module.css`), /\.statWarn span, \.statWarn small \{ color: var\(--admin-ink-soft\); \}/, f)
   })
 })

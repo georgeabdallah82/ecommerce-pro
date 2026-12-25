@@ -18,6 +18,8 @@
 .stat small { font-size: 12px; color: var(--admin-muted); }
 .statWarn { border-color: var(--admin-warning); background: var(--admin-warning-soft); }
 .statWarn strong { color: var(--admin-warning); }
+/* The label on the amber tint: muted grey is too faint there in dark mode. */
+.statWarn span, .statWarn small { color: var(--admin-ink-soft); }
 
 .empty { display: grid; gap: 6px; justify-items: center; padding: 36px 20px; text-align: center; }
 .empty h2 { margin: 0; font-size: 17px; color: var(--admin-ink); }
