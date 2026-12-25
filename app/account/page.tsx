@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { Bell, ChevronRight, Coins, Heart, MapPin, Package, Wallet } from 'lucide-react'
+import { Bell, ChevronRight, Coins, FileText, Heart, MapPin, Package, Wallet } from 'lucide-react'
 import { getCurrentUser } from '@/lib/auth'
 import { db } from '@/lib/prisma'
 import { money } from '@/lib/config'
@@ -21,7 +21,7 @@ export default async function Account(){
   if(!u)redirect('/account/login')
 
   const buyAgain=await buyAgainItems(u.id).catch(()=>[])
-  const [orders, orderCount, addresses, walletAggregate, walletCurrencyRow, coinAggregate, unreadNotifications, storeCurrency]=await Promise.all([
+  const [orders, orderCount, addresses, walletAggregate, walletCurrencyRow, coinAggregate, unreadNotifications, storeCurrency, invoiceCount, openQuotes]=await Promise.all([
     db.order.findMany({where:{userId:u.id},orderBy:{createdAt:'desc'},take:3,include:{items:true}}),
     db.order.count({where:{userId:u.id}}),
     db.address.findMany({where:{userId:u.id},orderBy:{isDefault:'desc'}}),
@@ -30,6 +30,9 @@ export default async function Account(){
     db.coinTransaction.aggregate({where:{userId:u.id},_sum:{amount:true}}),
     db.notification.count({where:{userId:u.id,readAt:null}}),
     getStoreCurrency(),
+    // Invoices and quotes from the shop (docs/customer-account-invoices-2026-12.md): the menu shows them only when there are some.
+    db.customerInvoice.count({where:{userId:u.id}}),
+    db.customerQuote.count({where:{userId:u.id,status:'OPEN'}}),
   ])
   const walletBalance=Number(walletAggregate._sum.amount||0)
   const walletCurrency=walletCurrencyRow?.currency||storeCurrency
@@ -42,6 +45,7 @@ export default async function Account(){
   // Before, it was one 8,000 px column on phones with the wallet and coins shown twice and every form open.
   const menu:[string,string,React.ReactNode,string|number|null][]=[
     ['/account/orders',t('Your orders'),<Package size={18} key="o"/>,orderCount||null],
+    ...(invoiceCount||openQuotes?[['/account/invoices',t('Invoices and quotes'),<FileText size={18} key="i"/>,openQuotes||null] as [string,string,React.ReactNode,string|number|null]]:[]),
     ['/account/wallet',t('Wallet & coins'),<Wallet size={18} key="w"/>,null],
     ['/account/notifications',t('Notifications'),<Bell size={18} key="n"/>,unreadNotifications||null],
     ['/wishlist',t('Wishlist'),<Heart size={18} key="h"/>,null],

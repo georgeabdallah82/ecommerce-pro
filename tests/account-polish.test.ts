@@ -55,7 +55,7 @@ test('every order status has a label in both languages and its own colour, reada
 
 test('the account hub: three quick tiles with icons, and the account pages as a list', () => {
   const page = read('app/account/page.tsx')
-  assert.match(page, /import \{ Bell, ChevronRight, Coins, Heart, MapPin, Package, Wallet \} from 'lucide-react'/)
+  assert.match(page, /import \{ Bell, ChevronRight, Coins, FileText, Heart, MapPin, Package, Wallet \} from 'lucide-react'/)
   assert.match(page, /<Link href="\/account\/orders" className="card accountTile"><Package size=\{18\} aria-hidden="true"\/>/)
   assert.equal((page.match(/<Link href="\/account\/wallet" className="card accountTile">/g) || []).length, 2, 'the wallet and the coins')
   for (const href of ['/account/orders', '/account/wallet', '/account/notifications', '/wishlist', '#addresses']) assert.ok(page.includes(`['${href}',`), href)
