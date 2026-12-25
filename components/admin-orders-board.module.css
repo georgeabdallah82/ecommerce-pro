@@ -107,9 +107,9 @@
 
 
 /* Risky order warning on a new order (lib/order-risk.ts). */
-.risk { display: flex; align-items: flex-start; gap: 6px; padding: 7px 10px; border-radius: 10px; font-size: 13px; font-weight: 800; color: #8a5a00; background: color-mix(in srgb, #b7791f 13%, transparent); }
+.risk { display: flex; align-items: flex-start; gap: 6px; padding: 7px 10px; border-radius: 10px; font-size: 13px; font-weight: 800; color: var(--admin-warning-text, #8a5a00); background: color-mix(in srgb, #b7791f 13%, transparent); }
 .risk svg { flex: none; margin-top: 2px; }
-.riskHigh { color: #b42318; background: color-mix(in srgb, #d92d20 12%, transparent); }
+.riskHigh { color: var(--admin-danger-text, #b42318); background: color-mix(in srgb, #d92d20 12%, transparent); }
 
 /* The unfinished-checkouts count sits on the More button's corner, outside the button's name
    (the name says what it counts). */

@@ -1,7 +1,7 @@
 .wrap { display: grid; gap: 10px; }
 .wrap h2.title, .wrap h3.title { margin: 0; font-size: 17px; font-weight: 850; color: var(--admin-ink) !important; }
 .muted { margin: 0; color: var(--admin-muted); font-size: 14px; }
-.error { margin: 0; color: #b42318; font-size: 14px; }
+.error { margin: 0; color: var(--admin-danger-text, #b42318); font-size: 14px; }
 .day { display: grid; gap: 6px; }
 .dayLabel { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--admin-muted); }
 .list { list-style: none; margin: 0; padding: 0; display: grid; }
@@ -12,7 +12,7 @@
 .k_status .icon { color: #2563eb; border-color: color-mix(in srgb, #2563eb 30%, var(--admin-surface)); background: color-mix(in srgb, #2563eb 9%, var(--admin-surface)); }
 .k_payment .icon, .k_money .icon { color: var(--admin-success, #047857); border-color: color-mix(in srgb, var(--admin-success, #047857) 30%, var(--admin-surface)); background: color-mix(in srgb, var(--admin-success, #047857) 9%, var(--admin-surface)); }
 .k_email .icon { color: #7c3aed; border-color: color-mix(in srgb, #7c3aed 30%, var(--admin-surface)); background: color-mix(in srgb, #7c3aed 9%, var(--admin-surface)); }
-.k_note .icon { color: #b45309; border-color: color-mix(in srgb, #b45309 30%, var(--admin-surface)); background: color-mix(in srgb, #b45309 9%, var(--admin-surface)); }
+.k_note .icon { color: var(--admin-warning-text, #b45309); border-color: color-mix(in srgb, #b45309 30%, var(--admin-surface)); background: color-mix(in srgb, #b45309 9%, var(--admin-surface)); }
 .k_order .icon { color: var(--admin-ink); }
 .body { min-width: 0; padding-top: 4px; }
 .line { font-size: 14px; line-height: 1.35; }

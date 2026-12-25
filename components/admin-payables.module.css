@@ -7,18 +7,18 @@
 .stat { display: grid; gap: 4px; padding: 14px 16px; }
 .stat span { font-size: 13px; color: var(--admin-muted, #6b7280); }
 .stat strong { font-size: 27px; font-weight: 850; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.statLate strong { color: #b42318; }
+.statLate strong { color: var(--admin-danger-text, #b42318); }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--admin-border, #e5e7eb); overflow-x: auto; scrollbar-width: none; max-width: 100%; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab, .tabOn { white-space: nowrap; flex: 0 0 auto; border: 0; background: none; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; color: var(--admin-muted, #6b7280); border-bottom: 2px solid transparent; margin-bottom: -1px; min-height: 44px; }
 .tabOn { color: inherit; border-bottom-color: currentColor; }
 .tab:focus-visible, .tabOn:focus-visible { outline: 2px solid var(--admin-accent, #2563eb); outline-offset: 2px; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.late { color: #b42318; }
+.late { color: var(--admin-danger-text, #b42318); }
 /* Voided rows: greyed and struck through, without fading the whole row (faded, the red "Voided: why" note fell below
    readable contrast). */
 .voided th, .voided td { color: var(--admin-muted, #6b7280); }
-.voided .late { color: #b42318; text-decoration: none; }
+.voided .late { color: var(--admin-danger-text, #b42318); text-decoration: none; }
 .voided th, .voided td:nth-child(-n+6) { text-decoration: line-through; }
 .rowActions { display: flex; gap: 12px; justify-content: flex-end; align-items: center; white-space: nowrap; }
 .filter { display: flex; justify-content: flex-end; padding: 0 0 10px; }

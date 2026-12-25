@@ -32,6 +32,6 @@
 .tier select { flex: 1 1 170px; min-width: 0; }
 .tier .value { width: 110px; }
 .tierNote { flex: 1 1 100%; margin: 0; font-size: 13px; color: var(--admin-muted); }
-.warn { color: #b45309; font-weight: 600; }
+.warn { color: var(--admin-warning-text, #b45309); font-weight: 600; }
 .rule { margin: 0; font-size: 13px; line-height: 1.5; color: var(--admin-muted); }
 @media (max-width: 640px) { .switchCard { align-items: flex-start; } }

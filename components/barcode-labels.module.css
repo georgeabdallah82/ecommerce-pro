@@ -11,7 +11,7 @@
 .code { font-family: "Courier New", monospace; font-size: 7pt; text-align: center; letter-spacing: .04em; }
 .small .name { font-size: 6.5pt; -webkit-line-clamp: 1; }
 .small .price { font-size: 8pt; }
-.warn { color: #b45309; font-size: 12.5px; }
+.warn { color: var(--admin-warning, #b45309); font-size: 12.5px; }
 .badge { display: inline-block; margin-inline-start: 6px; padding: 1px 7px; border-radius: 999px; background: #eef2ff; color: #3730a3; font-size: 11px; font-weight: 700; }
 .badgeSku { background: #f3f4f6; color: #374151; }
 .sheet { display: grid; grid-template-columns: repeat(var(--cols), var(--w)); grid-auto-rows: var(--h); }

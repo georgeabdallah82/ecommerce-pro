@@ -16,7 +16,7 @@
 .counts strong { font-size: 13px; }
 /* Darker text on the soft tints (#15803d and #b7791f on theirs were 4.1:1 and 3.0:1 at 12 px); lighter in dark mode. */
 .countOk { background: var(--admin-success-soft); color: var(--admin-success-strong); }
-.countWarn { background: var(--admin-warning-soft); color: #854d0e; }
+.countWarn { background: var(--admin-warning-soft); color: var(--admin-warning-text, #854d0e); }
 :global(html[data-admin-theme='dark']) .countWarn { color: var(--admin-warning); }
 .countTodo { background: var(--admin-border-soft); color: var(--admin-ink-soft); }
 
@@ -82,7 +82,7 @@
 .state { font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--admin-muted); }
 /* A row's state in words: the amber was 3.6:1 at 11 px. The same darker shades as the counts above. */
 .ok .state { color: var(--admin-success-strong); }
-.warn .state { color: #854d0e; }
+.warn .state { color: var(--admin-warning-text, #854d0e); }
 :global(html[data-admin-theme='dark']) .warn .state { color: var(--admin-warning); }
 .ok .text strong { color: var(--admin-muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--admin-muted) 50%, transparent); }
 .action { display: grid; gap: 6px; justify-items: end; align-content: start; font-size: 13px; }

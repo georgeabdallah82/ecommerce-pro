@@ -16,4 +16,4 @@
 .tick { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--admin-accent, #d42a2a); color: #fff; }
 .priceGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (min-width: 720px) { .priceGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.warn { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff7e6; color: #8a5300; font-size: 13px; }
+.warn { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff7e6; color: var(--admin-warning-text, #8a5300); font-size: 13px; }

@@ -34,4 +34,11 @@ describe('Midnight Pro', () => {
     assert.match(read('app/admin/layout.tsx'), /\.productTable th \{ background:color-mix\(in srgb, var\(--admin-ink\) 2\.5%, var\(--admin-surface\)\);/)
     assert.match(read('components/admin-ui.module.css'), /\.textButtonDanger \{[^}]*background: none;[^}]*color: var\(--admin-danger\); \}/)
   })
+  it('fixed status text colours from older screens switch to readable ones in dark mode', () => {
+    const css = read('app/admin/admin-midnight.css')
+    for (const t of ['--admin-danger-text:', '--admin-success-text:', '--admin-warning-text:', '--admin-muted-text:']) assert.ok(css.includes(t), t)
+    assert.match(read('components/admin-orders-board.module.css'), /\.riskHigh \{ color: var\(--admin-danger-text, #b42318\);/)
+    assert.match(read('components/admin-payables.module.css'), /\.late \{ color: var\(--admin-danger-text, #b42318\); \}/)
+    assert.match(read('components/admin-navigation-editor.module.css'), /\.summary \.statusDraft, \.statusDraft \{/)
+  })
 })

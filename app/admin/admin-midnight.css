@@ -74,6 +74,11 @@ html[data-admin-theme='dark'] body:has(.adminShell) {
   --admin-shadow-lg: 0 24px 64px rgba(0, 0, 0, .6);
   --chart-current: #ff6b5e;
   --chart-previous: #4b5566;
+  /* Older screens hard-code status text in light-mode reds, ambers, greens and greys; in dark they read these instead. */
+  --admin-danger-text: #ff8a80;
+  --admin-success-text: #6ee7a0;
+  --admin-warning-text: #ffb470;
+  --admin-muted-text: #8b95a5;
 }
 
 /* Inputs read as their own surface in both themes. */

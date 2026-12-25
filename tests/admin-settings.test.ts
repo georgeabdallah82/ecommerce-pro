@@ -114,6 +114,6 @@ test('the owner pill and the launch checklist labels are readable', () => {
   const checklist = read('components/admin-launch-checklist.module.css')
   assert.doesNotMatch(checklist, /color: #b7791f/)
   assert.match(checklist, /\.countOk \{ background: var\(--admin-success-soft\); color: var\(--admin-success-strong\); \}/)
-  assert.match(checklist, /\.countWarn \{ background: var\(--admin-warning-soft\); color: #854d0e; \}/)
-  assert.match(checklist, /\.warn \.state \{ color: #854d0e; \}/)
+  assert.match(checklist, /\.countWarn \{ background: var\(--admin-warning-soft\); color: var\(--admin-warning-text, #854d0e\); \}/)
+  assert.match(checklist, /\.warn \.state \{ color: var\(--admin-warning-text, #854d0e\); \}/)
 })

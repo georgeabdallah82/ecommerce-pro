@@ -17,7 +17,7 @@
 .amount strong { font-size: 16px; color: var(--admin-ink); }
 .amount span { font-size: 12.5px; color: var(--admin-muted); }
 .note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--admin-ink-soft); }
-.done { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 700; color: #15803d; }
+.done { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 700; color: var(--admin-success-text, #15803d); }
 .wait { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 700; color: var(--admin-muted); }
 .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 800; letter-spacing: .04em; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
