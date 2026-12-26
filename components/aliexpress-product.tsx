@@ -308,7 +308,7 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
             {/* No reviews yet: no empty stars and "0 reviews", just the invitation to write one. */}
             {reviews.length > 0 && <span className="aliProductRating"><StarRow rating={avgRating} size={14} /> {avgRating > 0 && avgRating.toFixed(1)}</span>}
             {(reviews.length > 0 || canWriteReview) && <a href="#reviews" className="aliProductReviewsLink">{[reviews.length > 0 && plural(reviewTotal, 'review'), canWriteReview && t('Write a review')].filter(Boolean).join(' · ')}</a>}
-            {Number(product.soldCount || 0) > 0 && <span>{formatSold(Number(product.soldCount))}</span>}
+            {Number(product.soldCount || 0) > 0 && <span>{formatSold(Number(product.soldCount), t)}</span>}
           </div>
           <div className="aliProductPrice">
             <strong>{money(shownPrice, theme.currency || 'USD')}</strong>

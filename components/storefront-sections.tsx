@@ -168,10 +168,11 @@ export function StarRow({rating,size=13}:{rating:number;size?:number}){
   const full=Math.round(rating);
   return <span className="focalStars">{Array.from({length:5}).map((_,i)=><Star size={size} fill="currentColor" key={i} opacity={i<full?1:.22}/>)}</span>;
 }
-export function formatSold(n:number){
+// "23+ sold" / "1.2k+ sold", in the page's language (t from useI18n; lib/i18n-ar.ts has the Arabic).
+export function formatSold(n:number,t:(text:string,vars?:Record<string,string|number>)=>string){
   if(!n||n<=0)return '';
-  if(n>=1000)return `${(n/1000).toFixed(n%1000===0?0:1)}k+ sold`;
-  return `${n}+ sold`;
+  if(n>=1000)return t('{n}k+ sold',{n:(n/1000).toFixed(n%1000===0?0:1)});
+  return t('{n}+ sold',{n});
 }
 // eager / priority: for the first cards of a grid, which are on screen when the page opens (see aliexpress-shop.tsx).
 export function ProductCard({p,theme,onQuickView,preview,onSelect,wishlist,toggleWish,eager=false,priority=false}:{p:AnyMap;theme:AnyMap;onQuickView:(p:AnyMap)=>void;preview?:boolean;onSelect?:()=>void;wishlist?:Record<string,boolean>;toggleWish?:(id:string)=>void;eager?:boolean;priority?:boolean}){
@@ -357,7 +358,7 @@ function MainProductSection({section,theme,product,preview,selected,onSelect,wis
           <span className="focalEyebrow">{product.vendor||t('PRODUCT')}</span>
           <h1>{product.name}</h1>
           <div className="focalRating"><StarRow rating={Number(product.rating||0)} size={15}/> <span>{plural(product.reviewCount||product.reviews?.length||0,'review')}</span></div>
-          {Number(product.soldCount||0)>0&&<div className="focalSoldCount standalone">{formatSold(Number(product.soldCount))}</div>}
+          {Number(product.soldCount||0)>0&&<div className="focalSoldCount standalone">{formatSold(Number(product.soldCount),t)}</div>}
           <div className="focalPrice big">
             {money(currentPrice,theme.currency||'USD')}
             {product.compareAtPrice&&<del>{money(product.compareAtPrice,theme.currency||'USD')}</del>}

@@ -93,3 +93,15 @@ describe('the Arabic dictionary stays off English pages', () => {
     assert.equal(translateWith({ 'Add to cart': 'أضف إلى السلة' }, 'en', 'Add to cart'), 'Add to cart')
   })
 })
+
+describe('sold count in Arabic', () => {
+  it('"23+ sold" and "1.2k+ sold" go through t() and have Arabic', async () => {
+    const { translate } = await import('../lib/i18n')
+    assert.equal(translate('ar', '{n}+ sold', { n: 23 }), 'بيع منه +23')
+    assert.equal(translate('ar', '{n}k+ sold', { n: '1.2' }), 'بيع منه +1.2 ألف')
+    assert.equal(translate('en', '{n}+ sold', { n: 23 }), '23+ sold')
+    const sections = read('components/storefront-sections.tsx')
+    assert.ok(sections.includes("return t('{n}+ sold',{n});"))
+    assert.ok(read('components/aliexpress-product.tsx').includes('formatSold(Number(product.soldCount), t)'))
+  })
+})

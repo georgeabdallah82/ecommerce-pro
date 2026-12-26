@@ -199,6 +199,32 @@ describe('paying an invoice from its link', () => {
     assert.ok(r.paid >= 1)
     assert.equal((await db.invoicePayment.findUnique({ where: { id: attempt.id } })).status, 'paid')
   })
+  it('the hourly check reaches a new attempt behind more than 50 still-pending older ones', async () => {
+    // It used to take only the oldest 50; with that many the gateway still called pending, a newer paid one was never checked.
+    const older: string[] = []
+    for (let i = 0; i < 55; i++) {
+      const inv = await invoiceFor(await newCustomer(), 100 + i)
+      await online.startInvoiceCardPayment(inv.id, tokenOf(inv), SITE)
+      const a = await db.invoicePayment.findFirst({ where: { invoiceId: inv.id } })
+      older.push(a.id)
+      gateway.set(a.gatewayRef, { status: 'INITIATED', amount: (100 + i) / 100, currency: 'USD' })
+    }
+    await db.$executeRaw`UPDATE "InvoicePayment" SET "createdAt" = now() - interval '2 hours' WHERE "id" = ANY(${older})`
+    const userId = await newCustomer()
+    const inv = await invoiceFor(userId, 700)
+    await online.startInvoiceCardPayment(inv.id, tokenOf(inv), SITE)
+    const attempt = await db.invoicePayment.findFirst({ where: { invoiceId: inv.id } })
+    await db.$executeRaw`UPDATE "InvoicePayment" SET "createdAt" = now() - interval '20 minutes' WHERE "id" = ${attempt.id}`
+    captured(attempt.gatewayRef, 700)
+    try {
+      const r = await online.settlePendingInvoicePayments()
+      assert.ok(r.checked >= 56, `checked ${r.checked}`)
+      assert.equal((await db.invoicePayment.findUnique({ where: { id: attempt.id } })).status, 'paid')
+    } finally {
+      // Leave nothing pending behind for the next run.
+      await db.invoicePayment.updateMany({ where: { id: { in: older } }, data: { status: 'failed' } })
+    }
+  })
 })
 
 describe('the link\'s controls', () => {

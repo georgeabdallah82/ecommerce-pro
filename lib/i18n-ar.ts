@@ -987,6 +987,8 @@ export const AR: Record<string, string> = {
   "Out for delivery": "في الطريق إليك",
   // Low stock (Settings > Selling tools > Only a few left)
   "Only {n} left": "بقي {n} فقط",
+  "{n}+ sold": "بيع منه +{n}",
+  "{n}k+ sold": "بيع منه +{n} ألف",
   // Payment screenshot (components/payment-proof-box.tsx, lib/payment-proof.ts)
   "Paid by transfer? Send us the screenshot": "دفعت بالتحويل؟ أرسل لنا لقطة الشاشة",
   "Take a screenshot of the transfer and add it here. It helps us confirm your payment faster.": "التقط لقطة شاشة للتحويل وأضفها هنا. تساعدنا على تأكيد دفعتك أسرع.",

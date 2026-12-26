@@ -154,13 +154,33 @@ async function recordPaid(paymentId: string, source: SettleSource) {
 
 // Attempts still waiting on the gateway, checked every hour (app/api/internal/invoice-payments): a customer who paid
 // and closed the page before coming back, when the gateway's notification didn't arrive either.
-export async function settlePendingInvoicePayments(now = new Date()) {
-  const due = await db.invoicePayment.findMany({ where: { status: 'pending', sessionId: { not: null }, createdAt: { lte: new Date(now.getTime() - 10 * 60_000), gte: new Date(now.getTime() - 3 * 86_400_000) } }, orderBy: { createdAt: 'asc' }, take: 50, select: { gatewayRef: true } })
-  let paid = 0, failed = 0, errors = 0
-  for (const p of due) {
-    try { const r = await settleInvoicePayment(p.gatewayRef, 'hourly'); if (r?.status === 'paid') paid += 1; else if (r?.status === 'failed') failed += 1 } catch { errors += 1 }
+// It goes through every due attempt of the last 3 days, oldest first, 50 at a time. It used to look at the oldest 50
+// only, so once 50 attempts the gateway still called pending had piled up, newer ones were never checked. A run stops
+// after 500 attempts or about 20 seconds; the next hour carries on.
+export const SETTLE_BATCH = 50
+export const SETTLE_MAX = 500
+export async function settlePendingInvoicePayments(now = new Date(), budgetMs = 20_000) {
+  const due = { status: 'pending', sessionId: { not: null }, createdAt: { lte: new Date(now.getTime() - 10 * 60_000), gte: new Date(now.getTime() - 3 * 86_400_000) } } as const
+  const stopAt = Date.now() + budgetMs
+  let paid = 0, failed = 0, errors = 0, checked = 0
+  let after: { createdAt: Date; id: string } | null = null
+  while (checked < SETTLE_MAX && Date.now() < stopAt) {
+    // Keyset paging (oldest first): rows settled in an earlier batch leave the set without shifting the next page.
+    const page: Array<{ id: string; gatewayRef: string; createdAt: Date }> = await db.invoicePayment.findMany({
+      where: after ? { AND: [due, { OR: [{ createdAt: { gt: after.createdAt } }, { createdAt: after.createdAt, id: { gt: after.id } }] }] } : due,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: Math.min(SETTLE_BATCH, SETTLE_MAX - checked),
+      select: { id: true, gatewayRef: true, createdAt: true },
+    })
+    for (const p of page) {
+      try { const r = await settleInvoicePayment(p.gatewayRef, 'hourly'); if (r?.status === 'paid') paid += 1; else if (r?.status === 'failed') failed += 1 } catch { errors += 1 }
+    }
+    checked += page.length
+    if (page.length < SETTLE_BATCH) break
+    const last = page[page.length - 1]
+    after = { createdAt: last.createdAt, id: last.id }
   }
-  return { checked: due.length, paid, failed, errors }
+  return { checked, paid, failed, errors }
 }
 
 // ---------------------------------------------------------------- staff: the link
