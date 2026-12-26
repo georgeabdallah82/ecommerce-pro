@@ -221,3 +221,18 @@
   .stockRow > span:nth-child(2), .stockRow > span:nth-child(4), .stockRow > span:nth-child(5) { font-size: 12px; }
 }
 .mediaItem[draggable="true"] { cursor: grab; }
+
+/* ---------------------------------------------------------------- Midnight Pro layout (December 2026) */
+/* Title and status on one line; the bar sits on the page, without its own band. */
+.topbar { padding: 4px 0 14px; border-bottom: 0; background: transparent; }
+.titleRow { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.title { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
+.titleRow .statusChip { margin-left: 0; flex: none; }
+/* Section tabs as a row with an accent underline under the open one. */
+.tabs { gap: 2px; border: 0; border-bottom: 1px solid var(--admin-border); border-radius: 0; padding: 0; background: transparent; }
+.tabs button { padding: 10px 12px; border-radius: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; }
+.tabs button:hover { background: transparent; color: var(--admin-ink); }
+.tabs button.active { background: transparent; color: var(--admin-ink); border-bottom-color: var(--chart-current, var(--admin-accent)); }
+.summaryGood { color: var(--admin-success-strong); }
+.summaryBad { color: var(--admin-danger-text, var(--admin-danger)); }
+@media (min-width: 1280px) { .body { grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; } }

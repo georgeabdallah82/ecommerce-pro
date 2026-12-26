@@ -16,6 +16,7 @@ import { SavedViewsBar } from './admin-saved-views'
 import styles from './admin-orders-board.module.css'
 import ui from './admin-ui.module.css'
 import { fetchRead } from '@/lib/retry-fetch'
+import { waitedFor, type OrderSummary } from '@/lib/order-summary-shared'
 
 // Admin > Orders. Each order is a card that says, in plain words, where it is ("New", "Out for
 // delivery"), what it is waiting for, and has one button for that next step. Everything else
@@ -37,6 +38,15 @@ async function api(path: string, init?: RequestInit) {
   return data
 }
 
+type Note = { text: string; tone: 'bad' | 'good' | 'muted' } | null
+// The summary cards above the list (counts from the views, the notes from lib/order-summary.ts).
+const SUMMARY: Array<{ view: OrderViewId; label: string; note: (s: OrderSummary | null, counts: Record<string, number>) => Note }> = [
+  { view: 'action', label: 'To confirm', note: s => s?.oldestPendingAt ? { text: `oldest ${waitedFor(s.oldestPendingAt)}`, tone: 'bad' } : { text: 'all caught up', tone: 'muted' } },
+  { view: 'prepare', label: 'To prepare', note: s => s?.prepareFromBeforeToday ? { text: `${s.prepareFromBeforeToday} from before today`, tone: 'bad' } : null },
+  { view: 'delivery', label: 'Out for delivery', note: s => s?.cashOut ? { text: `${money(s.cashOut)} cash to collect`, tone: 'muted' } : null },
+  { view: 'done', label: 'Delivered today', note: s => !s ? null : s.deliveredLastWeek ? { text: `${s.deliveredToday >= s.deliveredLastWeek ? '+' : ''}${Math.round(((s.deliveredToday - s.deliveredLastWeek) / s.deliveredLastWeek) * 100)}% vs last week`, tone: s.deliveredToday >= s.deliveredLastWeek ? 'good' : 'muted' } : null },
+]
+
 const TONE: Record<string, string> = { warning: styles.toneWarning, info: styles.toneInfo, success: styles.toneSuccess, danger: styles.toneDanger, neutral: styles.toneNeutral }
 
 // The "More" menus (components/admin-menu.tsx: keyboard, focus and Escape). A count sits on the button's corner,
@@ -47,7 +57,7 @@ function MoreMenu({ label, children, badge = 0, down = false }: { label: string;
     badge={badge ? <span className={`${styles.menuBadge} ${styles.menuBadgeCorner}`} aria-hidden="true">{badge}</span> : null}>{children}</AdminMenu>
 }
 
-export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, storeTimezone, storeName = '', storeCountry = 'Lebanon', unfinishedCount = 0 }: { initial: Initial; filters?: Record<string, string>; canRefund?: boolean; storeTimezone?: string; storeName?: string; storeCountry?: string; unfinishedCount?: number }) {
+export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, storeTimezone, storeName = '', storeCountry = 'Lebanon', unfinishedCount = 0, summary = null }: { initial: Initial; filters?: Record<string, string>; canRefund?: boolean; storeTimezone?: string; storeName?: string; storeCountry?: string; unfinishedCount?: number; summary?: OrderSummary | null }) {
   const confirm = useConfirm()
   const [rows, setRows] = useState<Order[]>(initial?.rows || [])
   const [counts, setCounts] = useState<Record<string, number>>(initial?.counts || {})
@@ -245,8 +255,21 @@ export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, s
         </div>
       </div>
 
+      {/* What is waiting, at a glance; each card opens its view. */}
+      <div className={styles.summary}>
+        {SUMMARY.map(card => {
+          const n = viewCount(counts, ORDER_VIEWS.find(v => v.id === card.view)!)
+          const note = card.note(summary, counts)
+          return <button key={card.view} type="button" className={`${styles.summaryCard}${view === card.view ? ` ${styles.summaryOn}` : ''}`} aria-pressed={view === card.view} onClick={() => setView(card.view)}>
+            <span className={styles.summaryLabel}>{card.label}</span>
+            <span className={styles.summaryRow}><strong>{card.view === 'done' && summary ? summary.deliveredToday : n}</strong>{note && <span className={note.tone === 'bad' ? styles.noteBad : note.tone === 'good' ? styles.noteGood : styles.noteMuted}>{note.text}</span>}</span>
+          </button>
+        })}
+      </div>
+
       <SavedViewsBar path="/admin/orders" filters={{ view, q: q.trim(), day }} />
 
+      <div className={styles.toolbar}>
       <div className={`${styles.viewsWrap}${viewsMore ? ` ${styles.viewsMore}` : ''}`}>
         <nav ref={viewsRef} className={styles.views} aria-label="Order views" onScroll={checkViews}>
           {ORDER_VIEWS.map(v => {
@@ -264,6 +287,7 @@ export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, s
         <Search size={16} />
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by order number, name, phone, city or email" aria-label="Search orders" />
         {q && <button onClick={() => setQ('')} aria-label="Clear search"><X size={14} /></button>}
+      </div>
       </div>
       {day && <div className={styles.dayFilter} role="status">
         <span>Placed on <strong>{new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`))}</strong></span>
@@ -297,6 +321,7 @@ export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, s
       </div>
 
       <div className={styles.list}>
+        {rows.length > 0 && <div className={styles.columns} aria-hidden="true"><span /><span>Order</span><span>Customer</span><span>Items</span><span>Payment</span><span>Status</span><span>Total</span><span /></div>}
         {rows.map(o => {
           const status = statusInfo(o.status)
           const payment = paymentInfo(o)
@@ -310,22 +335,20 @@ export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, s
           const working = busy === o.id
           return (
             <article key={o.id} className={`${styles.card}${isSelected ? ` ${styles.cardSelected}` : ''}`}>
-              <div className={styles.cardTop}>
-                <input type="checkbox" aria-label={`Select order ${o.orderNumber}`} checked={isSelected} onChange={() => setSelected(current => current.includes(o.id) ? current.filter(id => id !== o.id) : [...current, o.id])} />
-                <Link className={styles.orderLink} href={`/admin/orders/${o.id}`}>
-                  <strong>#{o.orderNumber}</strong>
-                  <span>{formatAdminDateTime(o.createdAt, storeTimezone)}</span>
-                </Link>
-                <span className={`${styles.pill} ${TONE[status.tone]}`}>{status.label}</span>
-              </div>
-              <Link className={styles.cardBody} href={`/admin/orders/${o.id}`} tabIndex={-1}>
-                <div className={styles.who}><strong>{customerName(o)}</strong>{phone ? <span>{phone}</span> : null}{city ? <span>{city}</span> : null}</div>
-                {o.risk ? <div className={`${styles.risk}${o.risk.level === 'high' ? ` ${styles.riskHigh}` : ''}`}><AlertTriangle size={14} aria-hidden="true" /> <span>{o.risk.level === 'high' ? 'Call first' : 'Check'}: {o.risk.reasons.join(' · ').toLowerCase()}</span></div> : null}
-                <div className={styles.what}>{itemsSummary(o)}</div>
-                <div className={styles.money}><strong>{money(o.grandTotal, o.currency)}</strong><span className={`${styles.payment} ${TONE[payment.tone]}`}>{payment.label}</span></div>
-                {o.trackingNumber ? <div className={styles.meta}>Tracking: {o.trackingNumber}</div> : null}
-                {open && status.hint ? <div className={styles.hint}>Next: {status.hint}</div> : null}
+              <input className={styles.rowCheck} type="checkbox" aria-label={`Select order ${o.orderNumber}`} checked={isSelected} onChange={() => setSelected(current => current.includes(o.id) ? current.filter(id => id !== o.id) : [...current, o.id])} />
+              <Link className={styles.orderLink} href={`/admin/orders/${o.id}`}>
+                <strong>#{o.orderNumber}{o.status === 'PENDING' ? <span className={styles.newDot} title="New" aria-label="New" /> : null}</strong>
+                <span>{formatAdminDateTime(o.createdAt, storeTimezone)}</span>
               </Link>
+              <Link className={styles.who} href={`/admin/orders/${o.id}`} tabIndex={-1}><strong>{customerName(o)}</strong><span>{[city, phone].filter(Boolean).join(' · ')}</span>{o.trackingNumber ? <span>Tracking: {o.trackingNumber}</span> : null}</Link>
+              <div className={styles.what}>{itemsSummary(o)}</div>
+              <div className={styles.pay}><span className={`${styles.payment} ${TONE[payment.tone]}`}>{payment.label}</span></div>
+              <div className={styles.state}>
+                <span className={`${styles.pill} ${TONE[status.tone]}`}>{status.label}</span>
+                {o.risk ? <span className={`${styles.risk}${o.risk.level === 'high' ? ` ${styles.riskHigh}` : ''}`}><AlertTriangle size={14} aria-hidden="true" /> <span>{o.risk.level === 'high' ? 'Call first' : 'Check'}: {o.risk.reasons.join(' · ').toLowerCase()}</span></span> : null}
+                {open && status.hint ? <span className={styles.hint}>Next: {status.hint}</span> : null}
+              </div>
+              <div className={styles.money}><strong>{money(o.grandTotal, o.currency)}</strong></div>
               <div className={styles.actions}>
                 {step && <button type="button" className={`${ui.btn} ${styles.actionBtn} ${styles.primaryAction}`} disabled={working} onClick={() => advance(o)}>{working ? 'Saving…' : step.label}</button>}
                 {wa && <a className={`${ui.btn} ${styles.actionBtn} ${styles.whatsapp}`} href={wa} target="_blank" rel="noreferrer"><MessageCircle size={15} /> WhatsApp</a>}

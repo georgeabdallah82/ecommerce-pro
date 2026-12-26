@@ -31,7 +31,7 @@
 .selectAll { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 
 .list { display: grid; gap: 12px; }
-@media (min-width: 900px) { .list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 900px) and (max-width: 1279px) { .list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .card { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg); background: var(--glass-panel, var(--admin-surface)); box-shadow: var(--admin-shadow-sm); min-width: 0; }
 .cardSelected { border-color: var(--admin-accent); box-shadow: 0 0 0 2px var(--admin-accent-soft); }
@@ -121,3 +121,69 @@
 .dayFilter { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: -4px 0 12px; padding: 8px 8px 8px 14px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-md, 8px); background: var(--admin-surface); font-size: 13.5px; color: var(--admin-ink); }
 .dayFilter button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid var(--admin-border); border-radius: 7px; background: transparent; color: var(--admin-ink); font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
 .dayFilter button:hover { background: color-mix(in srgb, var(--admin-ink) 5%, var(--admin-surface)); }
+
+/* ---------------------------------------------------------------- Midnight Pro layout (December 2026) */
+/* Summary cards: what is waiting; each opens its view. */
+.summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 900px) { .summary { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.summaryCard { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg, 12px); background: var(--admin-surface); color: var(--admin-ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+.summaryCard:hover { border-color: color-mix(in srgb, var(--admin-ink) 30%, var(--admin-border)); }
+.summaryOn { border-color: var(--admin-ink); box-shadow: inset 0 0 0 1px var(--admin-ink); }
+.summaryLabel { font-size: 12.5px; color: var(--admin-muted); }
+.summaryRow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.summaryRow strong { font-size: 22px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.noteBad { font-size: 12px; font-weight: 600; color: var(--admin-danger-text, var(--admin-danger)); }
+.noteGood { font-size: 12px; font-weight: 600; color: var(--admin-success-strong); }
+.noteMuted { font-size: 12px; color: var(--admin-muted); }
+
+/* Views and search share one row on wide screens. */
+.toolbar { display: grid; gap: 10px; }
+@media (min-width: 1360px) { .toolbar { grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); align-items: center; } .toolbar .search { min-height: 40px; } .toolbar .view { min-height: 36px; } }
+
+.newDot { display: inline-block; width: 7px; height: 7px; margin-left: 7px; border-radius: 50%; background: var(--chart-current, var(--admin-accent)); vertical-align: middle; }
+.rowCheck { width: 18px; height: 18px; margin: 3px 0 0; flex: none; }
+.who { text-decoration: none; }
+.who span { font-size: 13px; }
+.pay, .state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.columns { display: none; }
+
+/* Phones and narrow windows: each order is a card. */
+@media (max-width: 1279px) {
+  .card { grid-template-columns: 18px minmax(0, 1fr) auto; column-gap: 10px; }
+  .rowCheck { grid-column: 1; grid-row: 1; }
+  .orderLink { grid-column: 2; grid-row: 1; }
+  .money { grid-column: 3; grid-row: 1; justify-self: end; margin: 0; }
+  .who, .what, .pay, .state, .actions { grid-column: 2 / -1; padding-left: 0; }
+}
+
+/* Wide screens: one row per order under column headings, like a ledger. */
+@media (min-width: 1280px) {
+  /* One set of columns for the headings and every row (subgrid), so the action buttons' width lines them all up. */
+  .list { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, .9fr) minmax(0, 1.1fr) minmax(84px, auto) auto; column-gap: 12px; gap: 0 12px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg, 12px); background: var(--admin-surface); overflow: visible; }
+  .columns, .card { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: 12px; align-items: center; padding: 10px 16px; }
+  .list > :global(*):not(.columns):not(.card) { grid-column: 1 / -1; }
+  .columns { padding-top: 9px; padding-bottom: 9px; font-size: 12px; font-weight: 600; color: var(--admin-muted); background: color-mix(in srgb, var(--admin-ink) 2.5%, var(--admin-surface)); border-radius: var(--admin-radius-lg, 12px) var(--admin-radius-lg, 12px) 0 0; }
+  .columns span:nth-child(7) { text-align: right; }
+  .card { row-gap: 0; column-gap: 12px; border: 0; border-top: 1px solid var(--admin-border); border-radius: 0; box-shadow: none; background: transparent; }
+  .card:last-child { border-radius: 0 0 var(--admin-radius-lg, 12px) var(--admin-radius-lg, 12px); }
+  .card:hover { background: color-mix(in srgb, var(--admin-ink) 2.5%, var(--admin-surface)); }
+  .cardSelected, .cardSelected:hover { background: color-mix(in srgb, var(--admin-accent) 7%, var(--admin-surface)); box-shadow: inset 3px 0 0 var(--admin-accent); }
+  .who { display: grid; gap: 1px; }
+  /* Long values (test emails, long order numbers) are cut with an ellipsis instead of spilling into the next column. */
+  .orderLink strong, .orderLink span, .who strong, .who span, .what { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+  .orderLink strong { display: block; }
+  .who strong { font-size: 14px; }
+  .what { font-size: 13px; color: var(--admin-muted); }
+  .state { gap: 4px 6px; }
+  .state .risk { padding: 2px 0; background: none; font-size: 12px; }
+  .state .risk > span { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hint { flex-basis: 100%; font-size: 12px; font-weight: 500; color: var(--admin-muted); }
+  .money { justify-content: flex-end; margin: 0 6px 0 0; }
+  .money strong { font-size: 14.5px; }
+  .actions { padding-left: 0; flex-wrap: nowrap; justify-content: flex-end; gap: 6px; }
+  .actionBtn { min-height: 34px; padding-inline: 12px; }
+  .primaryAction { flex: none; }
+  .actions .whatsapp { padding-inline: 10px; }
+  /* The menus open downward in a row list (upward would cover the row above). */
+  .card .menu { bottom: auto; top: calc(100% + 6px); }
+}

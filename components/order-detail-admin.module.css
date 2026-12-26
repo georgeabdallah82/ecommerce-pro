@@ -262,3 +262,27 @@
 
 /* The edit form's Save and Cancel, repeated at its end. */
 .editEnd { justify-content: flex-end; }
+
+/* ---------------------------------------------------------------- Midnight Pro layout (December 2026) */
+/* One header row: back, number, status and payment on the left; Print and More on the right. */
+.head { align-items: center; }
+.headMain { min-width: 0; }
+.headMain .orderRow { flex-wrap: wrap; gap: 8px 10px; }
+.headMain .orderNo { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
+.headMain .meta { margin-top: 4px; }
+.headActions { display: flex; align-items: center; gap: 8px; }
+.backIcon { display: inline-grid; place-items: center; width: 34px; height: 34px; margin-left: -6px; border-radius: 8px; color: var(--admin-muted); }
+.backIcon:hover { color: var(--admin-ink); background: color-mix(in srgb, var(--admin-ink) 6%, transparent); }
+
+/* Progress as a row of bars: done and current in the accent, the rest muted. */
+.stages { gap: 10px; }
+.stage { display: grid; gap: 6px; align-content: start; align-items: stretch; text-align: left; }
+.stage::before { content: ""; height: 4px; border-radius: 2px; background: var(--admin-border); }
+.stageDone::before, .stageNow::before { background: var(--chart-current, var(--admin-accent)); }
+.stage:not(:last-child)::after { display: none; }
+.stageNo { display: none; }
+.stageLabel { font-size: 12.5px; }
+
+/* Customer and delivery sit in the side column now: its two halves stack. */
+.side .two { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1041px) { .layout { grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); } }

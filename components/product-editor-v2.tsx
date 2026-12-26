@@ -349,7 +349,7 @@ export default function ProductEditorV2({ initial, creating, definitions, locati
     <div className={s.topbar}>
       <div className={s.topLeft}>
         <Link href="/admin/products" aria-label="Back to products" className={ui.iconBtn}><ArrowLeft size={18} /></Link>
-        <div><div className={`${ui.muted} ${ui.tiny}`}>PRODUCT</div><h1 className={s.title}>{creating ? 'Add product' : product.name || 'Untitled product'}</h1>{!creating && <span className={ui.statusPill + ' ' + ui[STATUS_CLASS[product.status] || 'statusPillWarning'] + ' ' + s.statusChip}>{STATUS_LABEL[product.status] || product.status}</span>}</div>
+        <div className={s.titleRow}><h1 className={s.title}>{creating ? 'Add product' : product.name || 'Untitled product'}</h1>{!creating && <span className={ui.statusPill + ' ' + ui[STATUS_CLASS[product.status] || 'statusPillWarning'] + ' ' + s.statusChip}>{STATUS_LABEL[product.status] || product.status}</span>}</div>
       </div>
       <div className={s.topActions}>
         {creating
@@ -574,6 +574,8 @@ export default function ProductEditorV2({ initial, creating, definitions, locati
       <aside className={s.rail}>
         <Card title="Status" sub="Publishing"><span className={`${ui.statusPill} ${product.status === 'ACTIVE' ? ui.statusPillSuccess : product.status === 'DRAFT' ? ui.statusPillWarning : ''}`}>{product.status === 'ACTIVE' ? 'Active' : product.status === 'DRAFT' ? 'Draft' : 'Archived'}</span></Card>
         <Card title="Summary" sub="Catalog facts">
+          <div className={s.summaryLine}><span>Price</span><strong>{money(product.basePrice)}</strong></div>
+          <div className={s.summaryLine}><span>Margin</span><strong className={pricing && pricing.profit < 0 ? s.summaryBad : pricing ? s.summaryGood : ''}>{pricing ? `${pricing.margin}%` : 'Add a cost'}</strong></div>
           <div className={s.summaryLine}><span>SKU</span><strong>{product.sku}</strong></div>
           <div className={s.summaryLine}><span>Variants</span><strong>{product.variants.length}</strong></div>
           <div className={s.summaryLine}><span>Inventory</span><strong>{inventoryTotal}</strong></div>

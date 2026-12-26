@@ -150,3 +150,17 @@ and phone drawer follow the theme), `lib/admin-appearance.ts` and `app/layout.ts
 - Orders accepts `day=YYYY-MM-DD` (store timezone), shows "Placed on ..." with an "Every day" button, and keeps the
   day in saved views.
 - CI's accessibility check now runs every admin page in both themes (`ADMIN_THEMES=dark,light`).
+
+## Main screens (26 December 2026)
+
+Built from the approved prototypes (design canvas, page "Main screens"). Every action, menu and shortcut each screen
+had is still there; only the layout changed.
+
+- **Orders:** four summary cards that open their view (to confirm with the oldest wait, to prepare with how many
+  are from before today, out for delivery with the cash to collect, delivered today against the same weekday last
+  week: `lib/order-summary.ts`). Views and search share one row on wide screens. From 1280px wide the orders are
+  rows under column headings (CSS subgrid, so headings and rows share one set of columns); narrower, they stay cards.
+- **Order detail:** one header row (back, number, status and payment, then Print and More), progress as a row of
+  bars, customer and delivery in the side column, and the timeline under the items.
+- **Product editor:** title and status on one line, section tabs with an accent underline, price and margin in the
+  side summary, and a wider side column on large screens.

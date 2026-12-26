@@ -237,32 +237,29 @@ export default function OrderDetailAdmin({ initial, canStartOrderEdit, storeTime
   const billingText = addressText(o.billingAddressJson)
 
   return <div className={s.page}>
-    <div className={s.bar}>
-      <Link className={s.back} href="/admin/orders"><ArrowLeft size={15}/> All orders</Link>
-      <Menu>
-        <Link role="menuitem" href={`/admin/orders/${o.id}/invoice`}><FileText size={15}/> Invoice / print</Link>
-        <Link role="menuitem" href={`/admin/orders/packing-slips?ids=${o.id}`}><FileText size={15}/> Packing slip (no prices)</Link>
-        <button role="menuitem" type="button" onClick={beginEdit}><Pencil size={15}/> Edit contact &amp; address</button>
+    <header className={s.head}>
+      <div className={s.headMain}>
+        <div className={s.orderRow}>
+          <Link className={s.backIcon} href="/admin/orders" aria-label="All orders" title="All orders"><ArrowLeft size={17}/></Link>
+          <h1 className={s.orderNo} data-admin-title={`Order #${o.orderNumber}`}>#{o.orderNumber}</h1>
+          <button type="button" className={s.iconBtn} onClick={() => copy(String(o.orderNumber), 'number')} aria-label="Copy order number">{copied === 'number' ? <Check size={15}/> : <Copy size={15}/>}</button>
+          <span className={`${s.tag} ${TONE[info.tone]}`}>{info.label}</span>
+          <span className={`${s.tag} ${TONE[payment.tone]}`}>{payment.label}</span>
+        </div>
+        <p className={s.meta}>Placed {formatAdminDateTime(o.createdAt, storeTimezone)} · {itemCount} item{itemCount === 1 ? '' : 's'}{o.isGift ? ' · Gift order' : ''}</p>
+      </div>
+      <div className={s.headActions}>
+        <Link className={`${ui.btn} ${ui.btnSecondary}`} href={`/admin/orders/${o.id}/invoice`}><FileText size={15}/> Print</Link>
+        <Menu>
+          <Link role="menuitem" href={`/admin/orders/${o.id}/invoice`}><FileText size={15}/> Invoice / print</Link>
+          <Link role="menuitem" href={`/admin/orders/packing-slips?ids=${o.id}`}><FileText size={15}/> Packing slip (no prices)</Link>
+          <button role="menuitem" type="button" onClick={beginEdit}><Pencil size={15}/> Edit contact &amp; address</button>
         {canStartOrderEdit && <Link role="menuitem" href={`/admin/order-edits/new?orderId=${o.id}`}><FileEdit size={15}/> Change items</Link>}
         {!closed && <button role="menuitem" type="button" onClick={() => { setTracking(o.trackingNumber || ''); setTrackingOpen(true) }}><Truck size={15}/> Tracking number</button>}
         {!closed && <a role="menuitem" href={driverShareLink(o, storeName, money)} target="_blank" rel="noreferrer"><Send size={15}/> Send to driver (WhatsApp)</a>}
-        <button role="menuitem" type="button" onClick={() => { setStatus(o.status); setPaymentStatus(o.paymentStatus); setTracking(o.trackingNumber || ''); setManual(true) }}><SlidersHorizontal size={15}/> Fix status by hand</button>
+          <button role="menuitem" type="button" onClick={() => { setStatus(o.status); setPaymentStatus(o.paymentStatus); setTracking(o.trackingNumber || ''); setManual(true) }}><SlidersHorizontal size={15}/> Fix status by hand</button>
         {canTransitionOrder(o.status, 'CANCELLED') && o.status !== 'CANCELLED' && <button role="menuitem" type="button" className={s.danger} onClick={cancelOrder}><XCircle size={15}/> Cancel order</button>}
-      </Menu>
-    </div>
-
-    <header className={s.head}>
-      <div>
-        <p className={s.kicker}>Order</p>
-        <div className={s.orderRow}>
-          <h1 className={s.orderNo} data-admin-title={`Order #${o.orderNumber}`}>#{o.orderNumber}</h1>
-          <button type="button" className={s.iconBtn} onClick={() => copy(String(o.orderNumber), 'number')} aria-label="Copy order number">{copied === 'number' ? <Check size={15}/> : <Copy size={15}/>}</button>
-        </div>
-        <p className={s.meta}>Placed {formatAdminDateTime(o.createdAt, storeTimezone)}{o.isGift ? ' · Gift order' : ''}</p>
-      </div>
-      <div className={s.tags}>
-        <span className={`${s.tag} ${TONE[info.tone]}`}>{info.label}</span>
-        <span className={`${s.tag} ${TONE[payment.tone]}`}>{payment.label}</span>
+        </Menu>
       </div>
     </header>
 
@@ -440,49 +437,6 @@ export default function OrderDetailAdmin({ initial, canStartOrderEdit, storeTime
           <button className={ui.btn} onClick={saveDetails} disabled={saving}><Save size={15}/>{saving ? 'Saving…' : 'Save'}</button>
         </div>}
 
-        {!editing && <section className={s.panel}>
-          <div className={s.panelHead}>
-            <h2 className={s.panelTitle}>Customer and delivery</h2>
-            {blocked && <span className={s.blockedNote}>Blocked from ordering</span>}
-          </div>
-          <div className={s.panelBody}>
-            <div className={s.two}>
-              <div className={s.kv}>
-                <span className={s.kvLabel}>Customer</span>
-                <strong className={s.name}>{customerName(o)}</strong>
-                {phoneNumber && <span className={s.line}><Phone size={14}/> <span>{phoneNumber}</span></span>}
-                {o.email && <span className={s.line}><Mail size={14}/> <span className={s.wrap}>{o.email}</span></span>}
-                <div className={s.actions}>
-                  {call && <a className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} href={call}><Phone size={14}/> Call</a>}
-                  {chatLink && <a className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} href={chatLink} target="_blank" rel="noreferrer"><MessageCircle size={14}/> WhatsApp</a>}
-                </div>
-              </div>
-              <div className={s.kv}>
-                <span className={s.kvLabel}>Deliver to</span>
-                <span className={s.line}><MapPin size={14}/> <span className={s.wrap}><AddressParts lines={addressParts(o)} empty="No delivery address" /></span></span>
-                {o.shippingMethod && <span className={ui.muted}>Method: {o.shippingMethod}</span>}
-                {o.trackingNumber && <span className={ui.muted}>Tracking: <strong>{o.trackingNumber}</strong></span>}
-                <div className={s.actions}>
-                  {map && <a className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} href={map} target="_blank" rel="noreferrer"><MapPin size={14}/> {orderPin(o) ? 'Open exact location' : 'Open in Maps'}</a>}
-                  {lines.length > 0 && <button type="button" className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} onClick={() => copy([customerName(o), phoneNumber, ...lines].filter(Boolean).join('\n'), 'address')}>{copied === 'address' ? <Check size={14}/> : <Copy size={14}/>} {copied === 'address' ? 'Copied' : 'Copy address'}</button>}
-                </div>
-              </div>
-            </div>
-            {billingText && billingText !== addressText(o.shippingAddressJson) && <div className={s.kv}><span className={s.kvLabel}>Billing address</span><span className={s.pre}>{billingText}</span></div>}
-            {o.driver && <div className={s.note}><Truck size={16}/><div><strong>Driver: {o.driver.name}</strong>{o.cashCollected ? <span className={ui.muted}>Collected {money(o.cashCollected, o.currency)} cash · {o.cashSettledAt ? 'handed to the store' : 'not handed over yet'}</span> : <span className={ui.muted}>{o.status === 'DELIVERED' ? 'Delivered, nothing to collect' : 'On their delivery list'}</span>} <Link className={ui.textLink} href="/admin/orders/drivers">Drivers</Link></div></div>}
-            {o.isGift && <div className={s.note}><Gift size={16}/><div><strong>Gift order</strong>{o.giftMessage ? <span className={s.pre}>"{o.giftMessage}"</span> : <span className={ui.muted}>No message. Don't put prices in the parcel.</span>}</div></div>}
-            {history && <div className={`${s.history}${history.warning ? ` ${s.historyWarn}` : ''}`}>
-              <strong>{history.total ? `Ordered ${history.total} time${history.total === 1 ? '' : 's'} before with this phone` : 'First order from this phone number'}</strong>
-              {history.total > 0 && <span>{[history.delivered ? `${history.delivered} delivered` : '', history.cancelled ? `${history.cancelled} cancelled` : '', history.open ? `${history.open} in progress` : ''].filter(Boolean).join(' · ')}</span>}
-              {history.warning && <span className={s.historyNote}>{history.warning}</span>}
-              {history.total > 0 && <ul>{history.orders.slice(0, 5).map(h => <li key={h.id}><Link href={`/admin/orders/${h.id}`}>#{h.orderNumber}</Link> · {statusInfo(h.status).label}{h.refused ? ' (after sending)' : ''} · {money(h.grandTotal, h.currency)} · {formatAdminDate(h.createdAt, storeTimezone)}</li>)}</ul>}
-            </div>}
-            <div className={s.panelFoot}>
-              {o.user?.id && <Link className={ui.textLink} href={`/admin/customers/${o.user.id}`}>Customer's account and past orders</Link>}
-              {phoneNumber && <button type="button" className={`${s.linkBtn}${blocked ? '' : ` ${s.danger}`}`} onClick={toggleBlock}><Ban size={13}/> {blocked ? 'Unblock this number' : 'Block this number from ordering'}</button>}
-            </div>
-          </div>
-        </section>}
 
         <section className={s.panel}>
           <div className={s.panelHead}>
@@ -548,9 +502,59 @@ export default function OrderDetailAdmin({ initial, canStartOrderEdit, storeTime
         </section>}
 
         <DeliveryTrackingAdmin orderId={o.id} orderStatus={o.status} className={s.tracking}/>
+        <section className={s.panel}>
+          <div className={s.panelHead}><h2 className={s.panelTitle}>Timeline</h2></div>
+          <div className={s.panelBody}>
+            {/* Everything that happened to the order, with who did it: status, payments, notes, emails, edits (components/record-timeline.tsx). */}
+            <RecordTimeline type="order" id={o.id} timezone={storeTimezone} title={null} refreshKey={`${o.status}|${o.paymentStatus}|${o.events?.length || 0}|${o.notesHistory?.length || 0}|${o.updatedAt || ''}`} />
+          </div>
+        </section>
       </div>
 
       <aside className={s.side}>
+        {!editing && <section className={s.panel}>
+          <div className={s.panelHead}>
+            <h2 className={s.panelTitle}>Customer and delivery</h2>
+            {blocked && <span className={s.blockedNote}>Blocked from ordering</span>}
+          </div>
+          <div className={s.panelBody}>
+            <div className={s.two}>
+              <div className={s.kv}>
+                <span className={s.kvLabel}>Customer</span>
+                <strong className={s.name}>{customerName(o)}</strong>
+                {phoneNumber && <span className={s.line}><Phone size={14}/> <span>{phoneNumber}</span></span>}
+                {o.email && <span className={s.line}><Mail size={14}/> <span className={s.wrap}>{o.email}</span></span>}
+                <div className={s.actions}>
+                  {call && <a className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} href={call}><Phone size={14}/> Call</a>}
+                  {chatLink && <a className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} href={chatLink} target="_blank" rel="noreferrer"><MessageCircle size={14}/> WhatsApp</a>}
+                </div>
+              </div>
+              <div className={s.kv}>
+                <span className={s.kvLabel}>Deliver to</span>
+                <span className={s.line}><MapPin size={14}/> <span className={s.wrap}><AddressParts lines={addressParts(o)} empty="No delivery address" /></span></span>
+                {o.shippingMethod && <span className={ui.muted}>Method: {o.shippingMethod}</span>}
+                {o.trackingNumber && <span className={ui.muted}>Tracking: <strong>{o.trackingNumber}</strong></span>}
+                <div className={s.actions}>
+                  {map && <a className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} href={map} target="_blank" rel="noreferrer"><MapPin size={14}/> {orderPin(o) ? 'Open exact location' : 'Open in Maps'}</a>}
+                  {lines.length > 0 && <button type="button" className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} onClick={() => copy([customerName(o), phoneNumber, ...lines].filter(Boolean).join('\n'), 'address')}>{copied === 'address' ? <Check size={14}/> : <Copy size={14}/>} {copied === 'address' ? 'Copied' : 'Copy address'}</button>}
+                </div>
+              </div>
+            </div>
+            {billingText && billingText !== addressText(o.shippingAddressJson) && <div className={s.kv}><span className={s.kvLabel}>Billing address</span><span className={s.pre}>{billingText}</span></div>}
+            {o.driver && <div className={s.note}><Truck size={16}/><div><strong>Driver: {o.driver.name}</strong>{o.cashCollected ? <span className={ui.muted}>Collected {money(o.cashCollected, o.currency)} cash · {o.cashSettledAt ? 'handed to the store' : 'not handed over yet'}</span> : <span className={ui.muted}>{o.status === 'DELIVERED' ? 'Delivered, nothing to collect' : 'On their delivery list'}</span>} <Link className={ui.textLink} href="/admin/orders/drivers">Drivers</Link></div></div>}
+            {o.isGift && <div className={s.note}><Gift size={16}/><div><strong>Gift order</strong>{o.giftMessage ? <span className={s.pre}>"{o.giftMessage}"</span> : <span className={ui.muted}>No message. Don't put prices in the parcel.</span>}</div></div>}
+            {history && <div className={`${s.history}${history.warning ? ` ${s.historyWarn}` : ''}`}>
+              <strong>{history.total ? `Ordered ${history.total} time${history.total === 1 ? '' : 's'} before with this phone` : 'First order from this phone number'}</strong>
+              {history.total > 0 && <span>{[history.delivered ? `${history.delivered} delivered` : '', history.cancelled ? `${history.cancelled} cancelled` : '', history.open ? `${history.open} in progress` : ''].filter(Boolean).join(' · ')}</span>}
+              {history.warning && <span className={s.historyNote}>{history.warning}</span>}
+              {history.total > 0 && <ul>{history.orders.slice(0, 5).map(h => <li key={h.id}><Link href={`/admin/orders/${h.id}`}>#{h.orderNumber}</Link> · {statusInfo(h.status).label}{h.refused ? ' (after sending)' : ''} · {money(h.grandTotal, h.currency)} · {formatAdminDate(h.createdAt, storeTimezone)}</li>)}</ul>}
+            </div>}
+            <div className={s.panelFoot}>
+              {o.user?.id && <Link className={ui.textLink} href={`/admin/customers/${o.user.id}`}>Customer's account and past orders</Link>}
+              {phoneNumber && <button type="button" className={`${s.linkBtn}${blocked ? '' : ` ${s.danger}`}`} onClick={toggleBlock}><Ban size={13}/> {blocked ? 'Unblock this number' : 'Block this number from ordering'}</button>}
+            </div>
+          </div>
+        </section>}
         {!editing && <section className={s.panel}>
           <div className={s.panelHead}><h2 className={s.panelTitle}>Notes</h2></div>
           <div className={s.panelBody}>
@@ -563,13 +567,6 @@ export default function OrderDetailAdmin({ initial, canStartOrderEdit, storeTime
             </div>
           </div>
         </section>}
-        <section className={s.panel}>
-          <div className={s.panelHead}><h2 className={s.panelTitle}>Timeline</h2></div>
-          <div className={s.panelBody}>
-            {/* Everything that happened to the order, with who did it: status, payments, notes, emails, edits (components/record-timeline.tsx). */}
-            <RecordTimeline type="order" id={o.id} timezone={storeTimezone} title={null} refreshKey={`${o.status}|${o.paymentStatus}|${o.events?.length || 0}|${o.notesHistory?.length || 0}|${o.updatedAt || ''}`} />
-          </div>
-        </section>
       </aside>
     </div>
   </div>
