@@ -89,3 +89,91 @@ html body.mk .aliShippingBanner:has(.aliShippingMeter) > svg { color: #15803d !i
 @media (prefers-reduced-motion: reduce) { .aliShippingMeter > span { transition: none; } }
 html body.mk .cartItemsCard, html body.mk .summaryUX { border-radius: 20px !important; }
 html body.mk .aliCartStickyBar .focalButton.primary { border-radius: 14px !important; min-height: 50px; }
+
+/* ---------- Home: the sections under the banner ----------
+   Matches the approved Home design: plain headings with a quiet "Shop all" link, departments as round photos with
+   the name under them on the page background (no cream band, no cards), a dark pill for the deals switch, softer
+   spotlight banner, and the store promises as icon tiles on one white card. Same spacing between every section.
+   The doubled class names outrank the older strip rules (storefront-brand.css, storefront-home.css), which used
+   :not(:has()) selectors of the same weight. */
+html body.mk .focalStorefront { --rf-gap: 36px; }
+@media (min-width: 760px) { html body.mk .focalStorefront { --rf-gap: 56px; } }
+
+/* Headings: ink, no coloured bars in front, one size; the link beside them is ink and underlined. */
+html body.mk .mkHead h2::before, html body.mk .mkStripHead h2::before { display: none !important; content: none !important; }
+html body.mk .mkHead h2, html body.mk .mkStripHead h2 { font-size: 24px !important; font-weight: 700 !important; letter-spacing: -.02em !important; color: #121212 !important; gap: 0 !important; }
+@media (min-width: 760px) { html body.mk .mkHead h2, html body.mk .mkStripHead h2 { font-size: 28px !important; } }
+html body.mk .mkHead p { color: #6b6b6b !important; font-size: 14px !important; margin-top: 4px !important; }
+html body.mk .mkHead { align-items: end !important; margin-bottom: 18px !important; }
+html body.mk .mkLink { color: #121212 !important; text-decoration: underline !important; text-underline-offset: 4px; text-decoration-thickness: 1.5px; font-size: 14.5px !important; font-weight: 700 !important; }
+html body.mk .mkLink:hover { text-decoration-thickness: 2.5px; }
+
+/* Even spacing between sections. */
+html body.mk .focalStorefront > .mkSection:not(.mkOffersSec) { padding-top: var(--rf-gap) !important; }
+
+/* Deals switch: a quiet track with the chosen tab as a dark pill. */
+html body.mk .mkTabs { background: #ece9e3 !important; border: 0 !important; border-radius: 999px !important; padding: 4px !important; }
+html body.mk .mkTabs button { border-radius: 999px !important; color: #3f3f3f !important; font-weight: 700 !important; }
+html body.mk .mkTabs button[aria-selected="true"] { background: #121212 !important; color: #fff !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
+/* Rail arrows: round, white, thin border. */
+html body.mk .mkRailNav button { border-radius: 999px !important; background: #fff !important; border: 1px solid #e4e0d9 !important; box-shadow: none !important; }
+/* "#1" on best sellers: a small dark pill. */
+html body.mk .mkRank { background: #121212 !important; color: #fff !important; border-radius: 999px !important; font-size: 12px !important; padding: 3px 9px !important; }
+
+/* Departments: round pictures, the name under them, on the page background. */
+html body.mk .aliCategoryStrip.aliCategoryStrip { background: transparent !important; border: 0 !important; margin-top: 0 !important; padding: var(--rf-gap, 56px) 0 0 !important; }
+html body.mk .mkHero + .aliCategoryStrip.aliCategoryStrip, html body.mk .mkOffersSec + .aliCategoryStrip.aliCategoryStrip { padding-top: var(--rf-gap, 56px) !important; }
+html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow {
+  display: flex !important; grid-auto-flow: unset !important; gap: 14px !important; overflow-x: auto !important; justify-content: flex-start !important; padding-block: 4px 6px !important; scrollbar-width: none;
+}
+html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem {
+  flex: none !important; width: 84px !important; display: grid !important; grid-template-columns: minmax(0, 1fr) !important; justify-items: center !important; align-content: start !important; gap: 10px !important;
+  padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; text-align: center !important;
+  font-family: inherit !important; font-size: 13.5px !important; font-weight: 600 !important; color: #121212 !important;
+}
+html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem::after { display: none !important; }
+html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem .aliCategoryIcon {
+  width: 84px !important; height: 84px !important; border-radius: 50% !important; background: #f1ede6 !important; box-shadow: none !important; border: 0 !important; display: grid !important; place-items: center !important; overflow: hidden;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem .aliCategoryIcon.isProductPhoto { background: #fff !important; box-shadow: inset 0 0 0 1px #ece9e3 !important; }
+html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem .aliCategoryIcon > svg { width: 32px !important; height: 32px !important; color: #121212; }
+html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem > span:last-child { font-size: 13.5px !important; line-height: 1.25 !important; text-align: center !important; }
+@media (hover: hover) {
+  html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem:hover .aliCategoryIcon { transform: translateY(-2px); box-shadow: 0 0 0 2px #121212 !important; }
+}
+html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem:focus-visible { outline: 0 !important; }
+html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem:focus-visible .aliCategoryIcon { box-shadow: 0 0 0 3px #121212 !important; }
+@media (min-width: 760px) {
+  html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow { gap: 28px !important; }
+  html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem { width: 112px !important; font-size: 14.5px !important; }
+  html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem .aliCategoryIcon { width: 112px !important; height: 112px !important; }
+  html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem .aliCategoryIcon > svg { width: 40px !important; height: 40px !important; }
+}
+@media (prefers-reduced-motion: reduce) { html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryIcon { transition: none !important; transform: none !important; } }
+
+/* Spotlight (a collection's banner beside its products): rounder banner, a white "Shop now" pill, and the
+   "Shop all" tile as a quiet card. */
+html body.mk .mkSpotBanner { border-radius: 22px !important; }
+html body.mk .mkSpotText small { background: #fff !important; color: #121212 !important; border-radius: 999px !important; padding: 3px 10px !important; font-weight: 700 !important; letter-spacing: .02em; text-transform: none !important; }
+html body.mk .mkSpotText b { font-size: clamp(22px, 2.2vw, 30px) !important; line-height: 1.15 !important; }
+html body.mk .mkSpotText .mkBtn { border-radius: 999px !important; }
+html body.mk .mkSpotMore { border-radius: 18px !important; background: #fff !important; border: 1px solid #ece9e3 !important; box-shadow: none !important; }
+
+/* Product photos on cards: a white tile with a hairline border and round corners, the photo filling it. */
+html body.mk .mkCardMedia { background: #fff !important; box-shadow: inset 0 0 0 1px #ece9e3; }
+html body.mk .mkCardMedia img { background: transparent !important; }
+html body.mk .mkCardWish { background: #fff !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .12) !important; border: 0 !important; }
+
+/* Store promises: one white card, each promise with a soft red icon tile. */
+html body.mk .aliTrustStrip { padding-top: var(--rf-gap, 56px) !important; padding-bottom: var(--rf-gap, 56px) !important; background: transparent !important; border: 0 !important; }
+html body.mk .aliTrustStrip .aliContainer.aliTrustRow { background: #fff !important; border: 1px solid #ece9e3 !important; border-radius: 20px !important; box-shadow: none !important; padding: 10px !important; }
+html body.mk .aliTrustRow > .aliTrustItem { padding: 14px 16px !important; }
+html body.mk .aliTrustRow > .aliTrustItem + .aliTrustItem { border-inline-start: 0 !important; }
+html body.mk .aliTrustRow .aliTrustIcon { width: 44px !important; height: 44px !important; border-radius: 12px !important; background: #fde8e7 !important; color: #b81f18 !important; box-shadow: none !important; }
+@media (max-width: 759px) {
+  html body.mk .aliTrustStrip .aliContainer.aliTrustRow { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  html body.mk .aliTrustRow > .aliTrustItem { grid-template-columns: minmax(0, 1fr) !important; justify-items: start; padding: 12px !important; border-top: 0 !important; }
+  html body.mk .aliTrustRow > .aliTrustItem > :first-child { grid-row: auto !important; margin-bottom: 6px; }
+  html body.mk .aliTrustRow > .aliTrustItem > :not(:first-child) { grid-column: 1 !important; }
+}

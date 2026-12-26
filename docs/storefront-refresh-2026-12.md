@@ -14,6 +14,18 @@ The theme settings still decide what is shown; this only changes how it looks.
   browsers without `:has()` keep the stacked layout. In Arabic the row mirrors (tiles on the left); the gap between
   banner and tiles uses `padding-inline-start`, so it sits between them in both directions.
 - On phones the banner is a rounded card inside the page margins.
+- Sections under the banner (all CSS, same theme data):
+  - Headings: ink, one size (24 px phone, 28 px computer), no coloured bars in front; "Shop all" is an ink
+    underlined link instead of red.
+  - Departments ("Shop by category"): round pictures with the name under them on the page background, a row that
+    scrolls sideways when there are many; no cream band and no cards. Hover/focus: a dark ring.
+  - Deals switch: a light track with the chosen tab as a dark pill (it was red). Rail arrows round and white;
+    "#1" rank badges small dark pills.
+  - Spotlight (a collection's banner beside its products): rounder banner, white label and "Shop now" pill,
+    quiet "Shop all" tile.
+  - Product photos on cards: white tile with a hairline border (suits white-background photos).
+  - Store promises: one white card, each promise with a soft red icon tile; two per row on phones.
+  - The same gap between every section (36 px phone, 56 px computer).
 
 **Product cards** (Home, collections, search, suggestions)
 - The photo sits on a soft tile with round corners and no frame.

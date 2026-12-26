@@ -46,6 +46,22 @@ describe('store refresh', () => {
   })
 })
 
+describe('home sections', () => {
+  const css = read('app/storefront-refresh.css')
+  it('headings drop the coloured bars and the shop-all link is ink', () => {
+    assert.match(css, /html body\.mk \.mkHead h2::before, html body\.mk \.mkStripHead h2::before \{ display: none !important;/)
+    assert.match(css, /html body\.mk \.mkLink \{ color: #121212 !important; text-decoration: underline !important;/)
+  })
+  it('departments are round pictures on the page background, outranking the older card rules', () => {
+    assert.match(css, /html body\.mk \.aliCategoryStrip\.aliCategoryStrip \{ background: transparent !important;/)
+    assert.match(css, /\.aliCategoryRow\.aliCategoryRow > \.aliCategoryItem \.aliCategoryIcon \{\n  width: 84px !important; height: 84px !important; border-radius: 50% !important;/)
+  })
+  it('the deals switch marks the chosen tab with a dark pill, and promises sit on one white card', () => {
+    assert.match(css, /\.mkTabs button\[aria-selected="true"\] \{ background: #121212 !important;/)
+    assert.match(css, /\.aliTrustStrip \.aliContainer\.aliTrustRow \{ background: #fff !important; border: 1px solid #ece9e3 !important; border-radius: 20px !important;/)
+  })
+})
+
 describe('the Arabic dictionary stays off English pages', () => {
   // lib/i18n-ar.ts is about 100 KB (29 KB gzip); it used to ride in a script every shopper downloaded.
   it('the browser-side helper does not import it', () => {
