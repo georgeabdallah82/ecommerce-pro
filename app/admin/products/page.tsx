@@ -3,6 +3,7 @@ import { db } from '@/lib/prisma'
 import { productViewCounts, withChannelOptOuts } from '@/lib/product-editor'
 import AdminProductsList from '@/components/admin-products-list'
 import { filtersQuery, readFilters } from '@/lib/admin-saved-views'
+import { productSummary } from '@/lib/product-summary'
 
 export default async function Products({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requirePermission('products.view')
@@ -22,5 +23,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
     db.productPublication.findMany({ where: { available: false }, select: { productId: true, channelId: true } }),
   ])
   const total = counts.ALL
-  return <AdminProductsList key={filtersQuery('/admin/products', filters)} filters={filters} initial={JSON.parse(JSON.stringify({ rows: withChannelOptOuts(rows, optOuts), total, counts, channels, page: 1, pageSize, pages: Math.max(1, Math.ceil(total / pageSize)) }))} />
+  // The summary cards; the list still opens if they can't be read.
+  const summary = await productSummary().catch(() => null)
+  return <AdminProductsList summary={summary} key={filtersQuery('/admin/products', filters)} filters={filters} initial={JSON.parse(JSON.stringify({ rows: withChannelOptOuts(rows, optOuts), total, counts, channels, page: 1, pageSize, pages: Math.max(1, Math.ceil(total / pageSize)) }))} />
 }

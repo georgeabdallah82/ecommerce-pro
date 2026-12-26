@@ -60,7 +60,7 @@
 
 .card { border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg); box-shadow: var(--admin-shadow-sm); background: var(--glass-panel, var(--admin-surface)); }
 .cardHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 18px 0; }
-.cardHead h3 { margin: 0; font-size: 15px; color: var(--admin-ink); }
+.cardHead h2 { margin: 0; font-size: 15px; color: var(--admin-ink); }
 .cardHead p { margin: 3px 0 0; font-size: 12px; color: var(--admin-muted); }
 .cardHeadIcon { color: var(--admin-muted); flex: 0 0 auto; margin-top: 2px; }
 .cardBody { padding: 16px 18px 18px; display: grid; gap: 14px; }
@@ -154,3 +154,19 @@
   .stats { grid-template-columns: 1fr 1fr; }
   .card { border-radius: var(--admin-radius-md); }
 }
+
+/* ---------------------------------------------------------------- Midnight Pro layout (December 2026) */
+.topbar { align-items: center; flex-wrap: wrap; gap: 12px 16px; border-bottom: 0; background: transparent; padding-bottom: 10px; }
+.backIcon { display: inline-grid; place-items: center; width: 34px; height: 34px; margin-left: -6px; flex: none; border-radius: 8px; color: var(--admin-muted); }
+.backIcon:hover { color: var(--admin-ink); background: color-mix(in srgb, var(--admin-ink) 6%, transparent); }
+.headAvatar { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--admin-accent-soft); color: var(--admin-accent-strong, var(--admin-accent)); }
+.headText { min-width: 0; }
+.headRow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.title { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+.headMeta { margin: 4px 0 0; font-size: 13.5px; color: var(--admin-muted); overflow-wrap: anywhere; }
+.topActions { flex-wrap: wrap; gap: 8px; }
+.deleteBtn { color: var(--admin-danger-text, var(--admin-danger)); }
+.editLink { border: 0; background: none; padding: 4px 2px; font: inherit; font-size: 13px; font-weight: 600; color: var(--admin-ink); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; cursor: pointer; }
+.stack { display: grid; gap: 12px; }
+.breakAll { overflow-wrap: anywhere; text-align: right; }
+@media (min-width: 1100px) { .workspace { grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); } }

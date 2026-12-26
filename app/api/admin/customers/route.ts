@@ -1,13 +1,13 @@
+import { hydrateCustomerRows } from '@/lib/customers-list'
 import { passwordProblem } from '@/lib/password-policy'
 import { routeError, authErrorReply } from '@/lib/api-error'
 import { hashPassword, requirePermission } from '@/lib/auth'
 import { audit } from '@/lib/audit'
 import { db } from '@/lib/prisma'
 import { json } from '@/lib/utils'
-import { Role, OrderStatus } from '@prisma/client'
+import { Role } from '@prisma/client'
 import { deleteCustomerCascade } from '@/lib/customers'
 import { dispatchWebhookEvent } from '@/lib/webhooks'
-import { sumCustomerSpend } from '@/lib/orders'
 import { runInBackground } from '@/lib/background'
 
 export async function GET(req: Request) {
@@ -55,32 +55,7 @@ export async function GET(req: Request) {
       db.customerTag.findMany({ orderBy: { value: 'asc' } }),
     ])
 
-    const ids = rows.map(row => row.id)
-    // A plain SQL sum can't net out refunds (sumCustomerSpend needs each order's
-    // paymentTransactions to do that -- see lib/orders.ts), so this fetches the orders
-    // themselves rather than aggregating in the database.
-    const spendOrders = (ids.length
-      ? await db.order.findMany({ where: { userId: { in: ids }, status: { not: OrderStatus.CANCELLED } }, select: { userId: true, status: true, grandTotal: true, paymentTransactions: { select: { status: true, amount: true } } } })
-      : []) as { userId: string | null; status: OrderStatus; grandTotal: number; paymentTransactions: { status: string; amount: number }[] }[]
-    const ordersByCustomer = new Map<string, typeof spendOrders>()
-    for (const order of spendOrders) {
-      if (!order.userId) continue
-      const list = ordersByCustomer.get(order.userId) || []
-      list.push(order)
-      ordersByCustomer.set(order.userId, list)
-    }
-    const tagMembers = ids.length
-      ? await db.customerTagMember.findMany({ where: { customerId: { in: ids } }, include: { tag: true } })
-      : []
-    const spendByCustomer = new Map(ids.map(id => [id, sumCustomerSpend(ordersByCustomer.get(id) || [])]))
-    const tagsByCustomer = new Map<string, { id: string; value: string }[]>()
-    for (const member of tagMembers as any[]) {
-      if (!member.tag) continue
-      const list = tagsByCustomer.get(member.customerId) || []
-      list.push(member.tag)
-      tagsByCustomer.set(member.customerId, list)
-    }
-    const hydratedRows = rows.map(row => ({ ...row, totalSpent: spendByCustomer.get(row.id) || 0, tags: tagsByCustomer.get(row.id) || [] }))
+    const hydratedRows = await hydrateCustomerRows(rows)
 
     return json({ rows: hydratedRows, total, active, disabled, page, pageSize, pages: Math.max(1, Math.ceil(total / pageSize)), availableTags })
   } catch (e) {

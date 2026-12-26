@@ -4,7 +4,7 @@ import { runReauthed, useReauth } from './admin-reauth'
 import { useState } from 'react'
 import Link from '@/components/admin-link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Mail, MapPin, Phone, ShieldOff, UserCheck, Plus, Trash2, X, CreditCard, UsersRound, Coins, Star } from 'lucide-react'
+import { ArrowLeft, Mail, MapPin, MessageCircle, Phone, ShieldOff, UserCheck, Plus, Trash2, X, CreditCard, UsersRound, Coins, Star } from 'lucide-react'
 import { money } from '@/lib/config'
 import s from './admin-customer-detail.module.css'
 import ui from './admin-ui.module.css'
@@ -35,7 +35,7 @@ type ProfileFields = { name: string; email: string; phone: string | null; isActi
 function Card({ title, sub, children, action, icon }: { title: string; sub?: string; children: React.ReactNode; action?: React.ReactNode; icon?: React.ReactNode }) {
   return <section className={s.card}>
     <div className={s.cardHead}>
-      <div><h3>{title}</h3>{sub && <p>{sub}</p>}</div>
+      <div><h2>{title}</h2>{sub && <p>{sub}</p>}</div>
       {action}
       {icon && <span className={s.cardHeadIcon}>{icon}</span>}
     </div>
@@ -49,6 +49,8 @@ export default function CustomerDetailAdmin({ initial, canManageAccount = false 
   const askForConfirmation = useReauth()
   const [customer, setCustomer] = useState(initial)
   const [deleting, setDeleting] = useState(false)
+  // Contact details read as rows; Edit opens the fields (saved with the bar above, like every change here).
+  const [editingContact, setEditingContact] = useState(false)
   const [original, setOriginal] = useState<ProfileFields>({ name: initial.name, email: initial.email, phone: initial.phone, isActive: initial.isActive })
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -179,29 +181,23 @@ export default function CustomerDetailAdmin({ initial, canManageAccount = false 
   return <div className={s.page}>
     <div className={s.topbar}>
       <div className={s.topLeft}>
-        <Link href="/admin/customers" className={ui.iconBtn} aria-label="Back to customers"><ArrowLeft size={18}/></Link>
-        <div><div className={`${ui.muted} ${ui.tiny}`}>CUSTOMER</div><h1 className={s.title}>{customer.name}</h1></div>
+        <Link href="/admin/customers" className={s.backIcon} aria-label="Back to customers" title="Back to customers"><ArrowLeft size={17}/></Link>
+        <span className={s.headAvatar} aria-hidden="true">{initials(customer.name)}</span>
+        <div className={s.headText}>
+          <div className={s.headRow}><h1 className={s.title}>{customer.name}</h1><span className={`${ui.statusPill} ${customer.isActive ? ui.statusPillSuccess : ''}`}>{customer.isActive ? <UserCheck size={13}/> : <ShieldOff size={13}/>} {customer.isActive ? 'Active' : 'Disabled'}</span>{(customer.tags || []).slice(0, 3).map((tag: any) => <span key={tag.id} className={ui.statusPill}>{tag.value}</span>)}</div>
+          <p className={s.headMeta}>Customer since {new Date(customer.createdAt).toLocaleDateString()}{customer.phone ? ` · ${customer.phone}` : ''} · {customer.email}</p>
+        </div>
       </div>
       <div className={s.topActions}>
-        <span className={`${ui.statusPill} ${customer.isActive ? ui.statusPillSuccess : ''}`}>{customer.isActive ? <UserCheck size={13}/> : <ShieldOff size={13}/>} {customer.isActive ? 'Active' : 'Disabled'}</span>
-        <button className={`${ui.btn} ${ui.btnDanger} ${s.topActionsBtn}`} onClick={deleteCustomer} disabled={deleting}><Trash2 size={16}/> {deleting ? 'Deleting…' : 'Delete'}</button>
+        <a className={`${ui.btn} ${ui.btnSecondary}`} href={`mailto:${customer.email}`}><Mail size={15}/> Email</a>
+        {customer.phone && <a className={`${ui.btn} ${ui.btnSecondary}`} href={`https://wa.me/${String(customer.phone).replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer"><MessageCircle size={15}/> WhatsApp</a>}
+        {customer.phone && <a className={`${ui.btn} ${ui.btnSecondary}`} href={`tel:${customer.phone}`}><Phone size={15}/> Call</a>}
+        <button className={`${ui.btn} ${ui.btnSecondary} ${s.deleteBtn}`} onClick={deleteCustomer} disabled={deleting}><Trash2 size={15}/> {deleting ? 'Deleting…' : 'Delete'}</button>
+        <Link className={ui.btn} href="/admin/orders/new"><Plus size={15}/> New order</Link>
       </div>
     </div>
     <UnsavedBar dirty={dirty} saving={saving} onDiscard={discard} onSave={save} />
     {(error || message) && <div className={`${ui.alert} ${error ? ui.alertDanger : ''} ${s.alert}`}>{error || message}</div>}
-
-    <div className={`${ui.card} ${s.hero}`}>
-      <div className={s.heroAvatar}>{initials(customer.name)}</div>
-      <div className={s.heroInfo}>
-        <h2>{customer.name}</h2>
-        <div className={ui.muted}>Customer since {new Date(customer.createdAt).toLocaleDateString()}</div>
-        <div className={s.heroContacts}><span className={ui.muted}><Mail size={14}/> {customer.email}</span>{customer.phone && <span className={ui.muted}><Phone size={14}/> {customer.phone}</span>}</div>
-      </div>
-      <div className={s.heroActions}>
-        <a className={`${ui.btn} ${ui.btnSecondary}`} href={`mailto:${customer.email}`}><Mail size={15}/> Email</a>
-        {customer.phone && <a className={`${ui.btn} ${ui.btnSecondary}`} href={`tel:${customer.phone}`}><Phone size={15}/> Call</a>}
-      </div>
-    </div>
 
     <div className={s.stats}>
       <div className={`${ui.card} ${s.statCard}`}><span className={ui.muted}>Total spent</span><strong>{money(totalSpent)}</strong></div>
@@ -214,35 +210,7 @@ export default function CustomerDetailAdmin({ initial, canManageAccount = false 
     <div className={s.workspace}>
       {/* Not a <main>: the admin layout's <main> already holds the page. */}
       <div className={s.main}>
-        <Card title="Customer information" sub="Contact details used across orders and account communications.">
-          <div className={s.twoCol}>
-            <label className={s.field}>Full name<input className={ui.input} value={customer.name} onChange={e => updateProfile({ name: e.target.value })}/></label>
-            <label className={s.field}>Email<input className={ui.input} value={customer.email} onChange={e => updateProfile({ email: e.target.value })}/></label>
-            <label className={s.field}>Phone<input className={ui.input} value={customer.phone || ''} onChange={e => updateProfile({ phone: e.target.value })}/></label>
-            <label className={s.field}>Account status<select className={ui.select} value={customer.isActive ? 'ACTIVE' : 'DISABLED'} onChange={e => updateProfile({ isActive: e.target.value === 'ACTIVE' })}><option value="ACTIVE">Active</option><option value="DISABLED">Disabled</option></select></label>
-          </div>
-        </Card>
 
-        <Card title="Tags & segments" sub="Organize this customer for filtering, marketing and operational workflows.">
-          <div className={s.tagCloud}>
-            {(customer.tags || []).map((tag: any) => <span className={s.tagChip} key={tag.id}>{tag.value}<button type="button" onClick={() => removeTag(tag.id)} aria-label={`Remove ${tag.value}`}><X size={12}/></button></span>)}
-            {!(customer.tags || []).length && <span className={ui.muted}>No tags yet.</span>}
-          </div>
-          <div className={s.addRow}>
-            <input className={`${ui.input} ${s.addRowField}`} placeholder="Add tag" value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void addTag() } }}/>
-            <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => addTag()} disabled={!tagInput.trim()}><Plus size={15}/> Add tag</button>
-            {availableTags.slice(0, 6).map((tag: any) => <button className={s.chipButton} type="button" key={tag.id} onClick={() => addTag(tag.value)}>+ {tag.value}</button>)}
-          </div>
-          <div className={s.segmentRows}>
-            {(customer.segments || []).map((seg: any) => <div className={s.segmentRow} key={seg.id}><div><strong>{seg.name}</strong><div>{seg.description || 'Customer segment'}</div></div><button className={ui.iconBtn} onClick={() => removeSegment(seg.id)} title="Remove segment" aria-label="Remove segment"><X size={14}/></button></div>)}
-            {!(customer.segments || []).length && <span className={ui.muted}>No segments assigned.</span>}
-          </div>
-          <div className={s.addRow}>
-            <select className={`${ui.select} ${s.addRowField}`} aria-label="Segment to add this customer to" value={segmentId} onChange={e => setSegmentId(e.target.value)}><option value="">Add to a segment…</option>{availableSegments.map((seg: any) => <option value={seg.id} key={seg.id}>{seg.name}</option>)}</select>
-            <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={addSegment} disabled={!segmentId}><UsersRound size={15}/> Add segment</button>
-          </div>
-          <Link href="/admin/customer-segments" className={s.link}>Manage segments</Link>
-        </Card>
 
         <Card title="Order history" sub="Every order linked to this customer." action={<Link className={`${ui.btn} ${ui.btnSecondary}`} href="/admin/orders">View all orders</Link>}>
           {!orders.length ? <div className={s.emptyInline}>No orders yet.</div> : <div className={s.tableWrap} tabIndex={0} role="region" aria-label="Customer's orders"><table className={ui.table}><thead><tr><th>Order</th><th>Status</th><th>Payment</th><th>Total</th><th>Date</th></tr></thead><tbody>{orders.slice(0, 25).map((o: any) => <tr key={o.id}><td><Link className={s.link} href={`/admin/orders/${o.id}`}>#{o.orderNumber}</Link></td><td><span className={ui.pill}>{o.status}</span></td><td><span className={ui.pill}>{o.paymentStatus}</span></td><td><strong>{money(o.grandTotal, o.currency)}</strong></td><td>{new Date(o.createdAt).toLocaleDateString()}</td></tr>)}</tbody></table></div>}
@@ -266,6 +234,20 @@ export default function CustomerDetailAdmin({ initial, canManageAccount = false 
       </div>
 
       <aside className={s.rail}>
+        <Card title="Contact" sub="Used on orders and messages." action={<button type="button" className={s.editLink} onClick={() => setEditingContact(v => !v)} aria-expanded={editingContact}>{editingContact ? 'Done' : 'Edit'}</button>}>
+          {editingContact ? <div className={s.stack}>
+            <label className={s.field}>Full name<input className={ui.input} value={customer.name} onChange={e => updateProfile({ name: e.target.value })}/></label>
+            <label className={s.field}>Email<input className={ui.input} value={customer.email} onChange={e => updateProfile({ email: e.target.value })}/></label>
+            <label className={s.field}>Phone<input className={ui.input} value={customer.phone || ''} onChange={e => updateProfile({ phone: e.target.value })}/></label>
+            <label className={s.field}>Account status<select className={ui.select} value={customer.isActive ? 'ACTIVE' : 'DISABLED'} onChange={e => updateProfile({ isActive: e.target.value === 'ACTIVE' })}><option value="ACTIVE">Active</option><option value="DISABLED">Disabled</option></select></label>
+            <p className={ui.muted}>Changes are kept when you press Save in the bar above.</p>
+          </div> : <>
+            <div className={s.summaryLine}><span>Name</span><strong>{customer.name}</strong></div>
+            <div className={s.summaryLine}><span>Phone</span><strong>{customer.phone || '—'}</strong></div>
+            <div className={s.summaryLine}><span>Email</span><strong className={s.breakAll}>{customer.email}</strong></div>
+            <div className={s.summaryLine}><span>Account</span><strong>{customer.isActive ? 'Active' : 'Disabled'}</strong></div>
+          </>}
+        </Card>
         <CustomerAccountCard customerId={customer.id} canManage={canManageAccount}/>
         <Card title="Wallet" sub="Store credit balance with a protected ledger." icon={<CreditCard size={18}/>}>
           <div className={s.balance}>{money(customer.creditBalance || 0)}<span>available wallet balance</span></div>
@@ -289,6 +271,26 @@ export default function CustomerDetailAdmin({ initial, canManageAccount = false 
           {!(customer.coinTransactions || []).length && <span className={ui.muted}>No coin activity yet.</span>}</div>
         </Card>
 
+        <Card title="Tags & segments" sub="For filtering, marketing and segments.">
+          <div className={s.tagCloud}>
+            {(customer.tags || []).map((tag: any) => <span className={s.tagChip} key={tag.id}>{tag.value}<button type="button" onClick={() => removeTag(tag.id)} aria-label={`Remove ${tag.value}`}><X size={12}/></button></span>)}
+            {!(customer.tags || []).length && <span className={ui.muted}>No tags yet.</span>}
+          </div>
+          <div className={s.addRow}>
+            <input className={`${ui.input} ${s.addRowField}`} placeholder="Add tag" value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void addTag() } }}/>
+            <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => addTag()} disabled={!tagInput.trim()}><Plus size={15}/> Add tag</button>
+            {availableTags.slice(0, 6).map((tag: any) => <button className={s.chipButton} type="button" key={tag.id} onClick={() => addTag(tag.value)}>+ {tag.value}</button>)}
+          </div>
+          <div className={s.segmentRows}>
+            {(customer.segments || []).map((seg: any) => <div className={s.segmentRow} key={seg.id}><div><strong>{seg.name}</strong><div>{seg.description || 'Customer segment'}</div></div><button className={ui.iconBtn} onClick={() => removeSegment(seg.id)} title="Remove segment" aria-label="Remove segment"><X size={14}/></button></div>)}
+            {!(customer.segments || []).length && <span className={ui.muted}>No segments assigned.</span>}
+          </div>
+          <div className={s.addRow}>
+            <select className={`${ui.select} ${s.addRowField}`} aria-label="Segment to add this customer to" value={segmentId} onChange={e => setSegmentId(e.target.value)}><option value="">Add to a segment…</option>{availableSegments.map((seg: any) => <option value={seg.id} key={seg.id}>{seg.name}</option>)}</select>
+            <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={addSegment} disabled={!segmentId}><UsersRound size={15}/> Add segment</button>
+          </div>
+          <Link href="/admin/customer-segments" className={s.link}>Manage segments</Link>
+        </Card>
         <Card title="Addresses" sub="Saved customer addresses.">
           {!customer.addresses?.length ? <div className={s.emptyInline}>No saved addresses.</div> : <div className={s.addressList}>{customer.addresses.map((a: any) => <div className={s.addressItem} key={a.id}>
             <div className={s.addressHead}><MapPin size={15}/><span>{a.label || 'Address'}</span>{a.isDefault && <span className={ui.pill}>Default</span>}</div>

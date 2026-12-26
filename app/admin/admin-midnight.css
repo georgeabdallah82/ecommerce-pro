@@ -82,7 +82,8 @@ html[data-admin-theme='dark'] body:has(.adminShell) {
 }
 
 /* Inputs read as their own surface in both themes. */
-html[data-admin-theme='dark'] body:has(.adminShell) .adminMain :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { background-color: #0d121b; border-color: #263043; color: var(--admin-ink); }
+/* data-bare: a search field drawn inside its own box (the box is the field), so it stays see-through. */
+html[data-admin-theme='dark'] body:has(.adminShell) .adminMain :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([data-bare]), select, textarea) { background-color: #0d121b; border-color: #263043; color: var(--admin-ink); }
 html[data-admin-theme='dark'] body:has(.adminShell) .adminMain :is(input, textarea)::placeholder { color: #6f7a8b; }
 /* Older global table rules (admin-glass.css) take the midnight colours. */
 html[data-admin-theme='dark'] body:has(.adminShell) .table th { background: #0f1520 !important; color: var(--admin-muted) !important; border-color: var(--admin-border) !important; }

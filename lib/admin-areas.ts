@@ -23,7 +23,7 @@ export const ADMIN_AREAS: AdminArea[] = [
     { label: 'Team', items: [
       { href: '/admin/notices', label: 'Team notices', permission: 'notices.manage', icon: 'notices' },
       { href: '/admin/team-chat', label: 'Team chat', permission: 'staff', icon: 'teamChat', keywords: 'messages' },
-      { href: '/admin/staff-time', label: 'Staff time', permission: 'staff', icon: 'staffTime', keywords: 'clock in hours shifts commission' },
+      { href: '/admin/staff-time', label: 'Staff time', permission: 'staff', icon: 'staffTime', keywords: 'clock in hours shifts commission' }, { href: '/admin/staff-activity', label: 'Staff activity', permission: 'activity.view', icon: 'activity', keywords: 'team what did today' },
       { href: '/admin/approvals', label: 'Approvals', permission: 'staff', icon: 'approvals' },
     ] },
     { label: 'You', items: [

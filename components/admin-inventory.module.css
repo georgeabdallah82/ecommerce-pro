@@ -124,3 +124,40 @@
   .drawer { width: 100%; }
   .twoFields { grid-template-columns: 1fr; }
 }
+
+/* ---------------------------------------------------------------- Midnight Pro layout (December 2026) */
+.title { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.02em; color: var(--admin-ink); }
+.headActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+@media (min-width: 900px) { .summary { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.sumCard { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg, 12px); background: var(--admin-surface); color: var(--admin-ink); font: inherit; text-align: left; }
+button.sumCard { cursor: pointer; }
+button.sumCard:hover { border-color: color-mix(in srgb, var(--admin-ink) 30%, var(--admin-border)); }
+.sumOn { border-color: var(--admin-ink); box-shadow: inset 0 0 0 1px var(--admin-ink); }
+.sumCard > span:first-child { font-size: 12.5px; color: var(--admin-muted); }
+.sumRow { display: flex; align-items: baseline; gap: 6px; }
+.sumRow strong { font-size: 22px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sumRow em { font-style: normal; font-size: 12px; color: var(--admin-muted); }
+.sumRow .warnNote { color: var(--admin-warning-text, #7a4b00); font-weight: 600; }
+.sumRow .badNote { color: var(--admin-danger-text, #b42318); font-weight: 600; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.locTabs { display: flex; gap: 8px; overflow-x: auto; max-width: 100%; }
+.loc, .locOn { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface); color: var(--admin-ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.loc span, .locOn span { padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: color-mix(in srgb, var(--admin-ink) 7%, var(--admin-surface)); }
+.locOn { border-color: var(--admin-ink); background: var(--admin-ink); color: var(--admin-surface); }
+.locOn span { background: color-mix(in srgb, var(--admin-surface) 22%, transparent); }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; flex: 1 1 340px; justify-content: flex-end; min-width: 0; }
+.tools .searchBox { flex: 0 1 300px; min-width: 0; min-height: 38px; }
+.statusSelect { width: auto !important; min-height: 38px; }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--admin-border); border-radius: 8px; overflow: hidden; background: var(--admin-surface); }
+.stepper button { width: 32px; height: 32px; border: 0; background: transparent; color: var(--admin-ink); display: grid; place-items: center; cursor: pointer; }
+.stepper button:hover:not(:disabled) { background: color-mix(in srgb, var(--admin-ink) 7%, var(--admin-surface)); }
+.stepper button:disabled { opacity: .4; cursor: not-allowed; }
+.stepper strong { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
+.level .levelBar { margin-bottom: 4px; }
+.level small { display: block; font-size: 12px; color: var(--admin-muted); }
+.levelBar { display: block; width: 90px; height: 5px; border-radius: 3px; background: var(--admin-border); overflow: hidden; }
+.levelBar span { display: block; height: 100%; border-radius: 3px; }
+.barOk { background: var(--admin-success, #16a34a); }
+.barLow { background: #e8590c; }
+.barOut { background: var(--admin-danger, #d92d20); }

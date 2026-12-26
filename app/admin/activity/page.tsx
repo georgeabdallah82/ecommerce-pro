@@ -5,11 +5,15 @@ import ActivityLogAdmin from '@/components/activity-log-admin'
 
 const PAGE_SIZE = 50
 
-export default async function Activity() {
+export default async function Activity({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requirePermission('activity.view')
+  // ?actor=<user id> (from Home > Staff activity): the list opens filtered to that person.
+  const rawActor = (await searchParams).actor
+  const actorId = typeof rawActor === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(rawActor) ? rawActor : ''
+  const where = actorId ? { actorId } : {}
   const [rows, total, entityRows, actionRows, actorRows, storeTimezone] = await Promise.all([
-    db.auditLog.findMany({ include: { actor: true }, orderBy: { createdAt: 'desc' }, take: PAGE_SIZE }),
-    db.auditLog.count(),
+    db.auditLog.findMany({ where, include: { actor: true }, orderBy: { createdAt: 'desc' }, take: PAGE_SIZE }),
+    db.auditLog.count({ where }),
     db.auditLog.findMany({ distinct: ['entity'], select: { entity: true }, orderBy: { entity: 'asc' } }),
     db.auditLog.findMany({ distinct: ['action'], select: { action: true }, orderBy: { action: 'asc' } }),
     db.auditLog.findMany({ where: { actorId: { not: null } }, distinct: ['actorId'], select: { actor: { select: { id: true, name: true, email: true } } } }),
@@ -40,6 +44,6 @@ export default async function Activity() {
       actors={actors}
       pageSize={PAGE_SIZE}
       storeTimezone={storeTimezone}
-    />
+     initialActor={actorId}/>
   )
 }

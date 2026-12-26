@@ -286,3 +286,21 @@
 /* Customer and delivery sit in the side column now: its two halves stack. */
 .side .two { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1041px) { .layout { grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); } }
+
+/* Next step on one line: what to do on the left, its controls on the right (wide screens). */
+.oneRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.answer { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--admin-muted); }
+.answer select { width: auto; min-width: 150px; min-height: 40px; }
+.rowEnd { margin-left: auto; }
+.oneRow .warning { flex: 1 1 260px; }
+.action { border-color: color-mix(in srgb, var(--chart-current, var(--admin-accent)) 55%, var(--admin-border)); }
+.actionHead { background: transparent; padding: 12px 16px 0; }
+.actionHead .kicker { font-size: 12px; }
+.actionTitle { font-size: 16px; font-weight: 700; }
+.actionBody { gap: 10px; padding: 10px 16px 14px; }
+.action .primary { min-height: 40px; padding: 0 18px; font-size: 14px; }
+@media (min-width: 900px) {
+  .action { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; }
+  .actionHead { padding: 12px 0 12px 16px; flex: none; max-width: 34%; }
+  .actionBody { flex: 1 1 420px; padding: 10px 16px 10px 0; }
+}

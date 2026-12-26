@@ -19,6 +19,7 @@ import {
   type WatchKind, type WatchState,
 } from './lib/production-watch'
 import { peekDbStats, serverTiming } from './lib/db-request-stats'
+import { PAGE_TIMING_KEY, countsAsPageView, notePageView, pageKey, parsePageTiming } from './lib/page-timing'
 
 type ExecutionContext = { waitUntil(promise: Promise<unknown>): void; passThroughOnException(): void }
 
@@ -204,12 +205,26 @@ const worker = {
         response = new Response(response.body, { status: response.status, statusText: response.statusText, headers })
       } catch { /* an immutable or special response keeps its own headers */ }
     }
+    // Admin page timings (Website status > Slowest pages): from the request to the page's last byte.
+    const timePage = response.status < 400 && countsAsPageView(request.method, url.pathname, request.headers.get('accept') || '', request.headers.has('rsc'))
+    const recordPage = () => {
+      if (!timePage) return
+      const ms = Date.now() - startedAt
+      const dbMs = peekDbStats(requestCtx)?.ms || 0
+      const bucket = (env as any)?.MEDIA_BUCKET
+      if (!bucket) return
+      ctx.waitUntil(oneAtATime(PAGE_TIMING_KEY, async () => {
+        const object = await bucket.get(PAGE_TIMING_KEY)
+        const next = notePageView(parsePageTiming(object ? await object.text() : null), Date.now(), pageKey(url.pathname), ms, dbMs)
+        await bucket.put(PAGE_TIMING_KEY, JSON.stringify(next))
+      }).catch(error => console.error('[page-timing] not recorded', error)))
+    }
     if (response.body) {
       // Pages stream: database queries can still run while the body is being sent.
       const { readable, writable } = new TransformStream()
-      pending.push(response.body.pipeTo(writable).catch(() => undefined))
+      pending.push(response.body.pipeTo(writable).then(recordPage, () => undefined))
       response = new Response(readable, response)
-    }
+    } else recordPage()
     ctx.waitUntil(finish())
     return response
   },

@@ -164,3 +164,25 @@ had is still there; only the layout changed.
   bars, customer and delivery in the side column, and the timeline under the items.
 - **Product editor:** title and status on one line, section tabs with an accent underline, price and margin in the
   side summary, and a wider side column on large screens.
+
+## More screens and new features (26 December 2026)
+
+Built from the approved prototypes (design canvas, page "More screens"); every action each screen had is kept.
+
+- **Products:** summary cards (active, running low, sold out, missing a photo: `lib/product-summary.ts`), views,
+  search and Filters on one row, a stock level bar with words ("6 left · reorder at 10"), margin, and an Edit button.
+- **Customers:** summary cards (new this month against last month, bought again, owe money: `lib/customers-list.ts`),
+  status tabs with search and tag filter on one row, last order and "Owes …" on each row (one helper feeds the first
+  page and every reload), WhatsApp beside Open.
+- **Customer profile:** one header (name, status, tags, Email, WhatsApp, Call, Delete, New order); orders, reviews and
+  timeline on the left; contact as rows with Edit (saved with the bar above), account, wallet, coins, tags and
+  segments, addresses on the right.
+- **Inventory:** summary cards, location tabs, search and status on one row, a level bar against the reorder point,
+  and − / + that change the count by one straight away (kept in the stock history; a row still opens the full panel).
+- **Order detail:** a new order's next step on one row (Ask on WhatsApp, "They said", Confirm).
+- **Website status > Slowest pages:** the Worker times every admin page a person opens until its last byte, with the
+  time the database was busy (overlapping queries counted once), per page and day (`lib/page-timing.ts`,
+  `ops/page-timing.json`); the card lists the five slowest over 7 days (pages seen at least 3 times).
+- **Home > Staff activity:** each person's confirmed, preparing, delivered and notes for today or yesterday, with their
+  latest actions and a link to their activity log (`lib/staff-activity.ts`; needs activity log access).
+- Search fields drawn inside their own box (`data-bare`) are left out of the dark theme's input colour.

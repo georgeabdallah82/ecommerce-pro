@@ -145,7 +145,7 @@ describe('the Worker counts, the store tells the owner, the report reads it', ()
     const worker = read('worker.ts')
     assert.match(worker, /if \(countsAsHang\(url\.pathname, request\.headers\.has\('x-internal-job'\)\)\) \{\n\s+ctx\.waitUntil\(new Promise<boolean>\(resolve => \{\n\s+const timer = setTimeout\(\(\) => resolve\(true\), HANG_AFTER_MS\)/)
     assert.match(worker, /\} catch \(error\) \{\n\s+answered\(\)\n\s+noteStatus\(500\)/)
-    assert.match(worker, /answered\(\)\n\s+noteStatus\(response\.status\)\n\s+noteCheckoutAnswer\(request, response, url, env, ctx\)\n(?:(?!response\.body\.pipeTo)[\s\S]){0,1200}?\n\s+if \(response\.body\)/)
+    assert.match(worker, /answered\(\)\n\s+noteStatus\(response\.status\)\n\s+noteCheckoutAnswer\(request, response, url, env, ctx\)\n(?:(?!response\.body\.pipeTo)[\s\S]){0,3000}?\n\s+if \(response\.body\)/)
     assert.match(worker, /const copy = response\.clone\(\)/)
     // A burst must not lose counts: updates to one file run one after another (a lost update was found in testing).
     assert.match(worker, /const \{ state, alert \} = await oneAtATime\(key, async \(\) => \{/)

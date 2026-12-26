@@ -100,12 +100,13 @@ function CopyButton({ value }: { value: string }) {
   )
 }
 
-export default function ActivityLogAdmin({ initial, total, entities, actions, actors, pageSize, storeTimezone }: {
+export default function ActivityLogAdmin({ initial, total, entities, actions, actors, pageSize, storeTimezone, initialActor = '' }: {
   initial: Row[]
   total: number
   entities: string[]
   actions: string[]
   actors: Actor[]
+  initialActor?: string
   pageSize: number
   storeTimezone?: string
 }) {
@@ -118,7 +119,7 @@ export default function ActivityLogAdmin({ initial, total, entities, actions, ac
   const [q, setQ] = useState('')
   const [entity, setEntity] = useState('')
   const [action, setAction] = useState('')
-  const [actor, setActor] = useState('')
+  const [actor, setActor] = useState(initialActor)
   const [preset, setPreset] = useState<Preset>('all')
   const [customFrom, setCustomFrom] = useState('')
   const [customTo, setCustomTo] = useState('')

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from '@/components/admin-link'
-import { Archive, Barcode, CheckCircle2, ChevronDown, Download, ChevronLeft, ChevronRight, MoreHorizontal, Plus, Search, Star, StarOff, Tag, Trash2, Upload, X } from 'lucide-react'
+import { Archive, Barcode, CheckCircle2, ChevronDown, Download, ChevronLeft, ChevronRight, Plus, Search, Star, StarOff, Tag, Trash2, Upload, X } from 'lucide-react'
 import ProductExportDialog from './product-export-dialog'
 import AdminMenu from './admin-menu'
 import { SavedViewsBar } from './admin-saved-views'
@@ -22,20 +22,32 @@ async function api(path: string, init?: RequestInit) {
   return data
 }
 
+type ProductSummary = { active: number; runningLow: number; soldOut: number; noPhoto: number }
+
 function stockInfo(product: ProductRow) {
   const direct = (product.inventory || []).filter((row: any) => !row.variantId)
   const variants = (product.variants || []).flatMap((variant: any) => variant.inventory || [])
   const source = direct.length ? direct : variants
   const available = source.reduce((sum: number, row: any) => sum + Number(row.quantity || 0) - Number(row.reserved || 0), 0)
   const reserved = source.reduce((sum: number, row: any) => sum + Number(row.reserved || 0), 0)
-  return { available: Math.max(0, available), reserved, tracked: Boolean(product.trackInventory) }
+  // The lowest reorder point among its stock rows, for "6 left · reorder at 10".
+  const reorderAt = source.length ? Math.max(...source.map((row: any) => Number(row.lowStockThreshold ?? 5))) : 5
+  return { available: Math.max(0, available), reserved, tracked: Boolean(product.trackInventory), reorderAt }
+}
+
+// Margin on the base price, when a cost per item is set.
+function marginCell(product: ProductRow) {
+  const price = Number(product.basePrice || 0), cost = product.costPrice == null ? null : Number(product.costPrice)
+  if (cost == null || !price) return <span className={styles.muted}>—</span>
+  const pct = Math.round(((price - cost) / price) * 100)
+  return <span className={pct < 0 ? styles.marginBad : styles.marginGood}>{pct}%</span>
 }
 
 const statusClass: Record<string, string> = { ACTIVE: styles.statusActive, DRAFT: styles.statusDraft, ARCHIVED: styles.statusArchived }
 const STATUS_LABEL: Record<string, string> = { ACTIVE: 'Active', DRAFT: 'Draft', ARCHIVED: 'Archived' }
 type Channel = { id: string; name: string }
 
-export default function AdminProductsList({ initial, filters = {} }: { initial: any; filters?: Record<string, string> }) {
+export default function AdminProductsList({ initial, filters = {}, summary = null }: { initial: any; filters?: Record<string, string>; summary?: ProductSummary | null }) {
   const firstRows = Array.isArray(initial) ? initial : initial?.rows || []
   const [rows, setRows] = useState<ProductRow[]>(firstRows)
   // The filters start from the address (?status=…&sort=…&q=…: a saved view or a shared link).
@@ -149,11 +161,8 @@ export default function AdminProductsList({ initial, filters = {} }: { initial: 
     <div className={styles.page}>
       <div className={styles.header}>
         <div>
-          <div className={styles.eyebrow}>Catalog</div>
-          <div className={styles.titleRow}>
-            <h1 className={styles.title}>Products</h1>
-            <span className={styles.countPill}>{allCount.toLocaleString()}</span>
-          </div>
+          <h1 className={styles.title}>Products</h1>
+          <p className={styles.subtitle}>{allCount.toLocaleString()} product{allCount === 1 ? '' : 's'}{summary ? ` · ${summary.soldOut.toLocaleString()} sold out · ${summary.runningLow.toLocaleString()} running low` : ''}</p>
         </div>
         <div className={styles.toolbar}>
           {/* The shared menu: opening it moves focus in, arrow keys move, Escape closes (components/admin-menu.tsx). */}
@@ -169,6 +178,13 @@ export default function AdminProductsList({ initial, filters = {} }: { initial: 
 
       {error && <div className={`${ui.alert} ${ui.alertDanger}`} role="alert">{error}</div>}
       {notice && <div className={ui.alert} role="status">{notice}</div>}
+
+      {summary && <div className={styles.summary}>
+        <button type="button" className={styles.summaryCard} onClick={() => setStatus('ACTIVE')}><span>Active</span><strong>{summary.active.toLocaleString()}</strong></button>
+        <Link className={styles.summaryCard} href="/admin/inventory/reorder"><span>Running low</span><span className={styles.summaryRow}><strong>{summary.runningLow.toLocaleString()}</strong>{summary.runningLow > 0 && <em className={styles.noteWarn}>reorder soon</em>}</span></Link>
+        <Link className={styles.summaryCard} href="/admin/inventory?stock=OUT"><span>Sold out</span><span className={styles.summaryRow}><strong>{summary.soldOut.toLocaleString()}</strong>{summary.soldOut > 0 && <em className={styles.noteBad}>not for sale now</em>}</span></Link>
+        <div className={styles.summaryCard}><span>Missing a photo</span><span className={styles.summaryRow}><strong>{summary.noPhoto.toLocaleString()}</strong>{summary.noPhoto > 0 && <em className={styles.noteMuted}>sell less</em>}</span></div>
+      </div>}
 
       <SavedViewsBar path="/admin/products" filters={{ status, sort, q: searched }} />
 
@@ -187,18 +203,20 @@ export default function AdminProductsList({ initial, filters = {} }: { initial: 
             </button>
           ))}
         </div>
-        <button type="button" className={`${ui.btn} ${ui.btnSecondary}`} aria-expanded={filtersOpen} onClick={() => setFiltersOpen(value => !value)}>
-          Filters <ChevronDown className={`${styles.chevron}${filtersOpen ? ` ${styles.chevronOpen}` : ''}`} size={15} />
-        </button>
-      </div>
-
-      <div className={`${ui.card} ${styles.filterBar}`}>
-        <div className={styles.search}>
+        <div className={styles.viewTools}>
+          <div className={styles.search}>
           <Search size={16} />
-          <input value={q} onChange={event => setQ(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') void load(1) }} placeholder="Search products" aria-label="Search products" />
+          <input value={q} onChange={event => setQ(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') void load(1) }} placeholder="Search products" aria-label="Search products"  data-bare />
           {q && <button type="button" onClick={() => { setQ(''); void load(1) }} aria-label="Clear search"><X size={14} /></button>}
         </div>
-        {filtersOpen && (
+          <button type="button" className={`${ui.btn} ${ui.btnSecondary}`} aria-expanded={filtersOpen} onClick={() => setFiltersOpen(value => !value)}>
+          Filters <ChevronDown className={`${styles.chevron}${filtersOpen ? ` ${styles.chevronOpen}` : ''}`} size={15} />
+        </button>
+        </div>
+      </div>
+
+      {filtersOpen && <div className={`${ui.card} ${styles.filterBar}`}>
+        {(
           <div className={styles.filterGrid}>
             <label>
               <span>Sort</span>
@@ -214,7 +232,7 @@ export default function AdminProductsList({ initial, filters = {} }: { initial: 
             <button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => load(1)} disabled={loading}>{loading ? 'Loading…' : 'Apply filters'}</button>
           </div>
         )}
-      </div>
+      </div>}
 
       {selected.length > 0 && (
         <div className={ui.bulkBar}>
@@ -254,10 +272,10 @@ export default function AdminProductsList({ initial, filters = {} }: { initial: 
                 <th><input aria-label="Select all products" type="checkbox" checked={allSelected} onChange={toggleAll} /></th>
                 <th>Product</th>
                 <th>Status</th>
-                <th>Inventory</th>
+                <th>Stock</th>
                 <th>Price</th>
-                <th>Sales channels</th>
-                <th>Updated</th>
+                <th>Margin</th>
+                <th>Sold on</th>
                 <th className={styles.openHead}><span className={styles.srOnly}>Open</span></th>
               </tr>
             </thead>
@@ -276,15 +294,16 @@ export default function AdminProductsList({ initial, filters = {} }: { initial: 
                     <td data-label="Status"><span className={`${styles.status} ${statusClass[product.status] || ''}`}>{STATUS_LABEL[product.status] || product.status}</span></td>
                     <td data-label="Inventory">
                       {stock.tracked ? (
-                        <div className={stock.available <= 5 ? `${styles.stock} ${styles.stockLow}` : styles.stock}>
-                          <strong>{stock.available}</strong><span>{stock.reserved ? `${stock.reserved} reserved` : 'available'}</span>
+                        <div className={styles.stockLevel}>
+                          <span className={styles.stockBar} aria-hidden="true"><span className={stock.available <= 0 ? styles.barOut : stock.available <= stock.reorderAt ? styles.barLow : styles.barOk} style={{ width: `${Math.min(100, stock.available <= 0 ? 0 : Math.max(6, (stock.available / Math.max(1, stock.reorderAt * 4)) * 100))}%` }} /></span>
+                          <span className={stock.available <= 0 ? styles.stockOut : stock.available <= stock.reorderAt ? styles.stockLowText : undefined}>{stock.available <= 0 ? 'Sold out' : stock.available <= stock.reorderAt ? `${stock.available} left · reorder at ${stock.reorderAt}` : `${stock.available} in stock`}{stock.reserved ? ` · ${stock.reserved} held` : ''}</span>
                         </div>
                       ) : <span className={ui.muted}>Not tracked</span>}
                     </td>
                     <td data-label="Price"><strong>{money(product.basePrice)}</strong>{product.compareAtPrice ? <div className={`${ui.muted} strike`}>{money(product.compareAtPrice)}</div> : null}</td>
+                    <td data-label="Margin">{marginCell(product)}</td>
                     <td data-cell="hide">{channelCell(product)}</td>
-                    <td data-label="Updated">{new Date(product.updatedAt).toLocaleDateString()}</td>
-                    <td data-cell="hide"><Link className={ui.iconBtn} href={`/admin/products/${product.id}`} title="Open product" aria-label={`Open ${product.name}`}><MoreHorizontal size={17} /></Link></td>
+                    <td data-cell="hide"><Link className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}`} href={`/admin/products/${product.id}`} aria-label={`Edit ${product.name}`}>Edit</Link></td>
                   </tr>
                 )
               })}

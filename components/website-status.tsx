@@ -9,6 +9,9 @@ import styles from './admin-website-status.module.css'
 import ui from './admin-ui.module.css'
 import { getMediaBucket } from '@/lib/media-storage'
 import { DB_RETRIES_KEY, DB_TIMEOUTS_KEY, HANGS_KEY, parseWatchState, recentDays, type WatchState } from '@/lib/production-watch'
+import { PAGE_TIMING_KEY, pageName, parsePageTiming, slowestPages } from '@/lib/page-timing'
+import { ADMIN_AREAS, areaItems } from '@/lib/admin-areas'
+import { Gauge } from 'lucide-react'
 
 // The production watch's counter files (worker.ts writes them to the media bucket); null when not readable.
 async function watchFile(key: string): Promise<WatchState | null> {
@@ -60,6 +63,7 @@ export const CARDS = {
   cloudflare: { icon: Cloud, title: 'Website & hosting', subtitle: 'Cloudflare · visits, errors, images and updates' },
   email: { icon: Mail, title: 'Emails', subtitle: 'Resend · order confirmations and password resets' },
   uptime: { icon: HeartPulse, title: 'Uptime', subtitle: 'Better Stack · checks the website around the clock' },
+  slowPages: { icon: Gauge, title: 'Slowest pages, last 7 days', subtitle: 'How long staff waited for each admin page: a typical visit, and the slowest 1 in 20', wide: true },
   github: { icon: GitBranch, title: 'Code & automatic jobs', subtitle: 'GitHub · website updates, nightly backup, database hours check' },
 } as const
 
@@ -162,6 +166,35 @@ export async function DatabaseCard({ timezone }: { timezone: string }) {
       </div>
     </div>
     <p className={styles.small}>PostgreSQL {d.version}</p>
+  </Card>
+}
+
+// ---------------------------------------------------------------- Slowest pages
+
+const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`
+export async function SlowPagesCard() {
+  let pages: ReturnType<typeof slowestPages> = []
+  try {
+    const bucket = await getMediaBucket()
+    const object = bucket ? await bucket.get(PAGE_TIMING_KEY) : null
+    pages = slowestPages(parsePageTiming(object ? await object.text() : null), Date.now())
+  } catch { pages = [] }
+  const menu = ADMIN_AREAS.flatMap(areaItems)
+  const slow = pages.some(p => p.typicalMs >= 1500)
+  return <Card {...CARDS.slowPages} tone={slow ? 'warning' : 'ok'}>
+    {pages.length === 0
+      ? <p className={styles.small}>Not enough visits yet. Pages show here once each has been opened a few times this week.</p>
+      : <div className={styles.tableWrap}><table className={styles.slowTable}>
+          <thead><tr><th scope="col">Page</th><th scope="col" className={styles.num}>Typical</th><th scope="col" className={styles.num}>Slowest 1 in 20</th><th scope="col">Where the time goes</th><th scope="col" className={styles.num}>Visits</th></tr></thead>
+          <tbody>{pages.map(p => <tr key={p.page}>
+            <th scope="row"><strong>{pageName(p.page, menu)}</strong>{pageName(p.page, menu) !== p.page && <span className={styles.slowPath}>{p.page}</span>}</th>
+            <td className={`${styles.num} ${p.typicalMs >= 1500 ? styles.slowMark : ''}`}>{seconds(p.typicalMs)}</td>
+            <td className={styles.num}>{seconds(p.slowMs)}</td>
+            <td><span className={styles.dbBar} aria-hidden="true"><span style={{ width: `${p.dbShare}%` }} /></span> {p.dbShare}% database</td>
+            <td className={styles.num}>{formatCount(p.visits)}</td>
+          </tr>)}</tbody>
+        </table></div>}
+    {pages.length > 0 && <p className={styles.small}>{slow ? 'Pages over 1.5 s typical are marked. Where most of the time is the database, those are the ones to speed up first.' : 'Every page is under 1.5 s on a typical visit.'}</p>}
   </Card>
 }
 

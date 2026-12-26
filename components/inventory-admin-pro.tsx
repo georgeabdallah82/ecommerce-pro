@@ -1,7 +1,8 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Boxes, Check, ChevronDown, History, MapPin, Minus, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
+import { AlertTriangle, Boxes, Check, History, MapPin, Minus, Plus, Search, X } from 'lucide-react'
+import Link from './admin-link'
 import ui from './admin-ui.module.css'
 import s from './admin-inventory.module.css'
 import { fetchRead } from '@/lib/retry-fetch'
@@ -120,13 +121,33 @@ export default function InventoryAdminPro({ initial, filters = {}, locations: lo
     }
   }
 
+  // − / + on a row: changes the count by one straight away, kept in the stock history like any adjustment.
+  const [stepping, setStepping] = useState<string | null>(null)
+  async function quickStep(row: InventoryRow, change: 1 | -1) {
+    if (change < 0 && availability(row).available <= 0) return
+    setStepping(row.id); setError(''); setNotice('')
+    try {
+      const data = await api('/api/admin/inventory', { method: 'PATCH', body: JSON.stringify({ id: row.id, delta: change, reason: change > 0 ? 'Stock received' : 'Stock count correction', movementType: 'ADJUSTMENT', locationId: row.locationId || null, lowStockThreshold: Number(row.lowStockThreshold ?? 5) }) })
+      setRows(prev => prev.map(r => r.id === row.id ? { ...r, ...data.item, product: r.product, variant: r.variant, movements: data.item.movements || r.movements } : r))
+      setNotice(`${row.product?.name || 'Item'}: ${change > 0 ? '+1' : '−1'}, now ${Math.max(0, Number(data.item?.quantity ?? availability(row).quantity + change))} on hand.`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to update inventory')
+    } finally {
+      setStepping(null)
+    }
+  }
+
   const current = selected ? availability(selected) : null
   const selectedStatus = selected ? statusFor(selected) : null
 
   return <div className={s.page}>
     <div className={ui.sectionHead}>
-      <div><span className={`${ui.muted} ${ui.tiny}`}>PRODUCTS · INVENTORY</span><h1 className={ui.title}>Inventory</h1><p className={ui.muted}>Keep every location accurate and every available quantity sellable.</p></div>
-      <div className={s.liveBadge}><span className={s.liveDot}/><span>Live inventory</span></div>
+      <div><h1 className={s.title}>Inventory</h1><p className={ui.muted}>{stats.available.toLocaleString()} units ready to sell across {locations.length} location{locations.length === 1 ? '' : 's'}</p></div>
+      <div className={s.headActions}>
+        <Link className={`${ui.btn} ${ui.btnSecondary}`} href="/admin/inventory/count">Stock count</Link>
+        <Link className={`${ui.btn} ${ui.btnSecondary}`} href="/admin/inventory/transfers/new">Transfer stock</Link>
+        <Link className={ui.btn} href="/admin/inventory/reorder">What to reorder</Link>
+      </div>
     </div>
 
     {error && !selected && <div className={`${ui.alert} ${ui.alertDanger}`}>{error}</div>}
@@ -134,39 +155,34 @@ export default function InventoryAdminPro({ initial, filters = {}, locations: lo
 
     <SavedViewsBar path="/admin/inventory" filters={{ stock: filter, location, q: q.trim() }} />
 
-    <div className={s.statsGrid}>
-      <button type="button" className={`${ui.card} ${s.stat} ${s.statClickable} ${filter === 'ALL' ? s.statActive : ''}`} onClick={() => setFilter('ALL')}>
-        <span>All stock</span><strong>{rows.length.toLocaleString()}</strong><small>Inventory records</small>
-      </button>
-      <div className={`${ui.card} ${s.stat}`}><span>Available</span><strong>{stats.available.toLocaleString()}</strong><small>Sellable units</small></div>
-      <div className={`${ui.card} ${s.stat}`}><span>Reserved</span><strong>{stats.reserved.toLocaleString()}</strong><small>Held for orders</small></div>
-      <button type="button" className={`${ui.card} ${s.stat} ${s.statClickable} ${s.statWarning} ${filter === 'LOW' ? s.statActive : ''}`} onClick={() => setFilter('LOW')}>
-        <span>Low stock</span><strong>{stats.low}</strong><small>Needs attention</small>
-      </button>
-      <button type="button" className={`${ui.card} ${s.stat} ${s.statClickable} ${s.statDanger} ${filter === 'OUT' ? s.statActive : ''}`} onClick={() => setFilter('OUT')}>
-        <span>Out of stock</span><strong>{stats.out}</strong><small>Needs replenishment</small>
-      </button>
+    <div className={s.summary}>
+      <div className={s.sumCard}><span>Ready to sell</span><span className={s.sumRow}><strong>{stats.available.toLocaleString()}</strong><em>units</em></span></div>
+      <div className={s.sumCard}><span>Held for orders</span><span className={s.sumRow}><strong>{stats.reserved.toLocaleString()}</strong><em>units</em></span></div>
+      <button type="button" className={`${s.sumCard}${filter === 'LOW' ? ` ${s.sumOn}` : ''}`} aria-pressed={filter === 'LOW'} onClick={() => setFilter(filter === 'LOW' ? 'ALL' : 'LOW')}><span>Running low</span><span className={s.sumRow}><strong>{stats.low.toLocaleString()}</strong><em className={s.warnNote}>items</em></span></button>
+      <button type="button" className={`${s.sumCard}${filter === 'OUT' ? ` ${s.sumOn}` : ''}`} aria-pressed={filter === 'OUT'} onClick={() => setFilter(filter === 'OUT' ? 'ALL' : 'OUT')}><span>Sold out</span><span className={s.sumRow}><strong>{stats.out.toLocaleString()}</strong><em className={s.badNote}>items</em></span></button>
     </div>
 
-    <div className={`${ui.card} ${s.controlBar}`}>
-      <div className={s.searchBox}>
-        <Search size={17}/><input aria-label="Search inventory" value={q} onChange={e => setQ(e.target.value)} placeholder="Search products, SKUs, variants…"/>
-        {q && <button type="button" className={s.searchClear} onClick={() => setQ('')}><X size={14}/></button>}
+    <div className={s.toolbar}>
+      <div className={s.locTabs} role="tablist" aria-label="Locations">
+        {[{ id: 'ALL', name: 'All locations' }, ...locations.map(l => ({ id: l.id, name: l.name })), ...(rows.some(r => !r.locationId) ? [{ id: 'UNASSIGNED', name: 'Unassigned' }] : [])].map(l => <button key={l.id} type="button" role="tab" aria-selected={location === l.id} className={location === l.id ? s.locOn : s.loc} onClick={() => setLocation(l.id)}>{l.name}<span>{(l.id === 'ALL' ? rows.length : rows.filter(r => l.id === 'UNASSIGNED' ? !r.locationId : r.locationId === l.id).length).toLocaleString()}</span></button>)}
       </div>
-      <div className={s.controlGroup}>
-        <div className={s.selectField}><SlidersHorizontal size={15}/><select aria-label="Inventory status" value={filter} onChange={e => setFilter(e.target.value as Filter)}><option value="ALL">All stock</option><option value="IN_STOCK">In stock</option><option value="LOW">Low stock</option><option value="OUT">Out of stock</option></select><ChevronDown size={14}/></div>
-        <div className={s.selectField}><MapPin size={15}/><select aria-label="Inventory location" value={location} onChange={e => setLocation(e.target.value)}><option value="ALL">All locations</option><option value="UNASSIGNED">Unassigned</option>{locations.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select><ChevronDown size={14}/></div>
+      <div className={s.tools}>
+        <label className={s.searchBox}><Search size={16} aria-hidden="true"/><input aria-label="Search inventory" value={q} onChange={e => setQ(e.target.value)} placeholder="Product, SKU or variant" data-bare/>{q && <button type="button" className={s.searchClear} onClick={() => setQ('')} aria-label="Clear search"><X size={14}/></button>}</label>
+        <select className={`${ui.select} ${s.statusSelect}`} aria-label="Stock status" value={filter} onChange={e => setFilter(e.target.value as Filter)}><option value="ALL">All stock</option><option value="IN_STOCK">In stock</option><option value="LOW">Running low</option><option value="OUT">Sold out</option></select>
       </div>
     </div>
 
     <div className={ui.card}>
-      <div className={s.tableHeader}><div><strong>{filtered.length.toLocaleString()} visible records</strong><span className={ui.muted}> · {rows.length.toLocaleString()} total · {locations.length} {locations.length === 1 ? 'location' : 'locations'}</span></div><div className={ui.muted}>Click a row to adjust stock</div></div>
-      <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Inventory"><table className={ui.table}><thead><tr><th>Product</th><th>Location</th><th style={{ textAlign: 'right' }}>On hand</th><th style={{ textAlign: 'right' }}>Reserved</th><th style={{ textAlign: 'right' }}>Available</th><th>Status</th><th style={{ textAlign: 'right' }}>Quick adjust</th></tr></thead><tbody>
+      <div className={s.tableHeader}><div><strong>{filtered.length.toLocaleString()} visible records</strong><span className={ui.muted}> · {rows.length.toLocaleString()} total · {locations.length} {locations.length === 1 ? 'location' : 'locations'}</span></div><div className={ui.muted}>Open a row for receiving, damage, location and history</div></div>
+      <div className={ui.tableWrap} tabIndex={0} role="region" aria-label="Inventory"><table className={ui.table}><thead><tr><th>Product</th><th>Location</th><th>On hand</th><th style={{ textAlign: 'right' }}>Held</th><th style={{ textAlign: 'right' }}>Ready</th><th>Level</th><th>Status</th></tr></thead><tbody>
         {filtered.map(r => { const a = availability(r), state = statusFor(r); return <tr key={r.id} className={s.row} onClick={() => openAdjust(r, 0)}>
           <td><div className={s.productCell}><div className={s.thumb}>{r.product?.images?.[0]?.url ? <img src={r.product.images[0].url} alt=""/> : <Boxes size={18}/>}</div><div><strong>{r.product?.name || 'Product'}</strong><div className={ui.muted}>{r.variant?.name || r.product?.sku || 'Default'}{r.variant?.sku ? ` · ${r.variant.sku}` : ''}</div></div></div></td>
-          <td><span className={s.locationTag}><MapPin size={13}/>{r.location?.name || 'Unassigned'}</span></td><td style={{ textAlign: 'right' }}><strong>{a.quantity}</strong></td><td style={{ textAlign: 'right' }}><span className={s.reservedValue}>{a.reserved}</span></td><td style={{ textAlign: 'right' }}><strong className={a.available <= 0 ? `${s.qty} ${s.qtyDanger}` : a.available <= Number(r.lowStockThreshold ?? 5) ? `${s.qty} ${s.qtyWarning}` : s.qty}>{a.available}</strong></td>
+          <td><span className={s.locationTag}><MapPin size={13}/>{r.location?.name || 'Unassigned'}</span></td>
+          <td onClick={e => e.stopPropagation()}>{canManage ? <span className={s.stepper}><button type="button" aria-label={`Remove one ${r.product?.name || ''}`} onClick={() => quickStep(r, -1)} disabled={stepping === r.id || a.available <= 0}><Minus size={14}/></button><strong aria-live="polite">{a.quantity}</strong><button type="button" aria-label={`Add one ${r.product?.name || ''}`} onClick={() => quickStep(r, 1)} disabled={stepping === r.id}><Plus size={14}/></button></span> : <strong>{a.quantity}</strong>}</td>
+          <td style={{ textAlign: 'right' }}><span className={s.reservedValue}>{a.reserved}</span></td>
+          <td style={{ textAlign: 'right' }}><strong className={a.available <= 0 ? `${s.qty} ${s.qtyDanger}` : a.available <= Number(r.lowStockThreshold ?? 5) ? `${s.qty} ${s.qtyWarning}` : s.qty}>{a.available}</strong></td>
+          <td className={s.level}><span className={s.levelBar} aria-hidden="true"><span className={a.available <= 0 ? s.barOut : a.available <= Number(r.lowStockThreshold ?? 5) ? s.barLow : s.barOk} style={{ width: `${Math.min(100, a.available <= 0 ? 0 : Math.max(6, (a.available / Math.max(1, Number(r.lowStockThreshold ?? 5) * 3)) * 100))}%` }}/></span><small>Reorder at {r.lowStockThreshold ?? 5}</small></td>
           <td><span className={`${ui.statusPill} ${state.tone === 'success' ? ui.statusPillSuccess : state.tone === 'warning' ? ui.statusPillWarning : ui.statusPillDanger}`}>{state.tone === 'success' ? <Check size={12}/> : <AlertTriangle size={12}/>} {state.label}</span></td>
-          <td style={{ textAlign: 'right' }} onClick={e => e.stopPropagation()}>{canManage ? <div className={s.quickActions}><button type="button" title="Add 1" onClick={() => openAdjust(r, 1)}><Plus size={14}/></button><button type="button" title={availability(r).available > 0 ? 'Remove 1' : 'No available units to remove'} onClick={() => openAdjust(r, -1)} disabled={availability(r).available <= 0}><Minus size={14}/></button></div> : <span className={ui.muted}>View only</span>}</td>
         </tr> })}
       </tbody></table></div>
       {!filtered.length && <div className={ui.empty}><Boxes size={30}/><h3>No inventory found</h3><p className={ui.muted}>Try a different search, stock status, or location.</p></div>}

@@ -285,7 +285,7 @@ export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, s
 
       <div className={styles.search}>
         <Search size={16} />
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by order number, name, phone, city or email" aria-label="Search orders" />
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by order number, name, phone, city or email" aria-label="Search orders"  data-bare />
         {q && <button onClick={() => setQ('')} aria-label="Clear search"><X size={14} /></button>}
       </div>
       </div>

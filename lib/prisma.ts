@@ -1,7 +1,7 @@
 import { PrismaClient } from '@prisma/client'
 import { PrismaNeon, PrismaNeonHTTP } from '@prisma/adapter-neon'
 import { PrismaPg } from '@prisma/adapter-pg'
-import { dbStatsFor, type DbRequestStats } from '@/lib/db-request-stats'
+import { dbStatsFor, queryEnded, queryStarted, type DbRequestStats } from '@/lib/db-request-stats'
 import { DatabaseTimeoutError, isDatabaseTimeout } from '@/lib/db-timeout'
 export { DatabaseTimeoutError, isDatabaseTimeout }
 import type { SqlDriverAdapter, SqlDriverAdapterFactory, SqlQuery, Transaction } from '@prisma/driver-adapter-utils'
@@ -2687,11 +2687,11 @@ function requestStats(): DbRequestStats {
   if (!onWorkers) return processStats
   try { return dbStatsFor(getCloudflareContext().ctx as object) } catch { return processStats }
 }
-const processStats: DbRequestStats = { queries: 0, ms: 0, retries: 0, timeouts: 0 }
+const processStats: DbRequestStats = { queries: 0, ms: 0, retries: 0, timeouts: 0, inFlight: 0 }
 export async function timedQuery<T>(sql: string, run: () => Promise<T>, onRetry: () => void = dropQueryConnection, stats: DbRequestStats = requestStats()): Promise<T> {
   const read = isPlainRead(sql)
-  const started = Date.now()
   stats.queries++
+  queryStarted(stats)
   try {
     return await withTimeLimit(run, read ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS)
   } catch (error) {
@@ -2707,7 +2707,7 @@ export async function timedQuery<T>(sql: string, run: () => Promise<T>, onRetry:
       throw again
     }
   } finally {
-    stats.ms += Date.now() - started
+    queryEnded(stats)
   }
 }
 

@@ -57,7 +57,7 @@ test('every editor that tracks unsaved changes uses the guard, and nothing else 
   // Their own back arrows used their own question; the link now asks the shared one.
   assert.doesNotMatch(read('components/product-editor-v2.tsx'), /Discard unsaved changes\?/)
   assert.doesNotMatch(read('components/customer-detail-admin.tsx'), /Discard unsaved changes\?/)
-  assert.match(read('components/customer-detail-admin.tsx'), /<Link href="\/admin\/customers" className=\{ui\.iconBtn\} aria-label="Back to customers">/)
+  assert.match(read('components/customer-detail-admin.tsx'), /<Link href="\/admin\/customers" className=\{s\.backIcon\} aria-label="Back to customers"/)
 })
 
 test('editors that leave on purpose say so first, so the warning does not ask', () => {

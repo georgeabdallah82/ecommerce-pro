@@ -301,30 +301,18 @@ export default function OrderDetailAdmin({ initial, canStartOrderEdit, storeTime
         <p id="order-next-step" className={s.actionTitle} role="heading" aria-level={2}>{info.hint}</p>
       </div>
       <div className={s.actionBody}>
-        {o.status === 'PENDING' && <div className={s.steps}>
-          <div className={s.step}>
-            <span className={s.stepNo}>1</span>
-            <div className={s.stepBody}>
-              <span className={s.stepLabel}>Ask the customer on WhatsApp</span>
-              {confirmLink
-                ? <div className={s.actions}><a className={`${ui.btn} ${s.whatsapp}`} href={confirmLink} target="_blank" rel="noreferrer"><MessageCircle size={16}/> Open the confirm message</a></div>
-                : whatsappProblem ? <div className={s.warning} role="note"><Phone size={16}/><span>{whatsappProblem}</span></div> : null}
-            </div>
-          </div>
-          <div className={s.step}>
-            <span className={s.stepNo}>2</span>
-            <div className={s.stepBody}>
-              <span className={s.stepLabel}>What did they answer?</span>
-              <div className={s.choices}>{(Object.keys(WHATSAPP_OUTCOMES) as Array<keyof typeof WHATSAPP_OUTCOMES>).map(k => <button key={k} type="button" className={`${ui.btn} ${ui.btnSecondary} ${ui.btnSmall}${lastAnswer === k ? ` ${s.chosen}` : ''}`} disabled={!!recordingAnswer} aria-pressed={lastAnswer === k} onClick={() => recordWhatsappAnswer(k)}>{recordingAnswer === k ? 'Saving…' : WHATSAPP_ANSWER_LABELS[k]}</button>)}</div>
-            </div>
-          </div>
-          <div className={s.step}>
-            <span className={s.stepNo}>3</span>
-            <div className={s.stepBody}>
-              <span className={s.stepLabel}>Move the order on</span>
-              <div className={s.actions}>{step && <button type="button" className={`${ui.btn} ${s.primary}`} disabled={moving} onClick={advance}>{moving ? 'Saving…' : step.label}</button>}</div>
-            </div>
-          </div>
+        {/* New order: everything to confirm it on one row (ask on WhatsApp, what they answered, confirm). */}
+        {o.status === 'PENDING' && <div className={s.oneRow}>
+          {confirmLink
+            ? <a className={`${ui.btn} ${s.whatsapp}`} href={confirmLink} target="_blank" rel="noreferrer"><MessageCircle size={16}/> Ask on WhatsApp</a>
+            : whatsappProblem ? <div className={s.warning} role="note"><Phone size={16}/><span>{whatsappProblem}</span></div> : null}
+          <label className={s.answer}>They said
+            <select className={ui.select} value={lastAnswer} disabled={!!recordingAnswer} onChange={e => { if (e.target.value) recordWhatsappAnswer(e.target.value as keyof typeof WHATSAPP_OUTCOMES) }}>
+              <option value="">{recordingAnswer ? 'Saving…' : 'Choose…'}</option>
+              {(Object.keys(WHATSAPP_OUTCOMES) as Array<keyof typeof WHATSAPP_OUTCOMES>).map(k => <option key={k} value={k}>{WHATSAPP_ANSWER_LABELS[k]}</option>)}
+            </select>
+          </label>
+          {step && <button type="button" className={`${ui.btn} ${s.primary} ${s.rowEnd}`} disabled={moving} onClick={advance}>{moving ? 'Saving…' : step.label}</button>}
         </div>}
 
         {o.status !== 'PENDING' && <div className={s.actions}>

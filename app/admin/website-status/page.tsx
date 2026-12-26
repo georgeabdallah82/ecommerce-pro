@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { requirePermission } from '@/lib/auth'
 import { DEFAULT_STORE_TIMEZONE } from '@/lib/admin-datetime'
 import { getStoreTimezone } from '@/lib/store-timezone'
-import { BackupCard, CARDS, CardSkeleton, CloudflareCard, DatabaseCard, EmailCard, GithubCard, StatusSummary, UptimeCard } from '@/components/website-status'
+import { BackupCard, SlowPagesCard, CARDS, CardSkeleton, CloudflareCard, DatabaseCard, EmailCard, GithubCard, StatusSummary, UptimeCard } from '@/components/website-status'
 import styles from '@/components/admin-website-status.module.css'
 import ui from '@/components/admin-ui.module.css'
 import HealthTabs from '@/components/health-tabs'
@@ -25,6 +25,7 @@ export default async function WebsiteStatusPage() {
     </Suspense>
     <div className={styles.grid}>
       <Suspense fallback={<CardSkeleton {...CARDS.database} />}><DatabaseCard timezone={timezone} /></Suspense>
+      <Suspense fallback={<CardSkeleton {...CARDS.slowPages} />}><SlowPagesCard /></Suspense>
       <Suspense fallback={<CardSkeleton {...CARDS.backups} />}><BackupCard timezone={timezone} /></Suspense>
       <Suspense fallback={<CardSkeleton {...CARDS.uptime} />}><UptimeCard timezone={timezone} /></Suspense>
       <Suspense fallback={<CardSkeleton {...CARDS.cloudflare} />}><CloudflareCard timezone={timezone} /></Suspense>
