@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { CheckCircle2, Star } from 'lucide-react'
 import { useI18n } from '@/components/lang-provider'
-import { markT } from '@/lib/i18n'
+import { markT } from '@/lib/i18n-shared'
 import ReviewPhotoPicker from '@/components/review-photo-picker'
 import s from './review.module.css'
 

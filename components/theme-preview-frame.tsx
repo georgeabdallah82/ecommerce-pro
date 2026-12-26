@@ -15,6 +15,7 @@ import AliExpressCart from '@/components/aliexpress-cart'
 import { Footer } from '@/components/footer'
 import { fontCssStack, marketDisplayFace } from '@/lib/font-options'
 import { localize } from '@/lib/i18n'
+import { AR } from '@/lib/i18n-ar'
 import { LangProvider } from '@/components/lang-provider'
 
 // The page this iframe is mounted at renders through the same root
@@ -179,7 +180,7 @@ export default function ThemePreviewFrame() {
   const sample = pageSample(view)
 
   return (
-    <LangProvider lang={view.lang}>
+    <LangProvider lang={view.lang} dict={view.lang === 'ar' ? AR : undefined}>
     <CartProvider>
       <StorefrontPreviewContext.Provider value={{ selectedId: view.selectedId, onSelect: select }}>
       <StoreNavFixed theme={navTheme} navigation={view.navigation} />

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useI18n } from '@/components/lang-provider'
-import { markT } from '@/lib/i18n'
+import { markT } from '@/lib/i18n-shared'
 import { PUSH_PROMPT_DISMISSED_KEY, PUSH_PROMPT_SUBSCRIBED_KEY, sameApplicationServerKey, urlBase64ToUint8Array } from '@/lib/push-opt-in'
 
 export default function CustomerPushToggle({ vapidPublicKey }: { vapidPublicKey?: string }) {

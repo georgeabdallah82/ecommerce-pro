@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ArrowRight, Newspaper } from 'lucide-react'
-import { dateLocale, type Lang, type T } from '@/lib/i18n'
+import { dateLocale, type Lang, type T } from '@/lib/i18n-shared'
 
 export type BlogListPost = { id: string; title: string; handle: string; excerpt?: string | null; featuredImage?: string | null; publishedAt?: Date | string | null; tags: string[] }
 

@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { CheckCircle2, MessageCircleQuestion } from 'lucide-react'
 import { useI18n } from '@/components/lang-provider'
-import { dateLocale } from '@/lib/i18n'
+import { dateLocale } from '@/lib/i18n-shared'
 
 type Question = { id: string; name: string; question: string; answer: string | null; answeredAt: string | Date | null }
 

@@ -2,16 +2,17 @@
 
 import { createContext, useContext, useMemo } from 'react'
 import { localePath, storePath } from '@/lib/lang-path'
-import { LANG_COOKIE, countOf, translator, type Lang, type Noun, type T } from '@/lib/i18n'
+import { LANG_COOKIE, countOf, translateWith, type Lang, type Noun, type T } from '@/lib/i18n-shared'
 
 type I18n = { lang: Lang; t: T; count: (n: number, noun: Noun) => string; dir: 'rtl' | 'ltr'; switchable: boolean; preview: boolean }
-const I18nContext = createContext<I18n>({ lang: 'en', t: translator('en'), count: (n, noun) => countOf('en', n, noun), dir: 'ltr', switchable: false, preview: false })
+const I18nContext = createContext<I18n>({ lang: 'en', t: (text, vars) => translateWith(null, 'en', text, vars), count: (n, noun) => countOf('en', n, noun), dir: 'ltr', switchable: false, preview: false })
 
 // The storefront's language for client components, set by app/layout.tsx (and by the theme
 // editor's preview frame for the language being edited). `switchable`: the owner has switched
 // the Arabic version on, or this visitor opened the editor's Arabic preview (`preview`).
-export function LangProvider({ lang, switchable = false, preview = false, children }: { lang: Lang; switchable?: boolean; preview?: boolean; children: React.ReactNode }) {
-  const value = useMemo<I18n>(() => ({ lang, t: translator(lang), count: (n, noun) => countOf(lang, n, noun), dir: lang === 'ar' ? 'rtl' : 'ltr', switchable, preview }), [lang, switchable, preview])
+// `dict`: the Arabic dictionary (lib/i18n-ar.ts), passed only for an Arabic page, so English pages never download it.
+export function LangProvider({ lang, dict, switchable = false, preview = false, children }: { lang: Lang; dict?: Record<string, string>; switchable?: boolean; preview?: boolean; children: React.ReactNode }) {
+  const value = useMemo<I18n>(() => ({ lang, t: (text, vars) => translateWith(dict, lang, text, vars), count: (n, noun) => countOf(lang, n, noun), dir: lang === 'ar' ? 'rtl' : 'ltr', switchable, preview }), [lang, dict, switchable, preview])
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
 }
 

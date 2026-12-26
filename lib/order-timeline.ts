@@ -1,4 +1,4 @@
-import { markT } from '@/lib/i18n'
+import { markT } from '@/lib/i18n-shared'
 
 // What a customer sees as their order's history (the order page and Track my order): only the
 // steps the order went through, in the shop's plain words. Staff notes written on the order

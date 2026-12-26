@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Clock3, MapPin, RefreshCw, Timer, Truck } from 'lucide-react'
 import { useI18n } from '@/components/lang-provider'
-import { dateLocale, statusLabel } from '@/lib/i18n'
+import { dateLocale, statusLabel } from '@/lib/i18n-shared'
 
 type Tracking = {
   active: boolean

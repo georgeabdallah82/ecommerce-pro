@@ -7,7 +7,7 @@ import { customerPhone, shippingAddress } from '@/lib/order-flow'
 import { orderReviewPath, orderViewToken } from '@/lib/order-access'
 import { money } from '@/lib/config'
 import { WHATSAPP_LABELS, WHATSAPP_LANGUAGES, isArabicTemplate, templateWords, type WhatsAppUpdate } from '@/lib/whatsapp-templates'
-import type { Lang } from '@/lib/i18n'
+import type { Lang } from '@/lib/i18n-shared'
 import { langFor } from '@/lib/message-lang'
 
 // Automatic WhatsApp messages from the store's own WhatsApp number (WhatsApp Cloud API), for customers who ticked

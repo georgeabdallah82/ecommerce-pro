@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useI18n } from '@/components/lang-provider'
-import { markT } from '@/lib/i18n'
+import { markT } from '@/lib/i18n-shared'
 
 type ClientCheckout = { type: 'mpgs'; merchantId: string; sessionId: string; scriptUrl: string }
 

@@ -18,6 +18,7 @@ describe('store refresh', () => {
     const css = read('app/storefront-refresh.css')
     assert.match(css, /@media \(min-width: 1024px\) \{\n  html body\.mk \.focalStorefront:has\(> \.mkHero-full \+ \.mkOffersSec \.mkOffers-1, > \.mkHero-full \+ \.mkOffersSec \.mkOffers-2\) \{/)
     assert.match(css, /> \.mkHero-full \+ \.mkOffersSec:has\(\.mkOffers-1, \.mkOffers-2\) \{ grid-column: 3;/)
+    assert.ok(css.includes('grid-column: 3; padding: 20px 0 0; padding-inline-start: 16px;'), 'the gap sits between banner and tiles in Arabic too')
   })
 
   it('cards use an outlined Add to cart that fills dark on hover', () => {
@@ -42,5 +43,37 @@ describe('store refresh', () => {
     // About 58 KB of rules for the retired theme editor (themeCanvas, ts*, pv*) that no page used any more.
     const globals = read('app/globals.css')
     for (const gone of ['.themeCanvas', '.canvasSection', '.tsField', '.pvLiveHero']) assert.ok(!globals.includes(gone), gone)
+  })
+})
+
+describe('the Arabic dictionary stays off English pages', () => {
+  // lib/i18n-ar.ts is about 100 KB (29 KB gzip); it used to ride in a script every shopper downloaded.
+  it('the browser-side helper does not import it', () => {
+    assert.doesNotMatch(read('lib/i18n-shared.ts'), /^import .*i18n-ar/m)
+    assert.match(read('components/lang-provider.tsx'), /from '@\/lib\/i18n-shared'/)
+  })
+
+  it('the layout hands it over only for an Arabic page', () => {
+    assert.ok(read('app/layout.tsx').includes("<LangProvider lang={lang} dict={lang === 'ar' ? AR : undefined}"))
+  })
+
+  it('no store component in the browser imports the full lib/i18n', () => {
+    const { readdirSync, statSync } = require('node:fs') as typeof import('node:fs')
+    const walk = (dir: string): string[] => readdirSync(dir).flatMap(name => {
+      const path = `${dir}/${name}`
+      return statSync(path).isDirectory() ? walk(path) : /\.tsx?$/.test(name) ? [path] : []
+    })
+    // The theme editor (admin only) may: it previews the Arabic store.
+    const allowed = new Set(['components/theme-preview-frame.tsx', 'components/theme-section-inspector.tsx'])
+    const offenders = [...walk('components'), ...walk('app')]
+      .filter(f => !allowed.has(f) && /^['"]use client['"]/.test(read(f)) && /from '@\/lib\/i18n'/.test(read(f)))
+    assert.deepEqual(offenders, [])
+  })
+
+  it('translateWith falls back to English without a dictionary', async () => {
+    const { translateWith } = await import('../lib/i18n-shared')
+    assert.equal(translateWith(undefined, 'ar', 'Add {n} more', { n: 2 }), 'Add 2 more')
+    assert.equal(translateWith({ 'Add to cart': 'أضف إلى السلة' }, 'ar', 'Add to cart'), 'أضف إلى السلة')
+    assert.equal(translateWith({ 'Add to cart': 'أضف إلى السلة' }, 'en', 'Add to cart'), 'Add to cart')
   })
 })

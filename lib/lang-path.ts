@@ -1,4 +1,4 @@
-import type { Lang } from '@/lib/i18n'
+import type { Lang } from '@/lib/i18n-shared'
 
 // Arabic store pages have their own addresses: /ar, /ar/shop, /ar/product/<slug>. proxy.ts serves them from the same
 // pages as the English ones, in Arabic (the x-lang-path header, lib/i18n-server.ts), so search engines can index both

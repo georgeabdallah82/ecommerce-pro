@@ -11,7 +11,8 @@ The theme settings still decide what is shown; this only changes how it looks.
 - On computers (1024 px and wider), a full-width hero slider followed straight away by an offer banners section
   with one or two tiles now shares a row with it: the banner on the left with round corners, the tiles stacked on
   the right. Done in CSS with `:has()`, so no theme data changed; any other order, more than two tiles, phones and
-  browsers without `:has()` keep the stacked layout.
+  browsers without `:has()` keep the stacked layout. In Arabic the row mirrors (tiles on the left); the gap between
+  banner and tiles uses `padding-inline-start`, so it sits between them in both directions.
 - On phones the banner is a rounded card inside the page margins.
 
 **Product cards** (Home, collections, search, suggestions)
@@ -42,7 +43,7 @@ Measured locally on a phone (Pixel 7), every store page:
 | --- | --- | --- |
 | Styles, uncompressed | 501 KB | 422 KB |
 | Styles, gzip | 89 KB | 76 KB |
-| Scripts | 824–864 KB | unchanged |
+| Scripts | 824–864 KB | 721–762 KB (see below) |
 
 To make sure nothing moved, 33 pages (13 store pages on a computer and on a phone, 7 admin pages) were screenshotted
 with and without the trim on the same build and compared pixel by pixel: all identical.
@@ -54,3 +55,26 @@ What was looked at and left alone:
   change that, so it still loads with the page.
 - Merging the storefront stylesheets by hand would not make pages lighter: the build already bundles them into a
   few files (six requests on Home, including the theme fallback).
+
+## Scripts: the Arabic dictionary
+
+The third-largest script every shopper downloaded (104 KB, 31 KB gzip) was the whole Arabic dictionary
+(`lib/i18n-ar.ts`), pulled in by the language provider even on English pages.
+
+- `lib/i18n-shared.ts` holds everything in `lib/i18n.ts` that does not need the dictionary, plus
+  `translateWith(dict, lang, text, vars)`. Browser code imports it; server code keeps importing `lib/i18n.ts`
+  (same API as before: `translate`, `translator`, `localize`).
+- `app/layout.tsx` passes the dictionary to `LangProvider` (`dict`) only when the page is in Arabic. The theme
+  editor's preview frame (admin) does the same for its Arabic preview.
+- English store pages: scripts 824 KB → 721 KB (Home), 864 → 762 KB (Product), 832 → 730 KB (Cart).
+- Arabic pages (Arabic is off on the live store today): the dictionary now comes inside the page instead of a
+  cached script, about 29 KB gzip on each full page load; moving between pages inside the store does not resend it.
+- `tests/storefront-refresh.test.ts` fails if a store component in the browser imports `lib/i18n` again.
+
+## Checked with real photos and in Arabic
+
+- Real photos: 14 products from the store's public product feed (names, prices, photos; no customer data) were loaded
+  into a local copy. With white-background photos the cards read as clean white tiles; the soft tile only shows
+  around photos with transparent backgrounds. Local data was restored afterwards.
+- Arabic: Home, Product and Cart on computer and phone with Arabic switched on locally; the accessibility checks
+  (axe, keyboard) pass on the Arabic pages too.

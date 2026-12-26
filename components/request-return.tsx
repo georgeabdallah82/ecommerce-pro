@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { NumInput } from './num-input'
 import { useI18n } from '@/components/lang-provider'
-import { dateLocale, markT } from '@/lib/i18n'
+import { dateLocale, markT } from '@/lib/i18n-shared'
 import { fetchRead } from '@/lib/retry-fetch'
 
 type OrderItem = { id: string; name: string; quantity: number; remaining: number }

@@ -1,6 +1,6 @@
 import { db } from '@/lib/prisma'
 import { requestLang } from '@/lib/i18n-server'
-import type { Lang, LanguageSettings } from '@/lib/i18n'
+import type { Lang, LanguageSettings } from '@/lib/i18n-shared'
 import { getStorefrontSettings } from '@/lib/storefront-settings'
 
 // The language of the emails and WhatsApp messages a customer gets (docs/arabic-messages-2026-11.md).

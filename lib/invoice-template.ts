@@ -1,7 +1,7 @@
 // The invoice's shape and wording, shared by the server (lib/invoice.ts) and the page
 // (components/order-invoice.tsx). No server imports here.
 import { customerName, customerPhone, addressLines, paymentInfo, statusInfo } from '@/lib/order-flow'
-import { markT, statusLabel, type T } from '@/lib/i18n'
+import { markT, statusLabel, type T } from '@/lib/i18n-shared'
 
 // The title and thank-you line are the store's own texts; left as these defaults, the customer's copy shows them in
 // the customer's language (components/order-invoice.tsx).
