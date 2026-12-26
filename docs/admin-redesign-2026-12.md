@@ -140,3 +140,13 @@ and phone drawer follow the theme), `lib/admin-appearance.ts` and `app/layout.ts
 - A new Home block, **Revenue, last 14 days**, draws daily sales as a line with the 14 days before as a dashed line, the total, and the change. It shows only to people with money access and can be hidden or moved under Customize Home.
 - The dashboard data now covers 28 days so both periods come from one query.
 - Fixes found on the way: the area under chart lines faded in to fully solid (it now stays at 12%), and in dark mode the coupon table headers and the danger text buttons (for example "Write off" on expiry) were unreadable.
+
+## Interactive revenue chart (26 December 2026)
+
+- Home > Revenue by day switches between 7, 14, 30 and 90 days (`?range=`), each against the same number of days
+  before. Daily totals are added up in the database in the store's timezone (`getDailyRevenue`, cached a minute).
+- Every day is a column: hovering or tabbing to it shows a card (sales, orders not counting cancelled, the day before
+  it in the earlier period). For people who can see orders it opens Orders for that day (`/admin/orders?day=`).
+- Orders accepts `day=YYYY-MM-DD` (store timezone), shows "Placed on ..." with an "Every day" button, and keeps the
+  day in saved views.
+- CI's accessibility check now runs every admin page in both themes (`ADMIN_THEMES=dark,light`).

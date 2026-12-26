@@ -13,6 +13,13 @@ const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 const B = process.env.BASE || 'http://127.0.0.1:8787'
 const PRODUCT = process.env.PRODUCT || 'essential-starter-kit'
 const ADMIN_PAGES = (process.env.ADMIN_PAGES || '').split(',').filter(Boolean)
+// ADMIN_THEMES=dark,light checks the admin pages once per theme (the staff member's saved appearance is switched
+// through /api/admin/appearance for each run, then left on the first). Empty: whatever theme is saved.
+const ADMIN_THEMES = (process.env.ADMIN_THEMES || '').split(',').map(t => t.trim()).filter(t => t === 'dark' || t === 'light')
+async function saveTheme(session, theme) {
+  const res = await fetch(`${B}/api/admin/appearance`, { method: 'PUT', headers: { 'content-type': 'application/json', cookie: `session=${session}` }, body: JSON.stringify({ theme }) })
+  if (!res.ok) throw new Error(`could not switch the admin to ${theme}: ${res.status}`)
+}
 // Arabic addresses are included: with the Arabic store off they show the English page (docs/arabic-off-redirect-2026-12.md).
 const STORE_PAGES = ['/', '/shop', '/shop?q=kit', '/collections', `/product/${PRODUCT}`, '/cart', '/checkout', '/account/login', '/account/register', '/account/forgot-password', '/orders/lookup', '/blog', '/stores', '/privacy-policy', '/no-such-page', '/ar', '/ar/shop', `/ar/product/${PRODUCT}`]
 const SIZES = [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phone', width: 390, height: 844, hasTouch: true }]
@@ -60,7 +67,14 @@ async function popup(page, name, opener, panel) {
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
 try {
   await axePages(browser, STORE_PAGES, '', 'storefront')
-  if (process.env.SESSION && ADMIN_PAGES.length) await axePages(browser, ADMIN_PAGES, process.env.SESSION, 'admin')
+  if (process.env.SESSION && ADMIN_PAGES.length) {
+    if (!ADMIN_THEMES.length) await axePages(browser, ADMIN_PAGES, process.env.SESSION, 'admin')
+    for (const theme of ADMIN_THEMES) {
+      await saveTheme(process.env.SESSION, theme)
+      await axePages(browser, ADMIN_PAGES, process.env.SESSION, `admin (${theme})`)
+    }
+    if (ADMIN_THEMES.length > 1) await saveTheme(process.env.SESSION, ADMIN_THEMES[0])
+  }
 
   let ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })
   let page = await ctx.newPage()

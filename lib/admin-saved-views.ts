@@ -5,12 +5,12 @@
 // Only the list pages below, and only their listed filters, can be saved: anything else in a saved address is
 // dropped, so a saved view can never point outside the admin's list pages.
 
-type Param = readonly string[] | 'text' | 'id'
+type Param = readonly string[] | 'text' | 'id' | 'day'
 
 export type ListPage = { path: string; label: string; params: Record<string, Param>; defaults: Record<string, string> }
 
 export const LIST_PAGES: readonly ListPage[] = [
-  { path: '/admin/orders', label: 'Orders', params: { view: ['action', 'prepare', 'delivery', 'done', 'closed', 'all'], q: 'text' }, defaults: { view: 'all', q: '' } },
+  { path: '/admin/orders', label: 'Orders', params: { view: ['action', 'prepare', 'delivery', 'done', 'closed', 'all'], q: 'text', day: 'day' }, defaults: { view: 'all', q: '', day: '' } },
   { path: '/admin/products', label: 'Products', params: { status: ['ALL', 'ACTIVE', 'DRAFT', 'ARCHIVED'], sort: ['updated_desc', 'created_desc', 'name_asc', 'name_desc', 'price_asc', 'price_desc'], q: 'text' }, defaults: { status: 'ALL', sort: 'updated_desc', q: '' } },
   { path: '/admin/inventory', label: 'Inventory', params: { stock: ['ALL', 'IN_STOCK', 'LOW', 'OUT'], location: 'id', q: 'text' }, defaults: { stock: 'ALL', location: 'ALL', q: '' } },
   { path: '/admin/customers', label: 'Customers', params: { status: ['ALL', 'ACTIVE', 'DISABLED'], tag: 'text', q: 'text' }, defaults: { status: 'ALL', tag: '', q: '' } },
@@ -30,6 +30,8 @@ function cleanValue(rule: Param, raw: unknown): string | null {
   if (!value) return null
   if (rule === 'text') return value.slice(0, TEXT_MAX)
   if (rule === 'id') return /^[A-Za-z0-9_-]{1,40}$/.test(value) ? value : null
+  // A calendar day (YYYY-MM-DD), as the Home revenue chart links to it.
+  if (rule === 'day') return /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(value) ? value : null
   return rule.includes(value) ? value : null
 }
 

@@ -1,3 +1,5 @@
+import { getStoreTimezone } from '@/lib/store-timezone'
+import { addCalendarDays, zonedMidnight } from '@/lib/admin-datetime'
 import { approvalGate } from '@/lib/approvals'
 import { routeError } from '@/lib/api-error'
 import { db } from '@/lib/prisma'
@@ -60,7 +62,12 @@ export async function GET(req: Request) {
     const words = (q || '').split(/\s+/).filter(Boolean).slice(0, 5)
     const wordMatch = (word: string) => ({ OR: [{ orderNumber: { contains: word, mode: 'insensitive' as const } }, { email: { contains: word, mode: 'insensitive' as const } }, { phone: { contains: word, mode: 'insensitive' as const } }, { shippingAddressJson: { contains: word, mode: 'insensitive' as const } }, { user: { is: { name: { contains: word, mode: 'insensitive' as const } } } }] })
     const search = words.length === 1 ? wordMatch(words[0]) : words.length ? { AND: words.map(wordMatch) } : {}
-    const where = { ...search, ...(statuses.length === 1 ? { status: statuses[0] as OrderStatus } : statuses.length ? { status: { in: statuses as OrderStatus[] } } : {}) }
+    // ?day=YYYY-MM-DD: orders placed on that day in the store's timezone (the Home revenue chart links here).
+    const day = sp.get('day') || ''
+    if (day && !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(day)) return json({ error: 'Invalid day' }, { status: 400 })
+    const timezone = day ? await getStoreTimezone() : ''
+    const onDay = day ? { createdAt: { gte: zonedMidnight(day, timezone), lt: zonedMidnight(addCalendarDays(day, 1), timezone) } } : {}
+    const where = { ...search, ...onDay, ...(statuses.length === 1 ? { status: statuses[0] as OrderStatus } : statuses.length ? { status: { in: statuses as OrderStatus[] } } : {}) }
     const [rows, total, byStatus] = await Promise.all([
       db.order.findMany({ where, include: { user: { select: publicUserSelect }, items: true }, orderBy: { createdAt: 'desc' }, skip: (page-1)*limit, take: limit }),
       db.order.count({ where }),

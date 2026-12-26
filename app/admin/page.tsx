@@ -10,8 +10,8 @@ import { hasPermission } from '@/lib/permissions'
 import { dashboardAccess } from '@/lib/dashboard-access'
 import { formatAdminDateTime } from '@/lib/admin-datetime'
 import { publicUserSelect } from '@/lib/user-public'
-import { getDashboardAggregates } from '@/lib/admin-dashboard-data'
-import { MonthlyBars, YearAreas, Gauge, Sparkline, RevenueLines } from '@/components/admin-dashboard-charts'
+import { getDailyRevenue, getDashboardAggregates, revenueRange, REVENUE_RANGES } from '@/lib/admin-dashboard-data'
+import { MonthlyBars, YearAreas, Gauge, Sparkline, RevenueLines, type RevenuePoint } from '@/components/admin-dashboard-charts'
 import ui from '@/components/admin-ui.module.css'
 import s from '@/components/admin-dashboard.module.css'
 import v from '@/components/admin-dashboard-v2.module.css'
@@ -48,8 +48,10 @@ const label = (status: string) => status.charAt(0) + status.slice(1).toLowerCase
 const nextStep = (status: string) => status === 'PENDING' ? 'Confirm' : status === 'CONFIRMED' || status === 'PROCESSING' ? 'Mark shipped' : status === 'SHIPPED' ? 'Mark delivered' : 'View'
 const activityText = (action: string, entity: string) => `${action.replace(/[._]/g, ' ').toLowerCase()} on ${entity.toLowerCase()}`
 
-export default async function Admin() {
+export default async function Admin({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requirePermission('dashboard.view')
+  // ?range=7|14|30|90 for the revenue chart (14 by default).
+  const range = revenueRange((await searchParams).range)
   // What this person may see. Money, the activity log and stock are gated by their own permissions.
   const access = dashboardAccess(permission => hasPermission(user, permission))
   const [timezone, currency] = await Promise.all([getStoreTimezone(), getStoreCurrency()])
@@ -67,10 +69,11 @@ export default async function Admin() {
 
   // The aggregate reads (sales, month totals, stock, best sellers) are cached for a minute
   // (lib/admin-dashboard-data.ts). Live visitors, the newest orders and the activity log are read on every visit.
-  const [agg, orders, visits] = await Promise.all([
+  const [agg, orders, visits, revenueDays] = await Promise.all([
     getDashboardAggregates(timezone, monthStartDay),
     db.order.findMany({ orderBy: { createdAt: 'desc' }, take: 6, include: { user: { select: publicUserSelect }, items: true } }),
     visitorCounts(now).catch(() => ({ online: 0, today: 0, ordered: 0 })),
+    access.money ? getDailyRevenue(timezone, range) : Promise.resolve([] as { day: string; orders: number; net: number }[]),
   ])
   // The activity log is read only by people allowed to see it.
   const activity = access.activity ? await db.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: 8, select: { id: true, action: true, entity: true, createdAt: true, actor: { select: { name: true, email: true } } } }) : []
@@ -83,16 +86,29 @@ export default async function Admin() {
   const topTyped = agg.topProducts
   const productById = new Map(agg.products.map(product => [product.id, product]))
 
-  // The 14 days before those, for the revenue chart's dashed line (lib/admin-dashboard-data.ts reads 29 days).
-  const prevKeys = [...new Set(Array.from({ length: 29 }, (_, i) => dayKey(new Date(now.getTime() - (28 - i) * DAY_MS))))].filter(k => k < keys[0]).slice(-14)
   const salesSeries = keys.map(k => salesByDay.get(k) || 0)
-  const prevSalesSeries = prevKeys.map(k => salesByDay.get(k) || 0)
   const ordersSeries = keys.map(k => ordersByDay.get(k) || 0)
-  const revenue14 = salesSeries.reduce((t, v) => t + v, 0)
-  const revenuePrev14 = prevSalesSeries.reduce((t, v) => t + v, 0)
-  const revenueChange = revenuePrev14 ? Math.round(((revenue14 - revenuePrev14) / revenuePrev14) * 100) : null
+  // The revenue chart: the last `range` days (Today included) against the same number of days before them.
+  const revenueByDay = new Map(revenueDays.map(d => [d.day, d]))
+  const rangeKeys = [...new Set(Array.from({ length: range * 2 + 2 }, (_, i) => dayKey(new Date(now.getTime() - (range * 2 + 1 - i) * DAY_MS))))]
+  const curKeys = rangeKeys.slice(-range)
+  const prevRangeKeys = rangeKeys.slice(-range * 2, -range)
+  const revCurrent = curKeys.map(k => revenueByDay.get(k)?.net || 0)
+  const revPrevious = prevRangeKeys.map(k => revenueByDay.get(k)?.net || 0)
+  const revenueNow = revCurrent.reduce((t, v) => t + v, 0)
+  const revenueBefore = revPrevious.reduce((t, v) => t + v, 0)
+  const revenueChange = revenueBefore ? Math.round(((revenueNow - revenueBefore) / revenueBefore) * 100) : null
   const shortDay = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
   const dayLabel = (key: string) => key === todayKey ? 'Today' : shortDay.format(new Date(`${key}T12:00:00Z`))
+  const longDay = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+  const canOrders = hasPermission(user, 'orders.view')
+  const revenuePoints: RevenuePoint[] = curKeys.map((k, i) => {
+    const count = revenueByDay.get(k)?.orders || 0
+    const title = k === todayKey ? 'Today' : longDay.format(new Date(`${k}T12:00:00Z`))
+    // Like the sales totals, cancelled and refunded orders are left out; the orders list shows every order of that day.
+    const lines = [money(revCurrent[i], currency), `${count} order${count === 1 ? '' : 's'}, not counting cancelled`, `Before: ${money(revPrevious[i] || 0, currency)}`]
+    return { title, lines, label: `${title}: ${lines[0]}, ${lines[1]}${canOrders ? '. Open the orders' : ''}`, href: canOrders ? `/admin/orders?day=${k}` : undefined }
+  })
   const lastWeekKey = keys[keys.length - 8]
   const salesToday = salesByDay.get(todayKey) || 0
   const ordersToday = ordersByDay.get(todayKey) || 0
@@ -151,12 +167,15 @@ export default async function Admin() {
     </section> : null,
     views: <HomeSavedViews />,
     // Midnight Pro's revenue chart: the last 14 days against the 14 before, behind the money permission.
-    revenue: access.money ? <section className={v.card} aria-labelledby="revenue-14">
+    revenue: access.money ? <section className={v.card} aria-labelledby="revenue-days">
       <div className={v.cardHead}>
-        <div><h2 id="revenue-14" className={v.cardTitle}>Revenue, last 14 days</h2><p className={v.cardSub}><span className={v.legendLine} aria-hidden="true" />This period <span className={v.legendDash} aria-hidden="true" style={{ marginLeft: 14 }} />The 14 days before</p></div>
-        <div style={{ textAlign: 'right' }}><div className={v.revenueTotal}>{money(revenue14, currency)}</div>{revenueChange != null && <span className={revenueChange >= 0 ? v.delta : v.deltaDown}>{revenueChange >= 0 ? '+' : ''}{revenueChange}% vs the 14 days before</span>}</div>
+        <div><h2 id="revenue-days" className={v.cardTitle}>Revenue, last {range} days</h2><p className={v.cardSub}><span className={v.legendLine} aria-hidden="true" />This period <span className={v.legendDash} aria-hidden="true" style={{ marginLeft: 14 }} />The {range} days before</p></div>
+        <div style={{ textAlign: 'right', display: 'grid', gap: 8, justifyItems: 'end' }}>
+          <nav className={v.rangeSwitch} aria-label="Days shown">{REVENUE_RANGES.map(r => <Link key={r} href={r === 14 ? '/admin' : `/admin?range=${r}`} scroll={false} aria-current={r === range ? 'page' : undefined}>{r} d</Link>)}</nav>
+          <div><div className={v.revenueTotal}>{money(revenueNow, currency)}</div>{revenueChange != null && <span className={revenueChange >= 0 ? v.delta : v.deltaDown}>{revenueChange >= 0 ? '+' : ''}{revenueChange}% vs the {range} days before</span>}</div>
+        </div>
       </div>
-      <RevenueLines labels={keys.map(dayLabel)} current={salesSeries} previous={prevSalesSeries} format={formatCompact} label={`Revenue by day for the last 14 days: ${money(revenue14, currency)} in all${revenueChange != null ? `, ${revenueChange >= 0 ? 'up' : 'down'} ${Math.abs(revenueChange)}% on the 14 days before` : ''}.`} />
+      <RevenueLines labels={curKeys.map(dayLabel)} current={revCurrent} previous={revPrevious} format={formatCompact} points={revenuePoints} label={`Revenue by day for the last ${range} days: ${money(revenueNow, currency)} in all${revenueChange != null ? `, ${revenueChange >= 0 ? 'up' : 'down'} ${Math.abs(revenueChange)}% on the ${range} days before` : ''}. Each day below shows its sales and orders.`} />
     </section> : null,
     needs: <>
     <section className={v.needs} aria-label="Needs attention">

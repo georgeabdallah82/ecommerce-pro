@@ -115,3 +115,17 @@
 .legendDash { display: inline-block; width: 14px; height: 0; border-top: 2px dashed var(--chart-previous, var(--admin-muted)); vertical-align: middle; margin-right: 6px; }
 .legendLine { display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: var(--chart-current, var(--admin-accent)); vertical-align: middle; margin-right: 6px; }
 .revenueTotal { font-size: 22px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+/* Revenue chart hover: a column per day; its card, guide line and dot show on hover or keyboard focus. */
+.hit { cursor: pointer; outline: none; }
+.hitArea { fill: transparent; }
+.tip { opacity: 0; transition: opacity .12s ease; pointer-events: none; }
+.hit:hover .tip, .hit:focus-visible .tip { opacity: 1; }
+.hit:focus-visible .hitArea { fill: color-mix(in srgb, var(--admin-ink) 6%, transparent); stroke: var(--admin-ink); stroke-width: 1.5; }
+.guide { stroke: var(--admin-muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.tipBox { fill: var(--admin-surface); stroke: var(--admin-border); filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .12)); }
+.tipTitle { fill: var(--admin-ink); font-size: 12.5px; font-weight: 700; }
+.tipText { fill: var(--admin-ink-soft, var(--admin-ink)); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.rangeSwitch { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--admin-border); border-radius: 9px; background: var(--admin-surface); }
+.rangeSwitch a { min-width: 40px; padding: 5px 10px; border-radius: 6px; font-size: 12.5px; font-weight: 600; text-align: center; color: var(--admin-muted); text-decoration: none; }
+.rangeSwitch a:hover { color: var(--admin-ink); background: color-mix(in srgb, var(--admin-ink) 5%, var(--admin-surface)); }
+.rangeSwitch a[aria-current="page"] { color: var(--admin-surface); background: var(--admin-ink); }

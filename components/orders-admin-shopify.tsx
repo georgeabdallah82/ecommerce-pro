@@ -58,6 +58,8 @@ export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, s
   // The filters start from the address (?view=…&q=…), so a saved view or a shared link opens as it was saved.
   const [q, setQ] = useState(filters.q || '')
   const [view, setView] = useState<OrderViewId>((filters.view || 'all') as OrderViewId)
+  // ?day=YYYY-MM-DD from the Home revenue chart: only orders placed that day (store timezone).
+  const [day, setDay] = useState(filters.day || '')
   const [selected, setSelected] = useState<string[]>([])
   const [modal, setModal] = useState<Modal>(null)
   const [refundAmount, setRefundAmount] = useState('')
@@ -85,6 +87,7 @@ export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, s
       const params = new URLSearchParams({ page: String(nextPage), limit: String(pageSize), counts: '1' })
       if (q.trim()) params.set('q', q.trim())
       if (viewStatuses.length) params.set('status', viewStatuses.join(','))
+      if (day) params.set('day', day)
       const data = await api(`/api/admin/orders?${params.toString()}`)
       setRows(Array.isArray(data) ? data : data.rows || [])
       if (data.counts) setCounts(data.counts)
@@ -101,13 +104,13 @@ export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, s
 
   // Search (after a short pause), the view and the page size reload the list as they change.
   // The first render already has the server's rows for the default view; a saved view or link loads its own.
-  const applied = useRef(JSON.stringify(['', 'all', pageSize]))
+  const applied = useRef(JSON.stringify(['', 'all', pageSize, '']))
   useEffect(() => {
-    const key = JSON.stringify([q.trim(), view, pageSize])
+    const key = JSON.stringify([q.trim(), view, pageSize, day])
     if (key === applied.current) return
     const timer = setTimeout(() => { applied.current = key; void load(1) }, q.trim() ? 300 : 0)
     return () => clearTimeout(timer)
-  }, [q, view, pageSize]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [q, view, pageSize, day]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function update(order: Order, data: Record<string, unknown>, message: string) {
     setBusy(order.id); setError(''); setNotice('')
@@ -242,7 +245,7 @@ export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, s
         </div>
       </div>
 
-      <SavedViewsBar path="/admin/orders" filters={{ view, q: q.trim() }} />
+      <SavedViewsBar path="/admin/orders" filters={{ view, q: q.trim(), day }} />
 
       <div className={`${styles.viewsWrap}${viewsMore ? ` ${styles.viewsMore}` : ''}`}>
         <nav ref={viewsRef} className={styles.views} aria-label="Order views" onScroll={checkViews}>
@@ -262,6 +265,10 @@ export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, s
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by order number, name, phone, city or email" aria-label="Search orders" />
         {q && <button onClick={() => setQ('')} aria-label="Clear search"><X size={14} /></button>}
       </div>
+      {day && <div className={styles.dayFilter} role="status">
+        <span>Placed on <strong>{new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`))}</strong></span>
+        <button type="button" onClick={() => { setDay(''); const url = new URL(window.location.href); url.searchParams.delete('day'); window.history.replaceState(null, '', url) }} aria-label="Show orders from every day"><X size={14} /> Every day</button>
+      </div>}
 
       {(error || notice) && <div className={`${ui.alert} ${error ? ui.alertDanger : ''}`} role="status">{error || notice}</div>}
 

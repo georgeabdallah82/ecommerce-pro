@@ -17,7 +17,8 @@
 /* A dark tint on the active tab's accent: white count text keeps its contrast (a light tint washed it out). */
 .viewActive span { background: color-mix(in srgb, var(--admin-surface) 22%, transparent); color: inherit; }
 /* The count sits on a slightly darker tint of the accent, so the text reads on any store colour. */
-.viewAlert:not(.viewActive) span { background: color-mix(in srgb, var(--admin-accent) 80%, #000); color: var(--admin-accent-ink); }
+/* White on a darkened accent in both themes: the dark theme's accent ink is near-black, unreadable on red. */
+.viewAlert:not(.viewActive) span { background: color-mix(in srgb, var(--admin-accent) 70%, #000); color: #fff; }
 
 .search { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 14px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-md); background: var(--admin-surface); color: var(--admin-muted); }
 .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--admin-ink); font: inherit; font-size: 15px; }
@@ -115,3 +116,8 @@
    (the name says what it counts). */
 .menuBadgeCorner { position: absolute; top: -8px; right: -8px; margin: 0; pointer-events: none; box-shadow: 0 0 0 2px var(--admin-surface); }
 .emptyTitle { margin: 12px 0 6px; font-size: 17px; font-weight: 800; color: var(--admin-ink); }
+
+/* "Placed on Fri 12 Dec 2026" above the list when it is narrowed to one day (from the Home revenue chart). */
+.dayFilter { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: -4px 0 12px; padding: 8px 8px 8px 14px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-md, 8px); background: var(--admin-surface); font-size: 13.5px; color: var(--admin-ink); }
+.dayFilter button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid var(--admin-border); border-radius: 7px; background: transparent; color: var(--admin-ink); font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
+.dayFilter button:hover { background: color-mix(in srgb, var(--admin-ink) 5%, var(--admin-surface)); }

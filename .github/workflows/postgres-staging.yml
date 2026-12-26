@@ -113,14 +113,15 @@ jobs:
           BASE=http://127.0.0.1:8787 ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='ChangeMe123!' node scripts/e2e/write-path.mjs
 
       # Accessibility (scripts/e2e/accessibility.mjs): axe on storefront and admin pages at desktop and phone sizes,
-      # and the keyboard behaviour of the storefront pop-ups. The admin session is for the throwaway CI store only.
+      # in both admin themes, and the keyboard behaviour of the storefront pop-ups. The admin session is for the throwaway CI store only.
       - name: Accessibility test (browser)
         run: |
           auth_secret="$(grep '^AUTH_SECRET=' .dev.vars | cut -d= -f2-)"
           session="$(ADMIN_EMAIL=admin@example.com AUTH_SECRET="$auth_secret" npx tsx scripts/e2e/staff-session.ts)"
           echo "::add-mask::$session"
           admin_pages="$(find app/admin -name page.tsx | sed 's#^app##; s#/page.tsx$##' | grep -v '\[' | grep -v '^/admin/login$' | sort | paste -sd, -)"
-          BASE=http://127.0.0.1:8787 SESSION="$session" ADMIN_PAGES="$admin_pages" node scripts/e2e/accessibility.mjs
+          # Both admin themes: a colour that reads well in one can fail in the other (dark is the default).
+          BASE=http://127.0.0.1:8787 SESSION="$session" ADMIN_PAGES="$admin_pages" ADMIN_THEMES=dark,light node scripts/e2e/accessibility.mjs
 
       # The launch clean-up (Actions > Launch clean-up) on this throwaway database: fake test
       # orders and customers are added, then preview, refusals, a clean keeping two orders and a

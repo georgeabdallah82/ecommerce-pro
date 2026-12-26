@@ -8,8 +8,8 @@ import { ADMIN_AREAS, areaItems } from '@/lib/admin-areas'
 // Saved views of list pages (lib/admin-saved-views.ts, docs/admin-saved-views-2026-12.md).
 describe('saved views', () => {
   it('reads filters from the address, with defaults for missing or bad values', () => {
-    assert.deepEqual(readFilters('/admin/orders', new URLSearchParams('view=prepare&q=%20Beirut%20')), { view: 'prepare', q: 'Beirut' })
-    assert.deepEqual(readFilters('/admin/orders', { view: 'nonsense' }), { view: 'all', q: '' })
+    assert.deepEqual(readFilters('/admin/orders', new URLSearchParams('view=prepare&q=%20Beirut%20')), { view: 'prepare', q: 'Beirut', day: '' })
+    assert.deepEqual(readFilters('/admin/orders', { view: 'nonsense' }), { view: 'all', q: '', day: '' })
     assert.deepEqual(readFilters('/admin/inventory', { stock: 'LOW', location: '../x' }), { stock: 'LOW', location: 'ALL', q: '' })
     assert.equal(readFilters('/admin/orders', { q: 'x'.repeat(500) }).q.length, 80)
     assert.deepEqual(readFilters('/admin/unknown', { q: 'x' }), {})

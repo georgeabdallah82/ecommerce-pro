@@ -5,7 +5,7 @@ export const HOME_BLOCKS = [
   { id: 'attention', label: 'Needs your attention', hint: 'Orders to confirm, approvals, low stock, overdue bills and more' },
   { id: 'needs', label: 'Quick counts', hint: 'Orders to fulfill, low stock and reviews to approve' },
   { id: 'kpis', label: 'Today at a glance', hint: 'Sales, orders, visitors and conversion today' },
-  { id: 'revenue', label: 'Revenue, last 14 days', hint: 'Sales by day against the 14 days before' },
+  { id: 'revenue', label: 'Revenue by day', hint: 'Sales per day for 7, 14, 30 or 90 days, against the days before' },
   { id: 'views', label: 'My saved views', hint: 'Your saved list views, one click away' },
   { id: 'charts', label: 'Orders per month and this month so far', hint: 'Charts of the last 12 months' },
   { id: 'sales', label: 'Sales', hint: 'Net sales against a year earlier' },

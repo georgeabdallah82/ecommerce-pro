@@ -110,6 +110,36 @@ export async function readAggregates(timezone: string, monthFromIso: string): Pr
 }
 
 // Cached for a minute per store timezone and month window. Both arguments are part of the cache key.
+// Sales and orders per day for the Home revenue chart: the last `days` days and the same number before them
+// (Today included), added up in the database in the store's timezone, net of refunds like the monthly totals.
+export const REVENUE_RANGES = [7, 14, 30, 90] as const
+export type RevenueRange = typeof REVENUE_RANGES[number]
+export const revenueRange = (value: unknown): RevenueRange => typeof value === 'string' && (REVENUE_RANGES as readonly number[]).includes(Number(value)) ? Number(value) as RevenueRange : 14
+
+export async function readDailyRevenue(timezone: string, days: number): Promise<{ day: string; orders: number; net: number }[]> {
+  const since = new Date(Date.now() - (days * 2 + 1) * DAY_MS)
+  const rows = await db.$queryRaw<{ day: string; orders: number; net: number }[]>`
+    SELECT to_char((o."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${timezone}, 'YYYY-MM-DD') AS day,
+           COUNT(*)::float8 AS orders,
+           COALESCE(SUM(GREATEST(0, o."grandTotal" - COALESCE(r.refunded, 0))), 0)::float8 AS net
+    FROM "Order" o
+    LEFT JOIN (
+      SELECT "orderId", SUM(amount) AS refunded
+      FROM "PaymentTransaction"
+      WHERE status IN ('refunded', 'partially_refunded')
+      GROUP BY "orderId"
+    ) r ON r."orderId" = o.id
+    WHERE o."createdAt" >= ${since}
+      AND o.status NOT IN ('CANCELLED', 'REFUNDED')
+    GROUP BY 1
+  `
+  return rows.map(row => ({ day: row.day, orders: Number(row.orders), net: Number(row.net) }))
+}
+
+export function getDailyRevenue(timezone: string, days: RevenueRange) {
+  return unstable_cache(readDailyRevenue, ['admin-dashboard-daily-revenue'], { revalidate: CACHE_SECONDS })(timezone, days)
+}
+
 export function getDashboardAggregates(timezone: string, monthFrom: Date): Promise<DashboardAggregates> {
   return unstable_cache(readAggregates, ['admin-dashboard-aggregates'], { revalidate: CACHE_SECONDS })(timezone, monthFrom.toISOString())
 }

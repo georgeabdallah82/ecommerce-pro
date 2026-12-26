@@ -82,7 +82,10 @@ export function Sparkline({ values, tone = 'accent' }: { values: number[]; tone?
 }
 
 // Revenue by day (Midnight Pro): this period as a filled line, the period before as a dashed line, today marked.
-export function RevenueLines({ labels, current, previous, format, label }: { labels: string[]; current: number[]; previous: number[]; format: (cents: number) => string; label: string }) {
+// One day of the revenue chart: what its hover card says, its accessible name and where clicking it goes.
+export type RevenuePoint = { title: string; lines: string[]; label: string; href?: string }
+
+export function RevenueLines({ labels, current, previous, format, label, points }: { labels: string[]; current: number[]; previous: number[]; format: (cents: number) => string; label: string; points?: RevenuePoint[] }) {
   const W = 800, H = 210, PAD = { top: 14, right: 14, bottom: 28, left: 56 }
   const max = niceMax(Math.max(0, ...current, ...previous))
   const plotH = H - PAD.top - PAD.bottom
@@ -94,15 +97,38 @@ export function RevenueLines({ labels, current, previous, format, label }: { lab
   const area = `${line(current)} L${x(last).toFixed(1)},${y(0)} L${x(0).toFixed(1)},${y(0)} Z`
   const ticks = [0, 0.5, 1].map(f => max * f)
   const show = new Set([0, Math.floor(last / 2), last])
-  return <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className={s.chart}>
-    {ticks.map(t => <g key={t}>
+  const slot = plotW / Math.max(1, labels.length - 1)
+  const TIP_W = 224
+  // Hover and keyboard: every day is a column that shows a guide line, a dot and a small card with the day's
+  // numbers; with a link it opens that day's orders. Plain SVG and CSS, so it works without any script.
+  const hits = points?.map((p, i) => {
+    const cx = x(i), cy = y(current[i] || 0)
+    const tipX = Math.min(Math.max(cx - TIP_W / 2, PAD.left), W - PAD.right - TIP_W)
+    const tipH = 22 + p.lines.length * 17
+    const body = <>
+      <rect x={Math.max(PAD.left, cx - slot / 2)} y={PAD.top} width={Math.min(slot, W - PAD.right - Math.max(PAD.left, cx - slot / 2))} height={plotH} className={s.hitArea} />
+      <g className={s.tip} aria-hidden="true">
+        <line x1={cx} x2={cx} y1={PAD.top} y2={PAD.top + plotH} className={s.guide} />
+        <circle cx={cx} cy={cy} r="4.5" className={s.endDot} />
+        <rect x={tipX} y={PAD.top} width={TIP_W} height={tipH} rx="7" className={s.tipBox} />
+        <text x={tipX + 10} y={PAD.top + 17} className={s.tipTitle}>{p.title}</text>
+        {p.lines.map((t, n) => <text key={n} x={tipX + 10} y={PAD.top + 35 + n * 17} className={s.tipText}>{t}</text>)}
+      </g>
+    </>
+    return p.href
+      ? <a key={i} href={p.href} aria-label={p.label} className={s.hit}>{body}</a>
+      : <g key={i} className={s.hit} tabIndex={0} role="img" aria-label={p.label}>{body}</g>
+  })
+  return <svg viewBox={`0 0 ${W} ${H}`} role={hits ? 'group' : 'img'} aria-label={label} className={s.chart}>
+    {ticks.map(t => <g key={t} aria-hidden="true">
       <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className={s.grid} />
       <text x={PAD.left - 8} y={y(t) + 4} textAnchor="end" className={s.axis}>{format(t)}</text>
     </g>)}
-    <path d={line(previous)} className={s.lineDashed} />
-    <path d={area} className={s.areaFill} />
-    <path d={line(current)} className={s.lineAccent} />
-    {last >= 0 && <circle cx={x(last)} cy={y(current[last])} r="5" className={s.endDot} />}
-    {labels.map((d, i) => show.has(i) ? <text key={d + i} x={x(i)} y={H - 6} textAnchor={i === 0 ? 'start' : i === last ? 'end' : 'middle'} className={s.axis}>{d}</text> : null)}
+    <path d={line(previous)} className={s.lineDashed} aria-hidden="true" />
+    <path d={area} className={s.areaFill} aria-hidden="true" />
+    <path d={line(current)} className={s.lineAccent} aria-hidden="true" />
+    {last >= 0 && <circle cx={x(last)} cy={y(current[last])} r="5" className={s.endDot} aria-hidden="true" />}
+    {labels.map((d, i) => show.has(i) ? <text key={d + i} x={x(i)} y={H - 6} textAnchor={i === 0 ? 'start' : i === last ? 'end' : 'middle'} className={s.axis} aria-hidden="true">{d}</text> : null)}
+    {hits}
   </svg>
 }
