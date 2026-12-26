@@ -110,6 +110,8 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
               ? <span>{t('Add {amount} more to your selected items for free delivery', { amount: money(delivery.remaining) })}</span>
               : delivery.byCode ? <span>{t('Your discount code gives you free delivery')}</span>
               : <span>{t('Your selected items get free delivery')}</span>}
+            {/* How close the order is to free delivery (lib/free-delivery-shared.ts works out the share). */}
+            <span className="aliShippingMeter" aria-hidden="true"><span style={{ width: `${delivery.progress}%` }} /></span>
           </div>
         )}
 

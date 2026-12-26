@@ -1,0 +1,56 @@
+# Store refresh (December 2026)
+
+The Home, Product and Cart look approved on the design canvas ("Store" page), and a trim of styles nothing used.
+
+## What changed for shoppers
+
+All of it lives in `app/storefront-refresh.css`, loaded last in `app/layout.tsx`, plus three small markup changes.
+The theme settings still decide what is shown; this only changes how it looks.
+
+**Home**
+- On computers (1024 px and wider), a full-width hero slider followed straight away by an offer banners section
+  with one or two tiles now shares a row with it: the banner on the left with round corners, the tiles stacked on
+  the right. Done in CSS with `:has()`, so no theme data changed; any other order, more than two tiles, phones and
+  browsers without `:has()` keep the stacked layout.
+- On phones the banner is a rounded card inside the page margins.
+
+**Product cards** (Home, collections, search, suggestions)
+- The photo sits on a soft tile with round corners and no frame.
+- "Add to cart" is outlined in ink and fills dark on hover or tap ("Added" stays green). It used to be solid red on
+  every card.
+
+**Product page**
+- The price is in ink; a sale shows "Save $20.00" in a red pill (`components/aliexpress-product.tsx`), next to the
+  crossed-out price.
+- Low stock ("Only 3 left") reads red, with a red dot (it was amber).
+- On computers the thumbnails run down the left side of the main photo.
+- "Add to cart" is the big red button; "Buy now" is outlined. The price in the phone's bottom bar is ink.
+
+**Cart**
+- The free delivery note is a white card with a green bar that fills as the order grows
+  (`components/aliexpress-cart.tsx`, using `freeDeliveryProgress().progress` from `lib/free-delivery-shared.ts`).
+
+## The trim
+
+About 80 KB of rules were removed from the stylesheets every page loads: rules whose every selector names a class
+that no source file uses. Most of it (58 KB in `app/globals.css`) was the retired theme editor (`themeCanvas`, `ts*`,
+`pv*`); the rest was in `storefront-legacy.css` (22 KB) and a few small leftovers.
+
+Measured locally on a phone (Pixel 7), every store page:
+
+| | Before | After |
+| --- | --- | --- |
+| Styles, uncompressed | 501 KB | 422 KB |
+| Styles, gzip | 89 KB | 76 KB |
+| Scripts | 824–864 KB | unchanged |
+
+To make sure nothing moved, 33 pages (13 store pages on a computer and on a phone, 7 admin pages) were screenshotted
+with and without the trim on the same build and compared pixel by pixel: all identical.
+
+What was looked at and left alone:
+- The 111 `adminShell` mentions in `storefront-legacy.css` are shopper rules written as "everywhere except the admin"
+  (`body:not(:has(.adminShell))`), not admin styles, so there was nothing to move out.
+- The chat assistant keeps a live connection so a staff reply shows even while it is closed; loading it later would
+  change that, so it still loads with the page.
+- Merging the storefront stylesheets by hand would not make pages lighter: the build already bundles them into a
+  few files (six requests on Home, including the theme fallback).

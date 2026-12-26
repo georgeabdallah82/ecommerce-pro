@@ -56,8 +56,6 @@ html body.mk :is(.aliShopTitle, .aliSectionHead h2, .aliReviewsSection > h2, .al
 html[dir="rtl"] body.mk :is(.aliShopTitle, .aliSectionHead h2, .aliReviewsSection > h2, .aliQuestions > h2)::before { transform: scaleX(-1); }
 html body.mk :is(.aliSectionHead h2, .aliReviewsSection > h2, .aliQuestions > h2) { font-size: 24px; }
 @media (min-width: 760px) { html body.mk :is(.aliSectionHead h2, .aliReviewsSection > h2, .aliQuestions > h2) { font-size: 28px; } }
-/* The rating summary beside "Customer Reviews" stays in the body face. */
-html body.mk .aliReviewsSection > h2 .aliReviewAvg { font-family: var(--store-font-body); letter-spacing: 0; }
 
 /* ---------------- Shop ---------------- */
 html body.mk .aliShopTitle { margin-top: 18px !important; margin-bottom: 14px !important; font-size: 26px; }

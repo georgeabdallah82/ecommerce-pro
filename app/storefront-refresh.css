@@ -1,0 +1,91 @@
+/* ---------------------------------------------------------------------------------------------------------------
+   Store refresh (docs/storefront-refresh-2026-12.md): the Home, Product and Cart look approved on the design
+   canvas ("Store" page). Loaded last (app/layout.tsx), so it uses the same `html body.mk` weight as
+   storefront-brand.css. The store's theme settings still decide what is shown; this only changes how it looks.
+   --------------------------------------------------------------------------------------------------------------- */
+
+/* ---------- Home: the banner with its offer tiles beside it (computers) ----------
+   When a full-width hero slider is followed straight away by an offer banners section with one or two tiles, the
+   two share a row inside the page width: banner on the left, tiles stacked on the right. Anything else on the page,
+   and every phone, keeps the stacked layout. Browsers without :has() also keep it. */
+@media (min-width: 1024px) {
+  html body.mk .focalStorefront:has(> .mkHero-full + .mkOffersSec .mkOffers-1, > .mkHero-full + .mkOffersSec .mkOffers-2) {
+    display: grid;
+    grid-template-columns: minmax(24px, 1fr) calc((min(100%, var(--store-max, 1360px)) - 64px) * .64) calc((min(100%, var(--store-max, 1360px)) - 64px) * .36) minmax(24px, 1fr);
+    align-items: start;
+  }
+  html body.mk .focalStorefront:has(> .mkHero-full + .mkOffersSec .mkOffers-1, > .mkHero-full + .mkOffersSec .mkOffers-2) > * { grid-column: 1 / -1; min-width: 0; }
+  html body.mk .focalStorefront > .mkHero-full:has(+ .mkOffersSec .mkOffers-1, + .mkOffersSec .mkOffers-2) { grid-column: 2; padding-top: 20px; }
+  html body.mk .focalStorefront > .mkHero-full:has(+ .mkOffersSec .mkOffers-1, + .mkOffersSec .mkOffers-2) .mkHeroFrame { height: min(var(--mk-hero-h, 560px), 440px) !important; border-radius: 24px; }
+  html body.mk .focalStorefront > .mkHero-full:has(+ .mkOffersSec .mkOffers-1, + .mkOffersSec .mkOffers-2) .mkSlideInner { width: 100%; padding-inline: 44px !important; }
+  html body.mk .focalStorefront > .mkHero-full:has(+ .mkOffersSec .mkOffers-1, + .mkOffersSec .mkOffers-2) .mkSlideCopy :is(h1, h2) { font-size: clamp(34px, 3.3vw, 50px); }
+  html body.mk .focalStorefront > .mkHero-full + .mkOffersSec:has(.mkOffers-1, .mkOffers-2) { grid-column: 3; padding: 20px 0 0 16px; }
+  html body.mk .focalStorefront > .mkHero-full + .mkOffersSec .mkWrap { width: 100%; padding-inline: 0 !important; }
+  html body.mk .focalStorefront > .mkHero-full + .mkOffersSec :is(.mkOffers-1, .mkOffers-2) {
+    grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: 16px; height: min(var(--mk-hero-h, 560px), 440px);
+  }
+  html body.mk .focalStorefront > .mkHero-full + .mkOffersSec :is(.mkOffers-1, .mkOffers-2) .mkOffer { aspect-ratio: auto; height: 100%; border-radius: 22px; }
+  html body.mk .focalStorefront > .mkHero-full + .mkOffersSec .mkOfferText { padding: 20px 22px; }
+  html body.mk .focalStorefront > .mkHero-full + .mkOffersSec .mkOfferText b { font-size: 22px; line-height: 1.15; }
+}
+/* Phones: the banner is a rounded card inside the page margins, like the design. */
+@media (max-width: 1023px) {
+  html body.mk .focalStorefront > .mkHero-full { padding: 12px 16px 0; }
+  html body.mk .focalStorefront > .mkHero-full .mkHeroFrame { border-radius: 20px; }
+}
+
+/* ---------- Product cards (Home, collections, search, Product and Cart suggestions) ----------
+   The photo sits on a soft tile with round corners and no frame; the name, price and an outlined "Add to cart"
+   sit under it. The button fills dark on hover and when pressed; "Added" stays green. */
+html body.mk .mkCard { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+html body.mk .mkCardMedia { border-radius: 18px !important; background: #f1ede6 !important; overflow: hidden; }
+html body.mk .mkCardBody { padding: 12px 2px 0 !important; }
+html body.mk .mkCard h3, html body.mk .mkCard h3 a { font-size: 15px !important; font-weight: 600 !important; color: #121212 !important; }
+html body.mk .mkCardPrice strong { color: #121212 !important; font-size: 16.5px !important; font-weight: 700 !important; }
+html body.mk .mkCardPrice del { color: #6b6b6b !important; font-size: 13.5px !important; }
+html body.mk .mkCardBadge { background: #fde8e7 !important; color: #b81f18 !important; border-radius: 999px !important; font-weight: 700 !important; }
+html body.mk .mkCardAdd:not(.done):not(.soldOut):not(:disabled) {
+  background: #fff !important; color: #121212 !important; border: 1.5px solid #121212 !important; box-shadow: none !important;
+}
+@media (hover: hover) {
+  html body.mk .mkCardAdd:not(.done):not(.soldOut):not(:disabled):hover { background: #121212 !important; color: #fff !important; box-shadow: none !important; transform: none; }
+}
+html body.mk .mkCardAdd:not(.done):not(.soldOut):not(:disabled):active { background: #121212 !important; color: #fff !important; box-shadow: none !important; }
+
+/* ---------- Product page ---------- */
+/* Price in ink with the saving in a red pill ("Save $6"); red stays for what needs attention. */
+html body.mk .aliProductPrice strong { color: #121212 !important; }
+html body.mk .aliProductPrice del { color: #6b6b6b !important; }
+html body.mk .aliProductDiscountPill { background: #fde8e7 !important; color: #b81f18 !important; border-radius: 999px !important; padding: 3px 10px !important; font-weight: 700 !important; font-size: 13px !important; }
+/* "Only 6 left" reads red; plenty in stock stays quiet. */
+html body.mk .focalStock.isLow { color: #b81f18 !important; font-weight: 700 !important; }
+/* Photos: one large photo on a soft tile; on computers the thumbnails run down its left side. */
+html body.mk .aliProductMainImage { border-radius: 22px !important; background: #f1ede6 !important; }
+@media (min-width: 1024px) {
+  html body.mk .aliProductGallery:has(.aliProductThumbs) { display: grid !important; grid-template-columns: 76px minmax(0, 1fr); gap: 14px; align-items: start; }
+  html body.mk .aliProductGallery:has(.aliProductThumbs) > .aliProductMainImage { grid-column: 2; grid-row: 1; margin: 0 !important; }
+  html body.mk .aliProductGallery > .aliProductThumbs { grid-column: 1; grid-row: 1; display: flex !important; flex-direction: column; gap: 10px; margin: 0 !important; overflow: visible !important; }
+  html body.mk .aliProductThumbs button { width: 76px !important; height: 76px !important; border-radius: 14px !important; }
+}
+html body.mk .aliProductThumbs button { border-radius: 14px !important; }
+html body.mk .aliProductThumbs button.active { border-color: #121212 !important; box-shadow: inset 0 0 0 1px #121212 !important; outline: 0; }
+/* Phones: the price in the bar pinned to the bottom is ink too. */
+html body.mk .stickyBuyPrice strong { color: #121212 !important; }
+/* Add to cart is the one big button; Buy now sits beside or under it as the outlined second choice. */
+html body.mk .aliBuyRow .aliAddToCart { min-height: 52px !important; border-radius: 14px !important; font-size: 16px !important; }
+html body.mk .aliBuyRow .aliBuyNow { min-height: 52px !important; border-radius: 14px !important; background: #fff !important; color: #121212 !important; border: 1.5px solid #121212 !important; }
+html body.mk .aliProductVariants .aliVariantList button { border-radius: 12px !important; }
+html body.mk .aliProductVariants .aliVariantList button.selected { border-color: #121212 !important; box-shadow: inset 0 0 0 1px #121212 !important; color: #121212 !important; }
+
+/* ---------- Cart ---------- */
+/* Free delivery: a white card with a bar that fills as the order grows (it turns green when delivery is free). */
+html body.mk .aliShippingBanner:has(.aliShippingMeter) {
+  background: #fff !important; border: 1px solid var(--br-line, #ececec) !important; border-radius: 16px !important;
+  display: grid !important; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 10px; padding: 14px 16px !important; color: #121212 !important;
+}
+html body.mk .aliShippingBanner:has(.aliShippingMeter) > svg { color: #15803d !important; }
+.aliShippingMeter { grid-column: 1 / -1; display: block; height: 8px; border-radius: 999px; background: #ece9e3; overflow: hidden; }
+.aliShippingMeter > span { display: block; height: 100%; border-radius: inherit; background: #15803d; transition: width .4s ease; }
+@media (prefers-reduced-motion: reduce) { .aliShippingMeter > span { transition: none; } }
+html body.mk .cartItemsCard, html body.mk .summaryUX { border-radius: 20px !important; }
+html body.mk .aliCartStickyBar .focalButton.primary { border-radius: 14px !important; min-height: 50px; }

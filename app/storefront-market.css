@@ -75,16 +75,6 @@ html body.mk .focalNav.mkHeader.mkHeaderLight .focalCartCount { background: var(
 @media (max-width: 379px) {
   html body.mk .focalNav.mkHeader.mkHeaderLight .focalNavActions .focalNavIcon:nth-child(2) { display: none !important; }
 }
-
-/* Delivery bar + category tabs (not sticky; the red header is) */
-.mkDelivery { background: var(--mk-card); border-bottom: 1px solid var(--mk-line); font-size: 13px; color: var(--mk-ink); }
-.mkDeliveryInner { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding-block: 5px; }
-.mkDeliveryPin { color: var(--mk-red); flex: none; }
-.mkDelivery b { color: var(--mk-red); font-weight: 700; }
-.mkDelivery select { border: 0; background: var(--mk-red-soft); color: var(--mk-red-dark); font: inherit; font-weight: 700; border-radius: 8px; padding: 6px 8px; min-height: 36px; cursor: pointer; }
-.mkSep { color: #cfd2d8; display: none; }
-@media (min-width: 760px) { .mkSep { display: inline; } }
-@media (max-width: 759px) { .mkDeliveryNote { display: none; } }
 .mkCats { position: relative; z-index: 40; background: var(--mk-card); border-bottom: 1px solid var(--mk-line); box-shadow: 0 1px 0 rgba(0,0,0,.02); }
 .mkCatsInner { display: flex; align-items: center; gap: 14px; min-height: 50px; }
 .mkCatsAll { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--mk-ink); color: #fff; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: background .15s ease; }
@@ -415,7 +405,6 @@ html body.mk .focalFooterWhatsapp { color: var(--mk-red) !important; }
 /* The footer is dark: its muted text is light (the shop's muted colour is for light backgrounds). */
 html body.mk .focalFooter a, html body.mk .focalFooter p, html body.mk .focalFooter .muted, html body.mk .focalFooter span { color: #cfc8bf !important; }
 html body.mk .focalFooter { background: #151515 !important; color: rgba(255,255,255,.88) !important; margin-top: 32px !important; }
-html body.mk .focalFooterHelp + .focalFooter { margin-top: 0 !important; }
 html body.mk .focalFooter strong { color: #fff !important; }
 html body.mk .focalFooter a { color: rgba(255,255,255,.88) !important; }
 html body.mk .focalFooter a:hover { color: #fff !important; }
@@ -425,7 +414,6 @@ html body.mk .focalFooterSocial a:hover { background: var(--mk-red) !important; 
 html body.mk .focalFooterBottom { border-top-color: rgba(255,255,255,.12) !important; }
 html body.mk .focalFooterNewsletterForm button { background: var(--mk-red) !important; color: #fff !important; }
 html body.mk .focalFooterNewsletterForm input { border-color: rgba(255,255,255,.2) !important; background: rgba(255,255,255,.06) !important; }
-html body.mk .focalFooterHelp:has(+ .focalFooter) { margin-top: 32px !important; }
 
 /* ---------------- Floating WhatsApp ---------------- */
 /* WhatsApp green dark enough for its white logo and label: #25d366 was 2:1, #15803d is 5:1 (the admin's and the
@@ -609,7 +597,6 @@ html body.mk .mkHeader :is(a, button, input, select):focus-visible, html body.mk
 
 html body.mk .focalNavIcon { min-width: 44px; min-height: 44px; }
 html body.mk .aliNavSearchSubmit, html body.mk .aliNavSearchBar input { min-height: 40px; }
-html body.mk .mkDeliveryInner select { min-height: 36px; }
 html body.mk .mkCardWish { width: 40px; height: 40px; }
 html body.mk .focalQty button { min-width: 44px; min-height: 44px; }
 html body.mk .mkTabs button { min-height: 40px; }
@@ -714,10 +701,6 @@ html body.mk .aliTrustStrip .aliContainer { box-shadow: var(--mk-shadow-1), 0 0 
 }
 html[dir="rtl"] body.mk .aliTrustItem { text-align: right !important; }
 
-/* Category circles with no photo yet: the first letter instead of an empty disc. */
-html body.mk .aliCategoryInitial { width: 100%; height: 100%; display: grid; place-items: center; font-family: var(--store-font-heading); font-size: 28px; font-weight: 800; color: var(--mk-red); background: var(--mk-red-soft); }
-@media (min-width: 760px) { html body.mk .aliCategoryInitial { font-size: 34px; } }
-
 /* Product page: the three promise chips read as chips, with room for a thumb and for longer words. */
 html body.mk .focalStorefront .focalTrustGrid span { display: flex !important; align-items: center; justify-content: center; text-align: center; min-height: 44px; border-radius: var(--mk-radius-sm) !important; background: var(--mk-card) !important; box-shadow: 0 0 0 1px var(--mk-line) !important; border: 0 !important; color: var(--mk-ink) !important; font-weight: 600 !important; overflow-wrap: anywhere; }
 
@@ -749,7 +732,6 @@ html body.mk .cartPage .qtyUX input { height: 44px; }
 html body.mk .cartPage .removeUX { min-height: 44px; padding-inline: 14px; }
 html body.mk .aliCartRowCheckHit { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
 html body.mk .aliFilterToggle { min-height: 44px; }
-html body.mk .mkDeliveryInner select { min-height: 40px; }
 html body.mk :is(.aliProductReviewsLink, .aliReviewSignInAlt, a.muted, .aliBreadcrumbs a) { display: inline-block; padding-block: 13px; padding-inline: 6px; margin-block: -13px; margin-inline: -6px; }
 
 /* "Only 3 left" (Settings > Selling tools): the stock line turns amber and bold, same size so nothing jumps. */
@@ -903,11 +885,6 @@ body.mk { --mk-line-strong: #d4d4cf; }
 html body.mk .focalNav.mkHeader.mkHeaderLight .aliNavSearchBar { box-shadow: inset 0 0 0 1.5px var(--mk-line-strong) !important; transition: box-shadow .15s ease; }
 html body.mk .focalNav.mkHeader.mkHeaderLight .aliNavSearchBar:focus-within { box-shadow: inset 0 0 0 2px var(--mk-red) !important; }
 
-.mkDeliveryInner { padding-block: 3px; }
-html body.mk .mkDelivery b { color: var(--mk-ink); }
-html body.mk .mkDelivery select { background: var(--mk-well); color: var(--mk-ink); }
-html body.mk .mkDeliveryPin { color: var(--mk-muted); }
-
 html body.mk .mkSlideCopy .mkTag { background: #fff; color: var(--mk-ink); font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; border-radius: 999px; padding: 5px 13px; }
 html body.mk .mkHero-full .mkSlideCopy h1, html body.mk .mkHero-full .mkSlideCopy h2 { font-size: clamp(36px, 10vw, 42px); line-height: 1.04; }
 @media (min-width: 760px) { html body.mk .mkHero-full .mkSlideCopy h1, html body.mk .mkHero-full .mkSlideCopy h2 { font-size: clamp(44px, 5.4vw, 68px); } }
@@ -921,7 +898,6 @@ html body.mk .mkOffer { border-radius: 16px; }
 html body.mk .aliCategoryItem { width: 90px !important; font-size: 13px !important; font-weight: 600 !important; }
 html body.mk .aliCategoryIcon { width: 80px !important; height: 80px !important; border-radius: 18px !important; box-shadow: 0 0 0 1px var(--mk-line) !important; }
 html body.mk .aliCategoryItem:hover .aliCategoryIcon, html body.mk .aliCategoryItem:focus-visible .aliCategoryIcon { box-shadow: 0 0 0 2px var(--mk-ink) !important; }
-html body.mk .aliCategoryInitial { font-family: var(--mk-display); font-weight: 700; background: var(--mk-red-soft); }
 @media (min-width: 760px) {
   html body.mk .aliCategoryItem { width: 116px !important; font-size: 14px !important; }
   html body.mk .aliCategoryIcon { width: 104px !important; height: 104px !important; border-radius: 22px !important; }
@@ -996,7 +972,6 @@ html body.mk .aliCategoryStrip { background: var(--br-cream) !important; padding
 html body.mk .aliCategoryIcon { background: #fff !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--br-red) 16%, #fff) !important; border-radius: 22px !important; }
 html body.mk .aliCategoryItem:hover .aliCategoryIcon, html body.mk .aliCategoryItem:focus-visible .aliCategoryIcon { box-shadow: 0 0 0 3px var(--br-red) !important; }
 html body.mk .aliCategoryItem { font-family: var(--mk-display); font-weight: 700 !important; }
-html body.mk .aliCategoryInitial { color: var(--br-red); background: #fff; font-family: var(--mk-display); }
 html body.mk .aliCategoryStrip .mkHead h2, html body.mk .aliCategoryStrip .mkStripHead h2 { color: var(--br-ink); }
 
 /* Footer: orange column titles on the ink footer */

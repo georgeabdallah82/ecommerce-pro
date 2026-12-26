@@ -313,7 +313,7 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
           <div className="aliProductPrice">
             <strong>{money(shownPrice, theme.currency || 'USD')}</strong>
             {compareAt > shownPrice && <del>{money(compareAt, theme.currency || 'USD')}</del>}
-            {discountPct > 0 && <span className="aliProductDiscountPill">-{discountPct}%</span>}
+            {discountPct > 0 && <span className="aliProductDiscountPill">{t('Save {amount}', { amount: money(compareAt - shownPrice, theme.currency || 'USD') })}</span>}
           </div>
           {lbpRate > 0 && <LbpNote cents={shownPrice} rate={lbpRate} />}
           {flashSale && <FlashCountdown endsAt={flashSale.endsAt} />}
@@ -334,7 +334,7 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
 
           {(showStockCounter || lowLeft > 0) && (
             <div className={`focalStock${lowLeft ? ' isLow' : ''}`}>
-              <span className="focalStockDot" style={!canSell ? { background: 'var(--store-muted,#746b64)' } : lowLeft ? { background: '#d97706' } : undefined} /> {stockLabel}
+              <span className="focalStockDot" style={!canSell ? { background: 'var(--store-muted,#746b64)' } : lowLeft ? { background: '#d7261e' } : undefined} /> {stockLabel}
             </div>
           )}
 

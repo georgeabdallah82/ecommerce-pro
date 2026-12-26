@@ -20,7 +20,6 @@
 
 .preorderNote { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, #2563eb 8%, var(--store-surface, #fff)); color: var(--store-text, #121212); font-size: 14px; font-weight: 600; }
 .preorderNote svg { color: #2563eb; flex: none; }
-.preorderTag { display: inline-block; margin-inline-start: 6px; padding: 1px 7px; border-radius: 999px; background: #2563eb; color: #fff; font-size: 11px; font-weight: 800; vertical-align: middle; }
 
 /* Welcome discount popup */
 .welcomePop { position: fixed; inset: 0; z-index: 2600; display: grid; place-items: center; padding: 16px; background: rgba(15, 15, 15, .45); }
