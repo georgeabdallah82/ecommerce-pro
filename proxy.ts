@@ -52,7 +52,7 @@ function isStaticAsset(pathname: string) {
 async function isStaffSession(sessionToken: string | undefined) {
   if (!sessionToken || !process.env.AUTH_SECRET) return false
   try {
-    const { payload } = await jwtVerify(sessionToken, new TextEncoder().encode(process.env.AUTH_SECRET))
+    const { payload } = await jwtVerify(sessionToken, new TextEncoder().encode(process.env.AUTH_SECRET), { algorithms: ['HS256'] })
     if (!payload.sub || typeof payload.sub !== 'string' || payload.type !== 'session') return false
     const user = await getStaffAccess(payload.sub)
     // Same rule as getCurrentUser: a staff session revoked (password/role change, disabled)

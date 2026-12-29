@@ -22,7 +22,7 @@ export async function PATCH(req: Request) {
     if (b.kind !== undefined) {
       const kind = String(b.kind) as PolicyKind
       if (!POLICY_KINDS.includes(kind)) return json({ error: 'Unknown policy' }, { status: 400, headers: noStore })
-      const html = sanitizeRichHtml(String(b.html ?? '')).slice(0, 100_000)
+      const html = sanitizeRichHtml(String(b.html ?? '').slice(0, 100_000))
       const empty = !html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim()
       await put(policyKey(kind), empty ? '' : html)
       changed.push(kind)

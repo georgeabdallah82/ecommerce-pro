@@ -78,9 +78,9 @@ const log = (tx: Tx, actorId: string | null, action: string, entity: string, ent
 export type BillInput = { supplierName?: unknown; reference?: unknown; issuedOn?: unknown; dueOn?: unknown; currency?: unknown; notes?: unknown; clientRef?: unknown; lines?: unknown; vatAmount?: unknown }
 
 // A bill entered by hand: transport, a service, or goods bought without a purchase order.
-export async function createBill(actor: Actor, input: BillInput) {
+export async function createBill(actor: Actor, input: BillInput, now = new Date()) {
   const who = supplier(input.supplierName)
-  const issuedOn = parseDay(input.issuedOn, 'The bill date')
+  const issuedOn = parseDay(input.issuedOn, 'The bill date', now)
   const rawLines = Array.isArray(input.lines) ? input.lines.slice(0, 201) : []
   if (!rawLines.length) throw userError('Add at least one line.', 400)
   if (rawLines.length > 200) throw userError('A bill can have up to 200 lines.', 400)

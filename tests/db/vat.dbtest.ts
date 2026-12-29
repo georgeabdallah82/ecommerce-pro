@@ -60,7 +60,8 @@ describe('VAT', () => {
     assert.deepEqual([q.total, q.vatAmount], [22200, 2200])
     const { invoice } = await qs.acceptQuote(q.id, actor)
     assert.deepEqual([invoice.total, invoice.vatBps, invoice.vatAmount], [22200, 1100, 2200])
-    const start = new Date(Date.now() + 86_400_000); if (start.getUTCDate() > 28) start.setUTCDate(28)
+    const tomorrow = new Date(Date.now() + 86_400_000)
+    const start = tomorrow.getUTCDate() > 28 ? new Date(Date.UTC(tomorrow.getUTCFullYear(), tomorrow.getUTCMonth() + 1, 1)) : tomorrow
     const r = await rep.createRepeatInvoice(actor, { userId, startOn: start.toISOString().slice(0, 10), everyMonths: 1, sendEmail: false, vatPercent: '11', lines: [{ description: 'Monthly', quantity: 1, unitPrice: 3000 }] })
     assert.deepEqual([r.total, r.vatAmount], [3330, 330])
     await rep.issueDueRepeatInvoices(new Date(r.nextOn.getTime() + 3_600_000), 'https://s.example.com', [r.id])

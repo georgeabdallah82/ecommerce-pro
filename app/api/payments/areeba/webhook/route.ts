@@ -65,7 +65,8 @@ export async function POST(req: Request) {
     const processed = await processPaymentNotification(orderNumber)
     if (!processed) return Response.json({ error: 'Payment notification could not be reconciled' }, { status: 409 })
     return Response.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
-  } catch {
+  } catch (error) {
+    console.error('[areeba-webhook] processing failed', error instanceof Error ? error.message : error)
     return Response.json({ error: 'Webhook processing failed; retry required' }, { status: 500, headers: { 'Cache-Control': 'no-store' } })
   }
 }

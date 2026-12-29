@@ -40,7 +40,7 @@ export async function hasRecentReauth(userId: string) {
   const token = jar.get(REAUTH_COOKIE)?.value || (!jar.get('session')?.value ? (await headers()).get(REAUTH_HEADER)?.trim() : '')
   if (!token) return false
   try {
-    const { payload } = await jwtVerify(token, secret())
+    const { payload } = await jwtVerify(token, secret(), { algorithms: ['HS256'] })
     return isFreshReauth(payload, userId, Math.floor(Date.now() / 1000))
   } catch {
     return false
