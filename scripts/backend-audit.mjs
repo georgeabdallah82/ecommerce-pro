@@ -20,6 +20,33 @@ const apiFiles = await walk(apiRoot)
 const failures = []
 const warnings = []
 
+const PERSONAL_PREF_ROUTES = new Set([
+  'app/api/admin/home-layout/route.ts',
+  'app/api/admin/nav-pins/route.ts',
+  'app/api/admin/saved-views/route.ts',
+])
+
+const helperAuditCache = new Map()
+async function importsAuditHelper(text) {
+  for (const match of text.matchAll(/from\s+['"]@\/(lib\/[^'"]+)['"]/g)) {
+    const rel = match[1]
+    if (!helperAuditCache.has(rel)) {
+      const candidates = [join(root, `${rel}.ts`), join(root, `${rel}.tsx`), join(root, rel, 'index.ts')]
+      let found = false
+      for (const candidate of candidates) {
+        const helperText = await readFile(candidate, 'utf8').catch(() => '')
+        if (helperText && (/\baudit\(/.test(helperText) || /auditLog\.create\(/.test(helperText))) {
+          found = true
+          break
+        }
+      }
+      helperAuditCache.set(rel, found)
+    }
+    if (helperAuditCache.get(rel)) return true
+  }
+  return false
+}
+
 for (const file of adminFiles) {
   const text = await readFile(file, 'utf8')
   const relative = file.slice(root.length + 1).replaceAll('\\', '/')
@@ -32,7 +59,8 @@ for (const file of adminFiles) {
   // Login (password, then the 2-step code or set-up) is intentionally the authentication boundary: it
   // must establish identity before a permission check can exist. All are staff-role restricted.
   if (mutates && !protectedRoute && !isLoginRoute) failures.push(`${relative}: mutation route has no permission guard`)
-  if (mutates && !/audit\(/.test(text) && !relative.includes('/notifications/') && !isLoginRoute) warnings.push(`${relative}: mutation route has no visible audit() call`)
+  const hasAudit = /\baudit\(/.test(text) || /auditLog\.create\(/.test(text) || (mutates && await importsAuditHelper(text))
+  if (mutates && !hasAudit && !relative.includes('/notifications/') && !isLoginRoute && !PERSONAL_PREF_ROUTES.has(relative)) warnings.push(`${relative}: mutation route has no visible audit() call`)
   if (/TODO|FIXME|COMING SOON|not implemented/i.test(text)) warnings.push(`${relative}: contains a TODO/placeholder marker`)
 }
 

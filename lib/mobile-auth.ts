@@ -55,7 +55,7 @@ export async function readMobileTwoStepTicket(ticket: unknown) {
 export async function readMobileTwoStepClaims(ticket: unknown) {
   if (typeof ticket !== 'string' || !ticket || ticket.length > 2048) return null
   try {
-    const { payload } = await jwtVerify(ticket, secret(), { audience: MOBILE_AUDIENCE })
+    const { payload } = await jwtVerify(ticket, secret(), { audience: MOBILE_AUDIENCE, algorithms: ['HS256'] })
     // ts: when the ticket was issued, in milliseconds (iat is whole seconds, too coarse to tell a sign-in
     // a moment later from one a moment earlier).
     return payload.type === MOBILE_TICKET_TYPE && typeof payload.sub === 'string' && typeof payload.ts === 'number' ? { sub: payload.sub, issuedAtMs: payload.ts } : null
@@ -78,7 +78,7 @@ export function bearerToken(header: string | null | undefined) {
 export async function readMobileSession(token: string | null | undefined) {
   if (!token) return null
   try {
-    const { payload } = await jwtVerify(token, secret(), { audience: MOBILE_AUDIENCE })
+    const { payload } = await jwtVerify(token, secret(), { audience: MOBILE_AUDIENCE, algorithms: ['HS256'] })
     if (payload.type !== MOBILE_TOKEN_TYPE || typeof payload.sub !== 'string' || typeof payload.iat !== 'number') return null
     return { sub: payload.sub, iat: payload.iat, exp: typeof payload.exp === 'number' ? payload.exp : null }
   } catch { return null }

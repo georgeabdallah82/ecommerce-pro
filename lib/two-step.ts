@@ -190,7 +190,7 @@ export async function readTwoStepTicket() {
   const token = (await cookies()).get(TWO_STEP_COOKIE)?.value
   if (!token) return null
   try {
-    const { payload } = await jwtVerify(token, ticketSecret())
+    const { payload } = await jwtVerify(token, ticketSecret(), { algorithms: ['HS256'] })
     return payload.type === 'two-step' && typeof payload.sub === 'string' ? payload.sub : null
   } catch { return null }
 }
@@ -214,7 +214,7 @@ export async function readEnrollTicket() {
   const token = (await cookies()).get(ENROLL_COOKIE)?.value
   if (!token) return null
   try {
-    const { payload } = await jwtVerify(token, ticketSecret())
+    const { payload } = await jwtVerify(token, ticketSecret(), { algorithms: ['HS256'] })
     return payload.type === 'enroll' && typeof payload.sub === 'string' ? payload.sub : null
   } catch { return null }
 }

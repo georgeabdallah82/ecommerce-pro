@@ -3,6 +3,8 @@ name: Legacy theme repair (disabled)
 on:
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   disabled:
     runs-on: ubuntu-latest

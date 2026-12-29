@@ -38,7 +38,8 @@ export async function POST(req: Request) {
       const priorRefunded = await tx.paymentTransaction.aggregate({ _sum: { amount: true }, where: { orderId: order.id, status: { in: ['refunded', 'partially_refunded'] } } }) as { _sum: { amount: number | null } }
       const refundedSoFar = Math.max(0, priorRefunded._sum.amount || 0)
       const remainingRefundable = Math.max(0, order.grandTotal - refundedSoFar)
-      const amount = Number.isInteger(body.amount) ? Number(body.amount) : order.grandTotal
+      if (body.amount !== undefined && !Number.isInteger(body.amount)) throw userError('Payment amount must be an integer in minor units')
+      const amount = body.amount === undefined ? order.grandTotal : Number(body.amount)
       if (amount <= 0) throw userError('Payment amount must be positive')
       if (status === PaymentStatus.PAID && amount !== order.grandTotal) throw userError('Payment amount does not match order total')
       if (status === PaymentStatus.PARTIALLY_REFUNDED && (order.paymentStatus !== PaymentStatus.PAID || amount >= remainingRefundable)) throw userError('Invalid partial refund amount')

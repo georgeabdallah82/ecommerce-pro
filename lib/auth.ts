@@ -111,7 +111,7 @@ export async function getCurrentUser() {
   // below is left exactly as it was; changing its timing made concurrent checkouts hang on Workers.
   if (!token) return getAppUser()
   try {
-    const { payload } = await jwtVerify(token, getSecret())
+    const { payload } = await jwtVerify(token, getSecret(), { algorithms: ['HS256'] })
     if (!payload.sub || payload.type !== 'session' || typeof payload.iat !== 'number') return null
     const user = await db.user.findUnique({ where: { id: payload.sub } })
     if (!user || !user.isActive) return null
@@ -156,7 +156,10 @@ async function getAppUser() {
     if (staffSessionEnded(user.role, payload.iat, Math.floor(Date.now() / 1000))) return null
     const permissions = user.staffRoleId ? resolvePermissions(user, await getStaffRoles()) : null
     return { ...user, permissions }
-  } catch { return null }
+  } catch (error) {
+    if (isDatabaseTimeout(error)) throw error
+    return null
+  }
 }
 
 export { isSessionRevoked }
