@@ -96,7 +96,7 @@ export async function issueDueRepeatBills(now: Date, only?: string[]) {
       const bill = await createBill({ id: owner?.id ?? (null as unknown as string) }, {
         supplierName: r.supplierName, issuedOn: ymd(r.nextOn), currency: r.currency, reference: r.reference, notes: r.notes ? `${r.notes} (repeat bill)` : 'Repeat bill',
         clientRef: ref, vatAmount: r.vatAmount, lines: [{ description: r.description, quantity: 1, unitCost: r.total - r.vatAmount }],
-      })
+      }, now)
       // Moved on only from the date this run billed, so a run racing another can't skip a date.
       const following = nextRepeatDate(r.nextOn, r.everyMonths, r.dayOfMonth)
       const finished = !!r.endOn && following > r.endOn
