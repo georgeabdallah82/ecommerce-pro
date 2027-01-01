@@ -86,7 +86,27 @@ page at both sizes: only the paper background (the chosen direction) and the car
 - **Footer**: stays ink; the newsletter button is paper with ink text (red is kept for buying), the payment chips are
   outlined.
 
+## Phase 5: collections, search and the product page
+
+- **Listing titles** (Shop all products, a collection, search results) open with the slanted speed-lines mark; the
+  old stacked orange bars read as a menu icon. Section titles on the product page (reviews, questions, "You may also
+  like") are plain.
+- **Filters**: active filters ("Search: cup ×") are ink outlines, "Clear all" an ink link; price inputs squared.
+- **No results**: a ruled panel on paper with an ink icon; "See all products" stays red (it is the way out).
+- **Collections index**: flat stone tiles with the collection's photo or glyph, the name, count and description in ink
+  under it; no cards, no gradient, no red names. The "CURATED SHOPPING" label above the title is removed (a label
+  above a heading says nothing the heading doesn't).
+- **Product page**: the price is the largest figure, in the headline face; the title larger. Quantity deals, quantity,
+  wishlist and share are outlined on paper. Delivery, cash on delivery, returns and WhatsApp are ruled rows with ink
+  line icons and ink links (they were pink circles with red icons in a card). "Frequently bought together" is a
+  ruled paper panel with stone pictures, ink ticks and an ink "Add all" button, so the page's one red button is
+  Add to cart. Reviews and questions use ink links. The pinned buy bar on phones is paper with a rule.
+
+Checked: screenshots of the product page, shop, search, no results and collections at 1440 px and iPhone 13;
+typecheck; unit tests (2296); database tests (319); lint with no new warnings; accessibility script; Impeccable
+detector on product, shop and collections at phone size (only the chosen paper background and the older cart badge
+bounce).
+
 ## Next phases
 
-5. Collections and search, then the product page (one red Add to cart with the price, facts as rows).
 6. Cart and checkout (ruled summary, red checkout button with the total).

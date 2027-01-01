@@ -68,4 +68,22 @@ describe('storefront redesign foundation', () => {
   it('phase 4, footer: the newsletter button is paper on ink; red is kept for buying', () => {
     assert.match(css, /\.focalFooterNewsletterForm button \{ background: var\(--yh-paper\) !important; color: var\(--yh-ink\) !important;/)
   })
+  it('phase 5, product page: big display price, facts as ruled rows with ink icons, plain section titles', () => {
+    assert.match(css, /\.aliProductPrice strong \{ font-family: var\(--yh-display\) !important; font-weight: 800 !important;/)
+    assert.match(css, /\.pdpPromise \{ border: 0 !important; border-block: 1px solid var\(--yh-line\) !important;/)
+    assert.match(css, /\.pdpPromise svg \{[^}]*background: transparent !important; color: var\(--yh-ink\) !important;/)
+    assert.match(css, /:is\(\.aliSectionHead h2, \.aliReviewsSection > h2, \.aliQuestions > h2\)::before \{ display: none !important; \}/)
+  })
+  it('phase 5, frequently bought together: paper panel, stone pictures, ink ticks and button', () => {
+    const fbt = read('components/bought-together.module.css')
+    assert.match(fbt, /background: var\(--yh-paper, var\(--store-surface, #fff\)\);/)
+    assert.match(fbt, /background: var\(--yh-stone, var\(--store-bg, #f6f6f4\)\);/)
+    assert.equal((fbt.match(/background: var\(--yh-ink, var\(--store-primary, #d7261e\)\);/g) || []).length, 2)
+  })
+  it('phase 5, listings: ink filter chips, a ruled empty state, the collections index as stone tiles with no eyebrow label', () => {
+    assert.match(css, /\.shopFilterChip \{ background: transparent !important; color: var\(--yh-ink\) !important;/)
+    assert.match(css, /\.aliEmptyState\.shopEmpty \{ background: transparent !important; border: 1px solid var\(--yh-line\) !important;/)
+    assert.match(css, /\.aliCollectionsPage \.focalCollectionMedia, html body\.mk \.aliCollectionsPage \.collectionArt \{\n\s+background: var\(--yh-stone\) !important;/)
+    assert.doesNotMatch(read('components/aliexpress-collections.tsx'), /focalEyebrow/)
+  })
 })

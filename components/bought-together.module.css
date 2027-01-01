@@ -1,6 +1,8 @@
 /*
  * "Frequently bought together" on the product page (bought-together.tsx). Theme colours come from
- * the --store-* variables, like the rest of the page.
+ * the --store-* variables, like the rest of the page; the --yh-* tokens of the storefront redesign
+ * (app/storefront-print.css) win where they are set: a ruled paper panel, stone pictures, ink ticks
+ * and an ink button (red is kept for the page's own Add to cart).
  */
 
 .box {
@@ -8,9 +10,9 @@
   display: grid;
   gap: 16px;
   padding: 20px;
-  border: 1px solid var(--store-border, #e7e5e4);
-  border-radius: var(--store-card-radius, 16px);
-  background: var(--store-surface, #fff);
+  border: 1px solid var(--yh-line, var(--store-border, #e7e5e4));
+  border-radius: var(--yh-r, var(--store-card-radius, 16px));
+  background: var(--yh-paper, var(--store-surface, #fff));
   color: var(--store-text, #171717);
 }
 .box h2 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
@@ -23,13 +25,13 @@
   height: 92px;
   flex: none;
   display: block;
-  border-radius: 12px;
+  border-radius: var(--yh-r, 12px);
   overflow: hidden;
-  border: 1px solid var(--store-border, #e7e5e4);
-  background: var(--store-bg, #f6f6f4);
+  border: 0;
+  background: var(--yh-stone, var(--store-bg, #f6f6f4));
   transition: opacity .15s ease;
 }
-.picture img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.picture img { width: 100%; height: 100%; object-fit: cover; display: block; mix-blend-mode: multiply; }
 .off { opacity: .35; }
 
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -44,8 +46,8 @@
   border-radius: 6px;
   display: grid;
   place-items: center;
-  border: 2px solid var(--store-primary, #d7261e);
-  background: var(--store-primary, #d7261e);
+  border: 2px solid var(--yh-ink, var(--store-primary, #d7261e));
+  background: var(--yh-ink, var(--store-primary, #d7261e));
   color: var(--store-button-text, #fff);
 }
 .checkLabel input:not(:checked) + .tick { background: transparent; color: transparent; border-color: var(--store-border, #d6d3d1); }
@@ -81,7 +83,7 @@
   padding: 0 22px;
   border: 0;
   border-radius: var(--store-button-radius, 12px);
-  background: var(--store-primary, #d7261e);
+  background: var(--yh-ink, var(--store-primary, #d7261e));
   color: var(--store-button-text, #fff);
   font: inherit;
   font-size: 15px;

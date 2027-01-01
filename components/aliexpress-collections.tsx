@@ -13,7 +13,6 @@ export default function AliExpressCollections({ collections }: { collections: An
     <main className="focalStorefront aliCollectionsPage">
       <div className="aliContainer">
         <header className="aliCollectionsHead">
-          <span className="focalEyebrow">{t('CURATED SHOPPING')}</span>
           <h1>{t('Collections')}</h1>
           <p>{t('{n} to browse.', { n: collections.length })}</p>
         </header>
