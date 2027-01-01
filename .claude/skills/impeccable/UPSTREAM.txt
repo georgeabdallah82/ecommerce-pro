@@ -1,0 +1,1 @@
+Copied from https://github.com/pbakaus/impeccable (.claude/skills/impeccable), version 4.13.22, commit 9675a0585dc029209807bc9cf8ae61a3a0999ca2

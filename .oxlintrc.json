@@ -60,6 +60,7 @@
     "android-admin/**",
     "shopify-theme/**",
     "shopify-import/**",
-    "next-env.d.ts"
+    "next-env.d.ts",
+    ".claude/skills/impeccable/**"
   ]
 }
