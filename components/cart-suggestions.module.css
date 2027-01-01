@@ -10,7 +10,7 @@
   align-content: start;
   scroll-snap-align: start;
 }
-.picture { display: block; width: 132px; height: 132px; border-radius: 12px; overflow: hidden; background: var(--store-bg, #f4efe9); border: 1px solid var(--store-border, #eee); }
+.picture { display: block; width: 132px; height: 132px; border-radius: var(--yh-r, 12px); overflow: hidden; background: var(--yh-stone, var(--store-bg, #f4efe9)); border: 1px solid var(--yh-stone, var(--store-border, #eee)); }
 .picture img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .name {
   font-size: 12.5px;
@@ -33,12 +33,13 @@
   justify-content: center;
   gap: 4px;
   height: 40px;
-  /* The same solid red buy button as the product cards (app/storefront-brand.css, "Add to cart"). */
+  /* With the storefront redesign's tokens (app/storefront-print.css): an ink outline, so the drawer's one red button
+     is "Proceed to checkout". Without them, the solid red buy button of the older product cards. */
   border: 0;
-  border-radius: 10px;
-  background: var(--store-primary, #d7261e);
-  color: #fff;
-  box-shadow: 0 6px 14px -8px rgba(215, 38, 30, .65), inset 0 -2px 0 rgba(0, 0, 0, .12);
+  border-radius: var(--yh-r, 10px);
+  background: var(--yh-paper, var(--store-primary, #d7261e));
+  color: var(--yh-ink, #fff);
+  box-shadow: var(--yh-suggest-edge, 0 6px 14px -8px rgba(215, 38, 30, .65), inset 0 -2px 0 rgba(0, 0, 0, .12));
   transition: background-color .18s ease, transform .12s ease;
   font: inherit;
   font-size: 13px;
@@ -46,7 +47,7 @@
   text-decoration: none;
   cursor: pointer;
 }
-.add:hover { background: #b81f18; color: #fff; }
+.add:hover { background: var(--yh-ink, #b81f18); color: #fff; }
 .add:active { transform: translateY(1px) scale(.98); }
 @media (prefers-reduced-motion: reduce) { .add { transition: none; } .add:active { transform: none; } }
 .add:focus-visible { outline: 2px solid var(--store-text, #171717); outline-offset: 2px; }

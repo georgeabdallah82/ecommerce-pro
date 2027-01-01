@@ -36,7 +36,8 @@ test('calmer cards and headings; cart drawer suggestions match the cards and hol
   assert.match(read('lib/theme-defaults.ts'), /productCardMarket:\{deliveryText:'',showAddToCart:true\}/)
   assert.match(css, /\.focalStorefront > \*:has\(\.mkHead h2\) ~ \* \.mkHead h2::before \{ display: none !important; \}/)
   const drawer = read('components/cart-suggestions.module.css')
-  assert.match(drawer, /\.add \{[\s\S]*?background: var\(--store-primary, #d7261e\);\n\s+color: #fff;/)
+  // Storefront redesign (docs/storefront-redesign-2027-01.md): an ink outline on the market storefront, the red button elsewhere.
+  assert.match(drawer, /\.add \{[\s\S]*?background: var\(--yh-paper, var\(--store-primary, #d7261e\)\);\n\s+color: var\(--yh-ink, #fff\);/)
   assert.match(drawer, /min-height: calc\(2 \* 1\.3em\);/)
   assert.match(read('components/cart-suggestions.tsx'), /if \(!products\.length && loading\) return \(/)
 })

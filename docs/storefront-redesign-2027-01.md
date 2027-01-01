@@ -107,6 +107,29 @@ typecheck; unit tests (2296); database tests (319); lint with no new warnings; a
 detector on product, shop and collections at phone size (only the chosen paper background and the older cart badge
 bounce).
 
+## Phase 6: cart, cart drawer, checkout and the thank-you page
+
+Style only, plus one label: the flow, fields, totals and order handling are unchanged.
+
+- **Cart page**: the notes above the cart (quantity deal, free gift, flash sale, free delivery) are ruled panels with ink
+  icons; the free-delivery bar stays green. Items sit in one ruled panel with stone photo tiles and ink ticks (they
+  were red). The order summary is a panel with an ink rule, the estimated total in the headline face, and the red
+  button now says **"Checkout · $84.00"** (the estimated total shown above it) instead of "Checkout (1)". Arabic:
+  "إتمام الطلب · {total}". The pinned bar on phones is paper with a rule.
+- **Cart drawer**: paper, a ruled head, a green free-delivery bar (it was red), stone photo tiles; the "Goes well with
+  your cart" buttons are ink outlines, so "Proceed to checkout" is the drawer's one red button.
+- **Checkout** (`app/checkout/checkout.module.css`) reads the tokens: panels on paper with a rule, white fields, stone
+  wells (the folded summary on phones), the chosen delivery and payment option outlined in ink (it was a pink tint
+  with a red border), 8px corners. "Place order · $84.00" stays red, without its glow.
+- **Thank-you page** (`app/order/success/success.module.css`): ruled paper panels, the order number on stone.
+- The header keeps its rule when the page scrolls instead of a floating shadow.
+
+Checked: screenshots of the drawer, cart, checkout and thank-you page at 1440 px and iPhone 13; real orders placed
+through the restyled checkout on the local copy at both sizes (cart button and Place order both showed the same
+total, $84.00 and $44.00; each reached "Thank you"); typecheck; unit tests (2298; `tests/ui-round.test.ts` now expects
+the drawer's ink "Add" button); database tests (319); lint with no new warnings; accessibility script.
+
 ## Next phases
 
-6. Cart and checkout (ruled summary, red checkout button with the total).
+The six phases are done. Left for the owner: move the trust strip under the hero (Online store › Theme), and send real
+category photos and a hero photo of the store's own products when ready.

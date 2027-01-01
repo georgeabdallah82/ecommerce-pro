@@ -444,3 +444,53 @@ html body.mk .aliCollectionsPage .focalCollectionCopy { display: grid !important
 html body.mk .aliCollectionsPage .aliCollectionCount { font-size: 13px !important; }
 html body.mk .aliCollectionsPage .aliCollectionDesc { margin: 4px 0 0 !important; padding: 0 2px !important; font-size: 14px; }
 html body.mk .aliCollectionsPage .aliCollectionsGrid { row-gap: 32px !important; }
+
+/* ===============================================================================================================
+   Phase 6: cart, cart drawer and checkout (docs/storefront-redesign-2027-01.md). Checkout's own stylesheet
+   (app/checkout/checkout.module.css) reads the same tokens; this file covers the cart page and the drawer.
+   =============================================================================================================== */
+html body.mk { --co-place-shadow: none; }
+
+/* Notes above the cart (deal, free gift, flash sale, free delivery): ruled paper panels, ink icons, the green bar. */
+html body.mk .cartPage :is(.freeGiftBar, .aliShippingBanner, .aliShippingBanner:has(.aliShippingMeter)) {
+  background: transparent !important; border: 1px solid var(--yh-line) !important; border-radius: var(--yh-r) !important; box-shadow: none !important; color: var(--yh-ink) !important;
+}
+html body.mk .cartPage :is(.freeGiftBar, .aliShippingBanner) > svg { color: var(--yh-ink) !important; }
+html body.mk .cartPage .aliShippingBanner.isFree > svg, html body.mk .cartPage .freeGiftBar.reached > svg { color: var(--yh-green) !important; }
+html body.mk .aliShippingMeter { background: var(--yh-stone) !important; }
+
+/* Items: one ruled panel, the photo on a stone tile, ink ticks. */
+html body.mk .cartPage .cartItemsCard { background: transparent !important; border: 1px solid var(--yh-line) !important; box-shadow: none !important; }
+html body.mk .cartPage .cartImageUX { background: var(--yh-stone) !important; border-radius: 6px !important; mix-blend-mode: multiply; }
+html body.mk .cartPage :is(.aliCartRowCheck, .cartItemsHead input[type="checkbox"]) { accent-color: var(--yh-ink) !important; }
+html body.mk .cartPage .cartItemsHead { background: transparent !important; border-bottom: 1px solid var(--yh-line) !important; }
+html body.mk .cartPage :is(.cartControlsUX button, .cartControlsUX a) { border-radius: 6px !important; }
+html body.mk .cartPage .cartLineTotal { font-variant-numeric: tabular-nums; }
+html body.mk .cartPage input:not([type="checkbox"]) { border-radius: 6px !important; border-color: var(--yh-line) !important; background: var(--yh-surface) !important; }
+
+/* Summary: a ruled panel; the total in the headline face; Checkout red with the total on it. */
+html body.mk .cartPage .summaryUX { background: transparent !important; border: 1px solid var(--yh-ink) !important; box-shadow: none !important; }
+html body.mk .cartPage .summaryUX h2 { font-size: 22px !important; }
+html body.mk .cartPage .summaryTotalUX strong { font-family: var(--yh-display); font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+html body.mk .cartPage .summaryNoteUX { color: var(--yh-muted) !important; }
+html body.mk .cartPage .cartTrustUX svg { color: var(--yh-ink) !important; }
+
+/* Phones: the pinned checkout bar on paper with a rule. */
+html body.mk .aliCartStickyBar { background: var(--yh-paper) !important; border-top: 1px solid var(--yh-line) !important; box-shadow: 0 -8px 20px -16px rgba(18, 18, 18, .35) !important; backdrop-filter: none !important; }
+
+/* Cart drawer. */
+html body.mk .focalCartDrawer { background: var(--yh-paper) !important; box-shadow: -16px 0 40px -16px rgba(18, 18, 18, .35) !important; }
+html body.mk { --yh-suggest-edge: inset 0 0 0 1.5px #121212; }
+html body.mk .focalCartDrawer .focalCartHead { background: var(--yh-paper) !important; border-bottom: 1px solid var(--yh-line) !important; }
+html body.mk .focalCartDrawer .focalCartHeadBadge { background: var(--yh-stone) !important; border-radius: 6px !important; }
+html body.mk .focalCartDrawer .focalCartHead .focalNavIcon { background: transparent !important; box-shadow: inset 0 0 0 1px var(--yh-line) !important; border-radius: var(--yh-r) !important; }
+html body.mk .focalCartDrawer .focalShippingMeter { background: transparent !important; border-bottom-color: var(--yh-line) !important; }
+html body.mk .focalCartDrawer .focalShippingMeter svg { color: var(--yh-ink) !important; }
+html body.mk .focalCartDrawer .focalShippingTrack { background: var(--yh-stone) !important; }
+html body.mk .focalCartDrawer .focalShippingBar { background: var(--yh-green) !important; }
+html body.mk .focalCartDrawer .focalCartItem img { background: var(--yh-stone) !important; mix-blend-mode: multiply; }
+html body.mk .focalCartDrawer .focalCartQty { background: var(--yh-surface) !important; border-color: var(--yh-line) !important; }
+html body.mk .focalCartDrawer :is(.focalShippingText svg, .focalShippingMeter svg) { color: var(--yh-ink) !important; }
+html body.mk .aliCartRowCheckHit.aliCartRowCheckHit:has(input:checked)::before { border-color: var(--yh-ink) !important; background-color: var(--yh-ink) !important; }
+/* The header keeps its one rule when the page scrolls (no floating shadow). */
+html body.mk .focalNav.mkHeader.focalNavScrolled { box-shadow: none !important; border-bottom: 1px solid var(--yh-line) !important; }

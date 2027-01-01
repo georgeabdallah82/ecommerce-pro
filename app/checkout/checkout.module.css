@@ -4,12 +4,16 @@
 .page {
   --co-primary: var(--store-primary, #d7261e);
   --co-ink: var(--store-text, #121212);
-  --co-muted: var(--store-muted, #5b616b);
-  --co-line: var(--store-border, #e7e7e4);
-  --co-card: var(--store-surface, #fff);
-  --co-bg: var(--store-bg, #f6f6f4);
-  --co-soft: color-mix(in srgb, var(--co-primary) 7%, var(--co-card));
-  --co-radius: 14px;
+  /* The storefront redesign's tokens (--yh-*, app/storefront-print.css) win where the store sets them: panels on paper
+     with a rule, white fields, stone wells, ink for the chosen option, 8px corners. Red stays for Place order. */
+  --co-muted: var(--yh-muted, var(--store-muted, #5b616b));
+  --co-line: var(--yh-line, var(--store-border, #e7e7e4));
+  --co-card: var(--yh-paper, var(--store-surface, #fff));
+  --co-field: var(--yh-surface, var(--co-card));
+  --co-bg: var(--yh-paper, var(--store-bg, #f6f6f4));
+  --co-soft: var(--yh-stone, color-mix(in srgb, var(--co-primary) 7%, var(--co-card)));
+  --co-select: var(--yh-ink, var(--co-primary));
+  --co-radius: var(--yh-r, 14px);
   --co-display: var(--font-bricolage), var(--store-font-heading), system-ui, sans-serif;
   --co-ok: #15803d;
   --co-bad: #b42318;
@@ -51,7 +55,7 @@
 
 .items { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .item { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
-.thumb { position: relative; width: 56px; height: 56px; border-radius: 10px; border: 1px solid var(--co-line); background: var(--co-bg); }
+.thumb { position: relative; width: 56px; height: 56px; border-radius: var(--yh-r, 10px); border: 1px solid var(--co-line); background: var(--co-soft); }
 .thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px; display: block; }
 .qty { position: absolute; top: -7px; inset-inline-end: -7px; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 999px; background: var(--co-ink); color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; box-sizing: border-box; }
 .itemName { min-width: 0; font-size: 14px; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
@@ -59,7 +63,7 @@
 
 .code { display: flex; gap: 8px; }
 .code input { flex: 1; min-width: 0; }
-.codeBtn { flex: none; min-height: 46px; padding: 0 16px; border: 1px solid var(--co-line); border-radius: 10px; background: var(--co-card); color: var(--co-ink); font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; }
+.codeBtn { flex: none; min-height: 46px; padding: 0 16px; border: 1px solid var(--co-line); border-radius: var(--yh-r, 10px); background: var(--co-card); color: var(--co-ink); font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; }
 .codeBtn:disabled { opacity: .55; cursor: default; }
 .applied { display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 6px 8px 6px 12px; border-radius: 999px; background: var(--co-soft); font-size: 13px; font-weight: 750; }
 .applied button { display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
@@ -91,7 +95,7 @@
 .label i { font-style: normal; font-weight: 600; color: var(--co-muted); }
 .input, .select {
   width: 100%; min-height: 48px; box-sizing: border-box; padding: 0 14px;
-  border: 1px solid var(--co-line); border-radius: 10px; background: var(--co-card); color: var(--co-ink);
+  border: 1px solid var(--co-line); border-radius: var(--yh-r, 10px); background: var(--co-field); color: var(--co-ink);
   font: inherit; font-size: 16px; /* 16px: phones don't zoom in */
   transition: border-color .15s, box-shadow .15s;
 }
@@ -103,7 +107,7 @@
 .error { font-size: 12.5px; font-weight: 650; color: var(--co-bad); }
 .help { font-size: 12.5px; color: var(--co-muted); }
 
-.phone { display: flex; align-items: stretch; border: 1px solid var(--co-line); border-radius: 10px; background: var(--co-card); overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+.phone { display: flex; align-items: stretch; border: 1px solid var(--co-line); border-radius: var(--yh-r, 10px); background: var(--co-field); overflow: hidden; transition: border-color .15s, box-shadow .15s; }
 .phone:focus-within { border-color: var(--co-ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--co-ink) 12%, transparent); }
 .phonePrefix { flex: none; display: flex; align-items: center; padding: 0 12px; border-inline-end: 1px solid var(--co-line); background: var(--co-bg); font-size: 15px; font-weight: 700; color: var(--co-ink); direction: ltr; }
 .phone .input { border: 0; border-radius: 0; box-shadow: none; }
@@ -113,23 +117,23 @@
 
 /* Radio cards: delivery options and payment methods */
 .choices { display: grid; gap: 10px; }
-.choice { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--co-line); border-radius: 12px; background: var(--co-card); cursor: pointer; transition: border-color .15s, background .15s; }
+.choice { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--co-line); border-radius: var(--yh-r, 12px); background: var(--co-card); cursor: pointer; transition: border-color .15s, background .15s; }
 .choice input { position: absolute; opacity: 0; pointer-events: none; }
 .choiceDot { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--co-line); box-sizing: border-box; display: grid; place-items: center; }
-.choiceOn { border-color: var(--co-primary); background: var(--co-soft); box-shadow: 0 0 0 1px var(--co-primary); }
-.choiceOn .choiceDot { border-color: var(--co-primary); }
-.choiceOn .choiceDot::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--co-primary); }
-.choice:has(input:focus-visible) { outline: 3px solid color-mix(in srgb, var(--co-primary) 35%, transparent); outline-offset: 2px; }
-.choiceIcon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--co-bg); color: var(--co-ink); }
+.choiceOn { border-color: var(--co-select); background: var(--co-field); box-shadow: 0 0 0 1px var(--co-select); }
+.choiceOn .choiceDot { border-color: var(--co-select); }
+.choiceOn .choiceDot::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--co-select); }
+.choice:has(input:focus-visible) { outline: 3px solid color-mix(in srgb, var(--co-select) 35%, transparent); outline-offset: 2px; }
+.choiceIcon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--yh-r, 10px); background: var(--co-bg); color: var(--co-ink); }
 .choiceText { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .choiceText strong { font-size: 15px; }
 .choiceText small { font-size: 12.5px; color: var(--co-muted); }
 .choicePrice { flex: none; font-size: 15px; font-weight: 800; }
 .free { color: var(--co-ok); }
-.note { padding: 12px 14px; border-radius: 12px; background: var(--co-bg); font-size: 13.5px; line-height: 1.5; }
+.note { padding: 12px 14px; border-radius: var(--yh-r, 12px); background: var(--co-bg); font-size: 13.5px; line-height: 1.5; }
 .note strong { display: block; margin-bottom: 2px; }
-.alert { padding: 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--co-bad) 30%, transparent); background: color-mix(in srgb, var(--co-bad) 7%, var(--co-card)); color: var(--co-bad); font-size: 14px; font-weight: 650; }
-.info { padding: 12px 14px; border-radius: 12px; background: var(--co-soft); font-size: 14px; }
+.alert { padding: 12px 14px; border-radius: var(--yh-r, 12px); border: 1px solid color-mix(in srgb, var(--co-bad) 30%, transparent); background: color-mix(in srgb, var(--co-bad) 7%, var(--co-card)); color: var(--co-bad); font-size: 14px; font-weight: 650; }
+.info { padding: 12px 14px; border-radius: var(--yh-r, 12px); background: var(--co-soft); font-size: 14px; }
 
 /* Place order: stays at the bottom of the screen while the form scrolls */
 .placeBar { position: sticky; bottom: calc(var(--cookie-banner-height, 0px) + 8px); z-index: 5; display: grid; gap: 8px; margin: 0 -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--co-bg) 92%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--co-line); }
@@ -141,7 +145,7 @@
 @media (max-width: 959px) {
   :global(html):has(.placeBar) { scroll-padding-bottom: calc(var(--cookie-banner-height, 0px) + 170px); }
 }
-.placeBtn { width: 100%; min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 12px; background: var(--co-primary); color: #fff; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 20px color-mix(in srgb, var(--co-primary) 28%, transparent); transition: transform .1s, filter .15s; }
+.placeBtn { width: 100%; min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: var(--yh-r, 12px); background: var(--co-primary); color: #fff; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; box-shadow: var(--co-place-shadow, 0 8px 20px color-mix(in srgb, var(--co-primary) 28%, transparent)); transition: transform .1s, filter .15s; }
 .placeBtn:hover:not(:disabled) { filter: brightness(.95); }
 .placeBtn:active:not(:disabled) { transform: translateY(1px); }
 .placeBtn:disabled { opacity: .6; cursor: default; box-shadow: none; }
@@ -152,26 +156,26 @@
 /* Empty cart / card payment hand-off */
 .center { max-width: 520px; margin: 24px auto; padding: 32px 22px; text-align: center; background: var(--co-card); border: 1px solid var(--co-line); border-radius: var(--co-radius); display: grid; gap: 12px; justify-items: center; }
 .center h1 { margin: 0; font-size: 24px; }
-.centerBtn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 12px; background: var(--co-primary); color: #fff; font-weight: 800; text-decoration: none; }
+.centerBtn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: var(--yh-r, 12px); background: var(--co-primary); color: #fff; font-weight: 800; text-decoration: none; }
 
 /* ---- Selling tools: gift option, free gift line, Lebanese pounds ---- */
 .giftBox { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--co-line); }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 700; cursor: pointer; }
-.check input { width: 20px; height: 20px; accent-color: var(--co-primary); flex: none; }
+.check input { width: 20px; height: 20px; accent-color: var(--co-select); flex: none; }
 .check span { display: inline-flex; align-items: center; gap: 6px; }
 .giftTag { display: inline-block; margin-inline-start: 4px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--co-ok) 12%, var(--co-card)); color: var(--co-ok); font-size: 11.5px; font-style: normal; font-weight: 800; }
 .lbp { display: block; text-align: end; margin-top: -4px; font-size: 13px; font-weight: 600; color: var(--co-muted); }
 
 /* "Share my exact location" (location-pin.tsx) */
-.pinBox { display: grid; gap: 8px; padding: 12px 14px; border: 1px dashed var(--co-line); border-radius: 12px; background: var(--co-card); }
+.pinBox { display: grid; gap: 8px; padding: 12px 14px; border: 1px dashed var(--co-line); border-radius: var(--yh-r, 12px); background: var(--co-card); }
 .pinText { display: grid; gap: 2px; font-size: 13.5px; line-height: 1.45; color: var(--co-muted); }
 .pinText strong { font-size: 14px; color: var(--co-ink); }
 .pinButtons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.pinBtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 16px; border: 1.5px solid var(--co-ink); border-radius: 10px; background: transparent; color: var(--co-ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.pinBtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 16px; border: 1.5px solid var(--co-ink); border-radius: var(--yh-r, 10px); background: transparent; color: var(--co-ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .pinBtn:disabled { opacity: .65; cursor: progress; }
-.pinLink { min-height: 44px; display: inline-flex; align-items: center; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--co-primary); text-decoration: underline; cursor: pointer; }
+.pinLink { min-height: 44px; display: inline-flex; align-items: center; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--co-select); text-decoration: underline; cursor: pointer; }
 .pinOk { display: flex; align-items: flex-start; gap: 8px; color: var(--co-ink); font-size: 14px; font-weight: 650; }
-.pinOk svg { flex: none; margin-top: 2px; color: var(--co-primary); }
+.pinOk svg { flex: none; margin-top: 2px; color: var(--co-select); }
 .pinWarn { margin: 0; font-size: 13px; color: var(--co-muted); }
 .pinProblem { margin: 0; font-size: 13.5px; font-weight: 650; color: var(--co-bad); }
 

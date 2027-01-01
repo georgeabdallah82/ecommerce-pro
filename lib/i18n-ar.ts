@@ -247,6 +247,7 @@ export const AR: Record<string, string> = {
   "Estimated total": "المجموع التقديري",
   "Taxes, shipping, discounts and final total are calculated securely at checkout.": "تُحسب الضرائب والتوصيل والخصومات والمجموع النهائي بأمان عند إتمام الطلب.",
   "Checkout ({count})": "إتمام الطلب ({count})",
+  "Checkout · {total}": "إتمام الطلب · {total}",
   "Secure checkout": "دفع آمن",
   "Your order is protected.": "طلبك محمي.",
   "Fast delivery": "توصيل سريع",

@@ -183,7 +183,8 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
             <p className="summaryNoteUX">{estimate.delivery !== null ? t('Checkout confirms the total for your address.') : t('Delivery, discounts and the final total are worked out at checkout.')}</p>
             <div className="cartActionUX">
               <Link className={`focalButton primary wide aliCartCheckoutLink ${selectedItems.length ? '' : 'disabled'}`} href="/checkout" aria-disabled={!selectedItems.length} onClick={e => { if (!selectedItems.length) e.preventDefault() }}>
-                {t('Checkout ({count})', { count: selectedCount })}
+                {/* The total the shopper will pay (as estimated above), on the button that takes them there. */}
+                {t('Checkout · {total}', { total: money(estimate.total) })}
               </Link>
               <Link className="focalButton secondary wide" href="/shop">{t('Continue shopping')}</Link>
             </div>
