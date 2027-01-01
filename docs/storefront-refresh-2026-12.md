@@ -90,3 +90,28 @@ The third-largest script every shopper downloaded (104 KB, 31 KB gzip) was the w
   around photos with transparent backgrounds. Local data was restored afterwards.
 - Arabic: Home, Product and Cart on computer and phone with Arabic switched on locally; the accessibility checks
   (axe, keyboard) pass on the Arabic pages too.
+
+## Phase 1 of the redesign: trust and accessibility fixes (January 2027)
+
+From the Impeccable critique and audit of the storefront (`.impeccable/critique/`, local), fixed before any visual
+redesign:
+
+- **Top bar free-delivery amount on the first paint.** `lib/free-delivery-server.ts` works out the amount for the
+  store's default area on the server (`listShippingRates`: the matching zone's rate, else Settings › Checkout) and
+  `app/layout.tsx` hands it to the top bar. It used to render the theme's own text ("over $50") until the browser
+  fetched the real amount, and kept it when that fetch failed. The browser still refines it for the shopper's area.
+- **The cart adds up like checkout.** `lib/cart-estimate.ts`: the quantity-deal saving (or an accepted code) comes
+  off and the delivery price for the shopper's area goes on (`useDeliveryQuote`, same cached quote, no extra request).
+  The summary used to show the bare subtotal and "Calculated at checkout" beside "You save $4", so cart and checkout
+  disagreed. The vague "Your order is protected." / "Delivery shown at checkout." block is replaced by the product
+  page's real facts (`DeliveryPromise`: delivery price and dates for the area, how to pay, WhatsApp).
+- **One delivery area.** Checkout starts from the store's first area (the one the header and product page assume)
+  when none was picked, instead of "Choose your area" while already charging that area's delivery.
+- **Quantity deals are real buttons.** "Buy 2, save 10%" sets the quantity and shows "2 for $142.20 · $71.10 each"
+  (`tierPrice` in `components/selling-client.tsx`); amounts above the stock left can't be picked. They were list items
+  styled like buttons that did nothing.
+- **Visible keyboard focus in the header:** a solid ink ring with a white gap (the logo's focus was invisible).
+- **Readable spotlight text:** a deeper shade behind the heading (white on a light photo measured 2.1:1).
+
+Checked in the browser: cart and checkout both show $41.00 for the critique's example, checkout starts on Beirut,
+a tier button sets the quantity, the logo shows its focus ring, and the contrast scan no longer flags the heading.

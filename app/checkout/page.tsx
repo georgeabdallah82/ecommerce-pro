@@ -195,6 +195,10 @@ export default function Checkout() {
           setAreas(list)
           // A saved area that isn't on the store's list any more is dropped, so the customer picks again.
           if (list.length && area && !list.some(a => a.name === area)) setArea('')
+          // No area picked yet: start from the store's first area, the one the header's "Delivering to" and the product
+          // page already assume (lib/free-delivery-shared.ts firstDeliveryArea). Checkout used to show "Choose your area"
+          // while its summary already charged that area's delivery. The customer can still change it.
+          else if (list.length && !area) setArea(list[0].name)
           setSelectedRateId(current => rates.some(r => (r.id || '') === current) ? current : (rates[0]?.id || ''))
         })
         .catch(() => { if (requestId === shippingRequestId.current) setShippingRates([]) })

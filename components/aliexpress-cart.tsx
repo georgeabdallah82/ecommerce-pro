@@ -3,14 +3,17 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useI18n } from '@/components/lang-provider'
-import { Minus, Plus, ShieldCheck, ShoppingBag, Tag, Trash2, Truck } from 'lucide-react'
+import { Minus, Plus, ShoppingBag, Tag, Trash2, Truck } from 'lucide-react'
 import { useCart, keyOf } from '@/components/cart-provider'
 import { money } from '@/lib/config'
 import StorefrontSections, { ProductCard, QuickView } from '@/components/storefront-sections'
 import { useWishlist } from '@/components/use-wishlist'
 import { CartNotices } from '@/components/cart-notices'
 import { NumInput } from './num-input'
-import { COUPON_EVENT, firstDeliveryArea, freeDeliveryProgress, useCouponEstimate, useFreeDeliveryFrom, useShopperArea } from '@/components/free-delivery'
+import { COUPON_EVENT, firstDeliveryArea, freeDeliveryProgress, useCouponEstimate, useDeliveryQuote, useFreeDeliveryFrom, useShopperArea } from '@/components/free-delivery'
+import DeliveryPromise from '@/components/delivery-promise'
+import { parseDeliveryAreas } from '@/lib/storefront-market'
+import { cartEstimate } from '@/lib/cart-estimate'
 import { FreeGiftBar, LbpNote, OccasionNote, QuantityDealBar, useQuantityDealSaving, useSelling } from '@/components/selling-client'
 import { saleFor } from '@/lib/flash-sale-shared'
 import { Zap } from 'lucide-react'
@@ -62,6 +65,12 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
   const couponEstimate = useCouponEstimate(selectedItems, shopperArea)
   const delivery = freeDeliveryProgress(freeShippingThreshold, selectedSubtotal, dealSaving, couponEstimate)
   const couponProblem = couponEstimate && 'error' in couponEstimate ? couponEstimate.error : ''
+  // The summary adds up as checkout will (lib/cart-estimate.ts): the quantity-deal saving (or a saved code's) comes off,
+  // and the delivery price for this shopper's area goes on once it is known. It used to show the bare subtotal with
+  // "Calculated at checkout", beside a banner saying "You save $4", so cart and checkout showed different totals.
+  const quote = useDeliveryQuote(shopperArea)
+  const estimate = cartEstimate({ subtotal: selectedSubtotal, dealSaving, coupon: couponEstimate, quote, free: delivery.free })
+  const areaInfo = parseDeliveryAreas(theme?.delivery?.areas).find(a => a.name === shopperArea)
 
   if (!items.length) {
     return (
@@ -167,19 +176,21 @@ export default function AliExpressCart({ theme, recommended, sections = [], zone
           <aside className="summaryUX" aria-label={t('Order summary')}>
             <h2>{t('Order summary')}</h2>
             <div className="summaryLineUX"><span>{t('Selected items ({count})', { count: selectedCount })}</span><strong>{money(selectedSubtotal)}</strong></div>
+            {estimate.discount > 0 && <div className="summaryLineUX summarySaving"><span>{estimate.byCode ? t('Discount code') : t('Quantity deal')}</span><strong>-{money(estimate.discount)}</strong></div>}
             {/* Same rule as the free-delivery banner above, so the summary doesn't contradict it. */}
-            <div className="summaryLineUX"><span>{t('Delivery')}</span><span>{delivery.free ? t('Free') : t('Calculated at checkout')}</span></div>
-            <div className="summaryTotalUX"><span>{t('Estimated total')}</span><strong>{money(selectedSubtotal)}<LbpNote cents={selectedSubtotal} /></strong></div>
-            <p className="summaryNoteUX">{t('Delivery, discounts and the final total are worked out at checkout.')}</p>
+            <div className="summaryLineUX"><span>{shopperArea ? t('Delivery to {area}', { area: shopperArea }) : t('Delivery')}</span><span>{estimate.delivery === 0 ? t('Free') : estimate.delivery !== null ? money(estimate.delivery) : t('Calculated at checkout')}</span></div>
+            <div className="summaryTotalUX"><span>{t('Estimated total')}</span><strong>{money(estimate.total)}<LbpNote cents={estimate.total} /></strong></div>
+            <p className="summaryNoteUX">{estimate.delivery !== null ? t('Checkout confirms the total for your address.') : t('Delivery, discounts and the final total are worked out at checkout.')}</p>
             <div className="cartActionUX">
               <Link className={`focalButton primary wide aliCartCheckoutLink ${selectedItems.length ? '' : 'disabled'}`} href="/checkout" aria-disabled={!selectedItems.length} onClick={e => { if (!selectedItems.length) e.preventDefault() }}>
                 {t('Checkout ({count})', { count: selectedCount })}
               </Link>
               <Link className="focalButton secondary wide" href="/shop">{t('Continue shopping')}</Link>
             </div>
+            {/* The product page's real facts (delivery price and dates for the area, how to pay, WhatsApp), not the vague
+                "Your order is protected." / "Delivery shown at checkout." this used to say. */}
             <div className="cartTrustUX">
-              <div><ShieldCheck size={16} /><span><strong>{t('Secure checkout')}</strong><small>{t('Your order is protected.')}</small></span></div>
-              <div><Truck size={16} /><span><strong>{t('Fast delivery')}</strong><small>{t('Delivery shown at checkout.')}</small></span></div>
+              <DeliveryPromise area={shopperArea || undefined} eta={areaInfo?.eta} orderValue={Math.max(0, selectedSubtotal - estimate.discount)} currency={theme?.currency || 'USD'} returnsEnabled={false} />
             </div>
           </aside>
         </div>

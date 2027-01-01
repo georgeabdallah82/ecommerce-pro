@@ -177,3 +177,32 @@ html body.mk .aliTrustRow .aliTrustIcon { width: 44px !important; height: 44px !
   html body.mk .aliTrustRow > .aliTrustItem > :first-child { grid-row: auto !important; margin-bottom: 6px; }
   html body.mk .aliTrustRow > .aliTrustItem > :not(:first-child) { grid-column: 1 !important; }
 }
+
+/* ---------- Phase 1 fixes (docs/storefront-refresh-2026-12.md, critique 2027-01) ---------- */
+/* Keyboard focus in the white header: a solid ink ring with a white gap. It was a white outline (left from the dark
+   header) plus a faint ring, so the logo's focus was invisible and Account/Cart barely showed (WCAG 2.4.7, 1.4.11).
+   The search box and its button keep their own focus styles (storefront-brand.css, more specific). */
+html body.mk .mkHeader :is(a, button, input, select):focus-visible { outline: 3px solid #121212 !important; outline-offset: 2px !important; box-shadow: 0 0 0 5px #fff !important; }
+
+/* Spotlight banner text over its photo: a deeper shade behind the heading. White on a light photo measured 2.1:1. */
+html body.mk .mkSpotText { background: linear-gradient(0deg, rgba(0, 0, 0, .82) 0%, rgba(0, 0, 0, .62) 45%, rgba(0, 0, 0, .18) 78%, rgba(0, 0, 0, 0) 100%) !important; }
+html body.mk .mkSpotText b { text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+
+/* "Buy more, save more": a plain ruled row of real buttons (they set the quantity) with the price per item. */
+html body.mk .qtyDealBox { border: 0 !important; border-block: 1px solid #e2ddd5 !important; border-radius: 0 !important; background: transparent !important; padding: 12px 0 !important; }
+html body.mk .qtyDealBox ul { gap: 8px !important; }
+html body.mk .qtyDealBox li { padding: 0 !important; border: 0 !important; background: none !important; border-radius: 0 !important; }
+html body.mk .qtyDealBox li:not(:has(button)) { display: grid; gap: 2px; padding: 8px 12px !important; border: 1px solid #e2ddd5 !important; border-radius: 8px !important; }
+html body.mk .qtyDealPick {
+  display: grid; gap: 2px; min-height: 44px; padding: 8px 12px; text-align: start; cursor: pointer;
+  border: 1.5px solid #d9d4cc; border-radius: 8px; background: #fff; color: #121212; font: inherit;
+}
+html body.mk .qtyDealPick .qtyDealOffer, html body.mk .qtyDealBox .qtyDealOffer { font-weight: 700; font-size: 14px; }
+html body.mk .qtyDealPick small, html body.mk .qtyDealBox li small { font-size: 13px; color: #5f5a54; font-weight: 500; }
+@media (hover: hover) { html body.mk .qtyDealPick:not(:disabled):hover { border-color: #121212; } }
+html body.mk .qtyDealPick[aria-pressed="true"] { border-color: #121212; box-shadow: inset 0 0 0 1px #121212; }
+html body.mk .qtyDealPick:disabled { opacity: .5; cursor: not-allowed; }
+html body.mk .qtyDealPick:focus-visible { outline: 3px solid #121212; outline-offset: 2px; }
+
+/* Cart summary: the saving line reads green, like the free-delivery bar. */
+html body.mk .summaryLineUX.summarySaving strong { color: #15803d; }

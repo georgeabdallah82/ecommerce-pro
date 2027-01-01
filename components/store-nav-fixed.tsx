@@ -33,7 +33,7 @@ const ANNOUNCEMENT_ICONS: Record<string, typeof Sparkles> = { spark: Sparkles, t
 // because it needs its own rotation-timer state, and it's rendered from two
 // different places (header-disabled early return, and above/below the
 // header in the normal return).
-function AnnouncementBar({ theme, announcementSection, closed, onDismiss }: { theme: any; announcementSection: any; closed: boolean; onDismiss: () => void }) {
+function AnnouncementBar({ theme, announcementSection, closed, onDismiss, freeDeliveryLabel = '' }: { theme: any; announcementSection: any; closed: boolean; onDismiss: () => void; freeDeliveryLabel?: string }) {
   const { t } = useI18n()
   const s = announcementSection?.settings || {}
   const g = theme.announcement || {}
@@ -49,7 +49,9 @@ function AnnouncementBar({ theme, announcementSection, closed, onDismiss }: { th
     ? blocks.map((b: any) => ({ text: b.settings?.text || '', link: b.settings?.link || '' }))
     : [{ text: s.text || g.text || t('Free shipping on orders over $50'), link: s.link || g.link || '' }]
   // The amount checkout applies for this shopper's area, so the bar and the cart agree (components/free-delivery.ts).
-  const free = useFreeDeliveryAmount(firstDeliveryArea(theme))
+  // Until the browser has it (and if fetching it fails), the amount the server worked out for the default area
+  // (lib/free-delivery-server.ts), never the theme's own text.
+  const free = useFreeDeliveryAmount(firstDeliveryArea(theme)) || freeDeliveryLabel
   const [index, setIndex] = useState(0)
   useEffect(() => {
     if (!autoplay || messages.length < 2) return
@@ -165,7 +167,7 @@ const css = `
 @media(max-width:600px){.focalNavInner{height:66px}.focalNavIcon{width:38px;height:38px}.focalLogo{font-size:18px}.focalAnnouncementGlobalInner{font-size:11px;min-height:38px}}
 `
 
-export default function StoreNavFixed({ theme, navigation }: { theme: any; navigation: NavItem[] }) {
+export default function StoreNavFixed({ theme, navigation, freeDeliveryLabel = '' }: { theme: any; navigation: NavItem[]; freeDeliveryLabel?: string }) {
   const pathname = useStorePathname() || '/'
   const { t, count: plural } = useI18n()
   // One header and announcement bar for the whole site (lib/site-header.ts): storefront pages
@@ -293,11 +295,11 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
   const announcementPosition = announcementSection?.settings?.position ?? theme.announcement?.position ?? 'above'
   const dismissAnnouncement = () => { setAnnouncementClosed(true); try { sessionStorage.setItem('focal-announcement-dismissed', '1') } catch {} }
 
-  if (!headerEnabled) return announcementEnabled ? <><style dangerouslySetInnerHTML={{ __html: css }} /><AnnouncementBar theme={theme} announcementSection={announcementSection} closed={announcementClosed} onDismiss={dismissAnnouncement}/></> : null
+  if (!headerEnabled) return announcementEnabled ? <><style dangerouslySetInnerHTML={{ __html: css }} /><AnnouncementBar theme={theme} announcementSection={announcementSection} closed={announcementClosed} onDismiss={dismissAnnouncement} freeDeliveryLabel={freeDeliveryLabel}/></> : null
 
   return <>
     <style dangerouslySetInnerHTML={{ __html: css }} />
-    {announcementEnabled && announcementPosition !== 'below' && <AnnouncementBar theme={theme} announcementSection={announcementSection} closed={announcementClosed} onDismiss={dismissAnnouncement}/>}
+    {announcementEnabled && announcementPosition !== 'below' && <AnnouncementBar theme={theme} announcementSection={announcementSection} closed={announcementClosed} onDismiss={dismissAnnouncement} freeDeliveryLabel={freeDeliveryLabel}/>}
 
     <header className={`focalNav mkHeader${lightHeader ? ' mkHeaderLight' : ''}${pathname === '/checkout' ? ' mkHeaderCheckout' : ''}${pathname.startsWith('/product/') ? ' mkHeaderProduct' : ''}`} style={{ position: headerSettings.sticky === false ? 'relative' : 'sticky', top: 0, ...(theme.header?.background ? { '--mk-header-bg': theme.header.background } : {}) } as React.CSSProperties}>
       <div className="focalNavInner focalContainer">
@@ -375,7 +377,7 @@ export default function StoreNavFixed({ theme, navigation }: { theme: any; navig
       </div>
     </header>
     {pathname !== '/checkout' && headerSettings.showCategoryTabs !== false && <CategoryTabs navigation={navigation} phone={headerSettings.showCategoryTabsPhone === true} />}
-    {announcementEnabled && announcementPosition === 'below' && <AnnouncementBar theme={theme} announcementSection={announcementSection} closed={announcementClosed} onDismiss={dismissAnnouncement}/>}
+    {announcementEnabled && announcementPosition === 'below' && <AnnouncementBar theme={theme} announcementSection={announcementSection} closed={announcementClosed} onDismiss={dismissAnnouncement} freeDeliveryLabel={freeDeliveryLabel}/>}
 
     {/* PREDICTIVE LIVE SEARCH OVERLAY */}
     {search && <div className="focalSearchOverlay" onClick={() => setSearch(false)}>

@@ -987,6 +987,9 @@ export const AR: Record<string, string> = {
   "Out for delivery": "في الطريق إليك",
   // Low stock (Settings > Selling tools > Only a few left)
   "Only {n} left": "بقي {n} فقط",
+  "{quantity} for {price} · {each} each": "{quantity} بـ{price} · {each} للقطعة",
+  "Quantity deal": "عرض الكمية",
+  "Checkout confirms the total for your address.": "نؤكّد المجموع لعنوانك عند إتمام الطلب.",
   "{n}+ sold": "بيع منه +{n}",
   "{n}k+ sold": "بيع منه +{n} ألف",
   // Payment screenshot (components/payment-proof-box.tsx, lib/payment-proof.ts)

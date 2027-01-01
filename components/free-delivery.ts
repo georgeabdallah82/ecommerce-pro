@@ -127,3 +127,23 @@ export function useCouponEstimate(lines: QuoteLine[], area: string | null, enabl
   }, [key, enabled])
   return code && result?.code === code ? result.value : null
 }
+
+// The delivery rate checkout will offer first for this shopper's area (the cheapest), or null until known. Shares the
+// quote cache above, so it costs no extra request. The cart uses it to show the delivery price and a total that
+// matches checkout instead of "Calculated at checkout".
+export function useDeliveryQuote(area: string | null): ShippingQuote | null {
+  const [quote, setQuote] = useState<ShippingQuote | null>(null)
+  useEffect(() => {
+    if (area === null) return
+    let active = true
+    loadStoreSettings()
+      .then(async data => {
+        const country = String(data?.settings?.store?.country || '')
+        const rate = country ? await cheapestShippingRate(country, area) : null
+        if (active) setQuote(rate)
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [area])
+  return quote
+}

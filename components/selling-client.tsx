@@ -143,8 +143,11 @@ function useOfferText() {
 }
 
 // Product page: the offers that cover this product (Marketing > Quantity deals). The deals come
-// from the server with the page, so nothing jumps in after it loads.
-export function QuantityDealsBox({ deals }: { deals: PublicDeal[] }) {
+// from the server with the page, so nothing jumps in after it loads. Each offer is a button that sets the quantity to
+// its amount and shows what that costs and the price per item ("2 for $142.20 · $71.10 each"): they used to be list
+// items styled like buttons that did nothing, and bulk buyers had no per-item price. An amount above what can still be
+// added (stock) is shown but can't be picked.
+export function QuantityDealsBox({ deals, unitPrice = 0, currency = 'USD', quantity, onPick, maxQuantity = 99 }: { deals: PublicDeal[]; unitPrice?: number; currency?: string; quantity?: number; onPick?: (quantity: number) => void; maxQuantity?: number }) {
   const { t } = useI18n()
   const offerText = useOfferText()
   const seen = new Set<string>()
@@ -152,8 +155,27 @@ export function QuantityDealsBox({ deals }: { deals: PublicDeal[] }) {
   if (!tiers.length) return null
   return <div className="qtyDealBox" role="group" aria-label={t('Buy more, save more')}>
     <strong><Layers size={16} aria-hidden="true" /> {t('Buy more, save more')}</strong>
-    <ul>{tiers.map(tier => <li key={`${tier.quantity}:${tier.kind}:${tier.value}`}>{offerText(tier)}</li>)}</ul>
+    <ul>{tiers.map(tier => {
+      const price = tierPrice(tier, unitPrice)
+      const detail = price ? t('{quantity} for {price} · {each} each', { quantity: tier.quantity, price: money(price.total, currency), each: money(price.each, currency) }) : ''
+      const key = `${tier.quantity}:${tier.kind}:${tier.value}`
+      if (!onPick) return <li key={key}><span className="qtyDealOffer">{offerText(tier)}</span>{detail && <small>{detail}</small>}</li>
+      return <li key={key}>
+        <button type="button" className="qtyDealPick" aria-pressed={quantity === tier.quantity} disabled={tier.quantity > maxQuantity} onClick={() => onPick(tier.quantity)}>
+          <span className="qtyDealOffer">{offerText(tier)}</span>{detail && <small>{detail}</small>}
+        </button>
+      </li>
+    })}</ul>
   </div>
+}
+
+// What an offer costs for its quantity, and per item, in cents; null without a price to work from.
+export function tierPrice(tier: QuantityTier, unitPrice: number): { total: number; each: number } | null {
+  if (!(tier.quantity > 0)) return null
+  if (tier.kind === 'total') return tier.value > 0 ? { total: tier.value, each: Math.round(tier.value / tier.quantity) } : null
+  if (!(unitPrice > 0)) return null
+  const total = Math.round(unitPrice * tier.quantity * (1 - tier.value / 100))
+  return { total, each: Math.round(total / tier.quantity) }
 }
 
 // Cart: how close the shopper is to the next offer, or what they already save. The price itself

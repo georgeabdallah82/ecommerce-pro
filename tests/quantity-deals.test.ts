@@ -151,7 +151,7 @@ describe('quantity deals: how it is wired', () => {
     assert.match(read('lib/selling-config.ts'), /quantityDeals,/)
     assert.match(read('app/api/store/settings/route.ts'), /quantityDeals:selling\.quantityDeals/)
     assert.match(read('app/product/[slug]/page.tsx'), /quantityDeals=\{dealsForProduct\(selling\?\.quantityDeals \|\| \[\], product\.id\)\}/)
-    assert.match(read('components/aliexpress-product.tsx'), /<QuantityDealsBox deals=\{quantityDeals\} \/>/)
+    assert.match(read('components/aliexpress-product.tsx'), /<QuantityDealsBox deals=\{quantityDeals\} unitPrice=\{shownPrice\}/)
     assert.match(read('components/aliexpress-cart.tsx'), /<QuantityDealBar items=\{selectedItems\} \/>/)
   })
 

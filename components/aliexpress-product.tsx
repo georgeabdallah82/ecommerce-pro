@@ -318,7 +318,7 @@ export default function AliExpressProduct({ theme, product, related, variantAvai
           {lbpRate > 0 && <LbpNote cents={shownPrice} rate={lbpRate} />}
           {flashSale && <FlashCountdown endsAt={flashSale.endsAt} />}
           <OccasionNote />
-          <QuantityDealsBox deals={quantityDeals} />
+          <QuantityDealsBox deals={quantityDeals} unitPrice={shownPrice} currency={theme.currency || 'USD'} quantity={qty} onPick={canSell && showQuantity ? setQty : undefined} maxQuantity={stockLimited ? Math.max(1, roomLeft) : 99} />
 
           {variants.length > 0 && (
             // A named group of buttons that each say whether they are the one chosen (it was only a colour).

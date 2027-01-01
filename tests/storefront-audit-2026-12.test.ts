@@ -161,7 +161,7 @@ describe('a saved discount code in the free-delivery estimate', () => {
     assert.match(cart, /useCouponEstimate\(selectedItems, shopperArea\)/)
     assert.match(cart, /freeDeliveryProgress\(freeShippingThreshold, selectedSubtotal, dealSaving, couponEstimate\)/)
     assert.match(cart, /window\.dispatchEvent\(new Event\(COUPON_EVENT\)\)/)
-    assert.match(cart, /<span>\{delivery\.free \? t\('Free'\) : t\('Calculated at checkout'\)\}<\/span>/)
+    assert.match(cart, /<span>\{estimate\.delivery === 0 \? t\('Free'\) : estimate\.delivery !== null \? money\(estimate\.delivery\) : t\('Calculated at checkout'\)\}<\/span>/)
     assert.match(cart, /couponProblem && <p className="aliCouponNote" role="status">/)
     assert.match(read('components/store-nav-fixed.tsx'), /useCouponEstimate\(items, shopperArea, isCartOpen\)/)
   })

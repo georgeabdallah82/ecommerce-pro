@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { useStorePathname } from '@/components/use-store-pathname'
 import StoreNavFixed from './store-nav-fixed'
 
-export default function StoreNavRuntime({ theme, navigation }: { theme: any; navigation: any[] }) {
+export default function StoreNavRuntime({ theme, navigation, freeDeliveryLabel = '' }: { theme: any; navigation: any[]; freeDeliveryLabel?: string }) {
   const pathname = useStorePathname() || '/'
   const [currentTheme, setCurrentTheme] = useState(theme)
   const [currentNavigation, setCurrentNavigation] = useState(navigation || [])
@@ -40,5 +40,5 @@ export default function StoreNavRuntime({ theme, navigation }: { theme: any; nav
   // in-progress draft theme via ThemePreviewFrame -- without this exclusion, this runtime
   // component would render a second nav bar on top of it using the last-*published* theme.
   if (pathname.startsWith('/admin') || pathname.startsWith('/driver/') || isTillPath(pathname) || pathname === '/theme-editor-preview') return null
-  return <StoreNavFixed theme={currentTheme} navigation={currentNavigation} />
+  return <StoreNavFixed theme={currentTheme} navigation={currentNavigation} freeDeliveryLabel={freeDeliveryLabel} />
 }
