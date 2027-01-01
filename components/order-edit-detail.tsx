@@ -60,7 +60,7 @@ export default function OrderEditDetail({ initial, canManage }: { initial: any; 
       <div className={styles.detailHead}>
         <div>
           <Link className={ui.textLink} href="/admin/order-edits"><ArrowLeft size={15} /> Back to order edits</Link>
-          <span className={`${ui.muted} ${ui.tiny}`} style={{ display: 'block', marginTop: 12 }}>ORDER EDIT</span>
+          <span className={`${ui.muted} ${ui.tiny}`} style={{ display: 'block', marginTop: 12 }}>Order edit</span>
           <div className="inline" style={{ gap: 8 }}>
             <h1 className={ui.heading}>{edit.order ? `#${edit.order.orderNumber}` : edit.orderId.slice(0, 8)}</h1>
             <span className={`${styles.statusPill} ${statusClass(edit.status)}`}>{edit.status}</span>

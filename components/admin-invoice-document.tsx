@@ -95,7 +95,7 @@ export default function AdminInvoiceDocument({ id }: { id: string }) {
     <div className={s.page}>
       <Link className={`${ui.textLink} ${s.noPrint}`} href={`/admin/receivables/${encodeURIComponent(data.doc.customer.id)}`}><ArrowLeft size={14} aria-hidden="true" /> {data.doc.customer.name}</Link>
       <div className={s.head}>
-        <div><span className={`${ui.muted} ${ui.tiny}`}>INVOICE</span><h1 className={ui.heading}>{data.doc.number}</h1></div>
+        <div><span className={`${ui.muted} ${ui.tiny}`}>Invoice</span><h1 className={ui.heading}>{data.doc.number}</h1></div>
         <div className={s.actions}>
           <button className={ui.btn} onClick={() => frame.current?.contentWindow?.print()}><Printer size={15} aria-hidden="true" /> Print or save as PDF</button>
           {data.canManage && !data.doc.voided && data.doc.customer.email && <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => void email()} disabled={sending}><Mail size={15} aria-hidden="true" /> {sending ? 'Sending…' : 'Email to customer'}</button>}

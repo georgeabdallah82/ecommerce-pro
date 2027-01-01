@@ -16,6 +16,10 @@ async function api(path: string, init?: RequestInit) {
   return d
 }
 
+// Status in words ("Partially received"), not the stored code ("PARTIALLY RECEIVED").
+const STATUS_LABEL: Record<string, string> = { DRAFT: 'Draft', ORDERED: 'Ordered', PARTIALLY_RECEIVED: 'Partially received', RECEIVED: 'Received', CANCELLED: 'Cancelled' }
+function statusLabel(status: string) { return STATUS_LABEL[status] || status.replace('_', ' ') }
+
 function statusClass(status: string) {
   return {
     DRAFT: styles.statusDraft, ORDERED: styles.statusOrdered, PARTIALLY_RECEIVED: styles.statusPartial,
@@ -88,10 +92,9 @@ export default function PurchaseOrderDetail({ initial, canManage }: { initial: a
       <div className={styles.detailHead}>
         <div>
           <Link className={ui.textLink} href="/admin/purchase-orders"><ArrowLeft size={15} /> Back to purchase orders</Link>
-          <span className={`${ui.muted} ${ui.tiny}`} style={{ display: 'block', marginTop: 12 }}>PURCHASE ORDER</span>
           <div className="inline" style={{ gap: 8 }}>
             <h1 className={ui.heading}>{po.number}</h1>
-            <span className={`${styles.statusPill} ${statusClass(po.status)}`}>{po.status.replace('_', ' ')}</span>
+            <span className={`${styles.statusPill} ${statusClass(po.status)}`}>{statusLabel(po.status)}</span>
           </div>
           <p className={ui.muted}>Created {new Date(po.createdAt).toLocaleString()}</p>
         </div>
@@ -110,7 +113,7 @@ export default function PurchaseOrderDetail({ initial, canManage }: { initial: a
       <div className={styles.detailGrid}>
         {/* Not a <main>: the admin layout\'s <main> already holds the page. */}<div className={styles.detailMain}>
           <section className={ui.card} style={{ padding: 20 }}>
-            <div className={`${ui.sectionHead} ${ui.sectionHeadSmall}`}><h2 className={styles.formSectionTitle}>Items</h2><span className={ui.muted}>{po.items.length} items</span></div>
+            <div className={`${ui.sectionHead} ${ui.sectionHeadSmall}`}><h2 className={styles.formSectionTitle}>Items</h2><span className={ui.muted}>{po.items.length} {po.items.length === 1 ? 'item' : 'items'}</span></div>
             <div className={styles.itemRow + ' ' + styles.itemHead}>
               <span>Product</span><span>Ordered</span><span>Received</span><span>Unit cost</span><span>Total</span><span>{!isTerminal ? 'Receive now' : ''}</span>
             </div>
@@ -130,6 +133,7 @@ export default function PurchaseOrderDetail({ initial, canManage }: { initial: a
                     remaining(it) > 0 ? (
                       <input
                         className={styles.receiveInput}
+                        aria-label={`Receive now: ${it.product?.name || 'item'}`}
                         type="number" min="0" max={remaining(it)}
                         value={receiveNow[it.id] || ''}
                         placeholder="0"

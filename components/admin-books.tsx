@@ -73,7 +73,6 @@ export default function AdminBooks() {
     <div className={s.page}>
       <div className={s.head}>
         <div>
-          <span className={`${ui.muted} ${ui.tiny}`}>FINANCE</span>
           <h1 className={ui.heading}>Books</h1>
           <p className={ui.muted}>Kept from your orders, till sales, refunds, supplier bills and payments, running costs and the till&apos;s cash. {summary.lastSync && <>Up to date as of {new Date(summary.lastSync.ranAt).toLocaleString()}.</>}</p>
         </div>

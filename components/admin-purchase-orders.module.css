@@ -84,3 +84,10 @@
   .itemRow > :first-child, .itemRow > :nth-child(6) { grid-column: 1 / -1; }
   .itemRow > :nth-child(6):empty { display: none; }
 }
+
+/* ---------------------------------------------------------------- Yalla Haul brand pass (January 2027) */
+/* Status as a small square pill with its word; item headings in sentence case like every admin table. */
+.statusPill { border-radius: 5px; padding: 3px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.itemHead { font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; }
+.progressFill { background: var(--admin-ink); }
+.resultsTable tbody tr:hover { background: var(--admin-row-hover, var(--admin-border-soft)); }

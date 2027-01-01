@@ -47,7 +47,6 @@ export default function AdminStockTakes() {
     <div className={s.page}>
       <div className={s.head}>
         <div>
-          <span className={`${ui.muted} ${ui.tiny}`}>INVENTORY</span>
           <h1 className={ui.heading}>Stock takes</h1>
           <p className={ui.muted}>Count a location&apos;s stock, even over several days while you keep selling. Nothing changes until you post it: then every difference is applied at once, and the books record the stock found or missing at average cost.</p>
         </div>
@@ -171,7 +170,7 @@ export function AdminStockTake({ id }: { id: string }) {
       <Link className={ui.textLink} href="/admin/inventory/stock-takes"><ArrowLeft size={14} aria-hidden="true" /> Stock takes</Link>
       <div className={s.head}>
         <div>
-          <span className={`${ui.muted} ${ui.tiny}`}>STOCK TAKE · {take.location}</span>
+          <span className={`${ui.muted} ${ui.tiny}`}>Stock take · {take.location}</span>
           <h1 className={ui.heading}>{take.number} <span className={`${ui.statusPill} ${STATUS[take.status]?.cls ?? ''}`}>{STATUS[take.status]?.label ?? take.status}</span></h1>
           <p className={ui.muted}>Started {when(take.createdAt)}{take.postedAt ? `, posted ${when(take.postedAt)}` : ''}{take.note ? ` · ${take.note}` : ''}. Each count is compared with what the system showed at that moment, so sales while you count don&apos;t show as missing.</p>
         </div>

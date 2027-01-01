@@ -188,7 +188,7 @@ export default function CollectionEditorShopify({ id, currency = 'USD' }: { id: 
       <div className={s.topbarTitle}>
         <Link href="/admin/collections" className={ui.iconBtn} aria-label="Back to collections"><ArrowLeft size={18} /></Link>
         <div>
-          <div className={`${ui.muted} ${ui.tiny}`}>COLLECTION</div>
+          <div className={`${ui.muted} ${ui.tiny}`}>Collection</div>
           <h1>{collection.name || 'Untitled collection'}</h1>
         </div>
       </div>

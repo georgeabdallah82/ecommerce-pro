@@ -44,7 +44,6 @@ export default function AdminPriceLists() {
     <div className={s.page}>
       <div className={s.head}>
         <div>
-          <span className={`${ui.muted} ${ui.tiny}`}>CUSTOMERS</span>
           <h1 className={ui.heading}>Price lists</h1>
           <p className={ui.muted}>Special prices for chosen customers, or for every customer with a tag: wholesale buyers, resellers, staff. The POS uses them when the customer is on the sale, and invoices and quotes when you add a product.</p>
         </div>

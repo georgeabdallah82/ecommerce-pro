@@ -74,7 +74,6 @@ export default function AdminBooksSetup() {
       <Link className={ui.textLink} href="/admin/books"><ArrowLeft size={14} aria-hidden="true" /> Books</Link>
       <div className={s.head}>
         <div>
-          <span className={`${ui.muted} ${ui.tiny}`}>FINANCE</span>
           <h1 className={ui.heading}>Set up the books</h1>
           <p className={ui.muted}>The books started empty, but the shop didn&apos;t: the bank had money, the drawers had cash, the shelves had stock and you owned equipment. Enter them once, so the bank reconciles on the first try and the balance sheet shows what the shop really has.</p>
         </div>

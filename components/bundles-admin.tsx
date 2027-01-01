@@ -67,7 +67,7 @@ export default function BundlesAdmin({ initial, products, currency, canManage }:
 
   return <div className={styles.page}>
     <div className={styles.header}>
-      <div><span className={`${ui.muted} ${ui.tiny}`}>MARKETING</span><h1 className={ui.heading}>Bundles</h1><p className={ui.muted}>Sell a set of products together for one lower price (&ldquo;Bundle &amp; save&rdquo;).</p></div>
+      <div><h1 className={ui.heading}>Bundles</h1><p className={ui.muted}>Sell a set of products together for one lower price (&ldquo;Bundle &amp; save&rdquo;).</p></div>
       {canManage && <div className="inline">
         <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={addBundle}><Plus size={15} /> New bundle</button>
         <button className={ui.btn} onClick={save} disabled={busy || !dirty}>{busy ? 'Saving…' : 'Save'}</button>

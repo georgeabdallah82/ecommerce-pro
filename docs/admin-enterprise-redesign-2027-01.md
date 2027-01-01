@@ -117,3 +117,19 @@ marketing, website and settings, each verified and committed on this branch.
 - Product editor: open tab marked with the signal orange, status pill sized to its word, flat cards.
 - Verified on the local database: inventory stepper +1/−1 (10 → 11 → 10, API 200), row opens the stock drawer,
   product edit saved (PATCH 200), kept after reload, then restored; bulk bar on selecting a product.
+
+## Phase 5c: Purchasing and receiving (and labels across the admin)
+
+- Purchase orders: status in words ("Partially received", not "PARTIALLY RECEIVED"), small square pills, sentence-case
+  item headings, ink receiving bar, "1 item" (was "1 items"). The receive-now field is named after its product for
+  screen readers (it had no name).
+- New purchase order: Currency and VAT fields sit under their labels (they sat beside them).
+- Suppliers: left-aligned like every other page (it was centred in a narrower column), counts as a divided strip,
+  the search box draws one focus line.
+- Compact fields in table rows (17 screens) get the standard 1px field line instead of the browser's sunken border.
+- Labels above page titles, across 40 screens: the ones that only repeated the area ("FINANCE", "INVENTORY",
+  "MARKETING"… 28 of them) are gone, because the breadcrumb already says it; the ones that name the kind of record
+  ("Quote", "Credit note", "Supplier statement", "Draft order"… 14) stay, in sentence case. The small-label style
+  no longer forces capitals.
+- Verified on the local database: created a purchase order (201), Draft → Ordered → received 3 (Received, a stock
+  receipt of 3 into Main warehouse recorded); supplier note saved, kept after reload, restored.

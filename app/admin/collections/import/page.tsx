@@ -13,7 +13,6 @@ export default async function ImportCollections() {
       <div className={ui.sectionHead}>
         <div>
           <Link className={ui.textLink} href="/admin/collections"><ArrowLeft size={15} /> Back to collections</Link>
-          <span className={`${ui.muted} ${ui.tiny}`} style={{ display: 'block', marginTop: 12 }}>COLLECTIONS</span>
           <h1 className={ui.title}>Import collections</h1>
           <p className={ui.muted}>Add or change collections, and which products are in them, with a spreadsheet.</p>
         </div>

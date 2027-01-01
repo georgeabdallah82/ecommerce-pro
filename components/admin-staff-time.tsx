@@ -60,7 +60,6 @@ export default function AdminStaffTime() {
     <div className={s.page}>
       <div className={s.head}>
         <div>
-          <span className={`${ui.muted} ${ui.tiny}`}>TEAM</span>
           <h1 className={ui.heading}>Staff time</h1>
           <p className={ui.muted}>Clock in when you start and out when you finish.{data.canManage ? ' Everyone\'s hours, till sales and commission are below.' : ''}</p>
         </div>

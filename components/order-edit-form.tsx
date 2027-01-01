@@ -81,7 +81,7 @@ export default function OrderEditForm({ order, products }: { order: any; product
       <div className={ui.sectionHead}>
         <div>
           <Link className={ui.textLink} href={`/admin/orders/${order.id}`}>← Back to order</Link>
-          <span className={`${ui.muted} ${ui.tiny}`} style={{ display: 'block', marginTop: 12 }}>ORDER EDIT</span>
+          <span className={`${ui.muted} ${ui.tiny}`} style={{ display: 'block', marginTop: 12 }}>Order edit</span>
           <h1 className={ui.title}>Edit order #{order.orderNumber}</h1>
           <p className={ui.muted}>Adjust quantities, pricing or add new items. Nothing changes until this edit is applied.</p>
         </div>

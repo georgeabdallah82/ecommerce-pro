@@ -69,7 +69,6 @@ export default function InventoryTransferForm({ products, locations }: { product
       <div className={ui.sectionHead}>
         <div>
           <Link className={ui.textLink} href="/admin/inventory/transfers">← Back to transfers</Link>
-          <span className={`${ui.muted} ${ui.tiny}`} style={{ display: 'block', marginTop: 12 }}>INVENTORY</span>
           <h1 className={ui.title}>New transfer</h1>
           <p className={ui.muted}>Move stock from one location to another.</p>
         </div>

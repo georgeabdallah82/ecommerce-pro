@@ -89,7 +89,6 @@ export default function ProductImportAdmin({ bookmarklet, storeName, currency, e
     {!embedded && <div className={ui.sectionHead}>
       <div>
         <Link className={ui.textLink} href="/admin/products"><ArrowLeft size={15} /> Back to products</Link>
-        <span className={`${ui.muted} ${ui.tiny}`} style={{ display: 'block', marginTop: 12 }}>CATALOG</span>
         <h1 className={ui.title}>Import a product</h1>
         <p className={ui.muted}>Bring a product in from AliExpress, Shein, Alibaba or another shop. It's saved as a draft so you can check it before it goes live.</p>
       </div>

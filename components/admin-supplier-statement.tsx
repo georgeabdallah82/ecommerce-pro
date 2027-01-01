@@ -42,7 +42,7 @@ export default function SupplierStatement({ supplier, currency: initialCurrency 
       <div className={s.head}>
         <div>
           <Link className={`${ui.textLink} ${s.noPrint}`} href="/admin/payables"><ArrowLeft size={15} aria-hidden="true" /> Supplier bills</Link>
-          <span className={`${ui.muted} ${ui.tiny}`} style={{ display: 'block', marginTop: 10 }}>SUPPLIER STATEMENT</span>
+          <span className={`${ui.muted} ${ui.tiny}`} style={{ display: 'block', marginTop: 10 }}>Supplier statement</span>
           <h1 className={ui.heading}>{data?.supplierName || supplier}</h1>
           {data && <p className={ui.muted}>{data.from} to {data.to}{data.currency ? ` · ${data.currency}` : ''}</p>}
         </div>

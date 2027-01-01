@@ -200,7 +200,7 @@ export default function UsersRolesAdmin({ initialUsers, initialRoles, currentUse
 
   return <div className={s.page}>
     <div className={s.head}>
-      <div><span className={`${ui.muted} ${ui.tiny}`}>ACCESS CONTROL</span><h1 className={ui.title}>Users &amp; roles</h1>
+      <div><h1 className={ui.title}>Users &amp; roles</h1>
         <p className={ui.muted}>{canManage ? 'Add staff, choose what each person can see and change, and reset their passwords.' : 'You can see who has access. Only the owner can change staff or roles.'}</p></div>
       {canManage && <div className={s.headActions}>
         {tab === 'staff' ? <button className={ui.btn} onClick={() => setStaffForm({ name: '', email: '', phone: '', role: roles[0] ? `custom:${roles[0].id}` : 'SUPPORT', password: generatePassword() })}><UserPlus size={15} /> Add staff</button>

@@ -170,3 +170,11 @@
 :root[data-admin-theme] body:has(.adminShell) .adminMain :is(td[data-label], table[data-auto-cards] tr > [data-col]:not(:first-child))::before {
   text-transform: none !important; letter-spacing: 0 !important; font-size: 12px !important; font-weight: 500 !important; color: var(--admin-muted) !important;
 }
+
+/* ---------- Small labels ("Quote", "Credit note" above a number): sentence case, not capitals ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain [class*="_tiny"] { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; }
+
+/* ---------- Compact fields in table rows: the same 1px field line as every other field (they had the browser's sunken border) ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain [class*="_inputCompact"] {
+  border: 1px solid var(--admin-field-border, var(--admin-border)); border-radius: var(--admin-radius-md, 7px); padding: 0 10px; font: inherit; font-size: 13.5px;
+}

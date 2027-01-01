@@ -139,7 +139,7 @@ export default function PoliciesAdmin({ vars, custom: initialCustom, setup, canM
 
   return <div className={s.page}>
     <div className={s.head}>
-      <div><span className={`${ui.muted} ${ui.tiny}`}>ONLINE STORE</span><h1 className={ui.title}>Policies</h1>
+      <div><h1 className={ui.title}>Policies</h1>
         <p className={ui.muted}>The refund, privacy and terms pages linked in your store footer. Write your own text or keep ours.</p></div>
     </div>
 

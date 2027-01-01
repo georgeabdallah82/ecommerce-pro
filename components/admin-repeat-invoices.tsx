@@ -75,7 +75,6 @@ export default function AdminRepeatInvoices({ userId, customerName }: { userId?:
       <Link className={ui.textLink} href="/admin/receivables"><ArrowLeft size={14} aria-hidden="true" /> Customer accounts</Link>
       <div className={s.head}>
         <div>
-          <span className={`${ui.muted} ${ui.tiny}`}>FINANCE</span>
           <h1 className={ui.heading}>Repeat invoices</h1>
           <p className={ui.muted}>Invoices made on a schedule: every month, 3 months, 6 months or year. Each is an ordinary invoice, made on its day in the morning run.</p>
         </div>

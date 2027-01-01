@@ -94,7 +94,6 @@ export default function AdminPayables({ suppliersKnown, filters = {} }: { suppli
     <div className={s.page}>
       <div className={s.head}>
         <div>
-          <span className={`${ui.muted} ${ui.tiny}`}>FINANCE</span>
           <h1 className={ui.heading}>Supplier bills</h1>
           <p className={ui.muted}>What you owe your suppliers, what is late, and what you have paid. Bills are made by themselves when purchase order stock arrives{data.billOnReceipt ? '' : ' (turned off)'}.</p>
         </div>

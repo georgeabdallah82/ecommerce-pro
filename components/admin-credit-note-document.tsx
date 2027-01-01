@@ -23,7 +23,7 @@ export default function AdminCreditNoteDocument({ id }: { id: string }) {
     <div className={s.page}>
       <Link className={`${ui.textLink} ${s.noPrint}`} href={`/admin/receivables/invoice/${encodeURIComponent(data.doc.invoice.id)}`}><ArrowLeft size={14} aria-hidden="true" /> Invoice {data.doc.invoice.number}</Link>
       <div className={s.head}>
-        <div><span className={`${ui.muted} ${ui.tiny}`}>CREDIT NOTE</span><h1 className={ui.heading}>{data.doc.number}</h1></div>
+        <div><span className={`${ui.muted} ${ui.tiny}`}>Credit note</span><h1 className={ui.heading}>{data.doc.number}</h1></div>
         <div className={s.actions}><button className={ui.btn} onClick={() => frame.current?.contentWindow?.print()}><Printer size={15} aria-hidden="true" /> Print or save as PDF</button></div>
       </div>
       <iframe ref={frame} className={s.invoiceFrame} title={`Credit note ${data.doc.number}`} srcDoc={data.html} sandbox="allow-same-origin allow-modals" />

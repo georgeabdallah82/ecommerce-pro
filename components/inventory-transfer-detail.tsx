@@ -47,7 +47,7 @@ export default function InventoryTransferDetail({ initial, canManage }: { initia
       <div className={styles.detailHead}>
         <div>
           <Link className={ui.textLink} href="/admin/inventory/transfers"><ArrowLeft size={15} /> Back to transfers</Link>
-          <span className={`${ui.muted} ${ui.tiny}`} style={{ display: 'block', marginTop: 12 }}>INVENTORY TRANSFER</span>
+          <span className={`${ui.muted} ${ui.tiny}`} style={{ display: 'block', marginTop: 12 }}>Inventory transfer</span>
           <div className="inline" style={{ gap: 8 }}>
             <h1 className={ui.heading}>{transfer.reference}</h1>
             <span className={`${styles.statusPill} ${statusClass(transfer.status)}`}>{transfer.status.replace('_', ' ')}</span>

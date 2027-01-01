@@ -58,7 +58,7 @@ export default function QuantityDealsAdmin({ initial, products, currency, canMan
 
   return <div className={x.page}>
     <div className={x.header}>
-      <div><span className={`${ui.muted} ${ui.tiny}`}>MARKETING</span><h1 className={ui.heading}>Quantity deals</h1><p className={ui.muted}>Reward shoppers who buy more: &ldquo;Buy 2, save 10%&rdquo; or &ldquo;3 for $20&rdquo;.</p></div>
+      <div><h1 className={ui.heading}>Quantity deals</h1><p className={ui.muted}>Reward shoppers who buy more: &ldquo;Buy 2, save 10%&rdquo; or &ldquo;3 for $20&rdquo;.</p></div>
       {canManage && <div className="inline">
         <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={addDeal} disabled={config.deals.length >= MAX_DEALS}><Plus size={15} /> New deal</button>
         <button className={ui.btn} onClick={save} disabled={busy || !dirty}>{busy ? 'Saving…' : 'Save'}</button>

@@ -163,7 +163,7 @@ export default function CustomerSegmentsAdmin({ initial, canManage }: { initial:
     {modalOpen && <div className={ui.modalOverlay} onClick={closeModal}>
       <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="segment-create-title" className={`${ui.card} ${styles.modal}`} onClick={e => e.stopPropagation()}>
         <div className={ui.modalHead}>
-          <div><span className={`${ui.muted} ${ui.tiny}`}>NEW SEGMENT</span><h2 id="segment-create-title">Create a customer segment</h2><p className={ui.muted}>Segments can be assigned to customers individually from their profile.</p></div>
+          <div><span className={`${ui.muted} ${ui.tiny}`}>New segment</span><h2 id="segment-create-title">Create a customer segment</h2><p className={ui.muted}>Segments can be assigned to customers individually from their profile.</p></div>
           <button className={ui.iconBtn} onClick={closeModal}><X size={17} /></button>
         </div>
 

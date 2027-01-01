@@ -60,7 +60,6 @@ export default function AdminBudgets() {
     <div className={s.page}>
       <div className={s.head}>
         <div>
-          <span className={`${ui.muted} ${ui.tiny}`}>FINANCE</span>
           <h1 className={ui.heading}>Budgets</h1>
           <p className={ui.muted}>Plan what each income and expense account should do this year, month by month, and see how the books compare so far{done && done < 12 ? ` (January to ${MONTHS[done - 1]})` : ''}.</p>
         </div>
