@@ -705,3 +705,117 @@
 .mobilePanel { background: var(--admin-sidebar-bg, var(--admin-surface)); -webkit-backdrop-filter: none; backdrop-filter: none; }
 :global(html[data-admin-theme='dark']) .mobilePanel { background: #0d121b; }
 :global(html[data-admin-theme='dark']) .mobilePanel .mobileFoot .accountItem { color: #e6e9ef; }
+
+/* =================================================================================================================
+   Yalla Haul brand shell (January 2027, docs/admin-enterprise-redesign-2027-01.md). Kept last so it wins.
+   One full-height rail (logo, "Search or jump to…", pinned pages, every area with the current one open) beside the
+   page column, whose slim top bar holds the breadcrumbs, notifications and the account menu. The page you are on is
+   marked with the logo's orange speed lines. Colours come from app/admin/admin-brand.css.
+   ================================================================================================================= */
+:root { --admin-topbar-h: 56px; }
+
+/* Rail: full height from the top of the window. */
+.sidebar { top: 0; height: 100vh; flex: 0 0 248px; width: 248px; padding: 14px 10px 10px; gap: 10px; }
+:global(:root[data-admin-theme]) .sidebar, :global(:root[data-admin-theme]) .mobilePanel {
+  --admin-sidebar-ink: var(--admin-ink); --admin-sidebar-muted: var(--admin-muted);
+  background: var(--admin-sidebar-bg); border-right-color: var(--admin-border-soft); color: var(--admin-ink);
+}
+:global(:root[data-admin-theme='dark']) .sidebar, :global(:root[data-admin-theme='dark']) .mobilePanel {
+  --admin-sidebar-hover: rgba(243, 241, 236, .06); --admin-border: rgba(243, 241, 236, .12); --admin-border-soft: rgba(243, 241, 236, .07); --admin-surface: #1b1a18;
+}
+:global(:root[data-admin-theme]) .sidebar .collapseBtn { background: var(--admin-bg); border-color: var(--admin-border); color: var(--admin-ink); }
+:global(:root[data-admin-theme]) .sidebar .collapseBtn:hover { background: var(--admin-sidebar-hover); }
+:global(:root[data-admin-theme]) .sidebar .userCard { background: transparent; border-color: var(--admin-border-soft); }
+.collapseBtn { top: 20px; right: -13px; }
+
+/* The logo, in the rail now (the old top-left corner rules are undone here). */
+.railLogo { align-self: stretch; width: auto !important; min-height: 40px; padding: 2px 8px 0 !important; margin: 0 !important; background: none !important; border: 0 !important; }
+:global(:root[data-admin-theme='dark']) .railLogo :global(.adminLogoLight) { display: none !important; }
+:global(:root[data-admin-theme='dark']) .railLogo :global(.adminLogoDark) { display: inline-flex !important; }
+.railLogo.topbarLogoRail { justify-content: center; padding: 2px 0 0 !important; }
+.phoneLogo { display: none !important; }
+
+/* Search or jump to… */
+.railSearch {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0 10px; box-sizing: border-box;
+  border: 1px solid var(--admin-border); border-radius: var(--admin-radius-md, 7px); background: transparent;
+  color: var(--admin-muted); font: inherit; font-size: 13px; cursor: pointer; text-align: left;
+}
+.railSearch:hover { color: var(--admin-ink); border-color: color-mix(in srgb, var(--admin-ink) 30%, transparent); }
+.railSearch kbd { margin-left: auto; font: 500 11px/1 var(--admin-font-sans, inherit); padding: 3px 5px; border: 1px solid var(--admin-border); border-radius: 4px; color: var(--admin-muted); }
+.railSearchText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Areas: every area a row; the current one open with its sections under it. */
+.sidebarNav { padding-top: 4px; }
+.areaBlock { display: grid; }
+.areaBlock + .areaBlock { margin-top: 1px; }
+.areaRow {
+  display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: var(--admin-radius-md, 7px);
+  color: var(--admin-sidebar-muted); font-size: 13.5px; font-weight: 500; text-decoration: none;
+}
+.areaRow svg { flex: none; opacity: .8; }
+.areaRow:hover { background: var(--admin-sidebar-hover); color: var(--admin-ink); }
+.areaRowOn, .areaRowOn:hover { color: var(--admin-ink); font-weight: 650; background: none; }
+.areaRowOn svg { opacity: 1; }
+.areaRowLabel { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.areaBadge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 5px; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--admin-accent); color: var(--admin-accent-ink, #fff); font-variant-numeric: tabular-nums; }
+.areaSections { margin: 2px 0 8px 17px; padding-left: 9px; border-left: 1px solid var(--admin-border-soft); }
+.areaSections .sidebarGroup { margin-bottom: 6px; gap: 1px; }
+.areaSections .sidebarGroupLabel { padding: 8px 10px 3px; font-size: 11.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--admin-muted); }
+.areaSections .sidebarItem { min-height: 32px; font-size: 13px; font-weight: 500; color: var(--admin-sidebar-muted); gap: 9px; }
+.areaSections .sidebarItem svg { display: none; }
+.areaSections .sidebarItem:hover { color: var(--admin-ink); }
+
+/* The page you are on: the logo's orange speed lines before its name, a quiet lift, nothing red. */
+:is(.sidebar, .mobilePanel) .sidebarItemActive, :is(.sidebar, .mobilePanel) .sidebarItemActive:hover {
+  background: var(--admin-nav-active); color: var(--admin-ink); font-weight: 650; padding-left: 30px;
+}
+:is(.sidebar, .mobilePanel) .sidebarItemActive::before {
+  display: block; content: ""; position: absolute; left: 9px; top: 50%; width: 15px; height: 8px; margin-top: -4px; bottom: auto;
+  border-radius: 0; background: var(--admin-speedlines) center / contain no-repeat;
+}
+:is(.sidebar, .mobilePanel) .sidebarItemActive .navBadge { background: var(--admin-ink); color: var(--admin-bg); }
+.navBadge { border-radius: 5px; font-variant-numeric: tabular-nums; }
+.pinnedGroup { border-bottom: 1px solid var(--admin-border-soft); padding-bottom: 6px; margin-bottom: 6px; }
+.pinnedGroup .sidebarItem svg { display: none; }
+
+/* Collapsed rail: area icons only. */
+.sidebarCollapsed { width: 64px; flex-basis: 64px; padding: 14px 8px 10px; }
+.sidebarCollapsed .railSearch { justify-content: center; padding: 0; }
+.sidebarCollapsed .railSearch :is(.railSearchText, kbd) { display: none; }
+.sidebarCollapsed .areaRow { justify-content: center; padding: 0; position: relative; }
+.sidebarCollapsed .areaRowLabel { display: none; }
+.sidebarCollapsed .areaBadge { position: absolute; top: 4px; right: 6px; min-width: 8px; height: 8px; padding: 0; font-size: 0; border-radius: 50%; }
+.sidebarCollapsed .areaRowOn { background: var(--admin-nav-active); }
+.sidebarCollapsed .pinnedGroup { display: none; }
+
+/* Top bar: inside the page column, slim, breadcrumbs left, bell and account right. */
+.topbar { height: var(--admin-topbar-h); min-height: var(--admin-topbar-h); padding: 0 28px !important; gap: 14px; background: var(--admin-topbar-bg); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 1px solid var(--admin-border-soft); }
+.crumbs { flex: 1 1 auto; min-width: 0; }
+.crumbs ol { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--admin-muted); white-space: nowrap; overflow: hidden; }
+.crumbs li + li::before { content: "/"; margin-right: 8px; color: var(--admin-border); }
+.crumbs a { color: var(--admin-muted); text-decoration: none; }
+.crumbs a:hover { color: var(--admin-ink); text-decoration: underline; text-underline-offset: 3px; }
+.crumbs [aria-current="page"] { color: var(--admin-ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 901px) { .topbarSearch { display: none; } }
+.avatar { border-radius: 50%; }
+
+@media (max-width: 1360px) { .sidebar:not(.sidebarCollapsed) { flex-basis: 232px; width: 232px; } }
+@media (max-width: 1100px) { .sidebar:not(.sidebarCollapsed) { flex-basis: 216px; width: 216px; } .topbar { padding: 0 20px !important; } }
+
+/* Phones and small tablets: no rail; the logo, search, bell and account in the top bar; the tab bar below. */
+@media (max-width: 900px) {
+  .phoneLogo { display: flex !important; }
+  .crumbs { display: none; }
+  .topbar { padding: 0 14px !important; }
+}
+:global(:root[data-admin-theme='dark']) .phoneLogo .logoImg { filter: brightness(0) invert(1); }
+:global(:root[data-admin-theme='dark']) .mobilePanel .drawerArea { border-color: var(--admin-border); color: var(--admin-ink); }
+.mobilePanel .drawerAreaOn { box-shadow: inset 0 -2px 0 var(--admin-signal, #ff7a1a); }
+/* One logo at a time: the light one on light surfaces, the dark-background one in dark mode. */
+:global(:root:not([data-admin-theme='dark'])) :is(.railLogo, .phoneLogo) :global(.adminLogoDark) { display: none !important; }
+:global(:root:not([data-admin-theme='dark'])) :is(.railLogo, .phoneLogo) :global(.adminLogoLight) { display: inline-flex !important; }
+:global(:root[data-admin-theme='dark']) .phoneLogo :global(.adminLogoLight) { display: none !important; }
+:global(:root[data-admin-theme='dark']) .phoneLogo :global(.adminLogoDark) { display: inline-flex !important; }
+:global(:root[data-admin-theme]) .railLogo.topbarLogoRail :is(:global(.adminLogoLight), :global(.adminLogoDark)), :global(:root:not([data-admin-theme='dark'])) .railLogo.topbarLogoRail :is(:global(.adminLogoLight), :global(.adminLogoDark)) { display: none !important; }
+:global(:root) .railLogo.topbarLogoRail .brandMark { display: grid; width: 36px; height: 36px; border-radius: 8px; place-items: center; overflow: hidden; background: var(--admin-ink); color: var(--admin-bg); font-size: 13px; font-weight: 800; }

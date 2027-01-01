@@ -23,7 +23,9 @@ export default function AdminFormDialog({ open, eyebrow, title, description, bus
     <div className={ui.modalOverlay} onClick={() => { if (!busy) onClose() }}>
       <div ref={ref} className={`${ui.card} discountsModal`} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={description ? `${id}-desc` : undefined} tabIndex={-1} onClick={event => event.stopPropagation()}>
         <div className="inventoryModalHead">
-          <div><span className={`${ui.muted} ${ui.tiny}`}>{eyebrow}</span><h2 id={`${id}-title`}>{title}</h2>{description && <p id={`${id}-desc`} className={ui.muted}>{description}</p>}</div>
+          {/* `eyebrow` is kept for callers and for screen readers' context in the title's own words; the small capitals label
+              above the title is no longer drawn (admin redesign, docs/admin-enterprise-redesign-2027-01.md). */}
+          <div data-eyebrow={eyebrow}><h2 id={`${id}-title`}>{title}</h2>{description && <p id={`${id}-desc`} className={ui.muted}>{description}</p>}</div>
           <button type="button" className={ui.iconBtn} onClick={onClose} disabled={busy} aria-label="Close"><X size={17} aria-hidden="true" /></button>
         </div>
         {children}

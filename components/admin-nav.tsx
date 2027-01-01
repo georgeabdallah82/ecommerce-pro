@@ -1,10 +1,11 @@
 'use client'
 
 /*
- * The admin's whole navigation surface (docs/admin-redesign-2026-12.md): the areas (Home, Sell, Stock, Money, ...)
- * as tabs across the sticky top bar, and a full-height sidebar with only the current area's sections. The map of
- * areas, sections and pages is lib/admin-areas.ts. Below 900px the sidebar becomes a bottom tab bar plus a menu
- * drawer that switches between areas.
+ * The admin's whole navigation surface (docs/admin-enterprise-redesign-2027-01.md): one full-height rail with the
+ * store's logo, "Search or jump to…", pinned pages and every area (Home, Sell, Stock, Money, ...), the current area
+ * open with its sections; beside it the page column, whose slim top bar holds the breadcrumbs, notifications and the
+ * account menu. The map of areas, sections and pages is lib/admin-areas.ts. Below 900px the rail becomes a bottom
+ * tab bar plus a menu drawer that switches between areas.
  * A command-palette search opens from the search bar or Ctrl/Cmd+K. Layout comes entirely
  * from CSS Modules (admin-nav.module.css): no global !important rule or body:has() selector,
  * so there is no specificity race to lose.
@@ -93,7 +94,7 @@ function NavLink({ item, active, onNavigate, badge, pinned, onTogglePin }: { ite
 
 // One area's sidebar: its sections, with this person's pinned pages (from any area) above them and their saved views
 // of this area's lists (components/admin-saved-views.tsx).
-function AreaNav({ area, pathname, current, onNavigate, badges = {}, pinnedItems = [], pinned = [], onTogglePin, recentItems = [], savedItems = [] }: { area: AdminArea; pathname: string; current: AdminSidebarItem | null; onNavigate?: () => void; badges?: Record<string, string>; pinnedItems?: AdminSidebarItem[]; pinned?: string[]; onTogglePin?: (href: string) => void; recentItems?: AdminSidebarItem[]; savedItems?: (AdminSidebarItem & { areaId: string })[] }) {
+function AreaNav({ area, pathname, current, onNavigate, badges = {}, pinnedItems = [], pinned = [], onTogglePin, recentItems = [], savedItems = [], showTitle = true }: { area: AdminArea; pathname: string; current: AdminSidebarItem | null; onNavigate?: () => void; badges?: Record<string, string>; pinnedItems?: AdminSidebarItem[]; pinned?: string[]; onTogglePin?: (href: string) => void; recentItems?: AdminSidebarItem[]; savedItems?: (AdminSidebarItem & { areaId: string })[]; showTitle?: boolean }) {
   // Only the page you are on is lit, even where two addresses overlap (Inventory and What to reorder).
   const lit = (item: AdminSidebarItem) => current ? item.href === current.href : itemActive(pathname, item)
   return <>
@@ -101,7 +102,7 @@ function AreaNav({ area, pathname, current, onNavigate, badges = {}, pinnedItems
       <div className={styles.sidebarGroupLabel}>Pinned</div>
       {pinnedItems.map(item => <NavLink key={`pin-${item.href}`} item={item} active={lit(item)} onNavigate={onNavigate} badge={badges[item.href]} pinned onTogglePin={onTogglePin} />)}
     </div>}
-    <div className={styles.areaTitle}>{area.label}</div>
+    {showTitle && <div className={styles.areaTitle}>{area.label}</div>}
     {savedItems.some(i => i.areaId === area.id) && <div className={styles.sidebarGroup} aria-label="Saved views">
       <div className={styles.sidebarGroupLabel}>Saved views</div>
       {savedItems.filter(i => i.areaId === area.id).map(item => <NavLink key={`view-${item.href}`} item={item} active={false} onNavigate={onNavigate} />)}
@@ -335,35 +336,34 @@ export default function AdminNav({
   return (
     <>
       <div className={styles.shell}>
-        <header className={`${styles.topbar} adminTopbar`}>
-          {/* The store's logo in the top-left corner, above the sidebar; its square icon when the sidebar is a rail. */}
-          <Link href="/admin" className={`${styles.topbarLogo}${collapsed ? ` ${styles.topbarLogoRail}` : ''}`} aria-label={`${storeName} admin home`}><span className="adminLogoLight">{lightLogo}</span><span className="adminLogoDark">{darkLogo}</span><span className={styles.brandMark} aria-hidden="true">{storeBrand?.iconUrl ? <img src={storeBrand.iconUrl} alt="" /> : storeInitials}</span></Link>
-          <nav className={styles.areaTabs} aria-label="Admin areas">
-            {areas.map(area => {
-              const Icon = iconMap[area.icon] ?? Boxes
-              const on = currentArea?.id === area.id
-              const areaBadge = areaItems(area).map(i => badges[i.href as keyof typeof badges]).find(Boolean)
-              return <Link key={area.id} href={areaHref(area)} className={`${styles.areaTab}${on ? ` ${styles.areaTabActive}` : ''}`} aria-current={on ? 'true' : undefined}>
-                <Icon size={15} aria-hidden="true" /><span>{area.label}</span>{areaBadge && <span className={styles.areaBadge} aria-label={`${areaBadge} waiting`}>{areaBadge}</span>}
-              </Link>
-            })}
-          </nav>
-          <button type="button" className={styles.topbarSearch} onClick={() => setSearchOpen(true)}>
-            <Search size={15} aria-hidden="true" />
-            <span className={styles.topbarSearchText}>Search admin…</span>
-            <kbd>{shortcut}</kbd>
-          </button>
-          <div className={styles.topbarRight}>
-            {/* Notifications: what is waiting, and this device's push alerts (components/admin-notifications.tsx). */}
-            <AdminNotifications vapidPublicKey={vapidPublicKey} />
-            {accountMenu}
-          </div>
-        </header>
         <div className={styles.body}>
-          <aside className={`${styles.sidebar}${collapsed ? ` ${styles.sidebarCollapsed}` : ''}`} aria-label="Admin sections">
+          <aside className={`${styles.sidebar}${collapsed ? ` ${styles.sidebarCollapsed}` : ''}`} aria-label="Admin navigation">
+            {/* The store's logo at the top of the rail; its square icon when the rail is collapsed. */}
+            <Link href="/admin" className={`${styles.topbarLogo} ${styles.railLogo}${collapsed ? ` ${styles.topbarLogoRail}` : ''}`} aria-label={`${storeName} admin home`}><span className="adminLogoLight">{lightLogo}</span><span className="adminLogoDark">{darkLogo}</span><span className={styles.brandMark} aria-hidden="true">{storeBrand?.iconUrl ? <img src={storeBrand.iconUrl} alt="" /> : storeInitials}</span></Link>
             <button type="button" className={styles.collapseBtn} onClick={toggleCollapsed} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}><ChevronLeft size={14} aria-hidden="true" /></button>
-            <nav className={styles.sidebarNav}>
-              {currentArea && <AreaNav area={currentArea} pathname={pathname} current={here.item} badges={badges} pinnedItems={pinnedItems} pinned={pinned} onTogglePin={togglePin} recentItems={recentItems.filter(i => i.href !== here.item?.href).slice(0, 5)} savedItems={savedItems} />}
+            <button type="button" className={styles.railSearch} onClick={() => setSearchOpen(true)} aria-label={`Search or jump to a page (${shortcut})`}>
+              <Search size={15} aria-hidden="true" />
+              <span className={styles.railSearchText}>Search or jump to…</span>
+              <kbd>{shortcut}</kbd>
+            </button>
+            <nav className={styles.sidebarNav} aria-label="Admin areas">
+              {pinnedItems.length > 0 && <div className={`${styles.sidebarGroup} ${styles.pinnedGroup}`} aria-label="Pinned pages">
+                <div className={styles.sidebarGroupLabel}>Pinned</div>
+                {pinnedItems.map(item => <NavLink key={`pin-${item.href}`} item={item} active={here.item?.href === item.href} badge={badges[item.href as keyof typeof badges]} pinned onTogglePin={togglePin} />)}
+              </div>}
+              {areas.map(area => {
+                const Icon = iconMap[area.icon] ?? Boxes
+                const on = currentArea?.id === area.id
+                const areaBadge = areaItems(area).map(i => badges[i.href as keyof typeof badges]).find(Boolean)
+                return <div key={area.id} className={`${styles.areaBlock}${on ? ` ${styles.areaBlockOn}` : ''}`}>
+                  <Link href={areaHref(area)} className={`${styles.areaRow}${on ? ` ${styles.areaRowOn}` : ''}`} aria-current={on ? 'true' : undefined} title={collapsed ? area.label : undefined}>
+                    <Icon size={16} aria-hidden="true" /><span className={styles.areaRowLabel}>{area.label}</span>{areaBadge && !on && <span className={styles.areaBadge} aria-label={`${areaBadge} waiting`}>{areaBadge}</span>}
+                  </Link>
+                  {on && !collapsed && <div className={styles.areaSections}>
+                    <AreaNav area={area} pathname={pathname} current={here.item} badges={badges} pinned={pinned} onTogglePin={togglePin} recentItems={recentItems.filter(i => i.href !== here.item?.href).slice(0, 5)} savedItems={savedItems} showTitle={false} />
+                  </div>}
+                </div>
+              })}
             </nav>
             <div className={styles.userCard}>
               <span className={styles.userAvatar}>{avatarUrl ? <img className={styles.avatarImg} src={avatarUrl} alt="" /> : initials}</span>
@@ -375,6 +375,27 @@ export default function AdminNav({
           </aside>
 
           <div className={styles.column}>
+            <header className={`${styles.topbar} adminTopbar`}>
+              {/* Phones have no rail: the logo sits in the top bar there. */}
+              <Link href="/admin" className={`${styles.topbarLogo} ${styles.phoneLogo}`} aria-label={`${storeName} admin home`}><span className="adminLogoLight">{lightLogo}</span><span className="adminLogoDark">{darkLogo}</span></Link>
+              {/* Where this page is: its area, then the page itself. */}
+              <nav className={styles.crumbs} aria-label="Breadcrumb">
+                <ol>
+                  {currentArea && <li><Link href={areaHref(currentArea)}>{currentArea.label}</Link></li>}
+                  {here.item && here.item.label !== currentArea?.label && <li aria-current="page">{here.item.label}</li>}
+                </ol>
+              </nav>
+              <button type="button" className={styles.topbarSearch} onClick={() => setSearchOpen(true)}>
+                <Search size={15} aria-hidden="true" />
+                <span className={styles.topbarSearchText}>Search admin…</span>
+                <kbd>{shortcut}</kbd>
+              </button>
+              <div className={styles.topbarRight}>
+                {/* Notifications: what is waiting, and this device's push alerts (components/admin-notifications.tsx). */}
+                <AdminNotifications vapidPublicKey={vapidPublicKey} />
+                {accountMenu}
+              </div>
+            </header>
             {banner}
             <main className={`adminMain ${styles.mainCol}`}><div key={pathname} className={styles.pageEnter}>{children}</div></main>
             {/* Wide tables become cards on phones (components/admin-table-cards.tsx). */}

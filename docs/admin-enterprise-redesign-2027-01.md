@@ -1,0 +1,88 @@
+# Admin enterprise redesign: "Yalla Haul brand" (January 2027)
+
+Branch: `claude/admin-enterprise-redesign` (not main; nothing here reaches the live admin until it is merged).
+Scope: presentation only. No API route, Prisma model, migration, permission, business rule or calculation changed.
+
+## What the admin is (findings)
+
+- **Size**: 124 admin pages in 63 folders under `app/admin`, 165 admin API routes under `app/api/admin`, 120 admin
+  components. Areas, sections and pages are one map, `lib/admin-areas.ts` (9 areas: Home, Sell, Stock, Money,
+  Customers, Marketing, Website, Insights, Settings); the nav, browser tab titles, search and "Recent" all read it.
+- **Permissions**: 42 permissions (`lib/permissions.ts`), built-in roles (Super admin, Admin, …) plus custom staff
+  roles; a page or area is shown only when the person has its permission. The layout (`app/admin/layout.tsx`) checks
+  the session (2-step login required for staff, revoked and ended sessions refused) before anything renders.
+- **Shared behaviour already there**: Ctrl K command search (pages, actions, saved views), pinned pages (on the
+  account), recent pages, notifications bell with device alerts, saved views of list pages, bulk actions, record
+  timelines, confirm and re-authentication dialogs, toasts, phone cards for wide tables, a per-person Appearance
+  setting (light / dark / system and a glass level), the store's Primary colour as the admin accent.
+- **Styling**: four global admin layers (`admin-overhaul.css`, `admin-glass.css`, `admin-midnight.css`,
+  `admin-motion.css`), a shared component module (`components/admin-ui.module.css`, used by 160 components) and 69
+  per-feature CSS modules. About 2,700 uses of `--admin-*` tokens against 271 hard-coded colours, so a token layer
+  restyles most of the admin at once.
+
+## What was wrong (audit, before)
+
+1. Red did every job: primary buttons, the current area, badges, warnings, the current nav item. Urgency stopped
+   meaning anything.
+2. Cards in cards: figures, toolbars, tables and empty sections each in a bordered, rounded, shadowed box.
+3. Two rows of navigation (areas across the top, the area's pages in a sidebar), with the area's name repeated as a
+   big title in the sidebar.
+4. The orders table was cramped: the payment chip wrapped onto four lines and a "Call first" warning overlapped the
+   total.
+5. Inconsistent status pills (round, square, outlined, filled) from page to page.
+6. Labels above titles ("INVENTORY", "FINANCE", "STORE CONFIGURATION", dialog eyebrows in capitals).
+7. Area overview pages as grids of icon tiles; Settings as a column of large card buttons.
+8. Cool blue-grey dark theme (Midnight Pro) with no tie to the store's brand.
+
+## The direction
+
+Chosen on the direction page after a first hand of three (souk slate board, Beirut enamel signs, the usual dark SaaS):
+the owner asked for "something that looks professional while taking into consideration brand assets", and picked
+**Yalla Haul brand**: the store's own ink, stone and paper, DM Sans (the brand guide) with Bricolage Grotesque for
+page titles only (as on the store), Yalla red kept for the one main action and for alerts, and the logo's orange
+speed-lines mark as the single signature: beside the page you are on. Kept from the roll: numbers in strict tabular
+columns, finished and archived rows in grey, thin rules instead of boxes.
+
+## Design system (app/admin/admin-brand.css)
+
+| Token | Dark | Light | Job |
+|---|---|---|---|
+| `--admin-bg` | `#161513` | `#f6f4f0` | page |
+| `--admin-surface` | `#1b1a18` | `#fbfaf8` | panels |
+| `--admin-sidebar-bg` | `#100f0e` | `#ece8e1` | the rail |
+| `--admin-ink` / `-soft` | `#f3f1ec` / `#d6d2ca` | `#121212` / `#2f2c28` | text |
+| `--admin-muted` | `#a7a29a` | `#5f5a54` | secondary text (≥ 4.5:1) |
+| `--admin-border` / `-soft` | paper 14% / 8% | `#d9d3ca` / `#e6e1d9` | rules |
+| `--admin-field` | `#121110` | `#ffffff` | inputs |
+| `--admin-accent` | store Primary (red) | store Primary (red) | the main action, alerts |
+| `--admin-signal` | `#ff7a1a` | `#ff7a1a` | speed-lines mark, keyboard focus |
+| success / warning / danger / info | soft tints with readable text in both themes | | statuses |
+
+- Type: `--admin-font-sans` DM Sans for everything; `--admin-font-title` Bricolage Grotesque for the page's `h1`;
+  tabular figures in tables. Sentence-case table headers, no small-capitals labels.
+- Shape: 6–8 px corners (`--admin-radius-*`), status pills 5 px, no shadows on panels (hairlines instead), no lift
+  on hover (colour is the feedback).
+- Focus: 2 px orange outline on links and buttons, a 2 px ink line on fields.
+- Theme colours from Theme settings (`lib/admin-accent.ts`) still set the accent; the brand tokens are written with
+  `:root` selectors so they outrank that file's page and surface colours.
+
+## Phase log
+
+### Phase 1–3: discovery, audit, design system
+This document, the direction page, `app/admin/admin-brand.css`, and the dialog eyebrow label no longer drawn
+(`components/admin-form-dialog.tsx` keeps the prop for its callers).
+
+### Phase 4: the shared shell (components/admin-nav.tsx, admin-nav.module.css)
+- One full-height rail: the store logo (its square icon when collapsed), "Search or jump to… Ctrl K", pinned pages,
+  then every area the person may open; the current area open with its sections under it, the current page marked with
+  the speed lines. Collapsed, the rail is 64 px of area icons.
+- The top bar is in the page column: breadcrumbs (area › page), the notifications bell and the account menu.
+- Phones and small tablets keep the bottom tab bar and the area drawer; the top bar there shows the logo and a search
+  button.
+- Kept as they were: permissions (areas and pages come from `visibleAreas`), pins (saved on the account), saved views,
+  recent pages, the command search and its actions, the bell and device alerts, tab titles (`data-admin-title`), the
+  theme switch in the account menu, sign-out, phone table cards.
+
+### Next
+Orders (list and detail), products and inventory, purchasing and receiving, dashboard and money, then customers,
+marketing, website and settings, each verified and committed on this branch.
