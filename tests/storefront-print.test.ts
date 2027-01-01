@@ -43,4 +43,19 @@ describe('storefront redesign foundation', () => {
     assert.ok(ratio('#b81f18', '#fde8e7') >= 4.5)
     assert.ok(ratio('#5f5a54', '#ece8e1') >= 4.5)
   })
+  it('phase 3, home: the hero headline sits on paper beside (or over, on phones) its photo tile, with no shade', () => {
+    assert.match(css, /\.mkHero-full\.mkHero \.mkSlideShade \{ display: none !important; \}/)
+    assert.match(css, /\.mkHero-full\.mkHero \.mkSlidePic \{\n\s+position: relative !important; inset: auto !important; display: block !important; order: 2;/)
+    assert.match(css, /\.mkHero-full\.mkHero \.mkSlideCopy :is\(h1, h2\) \{\n\s+color: var\(--yh-ink\) !important;/)
+    assert.match(css, /\.mkSlide \{ grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1\.05fr\); gap: 32px; align-items: stretch; align-content: stretch;/)
+  })
+  it('phase 3, home: offer and spotlight words on a paper label, departments as square stone tiles, promises as a ruled line', () => {
+    assert.match(css, /html body\.mk \.mkOffer \.mkOfferText \{\n\s+inset: auto auto 12px 12px !important;[^}]*background: var\(--yh-paper\) !important;/)
+    assert.match(css, /html body\.mk \.mkSpotBanner \.mkSpotText \{\n[^}]*background: var\(--yh-paper\) !important;/)
+    assert.match(css, /\.aliCategoryItem \.aliCategoryIcon \{ border-radius: var\(--yh-r\) !important; background: var\(--yh-stone\) !important;/)
+    assert.match(css, /\.aliTrustRow \{\n\s+background: transparent !important; border: 0 !important; border-block: 1px solid var\(--yh-ink\) !important;/)
+  })
+  it('phase 3, home: no gradients anywhere in the redesign layer', () => {
+    assert.doesNotMatch(css, /gradient\(/)
+  })
 })

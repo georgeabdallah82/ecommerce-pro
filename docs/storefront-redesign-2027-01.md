@@ -50,9 +50,30 @@ Before/after screenshots at 1440 px and iPhone 13 (Home, Product, Cart, Shop); t
 `tests/storefront-print.test.ts`); database tests (319); lint with no new warnings; accessibility script (axe on 18
 storefront pages at phone size, keyboard traps) all passing.
 
+## Phase 3: Home
+
+The homepage sections and their content still come from the theme editor (Online store › Theme); the same
+`app/storefront-print.css` sets them out the way direction A does. No gradients and no words over shaded photos.
+
+- **Hero slider**: the slide's headline, text and buttons sit on the paper, in ink; the slide's photo is a stone tile
+  beside it on computers (under it on phones). The first button stays red; the second is an underlined link. The
+  speed-lines mark (three slanted orange strokes) opens the headline; it used to be three flat white bars that read as
+  a menu icon. Dots and the pause button sit under the copy in ink; the side arrows are gone (they would sit on the
+  words), so slides change by dot, swipe or autoplay. With one or two offer banners, they stay beside the hero.
+- **Offer banners and the spotlight banner**: the photo fills a stone tile and the words sit on a small paper label in
+  its corner (the dark gradient behind white text is gone). The spotlight's button is ink.
+- **Category strip**: square stone tiles (132 × 116 px on computers) with the name under them, instead of circles.
+- **Section heads**: no speed-lines bar before every title; "Shop all" is an underlined ink link.
+- **Trust strip**: one line of facts between two ink rules, each fact split by a thin line, the icons outlined.
+  In direction A this line sits right under the hero. Its place on the page is the owner's: Online store › Theme ›
+  move "Trust strip" up under the hero (on the local copy it is at the bottom, above the footer).
+
+Checked: screenshots at 1440 px and iPhone 13; hero photo fills its tile (460 px on computers); typecheck; unit tests
+(2291); database tests (319); accessibility script (axe on 18 pages, keyboard traps); Impeccable detector on the home
+page at both sizes: only the paper background (the chosen direction) and the cart badge's bounce (advisory, older).
+
 ## Next phases
 
-3. Home: the A layout (headline and photo grid hero, facts rule, square category tiles, product rows).
 4. Header and navigation: speed-lines logo lockup, category links in the bar, delivery line.
 5. Collections and search, then the product page (one red Add to cart with the price, facts as rows).
 6. Cart and checkout (ruled summary, red checkout button with the total).

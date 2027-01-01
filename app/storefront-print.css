@@ -113,6 +113,7 @@ html body.mk .mkCardBadge, html body.mk .aliProductDiscountPill { background: va
 html body.mk { accent-color: var(--yh-ink); caret-color: var(--yh-ink); }
 html body.mk :is(.mkCardPrice, .aliProductPrice, .summaryUX, .cartItemsCard) { font-variant-numeric: tabular-nums; }
 html body.mk a { text-underline-offset: 3px; }
+html body.mk p { text-wrap: pretty; }
 
 /* ---------- Filters, sort and tabs: squared, ink when on (red stays for the one main action) ---------- */
 html body.mk :is(.listingChip, .listingBrand select, .aliSheetToggle, .aliShopPage select) {
@@ -140,3 +141,143 @@ html body.mk .aliTrustRow .aliTrustIcon.aliTrustIcon { border-radius: 6px !impor
 /* Cookie notice: paper, squared. */
 html body.mk .cookieBanner { border-radius: var(--yh-r) !important; background: var(--yh-paper) !important; border: 1px solid var(--yh-line) !important; }
 html body.mk .cookieBanner button { border-radius: var(--yh-r) !important; }
+
+/* ===============================================================================================================
+   Phase 3: Home (docs/storefront-redesign-2027-01.md). The sections and their content still come from the theme
+   editor; this sets them out the way direction A does. No gradients or text over shaded photos: words sit on paper.
+   =============================================================================================================== */
+
+/* ---------- Hero: the headline on paper, the slide's photo as a tile beside it (under it on phones) ---------- */
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkHeroFrame { background: transparent !important; height: auto !important; border-radius: 0 !important; overflow: hidden; }
+html body.mk .focalStorefront > .mkHero-full.mkHero :is(.mkHeroTrack, .mkSlide) { height: auto !important; }
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkHeroTrack { align-items: stretch; }
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkSlide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; }
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkSlideShade { display: none !important; }
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkSlidePic {
+  position: relative !important; inset: auto !important; display: block !important; order: 2; height: 240px; border-radius: var(--yh-r); overflow: hidden; background: var(--yh-stone);
+}
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkSlidePicEmpty { background: var(--yh-stone) !important; }
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkSlideInner {
+  position: static !important; order: 1; width: 100% !important; padding: 0 !important; margin: 0 !important; color: var(--yh-ink) !important; display: block !important;
+}
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkSlideCopy { margin: 0 !important; gap: 14px !important; max-width: 36rem; }
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkSlideCopy :is(h1, h2) {
+  color: var(--yh-ink) !important; font-size: clamp(38px, 10.5vw, 46px) !important; line-height: .98 !important; letter-spacing: -.035em !important; max-width: 14ch; text-shadow: none !important;
+}
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkSlideCopy :is(h1, h2) span { color: inherit !important; }
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkSlideCopy p { color: var(--yh-muted) !important; font-size: 16px !important; line-height: 1.5; max-width: 40ch; text-shadow: none !important; }
+/* The brand's speed-lines mark opens the headline: three slanted orange strokes (it read as a menu icon when flat). */
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkSlideCopy::before {
+  content: "" !important; display: block !important; width: 44px !important; height: 20px !important; margin: 0 0 2px !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 20'%3E%3Cpath d='M12 3h28M4 10h30M14 17h18' stroke='%23ff7a1a' stroke-width='3.2' stroke-linecap='round' transform='skewX(-32) translate(8 0)'/%3E%3C/svg%3E") left center / contain no-repeat !important;
+}
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkSlideCopy .mkTag {
+  justify-self: start; background: transparent !important; color: var(--yh-ink) !important; border: 1px solid var(--yh-ink); border-radius: 6px !important;
+  font-size: 13px !important; font-weight: 600 !important; padding: 3px 9px !important;
+}
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkBtns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkBtnGhost {
+  background: transparent !important; color: var(--yh-ink) !important; box-shadow: none !important; border: 0 !important; padding-inline: 0 !important;
+  text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px;
+}
+/* Slide controls: the dots sit under the copy in ink; the side arrows would sit on the words, so the dots, swipe and
+   pause button move between slides instead. */
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkArrow { display: none !important; }
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkDots { position: static !important; transform: none !important; justify-content: flex-start; margin-top: 4px; }
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkDots button::before { background: rgba(18, 18, 18, .22) !important; }
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkDots button[aria-current="true"]::before { background: var(--yh-ink) !important; }
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkHeroToggle { background: transparent !important; color: var(--yh-ink) !important; box-shadow: none !important; }
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkHeroToggle::before { display: none !important; }
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkHeroToggle svg { background: transparent !important; color: var(--yh-ink) !important; box-shadow: inset 0 0 0 1.5px var(--yh-ink); }
+@media (hover: hover) { html body.mk .focalStorefront > .mkHero-full.mkHero .mkHeroToggle:hover svg { background: var(--yh-stone) !important; } }
+html body.mk .focalStorefront > .mkHero-full.mkHero .mkDotFill { background: var(--yh-ink) !important; }
+@media (max-width: 1023px) {
+  html body.mk .focalStorefront > .mkHero-full.mkHero { padding: 20px 16px 0 !important; }
+}
+@media (min-width: 760px) and (max-width: 1023px) {
+  html body.mk .focalStorefront > .mkHero-full.mkHero .mkSlidePic { height: 340px; }
+}
+@media (min-width: 1024px) {
+  html body.mk .focalStorefront > .mkHero-full.mkHero .mkSlide { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px; align-items: stretch; align-content: stretch; min-height: 460px; }
+  html body.mk .focalStorefront > .mkHero-full.mkHero .mkSlidePic { height: auto; align-self: stretch; }
+  html body.mk .focalStorefront > .mkHero-full.mkHero .mkSlideInner { display: grid !important; align-content: center; }
+  html body.mk .focalStorefront > .mkHero-full.mkHero .mkSlideCopy :is(h1, h2) { font-size: clamp(48px, 4.6vw, 76px) !important; }
+  html body.mk .focalStorefront > .mkHero-full.mkHero .mkSlideCopy p { font-size: 18px !important; }
+  /* Alone (no offer tiles beside it), the hero keeps the page width. */
+  html body.mk .focalStorefront > .mkHero-full.mkHero:not(:has(+ .mkOffersSec .mkOffers-1, + .mkOffersSec .mkOffers-2)) .mkHeroFrame { width: min(calc(var(--store-max, 1360px) - 64px), calc(100% - 48px)); margin: 24px auto 0; }
+  /* With one or two offer tiles beside it (storefront-refresh.css puts them in the same row). */
+  html body.mk .focalStorefront > .mkHero-full.mkHero:has(+ .mkOffersSec .mkOffers-1, + .mkOffersSec .mkOffers-2) .mkHeroFrame { height: auto !important; }
+  html body.mk .focalStorefront > .mkHero-full.mkHero:has(+ .mkOffersSec .mkOffers-1, + .mkOffersSec .mkOffers-2) .mkSlideInner { padding-inline: 0 !important; }
+  html body.mk .focalStorefront > .mkHero-full.mkHero:has(+ .mkOffersSec .mkOffers-1, + .mkOffersSec .mkOffers-2) .mkSlideCopy :is(h1, h2) { font-size: clamp(44px, 4.2vw, 68px) !important; }
+  html body.mk .focalStorefront > .mkHero-full.mkHero:has(+ .mkOffersSec .mkOffers-1, + .mkOffersSec .mkOffers-2) .mkSlide { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 28px; }
+  html body.mk .focalStorefront > .mkHero-full.mkHero + .mkOffersSec :is(.mkOffers-1, .mkOffers-2) { height: 100% !important; min-height: 460px; }
+}
+html[dir="rtl"] body.mk .focalStorefront > .mkHero-full.mkHero .mkSlideCopy::before { transform: scaleX(-1); }
+
+/* ---------- Offer tiles: the photo on stone, its words on a paper label in the corner ---------- */
+html body.mk .mkOffer { background: var(--yh-stone) !important; color: var(--yh-ink) !important; }
+html body.mk .mkOffer .mkOfferText {
+  inset: auto auto 12px 12px !important; max-width: calc(100% - 24px); padding: 10px 14px !important; gap: 2px !important;
+  background: var(--yh-paper) !important; color: var(--yh-ink) !important; border-radius: 6px; text-shadow: none !important;
+}
+html[dir="rtl"] body.mk .mkOffer .mkOfferText { inset: auto 12px 12px auto !important; }
+html body.mk .mkOffer .mkOfferText small { color: var(--yh-muted) !important; opacity: 1 !important; font-size: 12.5px !important; }
+html body.mk .mkOffer .mkOfferText b { font-family: var(--yh-display) !important; font-weight: 800 !important; letter-spacing: -.02em !important; font-size: 18px !important; line-height: 1.15 !important; }
+html body.mk .mkOffer .mkOfferText u { color: var(--yh-ink); text-decoration-thickness: 1.5px; }
+@media (min-width: 1024px) { html body.mk .mkOffer .mkOfferText b { font-size: 21px !important; } }
+@media (max-width: 759px) {
+  html body.mk .mkOffer .mkOfferText { inset: auto auto 8px 8px !important; max-width: calc(100% - 16px); padding: 8px 10px !important; }
+  html[dir="rtl"] body.mk .mkOffer .mkOfferText { inset: auto 8px 8px auto !important; }
+  html body.mk .mkOffer .mkOfferText b { font-size: 15px !important; }
+  html body.mk .mkOffer .mkOfferText small { font-size: 12px !important; }
+}
+@media (hover: hover) { html body.mk .mkOffer:hover .mkCover { transform: scale(1.03); } }
+
+/* ---------- Departments: square stone tiles with the name under them ---------- */
+html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem .aliCategoryIcon { border-radius: var(--yh-r) !important; background: var(--yh-stone) !important; box-shadow: none !important; }
+html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem .aliCategoryIcon.isProductPhoto { background: var(--yh-stone) !important; box-shadow: none !important; }
+html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem .aliCategoryIcon.isProductPhoto img { mix-blend-mode: multiply; object-fit: contain; padding: 10%; }
+html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem { color: var(--yh-ink) !important; font-weight: 600 !important; }
+@media (hover: hover) {
+  html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem:hover .aliCategoryIcon { transform: none !important; box-shadow: inset 0 0 0 1.5px var(--yh-ink) !important; }
+}
+html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem:focus-visible .aliCategoryIcon { box-shadow: 0 0 0 3px var(--yh-ink) !important; }
+@media (min-width: 760px) {
+  html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow { gap: 12px !important; }
+  html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem { width: 132px !important; }
+  html body.mk .aliCategoryStrip.aliCategoryStrip .aliCategoryRow.aliCategoryRow > .aliCategoryItem .aliCategoryIcon { width: 132px !important; height: 116px !important; }
+}
+
+/* ---------- Section heads: the heading, a quiet line under it, the link underlined on the right ---------- */
+html body.mk .mkHead h2::before { display: none !important; }
+html body.mk .mkHead p { color: var(--yh-muted) !important; }
+html body.mk .mkHead .mkLink { color: var(--yh-ink) !important; font-weight: 600 !important; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+html body.mk .mkHead .mkLink::after { display: none !important; }
+html body.mk .mkRank { border-radius: 6px !important; }
+
+/* ---------- Spotlight: the collection's photo on stone, its words on a paper label ---------- */
+html body.mk .mkSpotBanner { background: var(--yh-stone) !important; color: var(--yh-ink) !important; }
+html body.mk .mkSpotBanner .mkSpotText {
+  inset: auto 14px 14px 14px !important; align-content: start; justify-items: start; padding: 14px 16px !important; gap: 6px !important;
+  background: var(--yh-paper) !important; color: var(--yh-ink) !important; border-radius: 6px;
+}
+html body.mk .mkSpotBanner .mkSpotText small { background: transparent !important; color: var(--yh-muted) !important; padding: 0 !important; border-radius: 0 !important; font-size: 12.5px !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; }
+html body.mk .mkSpotBanner .mkSpotText b { font-family: var(--yh-display) !important; font-weight: 800 !important; letter-spacing: -.025em !important; text-shadow: none !important; font-size: clamp(22px, 2vw, 28px) !important; }
+html body.mk .mkSpotBanner .mkSpotText .mkBtn { background: var(--yh-ink) !important; color: #fff !important; min-height: 40px; padding: 8px 16px; margin-top: 4px; }
+html body.mk .mkSpotMore { border: 1px solid var(--yh-line) !important; }
+html body.mk .mkSpotMoreIcon { background: var(--yh-paper) !important; color: var(--yh-ink) !important; }
+
+/* ---------- Store promises: one ruled line of facts, set as type ---------- */
+html body.mk .aliTrustStrip .aliContainer.aliTrustRow {
+  background: transparent !important; border: 0 !important; border-block: 1px solid var(--yh-ink) !important; border-radius: 0 !important; padding: 6px 0 !important;
+}
+html body.mk .aliTrustRow > .aliTrustItem { padding: 14px 16px !important; }
+html body.mk .aliTrustRow > .aliTrustItem + .aliTrustItem { border-inline-start: 1px solid var(--yh-line) !important; }
+html body.mk .aliTrustRow > .aliTrustItem strong { color: var(--yh-ink) !important; font-weight: 700 !important; }
+html body.mk .aliTrustRow > .aliTrustItem span:not(.aliTrustIcon) { color: var(--yh-muted) !important; }
+html body.mk .aliTrustRow .aliTrustIcon.aliTrustIcon { width: 36px !important; height: 36px !important; background: transparent !important; box-shadow: inset 0 0 0 1px var(--yh-line) !important; }
+@media (max-width: 759px) {
+  html body.mk .aliTrustRow > .aliTrustItem + .aliTrustItem { border-inline-start: 0 !important; }
+  html body.mk .aliTrustRow > .aliTrustItem:nth-child(even) { border-inline-start: 1px solid var(--yh-line) !important; }
+  html body.mk .aliTrustRow > .aliTrustItem:nth-child(n + 3) { border-top: 1px solid var(--yh-line) !important; }
+}
