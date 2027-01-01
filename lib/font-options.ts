@@ -30,10 +30,12 @@ export function fontCssStack(key: string | undefined): string {
   return `${match.cssVar}, ${FALLBACK_STACK[match.category]}`
 }
 
-// The market storefront's headline face (app/storefront-market.css, --mk-display): the heading font chosen in Theme
-// settings › Typography, DM Sans by default. The Yalla Haul brand sets headlines in DM Sans ExtraBold; they used to be
-// Bricolage Grotesque whenever the heading font was left at DM Sans. Bricolage is still there when picked on purpose.
+// The market storefront's headline face (app/storefront-market.css --mk-display, app/storefront-print.css --yh-display):
+// Bricolage Grotesque, the headline face of the "printed neighbourhood store" direction (docs/storefront-redesign-2027-01.md),
+// while the heading font is left at DM Sans; any other heading font chosen in Theme settings › Typography is used instead.
+// (December 2026 to January 2027 the default was DM Sans ExtraBold: docs/brand-phase1-2026-12.md.)
 export const MARKET_DEFAULT_HEADING = 'dmSans'
 export function marketDisplayFace(key: string | undefined): string {
-  return key === 'bricolage' ? 'var(--font-bricolage)' : fontCssStack(key || MARKET_DEFAULT_HEADING)
+  const chosen = key || MARKET_DEFAULT_HEADING
+  return chosen === 'bricolage' || chosen === MARKET_DEFAULT_HEADING ? `var(--font-bricolage), ${fontCssStack(MARKET_DEFAULT_HEADING)}` : fontCssStack(chosen)
 }

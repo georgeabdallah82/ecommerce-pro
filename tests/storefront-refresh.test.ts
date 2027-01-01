@@ -7,11 +7,11 @@ import { describe, it } from 'node:test'
 const read = (p: string) => readFileSync(p, 'utf8')
 
 describe('store refresh', () => {
-  it('loads the refresh stylesheet last, after the brand one it builds on', () => {
+  it('loads the refresh stylesheet after the brand one it builds on (the redesign foundation comes last)', () => {
     const layout = read('app/layout.tsx')
     const imports = [...layout.matchAll(/^import '\.\/([\w-]+\.css)'/gm)].map(m => m[1])
-    assert.equal(imports.at(-1), 'storefront-refresh.css')
-    assert.equal(imports.at(-2), 'storefront-brand.css')
+    assert.equal(imports.at(-2), 'storefront-refresh.css')
+    assert.equal(imports.at(-3), 'storefront-brand.css')
   })
 
   it('puts up to two offer tiles beside the banner on computers, only when they follow it', () => {

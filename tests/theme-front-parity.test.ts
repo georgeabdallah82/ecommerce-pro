@@ -7,9 +7,9 @@ import { marketDisplayFace, fontCssStack } from '@/lib/font-options'
 const read = (path: string) => readFileSync(path, 'utf8')
 
 test('headlines use Bricolage until the owner picks another heading font', () => {
-  assert.equal(marketDisplayFace(undefined), fontCssStack('dmSans'))
-  assert.equal(marketDisplayFace('dmSans'), fontCssStack('dmSans'))
-  assert.equal(marketDisplayFace('bricolage'), 'var(--font-bricolage)')
+  assert.equal(marketDisplayFace(undefined), `var(--font-bricolage), ${fontCssStack('dmSans')}`)
+  assert.equal(marketDisplayFace('dmSans'), `var(--font-bricolage), ${fontCssStack('dmSans')}`)
+  assert.equal(marketDisplayFace('bricolage'), `var(--font-bricolage), ${fontCssStack('dmSans')}`)
   assert.equal(marketDisplayFace('libreCaslonText'), fontCssStack('libreCaslonText'))
   for (const file of ['app/layout.tsx', 'components/theme-preview-frame.tsx']) {
     assert.match(read(file), /'--store-display-face': marketDisplayFace\(theme\.typography\?\.heading\)/, file)

@@ -1,0 +1,142 @@
+/* ---------------------------------------------------------------------------------------------------------------
+   "The printed neighbourhood store": the storefront direction the owner picked in January 2027 (design canvas,
+   "Directions" page, A; docs/storefront-redesign-2027-01.md). This file is the direction's foundation: its tokens
+   and the base look every storefront page shares. Later phases restyle the page layouts on top of it.
+
+   Warm paper page, flat stone photo tiles, ink type, thin rules instead of shadows, 8px corners, Bricolage Grotesque
+   headlines. Red (the theme's primary colour) is kept for the one main action on a screen and for sale prices;
+   orange only for the brand's speed-lines mark. Loaded last (app/layout.tsx), at the same `html body.mk` weight as
+   storefront-brand.css and storefront-refresh.css, so it wins over the older layers without editing them.
+   --------------------------------------------------------------------------------------------------------------- */
+
+html body.mk {
+  --yh-paper: #f6f4f0;   /* page */
+  --yh-surface: #fff;    /* inputs, panels that hold a form */
+  --yh-stone: #ece8e1;   /* photo tiles, wells */
+  --yh-ink: #121212;     /* text, secondary buttons */
+  --yh-muted: #5f5a54;   /* secondary text: 6.4:1 on paper */
+  --yh-line: #e2ddd5;    /* rules and borders */
+  --yh-red: var(--store-primary, #d7261e);
+  --yh-red-soft: #fde8e7;
+  --yh-red-text: #b81f18; /* red text on the soft red tint: 5.6:1 */
+  --yh-signal: #ff7a1a;  /* the speed-lines mark only */
+  --yh-green: #15803d;
+  --yh-r: 8px;
+  --yh-display: var(--store-display-face, var(--font-bricolage)), var(--store-font-heading), system-ui, sans-serif;
+
+  /* The market layer reads these; pointing them at the direction restyles every mk* part at once. */
+  --mk-page: var(--yh-paper);
+  --mk-card: var(--yh-paper);
+  --mk-well: var(--yh-stone);
+  --mk-line: var(--yh-line);
+  --mk-muted: var(--yh-muted);
+  --mk-ink: var(--yh-ink);
+  --mk-radius: var(--yh-r);
+  --store-card-radius: var(--yh-r) !important;
+  --store-button-radius: var(--yh-r) !important;
+  --br-line: var(--yh-line);
+  background: var(--yh-paper) !important;
+  color: var(--yh-ink);
+}
+html body.mk ::selection { background: var(--yh-ink); color: var(--yh-paper); }
+
+/* ---------- Pages sit on paper ---------- */
+html body.mk :is(.focalStorefront, .aliHome, .cartPage, .aliShopPage, .aliProductPage) { background: var(--yh-paper) !important; }
+
+/* ---------- Headlines: Bricolage Grotesque, heavy and tight ---------- */
+html body.mk :is(h1, h2):not(.mkCard *, .focalFooter *) {
+  font-family: var(--yh-display) !important; font-weight: 800 !important; letter-spacing: -.03em !important; line-height: 1.05;
+  text-wrap: balance;
+}
+html body.mk .mkHead h2 { font-size: clamp(22px, 2.4vw, 30px) !important; }
+
+/* ---------- Header: paper, one thin rule, flat controls ---------- */
+html body.mk .focalNav.mkHeader, html body.mk .focalNav.mkHeader.mkHeaderLight {
+  background: var(--yh-paper) !important; border-bottom: 1px solid var(--yh-line) !important; box-shadow: none !important;
+}
+html body.mk .mkCats { background: var(--yh-paper) !important; border-bottom: 1px solid var(--yh-line) !important; box-shadow: none !important; }
+html body.mk .mkCatsAll { border-radius: var(--yh-r) !important; }
+html body.mk .mkCatsPanel { background: var(--yh-paper) !important; box-shadow: 0 18px 36px -12px rgba(18, 18, 18, .18) !important; }
+html body.mk .focalNav.mkHeader.mkHeader :is(.focalNavIcon, .focalNavMobile) { background: transparent !important; border-radius: var(--yh-r) !important; }
+@media (hover: hover) {
+  html body.mk .focalNav.mkHeader.mkHeader :is(.focalNavIcon, .focalNavMobile):hover { background: var(--yh-stone) !important; }
+}
+html body.mk .focalNav.mkHeader .focalLogo { border-radius: var(--yh-r) !important; }
+/* The field's edge is an inset line (storefront-market.css draws it that way); here it is the rule colour, ink on focus. */
+html body.mk .focalNav.mkHeader.mkHeaderLight .aliNavSearchBar {
+  background: var(--yh-surface) !important; border-radius: var(--yh-r) !important; box-shadow: inset 0 0 0 1px var(--yh-line) !important;
+}
+html body.mk .focalNav.mkHeader.mkHeaderLight .aliNavSearchBar:focus-within { box-shadow: inset 0 0 0 1.5px var(--yh-ink) !important; }
+/* Search is a tool, not the page's main action: ink, not red. */
+html body.mk .focalNav.mkHeader .aliNavSearchSubmit { border-radius: 6px !important; background: var(--yh-ink) !important; color: #fff !important; }
+html body.mk .focalNav.mkHeader .aliNavSearchSubmit:hover { background: #000 !important; }
+html body.mk :is(.mkMenuSearch, .mkMenuList, .mkMenuAccount) { border-radius: var(--yh-r) !important; }
+
+/* ---------- Photo tiles: flat stone, square-ish corners, no frame ---------- */
+html body.mk :is(.mkCardMedia, .aliProductMainImage, .mkOffer, .mkSpotBanner, .mkSpotMore, .mkCover) {
+  border-radius: var(--yh-r) !important; box-shadow: none !important;
+}
+html body.mk :is(.mkCardMedia, .aliProductMainImage) { background: var(--yh-stone) !important; }
+html body.mk .mkCardMedia img, html body.mk .aliProductMainImage img { mix-blend-mode: multiply; }
+html body.mk .aliProductThumbs button { border-radius: 6px !important; background: var(--yh-stone) !important; }
+html body.mk .mkHeroFrame { border-radius: var(--yh-r) !important; }
+
+/* ---------- Buttons: 8px corners; red for the main action, ink outline for the second ---------- */
+html body.mk :is(.mkBtn, .focalButton, .mkCardAdd, .aliAddToCart, .aliBuyNow, .focalQty, .focalWishlist, .aliQaAsk, .mkChips button, .mkRailNav button) {
+  border-radius: var(--yh-r) !important; box-shadow: none !important;
+}
+html body.mk :is(.mkBtnPrimary, .focalButton.primary, .aliBuyRow .aliAddToCart) {
+  background: var(--yh-red) !important; border-color: var(--yh-red) !important; color: #fff !important;
+}
+@media (hover: hover) {
+  html body.mk :is(.mkBtnPrimary, .focalButton.primary, .aliBuyRow .aliAddToCart):hover {
+    background: color-mix(in srgb, var(--yh-red) 86%, #000) !important; transform: none !important;
+  }
+}
+html body.mk :is(.mkBtnGhost, .focalButton.secondary) { box-shadow: none !important; }
+html body.mk .aliProductVariants .aliVariantList button { border-radius: var(--yh-r) !important; }
+html body.mk .mkTabs { border-radius: var(--yh-r) !important; }
+html body.mk .mkSpotText .mkBtn { border-radius: var(--yh-r) !important; }
+
+/* ---------- Panels: rules, not cards and shadows ---------- */
+html body.mk :is(.aliTrustRow, .pdpPromise, .cartItemsCard, .summaryUX, .emptyCartUX, .aliShippingBanner) {
+  border-radius: var(--yh-r) !important; box-shadow: none !important;
+}
+html body.mk :is(.aliTrustRow, .pdpPromise) { background: transparent !important; border: 1px solid var(--yh-line) !important; }
+html body.mk .aliTrustIcon { border-radius: 6px !important; }
+html body.mk .focalFooterNewsletterForm { border-radius: var(--yh-r) !important; }
+
+/* ---------- Sale: a soft red tag, red text ---------- */
+html body.mk .mkCardBadge, html body.mk .aliProductDiscountPill { background: var(--yh-red-soft) !important; color: var(--yh-red-text) !important; }
+
+/* ---------- Browser surfaces ---------- */
+html body.mk { accent-color: var(--yh-ink); caret-color: var(--yh-ink); }
+html body.mk :is(.mkCardPrice, .aliProductPrice, .summaryUX, .cartItemsCard) { font-variant-numeric: tabular-nums; }
+html body.mk a { text-underline-offset: 3px; }
+
+/* ---------- Filters, sort and tabs: squared, ink when on (red stays for the one main action) ---------- */
+html body.mk :is(.listingChip, .listingBrand select, .aliSheetToggle, .aliShopPage select) {
+  border-radius: var(--yh-r) !important; background: var(--yh-surface) !important; border-color: var(--yh-line) !important;
+}
+html body.mk :is(.listingChip.isOn, .listingBrand.isOn select) { background: var(--yh-ink) !important; border-color: var(--yh-ink) !important; color: #fff !important; }
+html body.mk .mkTabs button { border-radius: 6px !important; }
+html body.mk .mkTabs button[aria-selected="true"] { background: var(--yh-ink) !important; color: #fff !important; box-shadow: none !important; }
+html body.mk .mkTabs { background: var(--yh-stone) !important; }
+html body.mk .mkSpotMore { background: var(--yh-stone) !important; }
+/* Collections: a list beside the products on computers, a row of chips on phones. */
+html body.mk .aliShopPage .aliCategoryList a.active { background: var(--yh-ink) !important; border-color: var(--yh-ink) !important; color: #fff !important; }
+@media (max-width: 900px) {
+  html body.mk .aliShopPage .aliCategoryList a:not(.active) { background: var(--yh-surface) !important; border-color: var(--yh-line) !important; color: var(--yh-ink) !important; }
+  html body.mk .aliShopPage .aliCategoryList a { border-radius: var(--yh-r) !important; box-shadow: none !important; }
+}
+/* The price filter's Apply is a tool on the page, not its main action: ink. */
+html body.mk .focalButton.primary.aliPriceApply { background: var(--yh-ink) !important; border-color: var(--yh-ink) !important; }
+/* The product page's buy row and the cart's pinned bar were set to 14px by storefront-refresh.css at a higher weight. */
+html body.mk .aliBuyRow :is(.aliAddToCart, .aliBuyNow), html body.mk .aliCartStickyBar .focalButton.primary { border-radius: var(--yh-r) !important; }
+html body.mk .aliProductThumbs.aliProductThumbs button { border-radius: 6px !important; }
+html body.mk .aliTrustStrip .aliContainer.aliTrustRow { background: transparent !important; border-color: var(--yh-line) !important; border-radius: var(--yh-r) !important; }
+/* Store promises: ink icons on stone (red is kept for the main action). */
+html body.mk .aliTrustRow .aliTrustIcon.aliTrustIcon { border-radius: 6px !important; background: var(--yh-stone) !important; color: var(--yh-ink) !important; }
+/* Cookie notice: paper, squared. */
+html body.mk .cookieBanner { border-radius: var(--yh-r) !important; background: var(--yh-paper) !important; border: 1px solid var(--yh-line) !important; }
+html body.mk .cookieBanner button { border-radius: var(--yh-r) !important; }

@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { describe, it } from 'node:test'
+import { marketDisplayFace, fontCssStack } from '@/lib/font-options'
+
+// Phase 2 of the storefront redesign: the foundation of "The printed neighbourhood store" (docs/storefront-redesign-2027-01.md).
+const read = (path: string) => readFileSync(path, 'utf8')
+const css = read('app/storefront-print.css')
+
+describe('storefront redesign foundation', () => {
+  it('loads last, after the refresh layer', () => {
+    const imports = [...read('app/layout.tsx').matchAll(/^import '\.\/([\w-]+\.css)'/gm)].map(m => m[1])
+    assert.equal(imports.at(-1), 'storefront-print.css')
+  })
+  it('defines the direction tokens: paper, stone, ink, muted, line, the theme red and 8px corners', () => {
+    for (const token of ['--yh-paper: #f6f4f0', '--yh-stone: #ece8e1', '--yh-ink: #121212', '--yh-muted: #5f5a54', '--yh-line: #e2ddd5', '--yh-red: var(--store-primary, #d7261e)', '--yh-r: 8px']) {
+      assert.ok(css.includes(token), token)
+    }
+  })
+  it('points the market layer and the theme radii at the tokens', () => {
+    for (const rule of ['--mk-page: var(--yh-paper)', '--mk-line: var(--yh-line)', '--mk-radius: var(--yh-r)', '--store-card-radius: var(--yh-r) !important', '--store-button-radius: var(--yh-r) !important']) {
+      assert.ok(css.includes(rule), rule)
+    }
+  })
+  it('sets headlines in the display face, heavy and tight', () => {
+    assert.match(css, /font-family: var\(--yh-display\) !important; font-weight: 800 !important; letter-spacing: -\.03em !important/)
+    assert.equal(marketDisplayFace('dmSans'), `var(--font-bricolage), ${fontCssStack('dmSans')}`)
+    assert.equal(marketDisplayFace('libreCaslonText'), fontCssStack('libreCaslonText'))
+  })
+  it('keeps red for the main action only: search, tabs and chips are ink', () => {
+    assert.match(css, /\.aliNavSearchSubmit \{ border-radius: 6px !important; background: var\(--yh-ink\) !important;/)
+    assert.match(css, /\.mkTabs button\[aria-selected="true"\] \{ background: var\(--yh-ink\) !important;/)
+    assert.match(css, /\.aliCategoryList a\.active \{ background: var\(--yh-ink\) !important;/)
+    assert.match(css, /:is\(\.mkBtnPrimary, \.focalButton\.primary, \.aliBuyRow \.aliAddToCart\) \{\n\s+background: var\(--yh-red\) !important;/)
+  })
+  it('muted text passes contrast on paper (4.5:1 or better)', () => {
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
+    assert.ok(ratio('#5f5a54', '#f6f4f0') >= 4.5)
+    assert.ok(ratio('#b81f18', '#fde8e7') >= 4.5)
+    assert.ok(ratio('#5f5a54', '#ece8e1') >= 4.5)
+  })
+})

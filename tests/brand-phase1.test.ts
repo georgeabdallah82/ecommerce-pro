@@ -34,8 +34,8 @@ test('reviews: one line while there are none; WhatsApp support beside Add to car
   assert.match(read('components/delivery-promise.tsx'), /\{t\('WhatsApp support'\)\}/)
 })
 
-test('type: DM Sans headlines by default, IBM Plex Sans Arabic behind every stack', () => {
-  assert.equal(marketDisplayFace(undefined), fontCssStack('dmSans'))
+test('type: Bricolage headlines over DM Sans by default (storefront redesign, January 2027), IBM Plex Sans Arabic behind every stack', () => {
+  assert.equal(marketDisplayFace(undefined), `var(--font-bricolage), ${fontCssStack('dmSans')}`)
   assert.match(fontCssStack('dmSans'), /^var\(--font-dm-sans\), var\(--font-plex-arabic\),/)
   assert.match(read('lib/fonts.ts'), /IBM_Plex_Sans_Arabic\(\{ subsets: \['arabic'\]/)
 })
