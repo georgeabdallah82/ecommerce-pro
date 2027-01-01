@@ -86,3 +86,15 @@ This document, the direction page, `app/admin/admin-brand.css`, and the dialog e
 ### Next
 Orders (list and detail), products and inventory, purchasing and receiving, dashboard and money, then customers,
 marketing, website and settings, each verified and committed on this branch.
+
+## Phase 5a: Orders (list and detail)
+
+- Four counts are one strip with hairline dividers; the open view is marked with the orange signal underline.
+- Waiting counts on the view tabs use the brand signal with ink text instead of alarm red.
+- Wide-screen rows: payment reads as coloured words (no wrapped block), the "Next:" hint moves to the button itself,
+  the next step is one ink button per row, WhatsApp and More become icon buttons (their names stay for screen readers).
+  Rows went from about 115px to about 62px tall. Phone and tablet cards are unchanged.
+- Order detail: the risk warning is a calm strip with a danger edge instead of a red box.
+- Rail search hides the Ctrl K hint below 1100px (it wrapped on tablets).
+- Verified: confirm flow from the list (dialog, PATCH 200, status CONFIRMED in the local database), More menu items,
+  bulk bar, axe on the orders pages in dark and light at desktop and phone size, tsc, unit tests, lint unchanged.
