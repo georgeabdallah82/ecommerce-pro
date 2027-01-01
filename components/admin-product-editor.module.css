@@ -236,3 +236,10 @@
 .summaryGood { color: var(--admin-success-strong); }
 .summaryBad { color: var(--admin-danger-text, var(--admin-danger)); }
 @media (min-width: 1280px) { .body { grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; } }
+
+/* ---------------------------------------------------------------- Yalla Haul brand pass (January 2027) */
+/* The open tab is marked with the brand signal, like the current page in the rail. */
+.tabs button.active { border-bottom-color: var(--admin-signal, var(--admin-accent)); color: var(--admin-ink); }
+/* The status in the side card is a word-sized pill, not a full-width bar. */
+.cardBody > :global([class*="_statusPill"]) { justify-self: start; width: fit-content; }
+.card { box-shadow: none; }

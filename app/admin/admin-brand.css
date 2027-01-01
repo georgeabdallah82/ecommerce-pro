@@ -50,7 +50,7 @@
   --admin-field-border: rgba(243, 241, 236, .16);
   --admin-row-hover: rgba(243, 241, 236, .035);
   --admin-row-selected: rgba(243, 241, 236, .06);
-  --admin-focus: rgba(255, 122, 26, .55);
+  --admin-focus: rgba(243, 241, 236, .28);
   --admin-success: #7fcf9a;
   --admin-success-soft: rgba(127, 207, 154, .13);
   --admin-success-strong: #93dcab;
@@ -95,7 +95,7 @@
   --admin-field-border: #d3cdc3;
   --admin-row-hover: #f1eee8;
   --admin-row-selected: #ece8e1;
-  --admin-focus: rgba(215, 38, 30, .4);
+  --admin-focus: rgba(18, 18, 18, .2);
   --admin-success: #18794e;
   --admin-success-soft: #e1f1e6;
   --admin-success-strong: #146140;
@@ -126,37 +126,47 @@
 
 /* ---------- Surfaces: flat, a hairline instead of a shadow ---------- */
 :root[data-admin-theme] body:has(.adminShell) { background: var(--admin-bg); }
-:root[data-admin-theme] body:has(.adminShell) .adminMain :is(.card, .statCard, .productTableCard, .catalogToolbar) { box-shadow: none !important; }
-:root[data-admin-theme] body:has(.adminShell) .adminMain :is(.statCard, .productTableCard, .catalogToolbar) { border-radius: var(--admin-card-radius) !important; }
-:root[data-admin-theme] body:has(.adminShell) .adminMain .statCard:hover { transform: none; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain :is([class*="_card"], [class*="_statCard"], [class*="_productTableCard"], [class*="_catalogToolbar"]) { box-shadow: none !important; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain :is([class*="_statCard"], [class*="_productTableCard"], [class*="_catalogToolbar"]) { border-radius: var(--admin-card-radius) !important; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain [class*="_statCard"]:hover { transform: none; }
 
 /* ---------- Buttons: no lift on hover; the colour change is the feedback ---------- */
-:root[data-admin-theme] body:has(.adminShell) .btn { box-shadow: none !important; }
-:root[data-admin-theme] body:has(.adminShell) .btn:hover:not(:disabled) { transform: none !important; box-shadow: none !important; }
+:root[data-admin-theme] body:has(.adminShell) [class*="_btn"] { box-shadow: none !important; }
+:root[data-admin-theme] body:has(.adminShell) [class*="_btn"]:hover:not(:disabled) { transform: none !important; box-shadow: none !important; }
 
 /* ---------- Fields: their own surface, an ink line on focus ---------- */
 :root[data-admin-theme] body:has(.adminShell) .adminMain :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([data-bare]), select, textarea) {
   background-color: var(--admin-field); border-color: var(--admin-field-border); color: var(--admin-ink);
 }
-:root[data-admin-theme] body:has(.adminShell) .adminMain :is(input, select, textarea):focus-visible {
-  outline: 2px solid var(--admin-ink); outline-offset: 0; border-color: var(--admin-ink); box-shadow: none;
+:root[data-admin-theme] body:has(.adminShell) .adminMain :is(input:not([data-bare]):not([class*="_moneyField"]), select, textarea):is(:focus, :focus-visible) {
+  outline: 2px solid var(--admin-ink) !important; outline-offset: 0 !important; border-color: var(--admin-ink) !important; box-shadow: none !important;
+}
+/* Fields drawn as a box around a bare input (money, search): the box takes the focus line instead. */
+:root[data-admin-theme] body:has(.adminShell) .adminMain :is([class*="_moneyInput"], [class*="_searchBox"]):focus-within {
+  outline: 2px solid var(--admin-ink); outline-offset: 0; border-color: var(--admin-ink) !important; box-shadow: none !important;
 }
 :root[data-admin-theme] body:has(.adminShell) .adminMain :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--admin-ink); }
 
-/* ---------- Tables: sentence-case headers, one hairline per row, grey for finished rows ---------- */
-:root[data-admin-theme] body:has(.adminShell) .adminMain :is(.table, .productTable) th {
+/* ---------- Tables: sentence-case headers, one hairline per row, grey for finished rows ----------
+   Printed documents shown on screen (receipts, invoices) keep their own paper styling. */
+:root[data-admin-theme] body:has(.adminShell) .adminMain table:not(:is([class*="_receipt"], [class*="_invoice"], [class*="_paper"]) *) thead th {
   background: transparent !important; color: var(--admin-muted) !important; text-transform: none !important; letter-spacing: 0 !important;
   font-size: 12px !important; font-weight: 500 !important; border-bottom: 1px solid var(--admin-border) !important;
 }
-:root[data-admin-theme] body:has(.adminShell) .adminMain :is(.table, .productTable) tbody tr:hover { background: var(--admin-row-hover) !important; }
-:root[data-admin-theme] body:has(.adminShell) .adminMain .productTable tbody tr.selectedRow { background: var(--admin-row-selected) !important; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain table:not(:is([class*="_receipt"], [class*="_invoice"], [class*="_paper"]) *) tbody tr:hover { background: var(--admin-row-hover) !important; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain table tbody tr[class*="_selectedRow"] { background: var(--admin-row-selected) !important; }
 
 /* ---------- Status pills: a tint and a word, square-ish ---------- */
-:root[data-admin-theme] body:has(.adminShell) .adminMain .statusPill { border-radius: 5px; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain [class*="_statusPill"] { border-radius: 5px; }
 
 /* ---------- Keyboard focus: the signal orange, everywhere in the admin ---------- */
 :root[data-admin-theme] body:has(.adminShell) :is(a, button, summary, [tabindex]):focus-visible { outline: 2px solid var(--admin-signal); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   :root[data-admin-theme] body:has(.adminShell) * { transition-duration: 0s !important; animation-duration: 0s !important; }
+}
+
+/* ---------- Phone tables: the label above each value reads like the table heading (sentence case), not a shout ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain :is(td[data-label], table[data-auto-cards] tr > [data-col]:not(:first-child))::before {
+  text-transform: none !important; letter-spacing: 0 !important; font-size: 12px !important; font-weight: 500 !important; color: var(--admin-muted) !important;
 }

@@ -161,3 +161,28 @@ button.sumCard:hover { border-color: color-mix(in srgb, var(--admin-ink) 30%, va
 .barOk { background: var(--admin-success, #16a34a); }
 .barLow { background: #e8590c; }
 .barOut { background: var(--admin-danger, #d92d20); }
+
+/* ---------------------------------------------------------------- Yalla Haul brand pass (January 2027) */
+/* The counts are one strip with hairline dividers, like Orders and Products. */
+.summary { gap: 0; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg, 8px); background: var(--admin-surface); overflow: hidden; }
+.sumCard { border: 0; border-radius: 0; background: transparent; padding: 12px 16px; }
+.sumCard + .sumCard { box-shadow: inset 1px 0 0 var(--admin-border-soft); }
+button.sumCard:hover { background: color-mix(in srgb, var(--admin-ink) 3%, transparent); }
+.sumOn, .sumOn:hover { background: color-mix(in srgb, var(--admin-ink) 5%, transparent); box-shadow: inset 1px 0 0 var(--admin-border-soft), inset 0 -2px 0 var(--admin-signal, var(--admin-ink)); }
+@media (max-width: 899px) {
+  .sumCard:nth-child(3) { box-shadow: inset 0 1px 0 var(--admin-border-soft); }
+  .sumCard:nth-child(4) { box-shadow: inset 1px 0 0 var(--admin-border-soft), inset 0 1px 0 var(--admin-border-soft); }
+}
+/* Denser rows with a smaller photo; the stepper stays a comfortable 32px target. */
+.row td { padding-top: 8px; padding-bottom: 8px; }
+.thumb { width: 34px; height: 34px; }
+/* Status: the word and its icon in the tone colour, without a filled pill on every row. */
+.row td:last-child > span { padding: 0; background: none; font-weight: 600; }
+/* Drawer: the open tab is ink, not the store accent; the "INVENTORY" label above the name is gone (the page says it). */
+.drawerTabs button.active { background: var(--admin-ink); color: var(--admin-bg, var(--admin-surface)); }
+.drawerHeader > div > span:first-child { display: none; }
+/* Phones: search and the stock filter share one full-width row under the locations. */
+@media (max-width: 600px) {
+  .tools { margin-left: 0; flex: 1 1 100%; flex-wrap: nowrap; }
+  .tools .searchBox { flex: 1 1 auto; }
+}

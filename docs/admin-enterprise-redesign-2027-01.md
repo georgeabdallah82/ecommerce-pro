@@ -98,3 +98,22 @@ marketing, website and settings, each verified and committed on this branch.
 - Rail search hides the Ctrl K hint below 1100px (it wrapped on tablets).
 - Verified: confirm flow from the list (dialog, PATCH 200, status CONFIRMED in the local database), More menu items,
   bulk bar, axe on the orders pages in dark and light at desktop and phone size, tsc, unit tests, lint unchanged.
+
+## Phase 5b: Products, product editor and inventory
+
+- Design-system fix: the global rules in `app/admin/admin-brand.css` named module classes (`.table`, `.btn`, `.statusPill`…),
+  which the build renames (`m5kkLW_btn`), so they never matched. They now use elements (`table thead th`) or
+  `[class*="_name"]`. Effect across the admin: sentence-case table headings, flat buttons and cards, square-ish pills.
+  Printed documents shown on screen (receipts, invoices) are excluded so they keep their paper styling
+  (the POS setup receipt preview failed contrast in dark mode before the exclusion).
+- Focus on fields is one ink line everywhere (the red accent glow is gone); boxed fields (money, search) draw it on the box.
+- Products list: counts as one divided strip, 56px rows with a 36px photo, status as a small square pill, channels as
+  words, the row's Edit link quiet until the row is pointed at (always visible on touch screens and on keyboard focus).
+  Phones: the header starts at the left and the search row no longer stretches to 320px tall (both were existing bugs).
+- Phone tables everywhere: the label above each value is sentence case like the table headings. Inventory on phones:
+  search and the stock filter share one row.
+- Inventory: divided counts strip with the signal underline on the active filter, denser rows, status as coloured
+  words with their icon, drawer tab in ink and without the "INVENTORY" label.
+- Product editor: open tab marked with the signal orange, status pill sized to its word, flat cards.
+- Verified on the local database: inventory stepper +1/−1 (10 → 11 → 10, API 200), row opens the stock drawer,
+  product edit saved (PATCH 200), kept after reload, then restored; bulk bar on selecting a product.
