@@ -72,8 +72,21 @@ Checked: screenshots at 1440 px and iPhone 13; hero photo fills its tile (460 px
 (2291); database tests (319); accessibility script (axe on 18 pages, keyboard traps); Impeccable detector on the home
 page at both sizes: only the paper background (the chosen direction) and the cart badge's bounce (advisory, older).
 
+## Phase 4: header, navigation, menus and footer
+
+- **Logo**: a text logo (no logo image uploaded) is set in the headline face with the orange speed-lines mark before
+  it. An uploaded logo image is shown as it is.
+- **Delivery area**: "Delivering to" in muted text and the area as an underlined ink choice, not a red chip; the pin
+  is ink. The cart count keeps its red dot (it is news).
+- **Category bar (computers)**: "All categories" is an ink outline that fills when open; the links are plain ink with
+  a stone hover and an ink underline on the current one. The departments panel is paper with stone glyph tiles and an
+  underlined "See all collections".
+- **Phone menu**: a paper drawer, a plain head with an outlined close button, ruled rows, stone tiles, ink icons; no
+  blur behind it.
+- **Footer**: stays ink; the newsletter button is paper with ink text (red is kept for buying), the payment chips are
+  outlined.
+
 ## Next phases
 
-4. Header and navigation: speed-lines logo lockup, category links in the bar, delivery line.
 5. Collections and search, then the product page (one red Add to cart with the price, facts as rows).
 6. Cart and checkout (ruled summary, red checkout button with the total).

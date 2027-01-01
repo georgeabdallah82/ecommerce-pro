@@ -281,3 +281,85 @@ html body.mk .aliTrustRow .aliTrustIcon.aliTrustIcon { width: 36px !important; h
   html body.mk .aliTrustRow > .aliTrustItem:nth-child(even) { border-inline-start: 1px solid var(--yh-line) !important; }
   html body.mk .aliTrustRow > .aliTrustItem:nth-child(n + 3) { border-top: 1px solid var(--yh-line) !important; }
 }
+
+/* ===============================================================================================================
+   Phase 4: header, navigation, menus and footer (docs/storefront-redesign-2027-01.md).
+   =============================================================================================================== */
+
+/* ---------- Announcement bar: ink, one quiet line ---------- */
+html body.mk .focalAnnouncementGlobal { background: var(--yh-ink) !important; color: #fff !important; font-weight: 600; letter-spacing: 0; }
+
+/* ---------- Logo: a text logo gets the speed-lines mark before the name (an uploaded logo image is left as is) ---------- */
+html body.mk .focalLogo:not(:has(img)) { gap: 9px; font-family: var(--yh-display) !important; font-weight: 800 !important; letter-spacing: -.03em !important; color: var(--yh-ink) !important; }
+html body.mk .focalLogo:not(:has(img))::before {
+  content: ""; flex: none; width: 30px; height: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 20'%3E%3Cpath d='M12 3h28M4 10h30M14 17h18' stroke='%23ff7a1a' stroke-width='3.4' stroke-linecap='round' transform='skewX(-32) translate(8 0)'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+html[dir="rtl"] body.mk .focalLogo:not(:has(img))::before { transform: scaleX(-1); }
+
+/* ---------- Delivery area: a quiet line in ink, not a red chip ---------- */
+html body.mk .mkDeliveryChip { color: var(--yh-ink) !important; }
+html body.mk .mkDeliveryChip svg { color: var(--yh-ink) !important; }
+html body.mk .mkDeliveryChip .mkDeliveryLabel { color: var(--yh-muted); font-weight: 500; }
+html body.mk .mkDeliveryChip select {
+  color: var(--yh-ink) !important; background-color: transparent !important; font-weight: 700 !important; border-radius: 6px !important;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
+}
+@media (hover: hover) { html body.mk .mkDeliveryChip select:hover { background-color: var(--yh-stone) !important; } }
+html body.mk .mkDeliveryChip small { color: var(--yh-muted) !important; }
+
+/* ---------- Cart count: the one red dot in the header (it is news) ---------- */
+html body.mk .focalCartCount { background: var(--yh-red) !important; color: #fff !important; box-shadow: 0 0 0 2px var(--yh-paper) !important; }
+
+/* ---------- Category bar (computers): plain ink links on paper; the departments button as a quiet outline ---------- */
+html body.mk .mkCats .mkCatsAll {
+  background: transparent !important; color: var(--yh-ink) !important; box-shadow: inset 0 0 0 1.5px var(--yh-ink) !important;
+}
+@media (hover: hover) { html body.mk .mkCats .mkCatsAll:hover { background: var(--yh-ink) !important; color: #fff !important; } }
+html body.mk .mkCats .mkCatsAll[aria-expanded="true"] { background: var(--yh-ink) !important; color: #fff !important; }
+html body.mk .mkCats .mkCatsLink { color: var(--yh-ink) !important; font-weight: 600 !important; background: transparent !important; border-radius: 6px !important; }
+html body.mk .mkCats .mkCatsLink[aria-current="page"], html body.mk .mkCats .mkCatsLink.isActive { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+@media (hover: hover) { html body.mk .mkCats .mkCatsLink:hover { background: var(--yh-stone) !important; } }
+html body.mk .mkCatsArrow { background: var(--yh-paper) !important; box-shadow: none !important; border-color: var(--yh-line) !important; border-radius: 6px !important; }
+
+/* Departments panel: paper, a rule on top, stone tiles. */
+html body.mk .mkCatsPanel { border-top: 1px solid var(--yh-line) !important; box-shadow: 0 20px 32px -20px rgba(18, 18, 18, .22) !important; animation: none !important; }
+html body.mk :is(.mkCatsTile, .mkCatsPanelLinks a) { border-radius: var(--yh-r) !important; }
+html body.mk .mkCatsTile img, html body.mk .mkCatsTile > span:first-child { border-radius: 6px !important; background-color: var(--yh-stone); }
+@media (hover: hover) { html body.mk .mkCatsTile:hover { background: var(--yh-stone) !important; } }
+html body.mk .mkCatsPanelLinks a { background: var(--yh-surface) !important; box-shadow: inset 0 0 0 1px var(--yh-line); }
+
+/* ---------- Phone menu: paper drawer, ink head, ruled rows, stone tiles ---------- */
+html body.mk .mkMenu { background: var(--yh-paper) !important; box-shadow: 16px 0 40px -16px rgba(18, 18, 18, .35) !important; }
+html[dir="rtl"] body.mk .mkMenu { box-shadow: -16px 0 40px -16px rgba(18, 18, 18, .35) !important; }
+html body.mk .mkMenuOverlay { backdrop-filter: none !important; background: rgba(18, 18, 18, .45) !important; }
+html body.mk .mkMenuHead, html body.mk .mkMenuHead.light { background: var(--yh-paper) !important; color: var(--yh-ink) !important; border-bottom: 1px solid var(--yh-line) !important; }
+html body.mk .mkMenuHead .mkMenuBrand { color: var(--yh-ink) !important; font-family: var(--yh-display); font-weight: 800; letter-spacing: -.03em; }
+html body.mk .mkMenuClose { background: transparent !important; color: var(--yh-ink) !important; border-radius: var(--yh-r) !important; box-shadow: inset 0 0 0 1px var(--yh-line) !important; }
+html body.mk .mkMenuAccount { background: var(--yh-stone) !important; }
+html body.mk .mkMenuSearch { background: var(--yh-surface) !important; border: 1px solid var(--yh-line) !important; }
+html body.mk .mkMenuSearch:focus-within { border-color: var(--yh-ink) !important; }
+html body.mk .mkMenuLabel { color: var(--yh-muted) !important; letter-spacing: .04em !important; }
+html body.mk .mkMenuList { background: transparent !important; border: 0 !important; border-block: 1px solid var(--yh-line) !important; border-radius: 0 !important; }
+html body.mk .mkMenuList > li + li { border-top-color: var(--yh-line) !important; }
+html body.mk .mkMenuRow { padding-inline: 4px !important; color: var(--yh-ink) !important; }
+html body.mk .mkMenuTileImg { border-radius: var(--yh-r) !important; background: var(--yh-stone) !important; }
+html body.mk .mkMenuTileImg img { mix-blend-mode: multiply; }
+html body.mk .mkMenuFoot { background: var(--yh-paper) !important; border-top-color: var(--yh-line) !important; color: var(--yh-muted) !important; }
+html body.mk .mkMenuFoot b { color: var(--yh-ink) !important; }
+
+/* ---------- Footer: ink, with the newsletter button in paper (red stays for buying) ---------- */
+html body.mk .focalFooter { background: var(--yh-ink) !important; }
+html body.mk .focalFooterNewsletterForm { box-shadow: none !important; }
+html body.mk .focalFooterNewsletterForm button { background: var(--yh-paper) !important; color: var(--yh-ink) !important; border-radius: 6px !important; }
+@media (hover: hover) { html body.mk .focalFooterNewsletterForm button:hover { background: #fff !important; } }
+html body.mk .focalFooterPayments span { border-radius: 6px !important; background: transparent !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
+html body.mk .focalFooter a { text-underline-offset: 3px; }
+/* Leftover red and cream in the menus: departments' glyph tiles, links, the account avatar, the pin. */
+html body.mk :is(.mkMenuTileImg, .mkCatsTileImg) .mkTileGlyph { background: var(--yh-stone) !important; color: var(--yh-ink) !important; }
+html body.mk .mkCatsTileImg { border-radius: 6px !important; background: var(--yh-stone) !important; }
+html body.mk .mkCatsPanelHead a { color: var(--yh-ink) !important; text-decoration: underline; text-underline-offset: 4px; }
+html body.mk .mkCatsCol a:hover, html body.mk .mkCatsLink.on, html body.mk .mkMenuRow.on { color: var(--yh-ink) !important; }
+html body.mk .mkCatsLink::after { background: var(--yh-ink) !important; }
+html body.mk .mkMenuAvatar { background: var(--yh-paper) !important; color: var(--yh-ink) !important; box-shadow: inset 0 0 0 1px var(--yh-line); }
+html body.mk :is(.mkMenuHelp .mkMenuRow > svg:first-child, .mkMenuFoot svg) { color: var(--yh-ink) !important; }

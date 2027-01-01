@@ -58,4 +58,14 @@ describe('storefront redesign foundation', () => {
   it('phase 3, home: no gradients anywhere in the redesign layer', () => {
     assert.doesNotMatch(css, /gradient\(/)
   })
+  it('phase 4, header: a text logo gets the speed-lines mark; the delivery area, departments and menus are ink, not red', () => {
+    assert.match(css, /\.focalLogo:not\(:has\(img\)\)::before \{/)
+    assert.match(css, /\.mkDeliveryChip select \{\n\s+color: var\(--yh-ink\) !important; background-color: transparent !important;/)
+    assert.match(css, /\.mkCats \.mkCatsAll \{\n\s+background: transparent !important; color: var\(--yh-ink\) !important;/)
+    assert.match(css, /\.mkMenuHead, html body\.mk \.mkMenuHead\.light \{ background: var\(--yh-paper\) !important;/)
+    assert.match(css, /\.mkTileGlyph \{ background: var\(--yh-stone\) !important;/)
+  })
+  it('phase 4, footer: the newsletter button is paper on ink; red is kept for buying', () => {
+    assert.match(css, /\.focalFooterNewsletterForm button \{ background: var\(--yh-paper\) !important; color: var\(--yh-ink\) !important;/)
+  })
 })
