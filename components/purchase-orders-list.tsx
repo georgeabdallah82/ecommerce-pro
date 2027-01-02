@@ -22,6 +22,10 @@ type PO = {
   items: { id: string; quantityOrdered: number; quantityReceived: number }[]
 }
 
+// Status in words ("Partially received"), not the stored code ("PARTIALLY RECEIVED").
+const STATUS_LABEL: Record<string, string> = { DRAFT: 'Draft', ORDERED: 'Ordered', PARTIALLY_RECEIVED: 'Partially received', RECEIVED: 'Received', CANCELLED: 'Cancelled' }
+function statusLabel(status: string) { return STATUS_LABEL[status] || status.replace('_', ' ') }
+
 function statusClass(status: string) {
   return {
     DRAFT: styles.statusDraft, ORDERED: styles.statusOrdered, PARTIALLY_RECEIVED: styles.statusPartial,
@@ -50,7 +54,6 @@ export default function PurchaseOrdersList({ initial, canManage, filters = {} }:
     <div className={styles.page}>
       <div className={styles.header}>
         <div>
-          <span className={ui.muted}>INVENTORY</span>
           <h1 className={styles.title}>Purchase orders</h1>
           <p className={ui.muted}>Order stock from suppliers and record what arrives at each location.</p>
         </div>
@@ -83,7 +86,7 @@ export default function PurchaseOrdersList({ initial, canManage, filters = {} }:
                     <td><strong>{po.number}</strong></td>
                     <td>{po.supplierName || <span className={ui.muted}>—</span>}</td>
                     <td>{po.location?.name || <span className={ui.muted}>Unassigned</span>}</td>
-                    <td><span className={`${styles.statusPill} ${statusClass(po.status)}`}>{po.status.replace('_', ' ')}</span></td>
+                    <td><span className={`${styles.statusPill} ${statusClass(po.status)}`}>{statusLabel(po.status)}</span></td>
                     <td>
                       <div className={styles.progressWrap}>
                         <div className={styles.progressTrack}><div className={styles.progressFill} style={{ width: `${progress.pct}%` }} /></div>

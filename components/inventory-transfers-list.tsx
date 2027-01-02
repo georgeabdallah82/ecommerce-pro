@@ -37,7 +37,6 @@ export default function InventoryTransfersList({ initial, canManage }: { initial
     <div className={styles.page}>
       <div className={styles.header}>
         <div>
-          <span className={ui.muted}>INVENTORY</span>
           <h1 className={styles.title}>Transfers</h1>
           <p className={ui.muted}>Move stock between locations and track what has shipped and arrived.</p>
         </div>

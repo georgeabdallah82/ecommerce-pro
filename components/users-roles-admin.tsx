@@ -200,7 +200,7 @@ export default function UsersRolesAdmin({ initialUsers, initialRoles, currentUse
 
   return <div className={s.page}>
     <div className={s.head}>
-      <div><span className={`${ui.muted} ${ui.tiny}`}>ACCESS CONTROL</span><h1 className={ui.title}>Users &amp; roles</h1>
+      <div><h1 className={ui.title}>Users &amp; roles</h1>
         <p className={ui.muted}>{canManage ? 'Add staff, choose what each person can see and change, and reset their passwords.' : 'You can see who has access. Only the owner can change staff or roles.'}</p></div>
       {canManage && <div className={s.headActions}>
         {tab === 'staff' ? <button className={ui.btn} onClick={() => setStaffForm({ name: '', email: '', phone: '', role: roles[0] ? `custom:${roles[0].id}` : 'SUPPORT', password: generatePassword() })}><UserPlus size={15} /> Add staff</button>
@@ -224,7 +224,7 @@ export default function UsersRolesAdmin({ initialUsers, initialRoles, currentUse
 
     {tab === 'staff' && <div className={`${ui.card} ${s.listCard}`}>
       <div className={s.toolbar}>
-        <label className={s.search}><Search size={15} aria-hidden="true" /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search name, email or phone" aria-label="Search staff" />{query && <button type="button" className={s.clearBtn} onClick={() => setQuery('')} aria-label="Clear search"><X size={14} /></button>}</label>
+        <label className={s.search}><Search size={15} aria-hidden="true" /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search name, email or phone" aria-label="Search staff" data-bare />{query && <button type="button" className={s.clearBtn} onClick={() => setQuery('')} aria-label="Clear search"><X size={14} /></button>}</label>
         <select className={`${ui.select} ${s.roleSelect}`} value={roleFilter} onChange={e => setRoleFilter(e.target.value)} aria-label="Filter by role">
           <option value="">All roles</option>
           <optgroup label="Built-in roles">{BUILT_IN_ROLES.map(r => <option key={r.key} value={r.key}>{r.name}</option>)}</optgroup>

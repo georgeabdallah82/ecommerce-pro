@@ -63,7 +63,6 @@ export default function AdminApprovals() {
     <div className={s.page}>
       <div className={s.head}>
         <div>
-          <span className={`${ui.muted} ${ui.tiny}`}>FINANCE</span>
           <h1 className={ui.heading}>Approvals</h1>
           <p className={ui.muted}>{on.length ? <>A second person approves {on.map(r => `${KINDS[r.kind].name.toLowerCase()} from ${KINDS[r.kind].percent ? `${r.threshold}%` : money(r.threshold, data.currency)}`).join(', ')}. Nobody approves their own; an approval is used once, within {7} days.</> : 'No limits are set, so nothing needs approval yet.'}</p>
         </div>

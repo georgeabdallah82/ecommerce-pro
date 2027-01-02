@@ -77,7 +77,6 @@ export default async function OnlineStore() {
     <div className={s.page}>
       <div className={ui.sectionHead}>
         <div>
-          <span className={ui.muted}>ONLINE STORE</span>
           <h1 className={ui.title}>Online store</h1>
           <p className={ui.muted}>How your store looks, what is left to set up, and where to change it.</p>
         </div>

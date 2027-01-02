@@ -64,7 +64,6 @@ export default async function WhatsAppSetupGuide() {
     <AdminLink className={`${ui.textLink} ${s.back}`} href={SETTINGS}><ArrowLeft size={15} aria-hidden="true" /> Settings › Email &amp; messaging</AdminLink>
     <div className={ui.sectionHead}>
       <div>
-        <span className={ui.muted}>OWNER</span>
         <h1 className={ui.title}>WhatsApp setup guide</h1>
         <p className={ui.muted}>Connect your store&apos;s WhatsApp number once. The store then sends order updates, &ldquo;Running low?&rdquo; reminders and sign-in codes by itself. Plan about an hour in Meta, then five minutes here. Each step ticks itself when the store can tell it is done.</p>
       </div>

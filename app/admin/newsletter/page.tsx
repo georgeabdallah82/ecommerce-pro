@@ -12,7 +12,6 @@ export default async function NewsletterSubscribers() {
   return <div>
     <div className={ui.sectionHead}>
       <div>
-        <span className={ui.muted}>MARKETING</span>
         <h1 className={ui.title}>Email subscribers</h1>
         <p className={ui.muted}>Everyone who signed up through the Newsletter section or the footer form. Customers with an account are also tagged &ldquo;Newsletter subscriber&rdquo;.</p>
       </div>

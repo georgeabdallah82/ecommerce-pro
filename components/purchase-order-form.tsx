@@ -80,7 +80,6 @@ export default function PurchaseOrderForm({ products, locations }: { products: P
       <div className={ui.sectionHead}>
         <div>
           <Link className={ui.textLink} href="/admin/purchase-orders">← Back to purchase orders</Link>
-          <span className={`${ui.muted} ${ui.tiny}`} style={{ display: 'block', marginTop: 12 }}>INVENTORY</span>
           <h1 className={ui.title}>New purchase order</h1>
           <p className={ui.muted}>Order stock from a supplier and receive it into a location.</p>
         </div>
@@ -98,8 +97,8 @@ export default function PurchaseOrderForm({ products, locations }: { products: P
               <label className={ui.fieldLabel}>Receiving location<select className={ui.select} value={locationId} onChange={e => setLocationId(e.target.value)}><option value="">Unassigned</option>{locations.map(l => <option key={l.id} value={l.id}>{l.name}{l.isDefault ? ' (default)' : ''}</option>)}</select></label>
             </div>
             <div className={ui.twoCol}>
-              <label className={ui.fieldLabel}>Currency<CurrencySelect className={ui.select} style={{ maxWidth: 140 }} value={currency} onChange={setCurrency} /></label>
-              <label className={ui.fieldLabel}>Supplier&apos;s VAT % <span className={ui.muted}>(optional, like 11)</span><input className={ui.input} style={{ maxWidth: 140 }} inputMode="decimal" placeholder="0" value={vatPercent} onChange={e => setVatPercent(e.target.value.replace(/[^0-9.]/g, '').slice(0, 6))} /></label>
+              <label className={ui.fieldLabel}>Currency<CurrencySelect className={ui.select} style={{ maxWidth: 140, display: 'block', marginTop: 7 }} value={currency} onChange={setCurrency} /></label>
+              <label className={ui.fieldLabel}>Supplier&apos;s VAT % <span className={ui.muted}>(optional, like 11)</span><input className={ui.input} style={{ maxWidth: 140, display: 'block', marginTop: 7 }} inputMode="decimal" placeholder="0" value={vatPercent} onChange={e => setVatPercent(e.target.value.replace(/[^0-9.]/g, '').slice(0, 6))} /></label>
             </div>
           </section>
 

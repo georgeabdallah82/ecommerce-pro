@@ -73,7 +73,6 @@ export default function AdminBank() {
     <div className={s.page}>
       <div className={s.head}>
         <div>
-          <span className={`${ui.muted} ${ui.tiny}`}>FINANCE</span>
           <h1 className={ui.heading}>Bank reconciliation</h1>
           <p className={ui.muted}>Import the bank&apos;s statement and match each line to the books, so every dollar the books say came in or went out really did. Lines the books don&apos;t have (bank charges, card payouts) are explained here.</p>
         </div>

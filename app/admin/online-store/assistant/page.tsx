@@ -40,7 +40,6 @@ export default async function AssistantAdmin({ searchParams }: { searchParams: P
   return <div className={styles.page}>
     <div className={ui.sectionHead}>
       <div>
-        <span className={ui.muted}>ONLINE STORE</span>
         <h1 className={ui.title}>AI shopping assistant</h1>
         <p className={ui.muted}>
           {config.enabled ? 'On' : 'Off'} · {ASSISTANT_MODELS[model].label} · {ASSISTANT_MODELS[model].provider === 'cloudflare' ? 'free (stops at Cloudflare\'s daily allowance)' : `budget ${usd(config.dailyBudgetUsd)} a day`}

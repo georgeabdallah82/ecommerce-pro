@@ -140,7 +140,7 @@ export default function MediaAdminPro({ initial, total: initialTotal }: { initia
 
   return <div className={s.mediaProPage}>
     <div className={ui.sectionHead}>
-      <div><span className={ui.muted}>ONLINE STORE</span><h1 className={ui.title}>Files</h1><p className={ui.muted}>Manage storefront images and media assets in one place.</p></div>
+      <div><h1 className={ui.title}>Files</h1><p className={ui.muted}>Manage storefront images and media assets in one place.</p></div>
       <button className={ui.btn} onClick={() => openModal('upload')}><Plus size={15} /> Add file</button>
     </div>
     {error && !show && <div className={`${ui.alert} ${ui.alertDanger}`}>{error}</div>}

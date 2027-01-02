@@ -205,7 +205,6 @@ export default function TeamChat({ initialChannel }: { initialChannel: string | 
     <div className={styles.page}>
       <div className={ui.sectionHead}>
         <div>
-          <span className={ui.muted}>HOME</span>
           <h1 className={ui.title}>Team chat</h1>
           <p className={ui.muted}>Talk with the rest of the staff: the team room for everyone, or a direct chat with one person. Type an order number like #1042 to link it. Messages are kept 90 days.</p>
         </div>

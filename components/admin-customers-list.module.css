@@ -25,3 +25,13 @@ a.card:hover { border-color: color-mix(in srgb, var(--admin-ink) 30%, var(--admi
 .tagSelect { width: auto !important; min-width: 140px; min-height: 38px; }
 .num { text-align: right !important; font-variant-numeric: tabular-nums; }
 .owes { font-size: 12px; font-weight: 600; color: var(--admin-warning-text, #7a4b00); white-space: nowrap; }
+
+/* ---------------------------------------------------------------- Yalla Haul brand pass (January 2027) */
+.summary { gap: 0; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg, 8px); background: var(--admin-surface); overflow: hidden; }
+.card { border: 0; border-radius: 0; background: transparent; }
+.summary > .card + .card { box-shadow: inset 1px 0 0 var(--admin-border-soft); }
+a.card:hover { background: var(--admin-row-hover, transparent); }
+@media (max-width: 899px) {
+  .summary > .card:nth-child(3) { box-shadow: inset 0 1px 0 var(--admin-border-soft); }
+  .summary > .card:nth-child(4) { box-shadow: inset 1px 0 0 var(--admin-border-soft), inset 0 1px 0 var(--admin-border-soft); }
+}

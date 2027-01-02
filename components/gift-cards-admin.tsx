@@ -172,7 +172,7 @@ export default function GiftCardsAdmin({ initial, canManage, defaultCurrency }: 
 
   return <div className={styles.page}>
     <div className={styles.header}>
-      <div><span className={`${ui.muted} ${ui.tiny}`}>CUSTOMERS</span><h1 className={ui.heading}>Gift cards</h1><p className={ui.muted}>Issue store credit cards and manage balances, status and expiry.</p></div>
+      <div><h1 className={ui.heading}>Gift cards</h1><p className={ui.muted}>Issue store credit cards and manage balances, status and expiry.</p></div>
       <div className="inline">
         <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={search} disabled={loading}><RefreshCw size={15} /> Refresh</button>
         {canManage && <button className={ui.btn} onClick={openCreate}><Plus size={15} /> New gift card</button>}
@@ -211,7 +211,7 @@ export default function GiftCardsAdmin({ initial, canManage, defaultCurrency }: 
     {createOpen && <div className={ui.modalOverlay} onClick={closeCreate}>
       <div ref={createRef} role="dialog" aria-modal="true" aria-labelledby="gift-card-create-title" className={`${ui.card} ${styles.modal}`} onClick={e => e.stopPropagation()}>
         <div className={styles.modalHead}>
-          <div><span className={`${ui.muted} ${ui.tiny}`}>NEW GIFT CARD</span><h2 id="gift-card-create-title">Issue a gift card</h2><p className={ui.muted}>A code is generated automatically unless you provide one.</p></div>
+          <div><span className={`${ui.muted} ${ui.tiny}`}>New gift card</span><h2 id="gift-card-create-title">Issue a gift card</h2><p className={ui.muted}>A code is generated automatically unless you provide one.</p></div>
           <button className={ui.iconBtn} onClick={closeCreate}><X size={17} /></button>
         </div>
         <div className={styles.modalBody}>
@@ -237,7 +237,7 @@ export default function GiftCardsAdmin({ initial, canManage, defaultCurrency }: 
     {manageCard && <div className={ui.modalOverlay} onClick={closeManage}>
       <div ref={manageRef} role="dialog" aria-modal="true" aria-labelledby="gift-card-manage-title" className={`${ui.card} ${styles.modal}`} onClick={e => e.stopPropagation()}>
         <div className={styles.modalHead}>
-          <div><span className={`${ui.muted} ${ui.tiny}`}>GIFT CARD</span><h2 id="gift-card-manage-title">{manageCard.code}</h2><p className={ui.muted}>{money(manageCard.balance, manageCard.currency)} available of {money(manageCard.initialAmount, manageCard.currency)}</p></div>
+          <div><span className={`${ui.muted} ${ui.tiny}`}>Gift card</span><h2 id="gift-card-manage-title">{manageCard.code}</h2><p className={ui.muted}>{money(manageCard.balance, manageCard.currency)} available of {money(manageCard.initialAmount, manageCard.currency)}</p></div>
           <button className={ui.iconBtn} onClick={closeManage}><X size={17} /></button>
         </div>
         <div className={styles.modalBody}>

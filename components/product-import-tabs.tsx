@@ -18,7 +18,6 @@ export default function ProductImportTabs({ bookmarklet, storeName, currency, in
       <div className={ui.sectionHead}>
         <div>
           <Link className={ui.textLink} href="/admin/products"><ArrowLeft size={15} /> Back to products</Link>
-          <span className={`${ui.muted} ${ui.tiny}`} style={{ display: 'block', marginTop: 12 }}>PRODUCTS</span>
           <h1 className={ui.title}>Import products</h1>
           <p className={ui.muted}>Add or change many products with a spreadsheet, or bring one in from another website.</p>
         </div>

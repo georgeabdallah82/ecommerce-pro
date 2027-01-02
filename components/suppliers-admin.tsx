@@ -168,7 +168,7 @@ export default function SuppliersAdmin({ initial, country, canEdit }: { initial:
     {drafts.length > 0 && <div className={s.toolbar}>
       <label className={s.search}>
         <Search size={15} aria-hidden="true" />
-        <input className={s.searchInput} value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by name, contact or note" aria-label="Search suppliers" />
+        <input className={s.searchInput} data-bare value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by name, contact or note" aria-label="Search suppliers" />
       </label>
       <div className={s.segmented} role="group" aria-label="Show">
         {([['all', 'All'], ['attention', 'Need attention'], ['ready', 'Ready']] as Array<[Filter, string]>).map(([id, label]) => (

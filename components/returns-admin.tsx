@@ -179,7 +179,7 @@ export default function ReturnsAdmin({ initial, canManage, canRefund }: { initia
 
   return <div className={styles.page}>
     <div className={styles.header}>
-      <div><span className={`${ui.muted} ${ui.tiny}`}>COMMERCE</span><h1 className={ui.heading}>Returns</h1><p className={ui.muted}>Review return requests and initiate a return on a shipped or delivered order.</p></div>
+      <div><h1 className={ui.heading}>Returns</h1><p className={ui.muted}>Review return requests and initiate a return on a shipped or delivered order.</p></div>
       <div className="inline">
         <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={refresh} disabled={loading}><RefreshCw size={15} /> Refresh</button>
         {canManage && <button className={ui.btn} onClick={openWizard}><Plus size={15} /> New return</button>}
@@ -223,7 +223,7 @@ export default function ReturnsAdmin({ initial, canManage, canRefund }: { initia
     {wizardOpen && <div className={ui.modalOverlay} onClick={closeWizard}>
       <div className={`${ui.card} ${styles.modal}`} onClick={e => e.stopPropagation()}>
         <div className={ui.modalHead}>
-          <div><span className={`${ui.muted} ${ui.tiny}`}>NEW RETURN</span><h2>Initiate a return</h2><p className={ui.muted}>Find a shipped or delivered order, choose what's coming back, and optionally issue a refund.</p></div>
+          <div><span className={`${ui.muted} ${ui.tiny}`}>New return</span><h2>Initiate a return</h2><p className={ui.muted}>Find a shipped or delivered order, choose what's coming back, and optionally issue a refund.</p></div>
           <button className={ui.iconBtn} onClick={closeWizard}><X size={17} /></button>
         </div>
 
@@ -286,7 +286,7 @@ export default function ReturnsAdmin({ initial, canManage, canRefund }: { initia
     {receiving && <div className={ui.modalOverlay} onClick={closeReceive}>
       <div className={`${ui.card} ${styles.modal}`} onClick={e => e.stopPropagation()}>
         <div className={ui.modalHead}>
-          <div><span className={`${ui.muted} ${ui.tiny}`}>RECEIVE RETURN</span><h2>Receive return {receiving.id.slice(0, 10)}…</h2><p className={ui.muted}>Confirm what came back for order {receiving.order ? `#${receiving.order.orderNumber}` : ''} and optionally issue a refund.</p></div>
+          <div><span className={`${ui.muted} ${ui.tiny}`}>Receive return</span><h2>Receive return {receiving.id.slice(0, 10)}…</h2><p className={ui.muted}>Confirm what came back for order {receiving.order ? `#${receiving.order.orderNumber}` : ''} and optionally issue a refund.</p></div>
           <button type="button" className={ui.iconBtn} onClick={closeReceive} aria-label="Close"><X size={17} /></button>
         </div>
 

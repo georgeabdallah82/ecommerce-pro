@@ -34,7 +34,6 @@ export default function AdminQuotes() {
       <Link className={ui.textLink} href="/admin/receivables"><ArrowLeft size={14} aria-hidden="true" /> Customer accounts</Link>
       <div className={s.head}>
         <div>
-          <span className={`${ui.muted} ${ui.tiny}`}>FINANCE</span>
           <h1 className={ui.heading}>Quotes</h1>
           <p className={ui.muted}>Prices you offer customers. They accept from the quote&apos;s link and it becomes an invoice. Until then they owe nothing.</p>
         </div>

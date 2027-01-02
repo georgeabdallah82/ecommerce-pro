@@ -51,7 +51,6 @@ export default function AdminExpiry() {
     <div className={s.page}>
       <div className={s.head}>
         <div>
-          <span className={`${ui.muted} ${ui.tiny}`}>INVENTORY</span>
           <h1 className={ui.heading}>Batches &amp; expiry</h1>
           <p className={ui.muted}>Record each lot with its expiry date when it arrives. What is left of each lot comes from the stock on hand, taking the earliest-expiring as sold first. Write off what has expired: stock goes down and the books record the loss.</p>
         </div>

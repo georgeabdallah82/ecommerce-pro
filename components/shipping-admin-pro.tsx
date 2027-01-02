@@ -182,7 +182,7 @@ export default function ShippingAdminPro({ initial, deliveryTimes, areaNames = [
   }
 
   return <div className="catalogPage">
-    <div className={`${ui.sectionHead} catalogHead`}><div><span className={ui.muted}>SETTINGS</span><h1 className={ui.title}>Shipping</h1><p className={ui.muted}>Control where you ship, which rates customers see, and free-shipping thresholds.</p></div><div className="inline"><button className={`${ui.btn} ${ui.btnSecondary}`} onClick={refresh}><RefreshCw size={15}/> Refresh</button><button className={ui.btn} onClick={() => { setDialogError(''); setFormOpen(true) }}><Plus size={16}/> Add zone</button></div></div>
+    <div className={`${ui.sectionHead} catalogHead`}><div><h1 className={ui.title}>Shipping</h1><p className={ui.muted}>Control where you ship, which rates customers see, and free-shipping thresholds.</p></div><div className="inline"><button className={`${ui.btn} ${ui.btnSecondary}`} onClick={refresh}><RefreshCw size={15}/> Refresh</button><button className={ui.btn} onClick={() => { setDialogError(''); setFormOpen(true) }}><Plus size={16}/> Add zone</button></div></div>
     {error && <div className={`${ui.alert} ${ui.alertDanger}`} role="alert">{error}</div>}
     {deliveryTimes}
 
@@ -212,7 +212,7 @@ export default function ShippingAdminPro({ initial, deliveryTimes, areaNames = [
     </div>
 
     {filtered.filter(z => z.id === open).map(zone => <div className={`${ui.card} opsPanel`} key={zone.id} style={{ marginTop: 14 }}>
-      <div className={ui.sectionHead} style={{ marginBottom: 14 }}><div><span className={ui.muted}>ZONE DETAILS</span><h2 className="h3">{zone.name}</h2><p className={ui.muted}>{zone.countries}{zone.regions ? ` · ${zone.regions}` : ''}</p></div><div className="inline"><span className={ui.pill}>{zone.rates.length} rates</span><button className={`${ui.btn} ${ui.btnSecondary}`} type="button" onClick={() => openAddRate(zone.id)}><Plus size={14}/> Add rate</button></div></div>
+      <div className={ui.sectionHead} style={{ marginBottom: 14 }}><div><span className={ui.muted}>Zone details</span><h2 className="h3">{zone.name}</h2><p className={ui.muted}>{zone.countries}{zone.regions ? ` · ${zone.regions}` : ''}</p></div><div className="inline"><span className={ui.pill}>{zone.rates.length} rates</span><button className={`${ui.btn} ${ui.btnSecondary}`} type="button" onClick={() => openAddRate(zone.id)}><Plus size={14}/> Add rate</button></div></div>
       <div className="opsList">{zone.rates.map(rate => editingRate === rate.id ? (
         <form className="opsRow" key={rate.id} onSubmit={e => saveEditRate(e, zone, rate.id)} style={{ gridTemplateColumns: '1fr', gap: 10 }}>
           <div className="discountFormGrid">

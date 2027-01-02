@@ -72,7 +72,6 @@ export default function AdminStockValue() {
     <div className={s.page}>
       <div className={s.head}>
         <div>
-          <span className={`${ui.muted} ${ui.tiny}`}>FINANCE</span>
           <h1 className={ui.heading}>Stock value</h1>
           <p className={ui.muted}>What your stock on hand cost you, what it sells for, and what has stopped selling. Costs {data.averageCost ? 'follow deliveries: each purchase order delivery moves a product\'s cost to the average of what was on hand and what arrived' : 'are only changed by hand (updating from deliveries is off)'}.</p>
         </div>

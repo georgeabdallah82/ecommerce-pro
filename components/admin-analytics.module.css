@@ -266,3 +266,13 @@
 .rankRowWide { grid-template-columns: minmax(0, 1fr) auto; }
 /* Five report tabs are wider than a phone: wrap onto a second line instead of pushing the last one off the screen. */
 .tabs { flex-wrap: wrap; max-width: 100%; box-sizing: border-box; }
+
+/* ---------------------------------------------------------------- Yalla Haul brand pass (January 2027) */
+/* The open report tab is ink (a segmented control), not a red pill. */
+.tabActive { background: var(--admin-ink); color: var(--admin-bg, var(--admin-surface)); border-radius: var(--admin-radius-sm, 6px); }
+.tab { font-weight: 600; font-size: 13px; }
+/* Figures: flat cards, plain icons, the change in words at a readable size. */
+.kpis { gap: 10px; }
+.metricIcon { width: auto; height: auto; background: none; color: var(--admin-muted); justify-content: start; }
+.metricCard strong { font-size: 24px; }
+.metricUp, .metricDown { font-size: 12px; font-weight: 600; }

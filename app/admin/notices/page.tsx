@@ -12,7 +12,6 @@ export default async function TeamNoticesPage() {
   return <div>
     <div className={ui.sectionHead}>
       <div>
-        <span className={ui.muted}>TEAM</span>
         <h1 className={ui.title}>Team notices</h1>
         <p className={ui.muted}>Write a short message for your staff. It shows at the top of every admin page until it expires or you remove it, and you can send a phone alert with it.</p>
       </div>

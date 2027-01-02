@@ -23,3 +23,6 @@
 .more { justify-self: start; min-height: 32px; padding: 0 12px; border: 1px solid var(--admin-border); border-radius: 9px; background: var(--admin-surface); color: var(--admin-ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .more:focus-visible, .link:focus-visible { outline: 2px solid var(--admin-focus, var(--admin-ink)); outline-offset: 2px; }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Yalla Haul brand pass (January 2027): the day heading in sentence case, like the rest of the admin. */
+.dayLabel { font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; }

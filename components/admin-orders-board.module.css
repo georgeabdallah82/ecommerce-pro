@@ -187,3 +187,40 @@
   /* The menus open downward in a row list (upward would cover the row above). */
   .card .menu { bottom: auto; top: calc(100% + 6px); }
 }
+
+/* ---------------------------------------------------------------- Yalla Haul brand pass (January 2027) */
+/* The four counts are one strip with hairline dividers, not four boxed tiles. */
+.summary { gap: 0; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg, 8px); background: var(--admin-surface); overflow: hidden; }
+.summaryCard { border: 0; border-radius: 0; background: transparent; padding: 12px 16px; }
+.summaryCard + .summaryCard { box-shadow: inset 1px 0 0 var(--admin-border-soft); }
+.summaryCard:hover { background: color-mix(in srgb, var(--admin-ink) 3%, transparent); }
+.summaryOn, .summaryOn:hover { background: color-mix(in srgb, var(--admin-ink) 5%, transparent); box-shadow: inset 0 -2px 0 var(--admin-signal, var(--admin-ink)); }
+.summaryCard + .summaryOn { box-shadow: inset 1px 0 0 var(--admin-border-soft), inset 0 -2px 0 var(--admin-signal, var(--admin-ink)); }
+@media (max-width: 899px) {
+  .summaryCard:nth-child(3) { box-shadow: inset 0 1px 0 var(--admin-border-soft); }
+  .summaryCard:nth-child(4) { box-shadow: inset 1px 0 0 var(--admin-border-soft), inset 0 1px 0 var(--admin-border-soft); }
+}
+
+/* Waiting counts on the views: the brand signal with ink text, instead of alarm red. */
+.viewAlert:not(.viewActive) span { background: var(--admin-signal, #ff7a1a); color: #161513; }
+
+/* Payment reads as coloured text with its words, not a wrapped block. */
+.payment { padding: 0; background: none; font-weight: 600; line-height: 1.35; }
+
+@media (min-width: 1280px) {
+  .list { grid-template-columns: 34px minmax(0, .9fr) minmax(0, 1.25fr) minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.35fr) minmax(76px, auto) auto; }
+  .card { padding-top: 9px; padding-bottom: 9px; }
+  .cardSelected, .cardSelected:hover { background: var(--admin-row-selected, color-mix(in srgb, var(--admin-ink) 6%, var(--admin-surface))); box-shadow: inset 3px 0 0 var(--admin-signal, var(--admin-accent)); }
+  .state { min-width: 0; }
+  .state .risk { min-width: 0; max-width: 100%; }
+  .state .risk > span { max-width: none; min-width: 0; }
+  .hint { display: none; }
+  /* Row actions: the next step is an ink button; WhatsApp and More are icon buttons (their names stay for screen readers). */
+  .card .primaryAction { border-color: var(--admin-ink); background: var(--admin-ink); color: var(--admin-bg, var(--admin-surface)); }
+  .card .primaryAction:hover:not(:disabled) { background: color-mix(in srgb, var(--admin-ink) 86%, var(--admin-bg, #000)); border-color: transparent; }
+  .card .rowLabel { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .card .rowChevron { display: none; }
+  .card .actionBtn:not(.primaryAction) { min-width: 34px; padding-inline: 8px; }
+}
+/* Finished orders (delivered, cancelled, refunded) recede so open work stands out; their status pill keeps its colour. */
+.cardFinished .orderLink strong, .cardFinished .who strong, .cardFinished .money strong { color: var(--admin-muted); font-weight: 500; }

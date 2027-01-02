@@ -69,7 +69,6 @@ export default function AdminPayroll() {
     <div className={s.page}>
       <div className={s.head}>
         <div>
-          <span className={`${ui.muted} ${ui.tiny}`}>FINANCE</span>
           <h1 className={ui.heading}>Payroll</h1>
           <p className={ui.muted}>What each person is paid, advances, and each month&apos;s payroll. A payroll is prepared from Staff time (hours and till commission), less advances, and is final once paid. It goes to the books and the cash forecast.</p>
         </div>

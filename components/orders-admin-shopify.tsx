@@ -53,7 +53,7 @@ const TONE: Record<string, string> = { warning: styles.toneWarning, info: styles
 // outside its name; `label` says what it counts.
 function MoreMenu({ label, children, badge = 0, down = false }: { label: string; children: React.ReactNode; badge?: number; down?: boolean }) {
   return <AdminMenu className={styles.more} buttonClassName={`${ui.btn} ${ui.btnSecondary} ${styles.actionBtn}`} menuClassName={`${styles.menu}${down ? ` ${styles.menuDown}` : ''}`} label={label}
-    content={<><MoreHorizontal size={16} aria-hidden="true" /> More <ChevronDown size={14} aria-hidden="true" /></>}
+    content={<><MoreHorizontal size={16} aria-hidden="true" /> <span className={styles.rowLabel}>More</span> <ChevronDown className={styles.rowChevron} size={14} aria-hidden="true" /></>}
     badge={badge ? <span className={`${styles.menuBadge} ${styles.menuBadgeCorner}`} aria-hidden="true">{badge}</span> : null}>{children}</AdminMenu>
 }
 
@@ -334,7 +334,7 @@ export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, s
           const isSelected = selected.includes(o.id)
           const working = busy === o.id
           return (
-            <article key={o.id} className={`${styles.card}${isSelected ? ` ${styles.cardSelected}` : ''}`}>
+            <article key={o.id} className={`${styles.card}${isSelected ? ` ${styles.cardSelected}` : ''}${open ? '' : ` ${styles.cardFinished}`}`}>
               <input className={styles.rowCheck} type="checkbox" aria-label={`Select order ${o.orderNumber}`} checked={isSelected} onChange={() => setSelected(current => current.includes(o.id) ? current.filter(id => id !== o.id) : [...current, o.id])} />
               <Link className={styles.orderLink} href={`/admin/orders/${o.id}`}>
                 <strong>#{o.orderNumber}{o.status === 'PENDING' ? <span className={styles.newDot} title="New" aria-label="New" /> : null}</strong>
@@ -351,7 +351,7 @@ export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, s
               <div className={styles.money}><strong>{money(o.grandTotal, o.currency)}</strong></div>
               <div className={styles.actions}>
                 {step && <button type="button" className={`${ui.btn} ${styles.actionBtn} ${styles.primaryAction}`} disabled={working} onClick={() => advance(o)}>{working ? 'Saving…' : step.label}</button>}
-                {wa && <a className={`${ui.btn} ${styles.actionBtn} ${styles.whatsapp}`} href={wa} target="_blank" rel="noreferrer"><MessageCircle size={15} /> WhatsApp</a>}
+                {wa && <a className={`${ui.btn} ${styles.actionBtn} ${styles.whatsapp}`} href={wa} target="_blank" rel="noreferrer"><MessageCircle size={15} aria-hidden="true" /> <span className={styles.rowLabel}>WhatsApp</span></a>}
                 {!step && <Link className={`${ui.btn} ${ui.btnSecondary} ${styles.actionBtn}`} href={`/admin/orders/${o.id}`}>View order</Link>}
                 <MoreMenu label={`More actions for order ${o.orderNumber}`}>
                   <Link role="menuitem" href={`/admin/orders/${o.id}`}><PackageCheck size={15} /> Open order</Link>

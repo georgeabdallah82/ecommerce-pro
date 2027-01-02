@@ -52,7 +52,7 @@ export default function DraftOrdersAdmin({ initial, canManage }: { initial: Draf
 
   return <div className={styles.page}>
     <div className={styles.header}>
-      <div><span className={`${ui.muted} ${ui.tiny}`}>COMMERCE</span><h1 className={ui.heading}>Draft orders</h1><p className={ui.muted}>Orders started in the admin before they become real, stock-reserving orders.</p></div>
+      <div><h1 className={ui.heading}>Draft orders</h1><p className={ui.muted}>Orders started in the admin before they become real, stock-reserving orders.</p></div>
       <div className="inline">
         <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={refresh} disabled={loading}><RefreshCw size={15} /> Refresh</button>
         {canManage && <Link className={ui.btn} href="/admin/draft-orders/new"><Plus size={15} /> New draft order</Link>}

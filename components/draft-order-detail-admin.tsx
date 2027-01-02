@@ -107,7 +107,7 @@ export default function DraftOrderDetailAdmin({ initial, canManage }: { initial:
     <div className={`${ui.sectionHead} ${styles.detailHead}`}>
       <div>
         <Link className={ui.textLink} href="/admin/draft-orders"><ArrowLeft size={15} /> Back to draft orders</Link>
-        <span className={`${ui.muted} ${ui.tiny}`} style={{ display: 'block', marginTop: 12 }}>DRAFT ORDER</span>
+        <span className={`${ui.muted} ${ui.tiny}`} style={{ display: 'block', marginTop: 12 }}>Draft order</span>
         <h1 className={ui.title}>{d.orderNumber}</h1>
         <p className={ui.muted}>Created {new Date(d.createdAt).toLocaleString()}</p>
       </div>

@@ -102,7 +102,7 @@ export default function DraftOrderForm({ products, customers }: { products: Prod
 
   return <div className={styles.page}>
     <div className={styles.header}>
-      <div><Link className={ui.textLink} href="/admin/draft-orders">← Back to draft orders</Link><span className={`${ui.muted} ${ui.tiny}`} style={{ display: 'block', marginTop: 12 }}>COMMERCE</span><h1 className={ui.heading}>New draft order</h1><p className={ui.muted}>Build an order for a customer before it reserves stock or gets billed.</p></div>
+      <div><Link className={ui.textLink} href="/admin/draft-orders">← Back to draft orders</Link><h1 className={ui.heading}>New draft order</h1><p className={ui.muted}>Build an order for a customer before it reserves stock or gets billed.</p></div>
       <button className={ui.btn} disabled={saving || !lines.length} onClick={createDraft}>{saving ? 'Creating…' : 'Create draft order'}</button>
     </div>
 

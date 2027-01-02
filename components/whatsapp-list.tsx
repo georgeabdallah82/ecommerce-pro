@@ -32,7 +32,7 @@ export default function WhatsAppList({ initial, timezone, canManage }: { initial
   return <div style={{ display: 'grid', gap: 14, maxWidth: 860 }}>
     <Link className={ui.textLink} href="/admin/customers"><ArrowLeft size={15} /> Customers</Link>
     <div className={ui.sectionHead}>
-      <div><span className={ui.muted}>PEOPLE</span><h1 className={ui.title}>WhatsApp list</h1><p className={ui.muted}>{rows.length} number{rows.length === 1 ? '' : 's'} from the welcome-discount popup. These people agreed to get your offers on WhatsApp. Remove anyone who asks to stop.</p></div>
+      <div><h1 className={ui.title}>WhatsApp list</h1><p className={ui.muted}>{rows.length} number{rows.length === 1 ? '' : 's'} from the welcome-discount popup. These people agreed to get your offers on WhatsApp. Remove anyone who asks to stop.</p></div>
       <div className="inline" style={{ gap: 8, flexWrap: 'wrap' }}>
         <button type="button" className={`${ui.btn} ${ui.btnSecondary}`} onClick={copyAll} disabled={!rows.length}>{copied ? <Check size={15} /> : <Copy size={15} />} {copied ? 'Copied' : 'Copy all numbers'}</button>
         <a className={`${ui.btn} ${ui.btnSecondary}`} href={csv} download="whatsapp-list.csv"><Download size={15} /> Download</a>

@@ -17,7 +17,7 @@ export default async function WebsiteStatusPage() {
   return <div className={styles.page}>
     <HealthTabs current="status" canManage />
     <div className={ui.sectionHead}>
-      <div><span className={ui.muted}>OWNER</span><h1 className={ui.title}>Website status</h1><p className={ui.muted}>Your database, hosting, emails, uptime and automatic jobs in one place.</p></div>
+      <div><h1 className={ui.title}>Website status</h1><p className={ui.muted}>Your database, hosting, emails, uptime and automatic jobs in one place.</p></div>
       <WebsiteStatusLive timezone={timezone} />
     </div>
     <Suspense fallback={<div className={`${ui.card} ${styles.summary}`}><div className={styles.skeleton} aria-label="Loading"><span /><span /></div></div>}>

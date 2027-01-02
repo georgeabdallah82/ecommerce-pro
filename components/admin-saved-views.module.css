@@ -16,3 +16,6 @@
 .formSave:disabled { opacity: .5; cursor: not-allowed; }
 .formCancel { border: 1px solid var(--admin-border); background: var(--admin-surface); color: var(--admin-ink); }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Yalla Haul brand pass (January 2027): the bar's label in sentence case, like every other admin label. */
+.label { font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; }

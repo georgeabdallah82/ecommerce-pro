@@ -56,7 +56,6 @@ export default function AdminFixedAssets() {
     <div className={s.page}>
       <div className={s.head}>
         <div>
-          <span className={`${ui.muted} ${ui.tiny}`}>FINANCE</span>
           <h1 className={ui.heading}>Fixed assets</h1>
           <p className={ui.muted}>Equipment you own and use for years: fridges, shelving, the till, a delivery bike. Its cost is spread over its useful life, a share each month, so profit isn&apos;t hit all at once and the books show what it is still worth.</p>
         </div>

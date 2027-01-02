@@ -111,3 +111,16 @@
   .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fields { grid-template-columns: 1fr; }
 }
+
+/* ---------------------------------------------------------------- Yalla Haul brand pass (January 2027) */
+/* Left-aligned like every other admin page, and the counts are one divided strip. */
+.page { max-width: 1120px; margin: 0; }
+.summary { gap: 0; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg, 8px); background: var(--admin-surface); overflow: hidden; }
+.summary > div { border: 0; border-radius: 0; background: transparent; }
+.summary > div + div { box-shadow: inset 1px 0 0 var(--admin-border-soft); }
+.summaryWarn { box-shadow: inset 1px 0 0 var(--admin-border-soft), inset 0 -2px 0 var(--admin-warning) !important; }
+.search:focus-within { border-color: var(--admin-ink); box-shadow: none; outline: 2px solid var(--admin-ink); outline-offset: 0; }
+@media (max-width: 760px) {
+  .summary > div:nth-child(3) { box-shadow: inset 0 1px 0 var(--admin-border-soft); }
+  .summary > div:nth-child(4) { box-shadow: inset 1px 0 0 var(--admin-border-soft), inset 0 1px 0 var(--admin-border-soft); }
+}

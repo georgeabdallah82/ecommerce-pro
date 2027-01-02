@@ -10,7 +10,6 @@ export default async function LiveVisitors() {
   return <div>
     <div className={ui.sectionHead}>
       <div>
-        <span className={ui.muted}>OPERATIONS & INSIGHTS</span>
         <h1 className={ui.title}>Live visitors</h1>
         <p className={ui.muted}>Who is on your store right now, what they are looking at, and how today is going.</p>
       </div>

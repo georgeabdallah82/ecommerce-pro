@@ -93,7 +93,6 @@ export default function AdminReceivables({ filters = {} }: { filters?: Record<st
     <div className={s.page}>
       <div className={s.head}>
         <div>
-          <span className={`${ui.muted} ${ui.tiny}`}>FINANCE</span>
           <h1 className={ui.heading}>Customer accounts</h1>
           <p className={ui.muted}>What customers owe you, from sales on account at the POS and from invoices, and how overdue it is. Payments pay their oldest charges first.</p>
         </div>

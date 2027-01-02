@@ -1,0 +1,201 @@
+/*
+ * Yalla Haul brand (January 2027): the admin's design system, chosen from the direction page
+ * (docs/admin-enterprise-redesign-2027-01.md). Loaded last by app/admin/layout.tsx, after Midnight Pro, so these
+ * tokens win; every rule is scoped to the admin shell.
+ *
+ * Dark: warm ink ground, a darker rail, paper-white text, stone greys, hairline rules at 8-15% paper.
+ * Light: the storefront's paper and stone (app/storefront-print.css), so the admin and the store are one brand.
+ * Yalla red (the store's Primary, lib/admin-accent.ts) stays the accent for the one main action on a screen and for
+ * alerts; the logo's orange speed-lines mark shows where you are. DM Sans for the interface (the brand guide),
+ * Bricolage Grotesque for page titles only. 7px corners, thin rules instead of boxes, tabular figures.
+ *
+ * The selectors start with :root (not html) so they outrank the theme colours lib/admin-accent.ts writes into a
+ * later <style> with html/body selectors; the accent itself is left to that file, so Theme settings › Primary still
+ * colours the admin.
+ */
+:root[data-admin-theme] body:has(.adminShell) {
+  --admin-font-sans: var(--font-dm-sans), "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --admin-font-title: var(--font-bricolage), var(--font-dm-sans), "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --admin-radius-sm: 6px;
+  --admin-radius-md: 7px;
+  --admin-radius-lg: 8px;
+  --admin-card-radius: 8px;
+  --admin-radius-pill: 6px;
+  --admin-page-title: 28px;
+  --admin-signal: #ff7a1a;
+  --admin-speedlines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 20'%3E%3Cpath d='M12 3h28M4 10h30M14 17h18' stroke='%23ff7a1a' stroke-width='4' stroke-linecap='round' transform='skewX(-32) translate(8 0)'/%3E%3C/svg%3E");
+  --admin-card-shadow: none;
+  --admin-shadow-sm: none;
+}
+
+:root[data-admin-theme='dark'] body:has(.adminShell) {
+  --admin-bg: #161513;
+  --admin-surface: #1b1a18;
+  --admin-raised: #221f1c;
+  --admin-border: rgba(243, 241, 236, .14);
+  --admin-border-soft: rgba(243, 241, 236, .08);
+  --admin-ink: #f3f1ec;
+  --admin-ink-soft: #d6d2ca;
+  --admin-muted: #a7a29a;
+  --admin-muted-soft: #9a958d;
+  --admin-topbar-bg: #161513;
+  --admin-topbar-solid: #161513;
+  --admin-sidebar-bg: #100f0e;
+  --admin-sidebar-ink: #f3f1ec;
+  --admin-sidebar-muted: #aaa59d;
+  --admin-sidebar-hover: rgba(243, 241, 236, .06);
+  --admin-nav-active: rgba(243, 241, 236, .07);
+  --admin-nav-icon: #f3f1ec;
+  --admin-field: #121110;
+  --admin-field-border: rgba(243, 241, 236, .16);
+  --admin-row-hover: rgba(243, 241, 236, .035);
+  --admin-row-selected: rgba(243, 241, 236, .06);
+  --admin-focus: rgba(243, 241, 236, .28);
+  --admin-success: #7fcf9a;
+  --admin-success-soft: rgba(127, 207, 154, .13);
+  --admin-success-strong: #93dcab;
+  --admin-success-ring: rgba(127, 207, 154, .24);
+  --admin-danger: #ff8a82;
+  --admin-danger-soft: rgba(255, 106, 96, .13);
+  --admin-danger-border: rgba(255, 106, 96, .36);
+  --admin-warning: #eab96a;
+  --admin-warning-soft: rgba(234, 185, 106, .13);
+  --admin-info: #8db8ff;
+  --admin-info-soft: rgba(141, 184, 255, .13);
+  --admin-shadow-md: 0 10px 28px -12px rgba(0, 0, 0, .6);
+  --admin-shadow-lg: 0 28px 70px -20px rgba(0, 0, 0, .75);
+  --admin-danger-text: #ff8a82;
+  --admin-success-text: #93dcab;
+  --admin-warning-text: #eab96a;
+  --admin-muted-text: #a7a29a;
+  --chart-current: #ff7a1a;
+  --chart-previous: #6b665f;
+  color-scheme: dark;
+}
+
+:root[data-admin-theme='light'] body:has(.adminShell) {
+  --admin-bg: #f6f4f0;
+  --admin-surface: #fbfaf8;
+  --admin-raised: #ffffff;
+  --admin-border: #d9d3ca;
+  --admin-border-soft: #e6e1d9;
+  --admin-ink: #121212;
+  --admin-ink-soft: #2f2c28;
+  --admin-muted: #5f5a54;
+  --admin-muted-soft: #68635c;
+  --admin-topbar-bg: #f6f4f0;
+  --admin-topbar-solid: #f6f4f0;
+  --admin-sidebar-bg: #ece8e1;
+  --admin-sidebar-ink: #121212;
+  --admin-sidebar-muted: #5f5a54;
+  --admin-sidebar-hover: rgba(18, 18, 18, .05);
+  --admin-nav-active: #f6f4f0;
+  --admin-nav-icon: #121212;
+  --admin-field: #ffffff;
+  --admin-field-border: #d3cdc3;
+  --admin-row-hover: #f1eee8;
+  --admin-row-selected: #ece8e1;
+  --admin-focus: rgba(18, 18, 18, .2);
+  --admin-success: #18794e;
+  --admin-success-soft: #e1f1e6;
+  --admin-success-strong: #146140;
+  --admin-success-ring: rgba(24, 121, 78, .2);
+  --admin-danger: #b42318;
+  --admin-danger-soft: #fbe6e4;
+  --admin-danger-border: #f0b4ae;
+  --admin-warning: #8a5a0a;
+  --admin-warning-soft: #f7ead2;
+  --admin-info: #2457b8;
+  --admin-info-soft: #e3ebf8;
+  --admin-shadow-md: 0 10px 28px -14px rgba(18, 18, 18, .22);
+  --admin-shadow-lg: 0 28px 70px -24px rgba(18, 18, 18, .3);
+  --chart-current: #d7261e;
+  --chart-previous: #a39d94;
+  color-scheme: light;
+}
+
+/* ---------- Type: DM Sans everywhere, Bricolage for the page's own title, tabular figures in data ---------- */
+:root[data-admin-theme] body:has(.adminShell) { font-family: var(--admin-font-sans); }
+:root[data-admin-theme] body:has(.adminShell) .adminMain h1 {
+  font-family: var(--admin-font-title); font-weight: 700; letter-spacing: -.02em; line-height: 1.08;
+}
+:root[data-admin-theme] body:has(.adminShell) .adminMain :is(td, th, .num, output) { font-variant-numeric: tabular-nums; }
+/* Labels above titles ("INVENTORY", "FINANCE", "STORE CONFIGURATION") said nothing the title and the menu don't. */
+:root[data-admin-theme] body:has(.adminShell) .adminMain .focalEyebrow { display: none !important; }
+:root[data-admin-theme] body:has(.adminShell) ::selection { background: color-mix(in srgb, var(--admin-signal) 35%, transparent); }
+
+/* ---------- Surfaces: flat, a hairline instead of a shadow ---------- */
+:root[data-admin-theme] body:has(.adminShell) { background: var(--admin-bg); }
+:root[data-admin-theme] body:has(.adminShell) .adminMain :is([class*="_card"], [class*="_statCard"], [class*="_productTableCard"], [class*="_catalogToolbar"]) { box-shadow: none !important; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain :is([class*="_statCard"], [class*="_productTableCard"], [class*="_catalogToolbar"]) { border-radius: var(--admin-card-radius) !important; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain [class*="_statCard"]:hover { transform: none; }
+
+/* ---------- Buttons: no lift on hover; the colour change is the feedback ---------- */
+:root[data-admin-theme] body:has(.adminShell) [class*="_btn"] { box-shadow: none !important; }
+:root[data-admin-theme] body:has(.adminShell) [class*="_btn"]:hover:not(:disabled) { transform: none !important; box-shadow: none !important; }
+
+/* ---------- Fields: their own surface, an ink line on focus ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([data-bare]), select, textarea) {
+  background-color: var(--admin-field); border-color: var(--admin-field-border); color: var(--admin-ink);
+}
+:root[data-admin-theme] body:has(.adminShell) .adminMain :is(input:not([data-bare]):not([class*="_moneyField"]):not(.productSearch input):not([class*="_search"] > input), select, textarea):is(:focus, :focus-visible) {
+  outline: 2px solid var(--admin-ink) !important; outline-offset: 0 !important; border-color: var(--admin-ink) !important; box-shadow: none !important;
+}
+/* Fields drawn as a box around a bare input (money, search): the box takes the focus line instead. */
+:root[data-admin-theme] body:has(.adminShell) .adminMain :is([class*="_moneyInput"], [class*="_searchBox"]):focus-within {
+  outline: 2px solid var(--admin-ink); outline-offset: 0; border-color: var(--admin-ink) !important; box-shadow: none !important;
+}
+:root[data-admin-theme] body:has(.adminShell) .adminMain :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--admin-ink); }
+
+/* ---------- Tables: sentence-case headers, one hairline per row, grey for finished rows ----------
+   Printed documents shown on screen (receipts, invoices) keep their own paper styling. */
+:root[data-admin-theme] body:has(.adminShell) .adminMain table:not(:is([class*="_receipt"], [class*="_invoice"], [class*="_paper"]) *) thead th {
+  background: transparent !important; color: var(--admin-muted) !important; text-transform: none !important; letter-spacing: 0 !important;
+  font-size: 12px !important; font-weight: 500 !important; border-bottom: 1px solid var(--admin-border) !important;
+}
+:root[data-admin-theme] body:has(.adminShell) .adminMain table:not(:is([class*="_receipt"], [class*="_invoice"], [class*="_paper"]) *) tbody tr:hover { background: var(--admin-row-hover) !important; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain table tbody tr[class*="_selectedRow"] { background: var(--admin-row-selected) !important; }
+
+/* ---------- Status pills: a tint and a word, square-ish ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain [class*="_statusPill"] { border-radius: 5px; }
+
+/* ---------- Keyboard focus: the signal orange, everywhere in the admin ---------- */
+:root[data-admin-theme] body:has(.adminShell) :is(a, button, summary, [tabindex]):focus-visible { outline: 2px solid var(--admin-signal); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-admin-theme] body:has(.adminShell) * { transition-duration: 0s !important; animation-duration: 0s !important; }
+}
+
+/* ---------- Phone tables: the label above each value reads like the table heading (sentence case), not a shout ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain :is(td[data-label], table[data-auto-cards] tr > [data-col]:not(:first-child))::before {
+  text-transform: none !important; letter-spacing: 0 !important; font-size: 12px !important; font-weight: 500 !important; color: var(--admin-muted) !important;
+}
+
+/* ---------- Small labels ("Quote", "Credit note" above a number): sentence case, not capitals ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain [class*="_tiny"] { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; }
+
+/* ---------- Compact fields in table rows: the same 1px field line as every other field (they had the browser's sunken border) ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain [class*="_inputCompact"] {
+  border: 1px solid var(--admin-field-border, var(--admin-border)); border-radius: var(--admin-radius-md, 7px); padding: 0 10px; font: inherit; font-size: 13.5px;
+}
+
+/* ---------- Row delete buttons: quiet until pointed at or focused, so a list is not a column of red ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain [class*="_iconBtnDanger"]:not(:hover):not(:focus-visible) { border-color: var(--admin-border-soft); color: var(--admin-muted); background: transparent; }
+/* ---------- Initials badges: neutral, not the store accent on every row ---------- */
+:root[data-admin-theme] body:has(.adminShell) .customerAvatar { background: var(--admin-border-soft) !important; color: var(--admin-ink-soft, var(--admin-ink)) !important; }
+/* ---------- Figure rows on catalogue pages (discounts and others): one strip with hairline dividers ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain .catalogStats { gap: 0 !important; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg, 8px); background: var(--admin-surface); overflow: hidden; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain .catalogStats > .statCard { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: inset 1px 0 0 var(--admin-border-soft) !important; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain .catalogStats > .statCard:first-child { box-shadow: none !important; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain .catalogStats > .statCard.active { box-shadow: inset 0 -2px 0 var(--admin-signal) !important; }
+/* ---------- Search boxes drawn around a bare input: the input has no second box inside ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain .productSearch input { background: transparent !important; border: 0 !important; outline: 0 !important; box-shadow: none !important; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain .productSearch:focus-within { outline: 2px solid var(--admin-ink); outline-offset: 0; border-color: var(--admin-ink) !important; box-shadow: none !important; }
+
+/* ---------- The No-Shouting Rule (DESIGN.md): nothing in the admin's main area is forced into capitals.
+   Printed documents shown on screen (receipts, invoices, packing slips, stickers) keep their own styling. ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain :not(:is([class*="_receipt"], [class*="_invoice"], [class*="_paper"], [class*="_slip"], [class*="_sticker"], [class*="_print"]), :is([class*="_receipt"], [class*="_invoice"], [class*="_paper"], [class*="_slip"], [class*="_sticker"], [class*="_print"]) *) { text-transform: none; }
+
+/* ---------- Any search wrapper with its input directly inside: one box, the focus line on the box ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain [class*="_search"]:has(> input) > input { background: transparent !important; border: 0 !important; outline: 0 !important; box-shadow: none !important; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain [class*="_search"]:has(> input:focus-visible) { outline: 2px solid var(--admin-ink); outline-offset: 0; border-color: var(--admin-ink) !important; box-shadow: none !important; }

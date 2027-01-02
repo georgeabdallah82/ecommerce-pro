@@ -55,7 +55,7 @@ export default function AdminQuoteDocument({ id }: { id: string }) {
     <div className={s.page}>
       <Link className={`${ui.textLink} ${s.noPrint}`} href="/admin/receivables/quotes"><ArrowLeft size={14} aria-hidden="true" /> Quotes</Link>
       <div className={s.head}>
-        <div><span className={`${ui.muted} ${ui.tiny}`}>QUOTE</span><h1 className={ui.heading}>{d.number}</h1><p className={ui.muted}>For <Link className={ui.textLink} href={`/admin/receivables/${encodeURIComponent(d.customer.id)}`}>{d.customer.name}</Link>. {STATE[d.state]}{d.declineReason ? ` Reason: ${d.declineReason}` : ''}{d.invoice && <> Invoice <Link className={ui.textLink} href={`/admin/receivables/invoice/${encodeURIComponent(d.invoice.id)}`}>{d.invoice.number}</Link>.</>}</p></div>
+        <div><span className={`${ui.muted} ${ui.tiny}`}>Quote</span><h1 className={ui.heading}>{d.number}</h1><p className={ui.muted}>For <Link className={ui.textLink} href={`/admin/receivables/${encodeURIComponent(d.customer.id)}`}>{d.customer.name}</Link>. {STATE[d.state]}{d.declineReason ? ` Reason: ${d.declineReason}` : ''}{d.invoice && <> Invoice <Link className={ui.textLink} href={`/admin/receivables/invoice/${encodeURIComponent(d.invoice.id)}`}>{d.invoice.number}</Link>.</>}</p></div>
         <div className={s.actions}>
           <button className={ui.btn} onClick={() => frame.current?.contentWindow?.print()}><Printer size={15} aria-hidden="true" /> Print or save as PDF</button>
           {d.state === 'open' && <button className={`${ui.btn} ${ui.btnSecondary}`} onClick={() => void copy()}><Link2 size={15} aria-hidden="true" /> Copy customer link</button>}
