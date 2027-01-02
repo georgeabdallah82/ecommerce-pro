@@ -149,3 +149,19 @@ marketing, website and settings, each verified and committed on this branch.
   cards with plain icons; the "ANALYTICS" label is gone.
 - Verified: Home range switch to 30 days, report tab switching (pressed state moves), a Money to-do opens Customer
   accounts, the Books journal tab lists entries.
+
+## Phase 5e: Customers, marketing, website and settings
+
+- 24 more area labels above page titles removed (they used a second label style): "ONLINE STORE", "SETTINGS",
+  "MARKETING", "GROWTH", "OWNER"… and "Store configuration" on Settings; "Zone details" (a section of the shipping
+  zone dialog) stays, in sentence case.
+- Design system: row delete buttons are quiet until pointed at or focused (a list was a column of red); initials
+  badges are neutral; the shared catalogue figure rows (discounts and three more) are a divided strip with the signal
+  underline on the chosen filter; shared search boxes no longer draw a second box inside.
+- Customers: counts as a divided strip. Customer profile: figures as a strip; timeline day headings in sentence case.
+- Users & roles: counts as a strip, with staff lacking 2-step marked by an amber edge instead of a filled tile;
+  neutral initials and owner pill; one search box.
+- Settings: the open section is marked by an ink tint and the signal edge (it was a red block); "All changes saved"
+  is green (it used the accent red); section and card heads lost the accent tile, bar and gradient.
+- Verified on the local database: customer search; discount disabled (through its confirmation) and enabled again;
+  a setting saved (badge shows saved), kept after reload, restored to its original empty value; staff search.

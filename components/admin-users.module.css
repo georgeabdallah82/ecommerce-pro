@@ -103,3 +103,18 @@
   .segment { width: 100%; justify-content: space-between; }
   .segment button { flex: 1; padding: 0 6px; }
 }
+
+/* ---------------------------------------------------------------- Yalla Haul brand pass (January 2027) */
+/* Counts as one divided strip; staff without 2-step are marked with an amber edge and amber number, not a filled tile. */
+.stats { gap: 0; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg, 8px); background: var(--admin-surface); overflow: hidden; }
+.stats > div { border: 0; border-radius: 0; background: transparent; }
+.stats > div + div { box-shadow: inset 1px 0 0 var(--admin-border-soft); }
+.statWarn { border: 0 !important; background: transparent !important; box-shadow: inset 1px 0 0 var(--admin-border-soft), inset 0 -2px 0 var(--admin-warning) !important; }
+@media (max-width: 700px) {
+  .stats > div:nth-child(3) { box-shadow: inset 0 1px 0 var(--admin-border-soft); }
+  .stats > div:nth-child(4) { box-shadow: inset 1px 0 0 var(--admin-border-soft), inset 0 1px 0 var(--admin-border-soft); }
+}
+/* Initials and the owner's role pill in neutral ink, not the store accent. */
+.avatar { background: var(--admin-border-soft); color: var(--admin-ink-soft, var(--admin-ink)); }
+.ownerPill { background: var(--admin-border-soft) !important; color: var(--admin-ink) !important; }
+.search:focus-within { border-color: var(--admin-ink); box-shadow: none; outline: 2px solid var(--admin-ink); outline-offset: 0; }

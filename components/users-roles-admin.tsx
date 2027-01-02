@@ -224,7 +224,7 @@ export default function UsersRolesAdmin({ initialUsers, initialRoles, currentUse
 
     {tab === 'staff' && <div className={`${ui.card} ${s.listCard}`}>
       <div className={s.toolbar}>
-        <label className={s.search}><Search size={15} aria-hidden="true" /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search name, email or phone" aria-label="Search staff" />{query && <button type="button" className={s.clearBtn} onClick={() => setQuery('')} aria-label="Clear search"><X size={14} /></button>}</label>
+        <label className={s.search}><Search size={15} aria-hidden="true" /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search name, email or phone" aria-label="Search staff" data-bare />{query && <button type="button" className={s.clearBtn} onClick={() => setQuery('')} aria-label="Clear search"><X size={14} /></button>}</label>
         <select className={`${ui.select} ${s.roleSelect}`} value={roleFilter} onChange={e => setRoleFilter(e.target.value)} aria-label="Filter by role">
           <option value="">All roles</option>
           <optgroup label="Built-in roles">{BUILT_IN_ROLES.map(r => <option key={r.key} value={r.key}>{r.name}</option>)}</optgroup>

@@ -70,7 +70,7 @@ export default function RedirectsAdmin({ initial, host }: { initial: RedirectRow
   }
 
   return <div className="catalogPage">
-    <div className={`${ui.sectionHead} catalogHead`}><div><span className={ui.muted}>ONLINE STORE</span><h1 className={ui.title}>URL redirects</h1><p className={ui.muted}>Send visitors from an old address on {host} to a new one. It is permanent (a 308 redirect), so search engines move the old page’s ranking over too.</p></div><div className="inline"><button className={`${ui.btn} ${ui.btnSecondary}`} onClick={refresh}><RefreshCw size={15} aria-hidden="true" /> Refresh</button><button className={ui.btn} onClick={() => open(null)}><Plus size={16} aria-hidden="true" /> Create redirect</button></div></div>
+    <div className={`${ui.sectionHead} catalogHead`}><div><h1 className={ui.title}>URL redirects</h1><p className={ui.muted}>Send visitors from an old address on {host} to a new one. It is permanent (a 308 redirect), so search engines move the old page’s ranking over too.</p></div><div className="inline"><button className={`${ui.btn} ${ui.btnSecondary}`} onClick={refresh}><RefreshCw size={15} aria-hidden="true" /> Refresh</button><button className={ui.btn} onClick={() => open(null)}><Plus size={16} aria-hidden="true" /> Create redirect</button></div></div>
     {error && <div className={`${ui.alert} ${ui.alertDanger}`} role="alert">{error}</div>}
 
     <div className="catalogStats">

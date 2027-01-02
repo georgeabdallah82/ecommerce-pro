@@ -222,3 +222,19 @@
 .sharePreview > div:last-child { display: grid; gap: 3px; padding: 10px 12px; }
 .sharePreview strong { font-size: 13px; color: var(--admin-ink); }
 .sharePreview span { font-size: 12px; color: var(--admin-muted); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ---------------------------------------------------------------- Yalla Haul brand pass (January 2027) */
+/* The open settings section: an ink mark and the signal edge, not a red block. */
+.navButtonActive { background: var(--admin-row-selected, var(--admin-border-soft)); box-shadow: inset 3px 0 0 var(--admin-signal, var(--admin-ink)); }
+.navButtonActive .navIcon { background: transparent; color: var(--admin-ink); }
+.navButtonActive .navText strong { color: var(--admin-ink); }
+.navIcon { width: 28px; height: 28px; background: transparent; }
+.nav { box-shadow: none; }
+/* "All changes saved" is a calm confirmation (it used the accent red); unsaved changes stay amber. */
+.statusSaved { background: var(--admin-success-soft); color: var(--admin-success-strong); }
+/* Section and card heads: plain, no accent tile, bar or gradient. */
+.sectionIcon { width: auto; height: auto; background: none; color: var(--admin-muted); }
+.card { box-shadow: none; }
+.cardHead { background: none; }
+.cardHead::before { display: none; }
+.search:focus-within { border-color: var(--admin-ink); box-shadow: none; outline: 2px solid var(--admin-ink); outline-offset: 0; }

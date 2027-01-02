@@ -205,7 +205,6 @@ export default function ActivityLogAdmin({ initial, total, entities, actions, ac
   return <div className={styles.page}>
     <div className={ui.sectionHead}>
       <div>
-        <span className={ui.muted}>SECURITY</span>
         <h1 className={ui.title}>Activity log</h1>
         <p className={ui.muted}>Every sensitive change made in the admin, who made it, and when. Times are in your store&apos;s timezone. Entries older than a year are removed each day.</p>
       </div>

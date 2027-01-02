@@ -281,7 +281,6 @@ export default function SettingsCenterPro({ initial, addSearchWord, initialTab, 
     <div className={styles.page}>
       <div className={styles.head}>
         <div className={styles.headTitle}>
-          <span className={`${ui.muted} ${ui.tiny}`}>Store configuration</span>
           <h1>Settings</h1>
           <p>Control how your store looks, sells, and communicates with customers.</p>
         </div>
@@ -291,7 +290,7 @@ export default function SettingsCenterPro({ initial, addSearchWord, initialTab, 
           </span>
           <div className={styles.search}>
             <Search size={15} />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search settings" aria-label="Search settings" />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search settings" aria-label="Search settings" data-bare />
           </div>
           <button className={`${ui.btn} ${styles.saveBtn}`} onClick={save} disabled={saving || paymentLoading}>
             <Save size={15} />{saving ? 'Saving…' : 'Save changes'}

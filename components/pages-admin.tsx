@@ -86,7 +86,7 @@ export default function PagesAdmin({ initial, host }: { initial: PageRow[]; host
   const set = (patch: Partial<Form>) => setForm(current => ({ ...current, ...patch }))
 
   return <div className="catalogPage">
-    <div className={`${ui.sectionHead} catalogHead`}><div><span className={ui.muted}>ONLINE STORE</span><h1 className={ui.title}>Pages</h1><p className={ui.muted}>Standalone pages such as About us or FAQ, each at {host}/its-address.</p></div><div className="inline"><button className={`${ui.btn} ${ui.btnSecondary}`} onClick={refresh}><RefreshCw size={15} aria-hidden="true" /> Refresh</button><button className={ui.btn} onClick={() => open(null)}><Plus size={16} aria-hidden="true" /> Add page</button></div></div>
+    <div className={`${ui.sectionHead} catalogHead`}><div><h1 className={ui.title}>Pages</h1><p className={ui.muted}>Standalone pages such as About us or FAQ, each at {host}/its-address.</p></div><div className="inline"><button className={`${ui.btn} ${ui.btnSecondary}`} onClick={refresh}><RefreshCw size={15} aria-hidden="true" /> Refresh</button><button className={ui.btn} onClick={() => open(null)}><Plus size={16} aria-hidden="true" /> Add page</button></div></div>
     {error && <div className={`${ui.alert} ${ui.alertDanger}`} role="alert">{error}</div>}
     {notice && <div className={ui.alert} role="status">{notice}</div>}
 

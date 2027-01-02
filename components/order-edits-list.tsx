@@ -44,7 +44,6 @@ export default function OrderEditsList({ initial, canManage }: { initial: OrderE
     <div className={styles.page}>
       <div className={styles.header}>
         <div>
-          <span className={ui.muted}>ORDERS</span>
           <h1 className={styles.title}>Order edits</h1>
           <p className={ui.muted}>Draft and applied changes to line items, quantities and pricing on existing orders.</p>
         </div>

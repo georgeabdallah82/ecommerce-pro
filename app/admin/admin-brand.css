@@ -178,3 +178,16 @@
 :root[data-admin-theme] body:has(.adminShell) .adminMain [class*="_inputCompact"] {
   border: 1px solid var(--admin-field-border, var(--admin-border)); border-radius: var(--admin-radius-md, 7px); padding: 0 10px; font: inherit; font-size: 13.5px;
 }
+
+/* ---------- Row delete buttons: quiet until pointed at or focused, so a list is not a column of red ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain [class*="_iconBtnDanger"]:not(:hover):not(:focus-visible) { border-color: var(--admin-border-soft); color: var(--admin-muted); background: transparent; }
+/* ---------- Initials badges: neutral, not the store accent on every row ---------- */
+:root[data-admin-theme] body:has(.adminShell) .customerAvatar { background: var(--admin-border-soft) !important; color: var(--admin-ink-soft, var(--admin-ink)) !important; }
+/* ---------- Figure rows on catalogue pages (discounts and others): one strip with hairline dividers ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain .catalogStats { gap: 0 !important; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-lg, 8px); background: var(--admin-surface); overflow: hidden; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain .catalogStats > .statCard { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: inset 1px 0 0 var(--admin-border-soft) !important; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain .catalogStats > .statCard:first-child { box-shadow: none !important; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain .catalogStats > .statCard.active { box-shadow: inset 0 -2px 0 var(--admin-signal) !important; }
+/* ---------- Search boxes drawn around a bare input: the input has no second box inside ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain .productSearch input { background: transparent !important; border: 0 !important; outline: 0 !important; box-shadow: none !important; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain .productSearch:focus-within { outline: 2px solid var(--admin-ink); outline-offset: 0; border-color: var(--admin-ink) !important; box-shadow: none !important; }

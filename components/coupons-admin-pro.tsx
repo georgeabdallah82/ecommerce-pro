@@ -285,7 +285,7 @@ export default function CouponsAdminPro({ initial }: { initial: Coupon[] }) {
 
   return <div className={styles.page}>
     <div className={styles.header}>
-      <div><span className={ui.muted}>GROWTH</span><h1 className={ui.heading}>Discounts</h1><p className={ui.muted}>Create and manage discount codes with clear rules and usage control.</p></div>
+      <div><h1 className={ui.heading}>Discounts</h1><p className={ui.muted}>Create and manage discount codes with clear rules and usage control.</p></div>
       <button className={ui.btn} onClick={openCreate}><Plus size={16}/> Create discount</button>
     </div>
 

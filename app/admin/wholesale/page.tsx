@@ -11,7 +11,6 @@ export default async function WholesaleInquiries() {
   return <div>
     <div className={ui.sectionHead}>
       <div>
-        <span className={ui.muted}>CUSTOMERS</span>
         <h1 className={ui.title}>Wholesale inquiries</h1>
         <p className={ui.muted}>Shops and offices that asked about buying in quantity. Reply by email or phone, then set the status.</p>
       </div>

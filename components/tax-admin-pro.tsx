@@ -93,7 +93,7 @@ export default function TaxAdminPro({ initial }: { initial: TaxRateRow[] }) {
   }
 
   return <div className="catalogPage">
-    <div className={`${ui.sectionHead} catalogHead`}><div><span className={ui.muted}>SETTINGS</span><h1 className={ui.title}>Tax</h1><p className={ui.muted}>Charge different tax rates by destination country. The Settings page's default rate applies when no zone below matches.</p></div><div className="inline"><button className={`${ui.btn} ${ui.btnSecondary}`} onClick={refresh}><RefreshCw size={15}/> Refresh</button><button className={ui.btn} onClick={() => { setDialogError(''); setFormOpen(true) }}><Plus size={16}/> Add tax rate</button></div></div>
+    <div className={`${ui.sectionHead} catalogHead`}><div><h1 className={ui.title}>Tax</h1><p className={ui.muted}>Charge different tax rates by destination country. The Settings page's default rate applies when no zone below matches.</p></div><div className="inline"><button className={`${ui.btn} ${ui.btnSecondary}`} onClick={refresh}><RefreshCw size={15}/> Refresh</button><button className={ui.btn} onClick={() => { setDialogError(''); setFormOpen(true) }}><Plus size={16}/> Add tax rate</button></div></div>
     {error && <div className={`${ui.alert} ${ui.alertDanger}`} role="alert">{error}</div>}
 
     <div className="catalogStats">

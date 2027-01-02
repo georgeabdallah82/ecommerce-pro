@@ -79,7 +79,6 @@ export default function LaunchChecklist({ initial, maintenanceOn }: Props) {
   return <div className={styles.page}>
     <div className={ui.sectionHead}>
       <div>
-        <span className={ui.muted}>BEFORE YOU OPEN</span>
         <h1 className={ui.title}>Launch checklist</h1>
         <p className={ui.muted}>What is ready and what is missing before visitors see your store. Most items tick themselves.</p>
       </div>

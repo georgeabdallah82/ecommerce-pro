@@ -8,7 +8,6 @@ export default async function PushCampaigns() {
   return <div>
     <div className={ui.sectionHead}>
       <div>
-        <span className={ui.muted}>MARKETING</span>
         <h1 className={ui.title}>Push campaigns</h1>
         <p className={ui.muted}>Send a notification to everyone who said yes to your store&apos;s notifications.</p>
       </div>

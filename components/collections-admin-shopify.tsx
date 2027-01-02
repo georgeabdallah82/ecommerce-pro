@@ -185,7 +185,6 @@ export default function CollectionsAdminShopify({ initial }: { initial: Collecti
     <div className={styles.page}>
       <div className={styles.header}>
         <div>
-          <span className={ui.muted}>MERCHANDISING</span>
           <h1 className={styles.title}>Collections</h1>
           <p className={ui.muted}>Group products into storefront-ready merchandising destinations.</p>
         </div>
