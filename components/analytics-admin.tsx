@@ -179,7 +179,6 @@ export default function AnalyticsAdmin() {
     <div className={styles.page}>
       <div className={`${ui.sectionHead} catalogHead`}>
         <div>
-          <span className={ui.muted}>ANALYTICS</span>
           <h1 className={ui.title}>Analytics & reports</h1>
           <p className={ui.muted}>Understand sales performance, customers and inventory health.</p>
         </div>
@@ -222,11 +221,11 @@ export default function AnalyticsAdmin() {
       </div>
 
       <div className={styles.tabs}>
-        <button className={`${styles.tab} ${tab === 'overview' ? styles.tabActive : ''}`} onClick={() => setTab('overview')}>Overview</button>
-        <button className={`${styles.tab} ${tab === 'discounts' ? styles.tabActive : ''}`} onClick={() => setTab('discounts')}>Discounts</button>
-        <button className={`${styles.tab} ${tab === 'profit' ? styles.tabActive : ''}`} onClick={() => setTab('profit')}>Profit</button>
-        <button className={`${styles.tab} ${tab === 'customers' ? styles.tabActive : ''}`} onClick={() => setTab('customers')}>Customers</button>
-        <button className={`${styles.tab} ${tab === 'till' ? styles.tabActive : ''}`} onClick={() => setTab('till')}>POS</button>
+        <button className={`${styles.tab} ${tab === 'overview' ? styles.tabActive : ''}`} aria-pressed={tab === 'overview'} onClick={() => setTab('overview')}>Overview</button>
+        <button className={`${styles.tab} ${tab === 'discounts' ? styles.tabActive : ''}`} aria-pressed={tab === 'discounts'} onClick={() => setTab('discounts')}>Discounts</button>
+        <button className={`${styles.tab} ${tab === 'profit' ? styles.tabActive : ''}`} aria-pressed={tab === 'profit'} onClick={() => setTab('profit')}>Profit</button>
+        <button className={`${styles.tab} ${tab === 'customers' ? styles.tabActive : ''}`} aria-pressed={tab === 'customers'} onClick={() => setTab('customers')}>Customers</button>
+        <button className={`${styles.tab} ${tab === 'till' ? styles.tabActive : ''}`} aria-pressed={tab === 'till'} onClick={() => setTab('till')}>POS</button>
       </div>
 
       {tab === 'profit' && <ProfitReport query={rangeParams().toString()} reloadKey={profitReloadKey} />}

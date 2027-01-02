@@ -133,3 +133,19 @@ marketing, website and settings, each verified and committed on this branch.
   no longer forces capitals.
 - Verified on the local database: created a purchase order (201), Draft → Ordered → received 3 (Received, a stock
   receipt of 3 into Main warehouse recorded); supplier note saved, kept after reload, restored.
+
+## Phase 5d: Home, area overviews, money pages and reports
+
+- Home: date and "Needs your attention" in sentence case; each count is bold ink with the signal edge instead of a
+  tinted chip; the four figures are one divided strip with plain icons; the change against last week is coloured
+  words, not a highlighted block; the revenue line uses the chart colour (signal orange in dark), like the sparklines.
+- Area overviews (the one template behind all nine areas): the "Overview" label is gone (the breadcrumb says it);
+  section titles read as headings; "Needs your attention" is a plain panel of rows with ink counts (it was a dark
+  gradient panel with red chips); key figures are one divided strip without the coloured side bars; page cards are
+  quiet with plain icons.
+- Money pages sharing one stylesheet (books, supplier bills, customer accounts, payroll, budgets and about 20 more):
+  figures as one divided strip; ledger row names sit on the row instead of a lighter column.
+- Analytics & reports: the open report tab is ink instead of a red pill and is announced as pressed; flat figure
+  cards with plain icons; the "ANALYTICS" label is gone.
+- Verified: Home range switch to 30 days, report tab switching (pressed state moves), a Money to-do opens Customer
+  accounts, the Books journal tab lists entries.

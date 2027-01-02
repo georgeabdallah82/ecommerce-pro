@@ -51,3 +51,30 @@
   .figureValue { font-size: 22px; }
   .todo { padding: 16px; }
 }
+
+/* ---------------------------------------------------------------- Yalla Haul brand pass (January 2027) */
+/* The "Overview" label repeated the breadcrumb. Section titles read as headings, not shouted labels. */
+.eyebrow { display: none; }
+.sectionTitle, .todo h2.sectionTitle { margin-bottom: 10px; font-family: var(--admin-font-title, inherit); font-size: 17px; font-weight: 700; letter-spacing: -.01em; text-transform: none; color: var(--admin-ink) !important; }
+
+/* Needs your attention: a plain panel of rows; the count is the signal, in ink, not an alarm-red chip. */
+.todo { padding: 16px 18px; border: 1px solid var(--admin-border); border-radius: var(--admin-card-radius, 8px); background: var(--admin-surface); color: var(--admin-ink); box-shadow: none; }
+.todoList { gap: 0 24px; }
+.todoItem { min-height: 48px; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--admin-border-soft); border-radius: 0; background: transparent; color: var(--admin-ink); font-weight: 500; }
+.todoItem:hover { background: var(--admin-row-hover, transparent); transform: none; }
+.todoItem:focus-visible { outline: 2px solid var(--admin-signal, var(--admin-ink)); outline-offset: 0; }
+.todoCount { min-width: 0; height: auto; padding: 0 0 0 10px; border-left: 3px solid var(--admin-signal, var(--admin-accent)); border-radius: 0; background: none; color: var(--admin-ink); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.clear { color: var(--admin-ink-soft, var(--admin-ink)); }
+
+/* Key figures: one strip with hairline dividers; the value's colour and its label carry the meaning (no side bars). */
+.figures { gap: 0; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); border: 1px solid var(--admin-border); border-radius: var(--admin-card-radius, 8px); background: var(--admin-surface); overflow: hidden; }
+.figure { border: 0; border-radius: 0; background: transparent; box-shadow: inset 1px 0 0 var(--admin-border-soft); padding: 14px 18px; }
+.figure:hover { transform: none; box-shadow: inset 1px 0 0 var(--admin-border-soft); background: var(--admin-row-hover, transparent); }
+.figureValue { font-size: 24px; }
+.warn::before, .danger::before, .ok::before { display: none; }
+
+/* Every page in the area: quiet cards with a plain icon. */
+.pageCard { border-radius: var(--admin-radius-md, 7px); background: var(--admin-surface); border-color: var(--admin-border-soft); box-shadow: none; }
+.pageCard:hover { border-color: var(--admin-ink); transform: none; }
+.pageIcon { width: auto; height: auto; background: none; color: var(--admin-muted); }
+.groupTitle { font-size: 13.5px; font-weight: 600; color: var(--admin-muted); }
