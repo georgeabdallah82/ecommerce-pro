@@ -219,6 +219,7 @@ export default function CollectionsAdminShopify({ initial }: { initial: Collecti
             value={q}
             onChange={(event) => setQ(event.target.value)}
             placeholder="Search collections"
+            aria-label="Search collections"
           />
           {q && (
             <button className={ui.iconBtn} onClick={() => setQ('')} aria-label="Clear search">

@@ -305,5 +305,6 @@
   .actionBody { flex: 1 1 420px; padding: 10px 16px 10px 0; }
 }
 
-/* Yalla Haul brand pass (January 2027): the risk warning is a calm strip with a danger edge, not a red box. */
-.risk, .riskHigh { border: 1px solid var(--admin-border); border-left: 3px solid var(--admin-danger); border-radius: var(--admin-radius-md, 7px); background: color-mix(in srgb, var(--admin-danger) 7%, var(--admin-surface)); }
+/* Yalla Haul brand pass (January 2027): the risk warning is a calm tinted panel with a thin danger outline, led by its icon
+   (not a 2px red box, and not a side bar on a rounded box). */
+.risk, .riskHigh { border: 1px solid color-mix(in srgb, var(--admin-danger) 40%, var(--admin-border)); border-radius: var(--admin-radius-md, 7px); background: color-mix(in srgb, var(--admin-danger) 7%, var(--admin-surface)); }

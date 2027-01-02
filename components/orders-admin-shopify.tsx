@@ -334,7 +334,7 @@ export function OrdersAdminShopify({ initial, filters = {}, canRefund = false, s
           const isSelected = selected.includes(o.id)
           const working = busy === o.id
           return (
-            <article key={o.id} className={`${styles.card}${isSelected ? ` ${styles.cardSelected}` : ''}`}>
+            <article key={o.id} className={`${styles.card}${isSelected ? ` ${styles.cardSelected}` : ''}${open ? '' : ` ${styles.cardFinished}`}`}>
               <input className={styles.rowCheck} type="checkbox" aria-label={`Select order ${o.orderNumber}`} checked={isSelected} onChange={() => setSelected(current => current.includes(o.id) ? current.filter(id => id !== o.id) : [...current, o.id])} />
               <Link className={styles.orderLink} href={`/admin/orders/${o.id}`}>
                 <strong>#{o.orderNumber}{o.status === 'PENDING' ? <span className={styles.newDot} title="New" aria-label="New" /> : null}</strong>

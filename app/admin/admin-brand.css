@@ -138,7 +138,7 @@
 :root[data-admin-theme] body:has(.adminShell) .adminMain :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([data-bare]), select, textarea) {
   background-color: var(--admin-field); border-color: var(--admin-field-border); color: var(--admin-ink);
 }
-:root[data-admin-theme] body:has(.adminShell) .adminMain :is(input:not([data-bare]):not([class*="_moneyField"]), select, textarea):is(:focus, :focus-visible) {
+:root[data-admin-theme] body:has(.adminShell) .adminMain :is(input:not([data-bare]):not([class*="_moneyField"]):not(.productSearch input):not([class*="_search"] > input), select, textarea):is(:focus, :focus-visible) {
   outline: 2px solid var(--admin-ink) !important; outline-offset: 0 !important; border-color: var(--admin-ink) !important; box-shadow: none !important;
 }
 /* Fields drawn as a box around a bare input (money, search): the box takes the focus line instead. */
@@ -191,3 +191,11 @@
 /* ---------- Search boxes drawn around a bare input: the input has no second box inside ---------- */
 :root[data-admin-theme] body:has(.adminShell) .adminMain .productSearch input { background: transparent !important; border: 0 !important; outline: 0 !important; box-shadow: none !important; }
 :root[data-admin-theme] body:has(.adminShell) .adminMain .productSearch:focus-within { outline: 2px solid var(--admin-ink); outline-offset: 0; border-color: var(--admin-ink) !important; box-shadow: none !important; }
+
+/* ---------- The No-Shouting Rule (DESIGN.md): nothing in the admin's main area is forced into capitals.
+   Printed documents shown on screen (receipts, invoices, packing slips, stickers) keep their own styling. ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain :not(:is([class*="_receipt"], [class*="_invoice"], [class*="_paper"], [class*="_slip"], [class*="_sticker"], [class*="_print"]), :is([class*="_receipt"], [class*="_invoice"], [class*="_paper"], [class*="_slip"], [class*="_sticker"], [class*="_print"]) *) { text-transform: none; }
+
+/* ---------- Any search wrapper with its input directly inside: one box, the focus line on the box ---------- */
+:root[data-admin-theme] body:has(.adminShell) .adminMain [class*="_search"]:has(> input) > input { background: transparent !important; border: 0 !important; outline: 0 !important; box-shadow: none !important; }
+:root[data-admin-theme] body:has(.adminShell) .adminMain [class*="_search"]:has(> input:focus-visible) { outline: 2px solid var(--admin-ink); outline-offset: 0; border-color: var(--admin-ink) !important; box-shadow: none !important; }

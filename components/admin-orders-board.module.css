@@ -222,3 +222,5 @@
   .card .rowChevron { display: none; }
   .card .actionBtn:not(.primaryAction) { min-width: 34px; padding-inline: 8px; }
 }
+/* Finished orders (delivered, cancelled, refunded) recede so open work stands out; their status pill keeps its colour. */
+.cardFinished .orderLink strong, .cardFinished .who strong, .cardFinished .money strong { color: var(--admin-muted); font-weight: 500; }

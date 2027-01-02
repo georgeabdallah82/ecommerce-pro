@@ -57,13 +57,13 @@
 .eyebrow { display: none; }
 .sectionTitle, .todo h2.sectionTitle { margin-bottom: 10px; font-family: var(--admin-font-title, inherit); font-size: 17px; font-weight: 700; letter-spacing: -.01em; text-transform: none; color: var(--admin-ink) !important; }
 
-/* Needs your attention: a plain panel of rows; the count is the signal, in ink, not an alarm-red chip. */
+/* Needs your attention: a plain panel of rows; the count leads in bold ink, not an alarm-red chip. */
 .todo { padding: 16px 18px; border: 1px solid var(--admin-border); border-radius: var(--admin-card-radius, 8px); background: var(--admin-surface); color: var(--admin-ink); box-shadow: none; }
 .todoList { gap: 0 24px; }
 .todoItem { min-height: 48px; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--admin-border-soft); border-radius: 0; background: transparent; color: var(--admin-ink); font-weight: 500; }
 .todoItem:hover { background: var(--admin-row-hover, transparent); transform: none; }
 .todoItem:focus-visible { outline: 2px solid var(--admin-signal, var(--admin-ink)); outline-offset: 0; }
-.todoCount { min-width: 0; height: auto; padding: 0 0 0 10px; border-left: 3px solid var(--admin-signal, var(--admin-accent)); border-radius: 0; background: none; color: var(--admin-ink); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.todoCount { min-width: 2ch; height: auto; padding: 0; border: 0; border-radius: 0; background: none; color: var(--admin-ink); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .clear { color: var(--admin-ink-soft, var(--admin-ink)); }
 
 /* Key figures: one strip with hairline dividers; the value's colour and its label carry the meaning (no side bars). */

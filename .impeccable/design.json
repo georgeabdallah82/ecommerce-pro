@@ -1,0 +1,231 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-02T08:39:32Z",
+  "title": "Design System: Yalla Haul back office",
+  "extensions": {
+    "colorMeta": {
+      "yalla-red": {
+        "role": "primary",
+        "displayName": "Yalla Red",
+        "canonical": "#d7261e",
+        "tonalRamp": [
+          "#3b0c09",
+          "#6b140f",
+          "#9c1c15",
+          "#d7261e",
+          "#e5534c",
+          "#ee8580",
+          "#f6b8b4",
+          "#fbe6e4"
+        ]
+      },
+      "speed-orange": {
+        "role": "secondary",
+        "displayName": "Speed Orange",
+        "canonical": "#ff7a1a",
+        "tonalRamp": [
+          "#3d1a02",
+          "#6e3004",
+          "#a34807",
+          "#ff7a1a",
+          "#ff9547",
+          "#ffb276",
+          "#ffcfa7",
+          "#ffeadb"
+        ]
+      },
+      "ink-ground": {
+        "role": "neutral",
+        "displayName": "Ink Ground",
+        "canonical": "#161513",
+        "tonalRamp": [
+          "#100f0e",
+          "#161513",
+          "#1b1a18",
+          "#221f1c",
+          "#3a3733",
+          "#6b665f",
+          "#a7a29a",
+          "#f3f1ec"
+        ]
+      },
+      "paper-ground": {
+        "role": "neutral",
+        "displayName": "Paper Ground",
+        "canonical": "#f6f4f0",
+        "tonalRamp": [
+          "#121212",
+          "#2f2c28",
+          "#5f5a54",
+          "#a39d94",
+          "#d9d3ca",
+          "#ece8e1",
+          "#f6f4f0",
+          "#fbfaf8"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "page-title": {
+        "displayName": "Page title",
+        "purpose": "One per page, at the top."
+      },
+      "section-title": {
+        "displayName": "Section title",
+        "purpose": "Headings inside a page."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Sentences and table cells."
+      },
+      "table-heading": {
+        "displayName": "Table heading",
+        "purpose": "Column names and phone-card labels, sentence case."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Numbers in figure strips, tabular."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float-dark",
+        "value": "0 10px 28px -12px rgba(0,0,0,.6)",
+        "purpose": "Menus and popovers in the dark theme."
+      },
+      {
+        "name": "float-light",
+        "value": "0 10px 28px -14px rgba(18,18,18,.22)",
+        "purpose": "Menus and popovers in the light theme."
+      },
+      {
+        "name": "dialog-dark",
+        "value": "0 28px 70px -20px rgba(0,0,0,.75)",
+        "purpose": "Dialogs in the dark theme."
+      }
+    ],
+    "motion": [
+      {
+        "name": "reduced",
+        "value": "0s",
+        "purpose": "All transitions and animations stop under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "900px"
+      },
+      {
+        "name": "rail-narrow",
+        "value": "1100px"
+      },
+      {
+        "name": "rail-medium",
+        "value": "1360px"
+      },
+      {
+        "name": "orders-ledger",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action on a screen.",
+      "html": "<button class=\"ds-btn-primary\">Create order</button>",
+      "css": ".ds-btn-primary{font:600 13.5px/1 'DM Sans',system-ui,sans-serif;background:#d7261e;color:#fff;border:0;border-radius:7px;padding:11px 16px;cursor:pointer}.ds-btn-primary:hover{background:#b91f18}.ds-btn-primary:focus-visible{outline:2px solid #ff7a1a;outline-offset:2px}.ds-btn-primary:active{background:#9c1c15}"
+    },
+    {
+      "name": "Row Action Button",
+      "kind": "button",
+      "refersTo": "button-row-action",
+      "description": "The next step on a table row, in ink.",
+      "html": "<button class=\"ds-btn-row\">Confirm order</button>",
+      "css": ".ds-btn-row{font:600 13px/1 'DM Sans',system-ui,sans-serif;background:#f3f1ec;color:#161513;border:0;border-radius:7px;height:34px;padding:0 12px;cursor:pointer}.ds-btn-row:hover{background:#d6d2ca}.ds-btn-row:focus-visible{outline:2px solid #ff7a1a;outline-offset:2px}.ds-btn-row:active{background:#a7a29a}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "A form field with an ink focus line.",
+      "html": "<label class=\"ds-label\">Supplier name<input class=\"ds-field\" placeholder=\"Supplier or vendor name\"></label>",
+      "css": ".ds-label{display:grid;gap:7px;font:600 12px 'DM Sans',system-ui,sans-serif;color:#d6d2ca}.ds-field{font:400 14px 'DM Sans',system-ui,sans-serif;background:#121110;color:#f3f1ec;border:1px solid rgba(243,241,236,.16);border-radius:7px;padding:10px 12px}.ds-field:hover{border-color:rgba(243,241,236,.3)}.ds-field:focus-visible{outline:2px solid #f3f1ec;outline-offset:0;border-color:#f3f1ec}.ds-field:active{border-color:#f3f1ec}"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "refersTo": "status-pill",
+      "description": "A status as a word in a tinted, squared pill.",
+      "html": "<span class=\"ds-pill ds-pill-ok\">Received</span> <span class=\"ds-pill ds-pill-wait\">Partially received</span>",
+      "css": ".ds-pill{display:inline-flex;font:600 12px/1 'DM Sans',system-ui,sans-serif;border-radius:5px;padding:4px 8px}.ds-pill-ok{background:rgba(127,207,154,.13);color:#93dcab}.ds-pill-wait{background:rgba(234,185,106,.13);color:#eab96a}.ds-pill:hover{filter:brightness(1.05)}.ds-pill:focus-visible{outline:2px solid #ff7a1a}.ds-pill:active{filter:none}"
+    },
+    {
+      "name": "Figure Strip",
+      "kind": "card",
+      "refersTo": "figure-strip",
+      "description": "The day's numbers in one strip with hairline dividers; the chosen figure is underlined in orange.",
+      "html": "<div class=\"ds-strip\"><button class=\"ds-fig ds-fig-on\"><span>To confirm</span><strong>24</strong></button><button class=\"ds-fig\"><span>To prepare</span><strong>2</strong></button><button class=\"ds-fig\"><span>Out for delivery</span><strong>0</strong></button></div>",
+      "css": ".ds-strip{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid rgba(243,241,236,.14);border-radius:8px;background:#1b1a18;overflow:hidden}.ds-fig{display:grid;gap:4px;text-align:left;padding:12px 16px;border:0;background:transparent;color:#f3f1ec;font:400 12.5px 'DM Sans',system-ui,sans-serif;cursor:pointer}.ds-fig+.ds-fig{box-shadow:inset 1px 0 0 rgba(243,241,236,.08)}.ds-fig span{color:#a7a29a}.ds-fig strong{font:700 24px 'DM Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-fig:hover{background:rgba(243,241,236,.035)}.ds-fig:focus-visible{outline:2px solid #ff7a1a;outline-offset:-2px}.ds-fig:active{background:rgba(243,241,236,.06)}.ds-fig-on{box-shadow:inset 0 -2px 0 #ff7a1a}"
+    },
+    {
+      "name": "Rail Current Page",
+      "kind": "nav",
+      "description": "The current page in the rail, marked with the logo's speed lines.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-rail-item\" href=\"#\">Drivers</a><a class=\"ds-rail-item ds-rail-on\" href=\"#\" aria-current=\"page\">Orders</a></nav>",
+      "css": ".ds-rail{display:grid;gap:2px;width:220px;padding:8px;background:#100f0e;font:500 13.5px 'DM Sans',system-ui,sans-serif}.ds-rail-item{position:relative;padding:8px 10px 8px 30px;border-radius:7px;color:#aaa59d;text-decoration:none}.ds-rail-item:hover{background:rgba(243,241,236,.06);color:#f3f1ec}.ds-rail-item:focus-visible{outline:2px solid #ff7a1a;outline-offset:2px}.ds-rail-item:active{background:rgba(243,241,236,.07)}.ds-rail-on{background:rgba(243,241,236,.07);color:#f3f1ec;font-weight:600}.ds-rail-on::before{content:'';position:absolute;left:8px;top:50%;width:16px;height:8px;transform:translateY(-50%) skewX(-32deg);background:linear-gradient(#ff7a1a,#ff7a1a) 4px 0/12px 2px no-repeat,linear-gradient(#ff7a1a,#ff7a1a) 0 3px/12px 2px no-repeat,linear-gradient(#ff7a1a,#ff7a1a) 5px 6px/8px 2px no-repeat}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The brand at work",
+    "overview": "The back office is Yalla Haul's own brand doing its daily job, not a generic SaaS skin. It is built from the brand's assets: warm ink and stone from the storefront's printed-paper palette, quiet DM Sans for everything you read and type, Bricolage Grotesque only for page titles, and the logo's speed lines marking where you are. The Yalla red is kept for the one thing each screen wants you to do.\n\nIt deliberately rejects two looks: the grey-plus-neon analytics dashboard, and the red-everywhere urgency of the previous admin, where every row, count and tab was red. Work pages read like a ledger: a plain sentence of status under the title, the day's figures as one ruled strip, then the filters and the table. Orange means \"you are here\"; red means \"do this\" or \"something is wrong\"; everything else is ink, stone and paper.\n\nThis file covers the admin only (everything under `app/admin`, tokens in `app/admin/admin-brand.css`). The storefront has its own system in its own stylesheets.",
+    "keyCharacteristics": [
+      "Warm ink dark theme and a paper light theme, switched per person under Appearance.",
+      "Thin hairlines instead of boxes and shadows; cards are flat.",
+      "Figures in tabular numerals; table headings in sentence case.",
+      "One red primary action per screen; row actions in ink.",
+      "The orange speed-lines mark on the current page in the rail."
+    ],
+    "rules": [
+      {
+        "name": "The One Red Rule",
+        "body": "A screen has at most one red button. Row actions are ink, delete buttons are quiet until pointed at or focused, and counts are bold ink, not red chips.",
+        "section": "colors"
+      },
+      {
+        "name": "The You-Are-Here Rule",
+        "body": "Orange only marks a place or a choice: the current page, the chosen tab or figure, the keyboard focus, today's line in a chart. It never means \"attention\" (that is amber or red with words) and never decorates.",
+        "section": "colors"
+      },
+      {
+        "name": "The No-Shouting Rule",
+        "body": "No capitals-with-tracking labels. Labels above titles that only repeated the area were removed (the breadcrumb says it); labels that name the kind of record stay, in sentence case (\"Quote\", \"Credit note\").",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "**Do** keep one red primary action per screen and make row actions ink.",
+      "**Do** use the figure strip (hairline dividers, 8px corners) for a page's numbers.",
+      "**Do** write statuses as words in a tinted pill with 5px corners.",
+      "**Do** use sentence case for table headings, labels and section titles.",
+      "**Do** target module classes from global CSS with `[class*=\"_name\"]` or elements; the build renames module classes.",
+      "**Do** give icon-only buttons an accessible name."
+    ],
+    "donts": [
+      "**Don't** put red on every row, count or tab.",
+      "**Don't** use orange for anything but \"you are here\": no decorative orange, no orange for warnings.",
+      "**Don't** add capitals-with-tracking labels above titles.",
+      "**Don't** add shadows to cards or lift buttons on hover.",
+      "**Don't** put a coloured bar down one side of a rounded box.",
+      "**Don't** restyle printed documents (receipts, invoices) with admin table rules."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "c7fd7c3dbf8d1b75591700a7dacfec158fa3bdd4aac5a9e3be1a11e1a44d014f"
+  }
+}

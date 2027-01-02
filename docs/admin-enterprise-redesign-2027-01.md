@@ -165,3 +165,23 @@ marketing, website and settings, each verified and committed on this branch.
   is green (it used the accent red); section and card heads lost the accent tile, bar and gradient.
 - Verified on the local database: customer search; discount disabled (through its confirmation) and enabled again;
   a setting saved (badge shows saved), kept after reload, restored to its original empty value; staff search.
+
+## Phase 6: Finish review, verdict and design documentation
+
+Checked against the direction contract in `.impeccable/surfaces/app-admin-layout-tsx.md` and the Impeccable detector.
+
+- Detector on the 91 changed files: one finding (a coloured side bar on a rounded box, on the order risk warning),
+  fixed; the same pattern on the Settings open section (drawn with a shadow) also replaced. Re-scan: no findings.
+- Contract drift fixed: orange had spread to "needs attention" counts; it now only marks a place or a choice (current
+  page, chosen tab or figure, keyboard focus, today's chart line). "Finished rows in grey" was in the contract but not
+  built; finished orders (delivered, cancelled, refunded) now recede to stone on the Orders list.
+- Remaining capitals: one design-system rule turns off forced capitals in the admin's main area (printed documents
+  excluded); "Saved views" and the phone Settings "Section" label were the visible ones.
+- Search boxes drawn around an input now have one box and one focus line everywhere (the collections search also got
+  its missing accessible name).
+- Known deviation from the contract, kept on purpose: the page's main red action stays in the page header rather than
+  moving into the top bar, so it sits beside the title it acts on.
+
+Verdict: the admin reads as one product built from the brand (ink, stone and paper; one red action; orange for where
+you are), with the old red-everywhere look gone from every module reviewed. `DESIGN.md` (root) and
+`.impeccable/design.json` now document the system; the sidecar is stamped to `DESIGN.md`.
